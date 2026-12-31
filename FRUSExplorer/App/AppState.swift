@@ -235,6 +235,12 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
+///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
+///          set of documents for the search to run inside, and says whether its words are a question; and
+///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
+///   4.49 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
+///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
+///          waits for the next
 
 // MARK: - CloudKitSyncState
 
@@ -841,6 +847,12 @@ final class AppState {
     /// this; the store stays the single source of the DATA and this is the single source of the
     /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
+
+    /// Whether the launch has loaded what searches by meaning need, or found that this version of the app hasn't got it
+    /// (row L210). It does that after the first screen is drawn, so until then a store that isn't there says nothing yet, and
+    /// *Match Files* and *Meaning Search* show a spinner. Each said "Not available," and went on saying it for as long as
+    /// its page stayed open. Set once, at the end of `FRUSExplorerApp.finishLaunch()`.
+    var hasLoadedSemanticFiles = false
 
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
     ///
@@ -1805,9 +1817,9 @@ final class AppState {
 
     /// How many of each volume's downloads have been cancelled since launch, by volume id (L162, #2313).
     ///
-    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled, and while a failed attempt
-    /// waits to retry, so a volume that has left the queue may still be on its way. This count moves only for a
-    /// cancel, which ends the wait. ``recordDownloadOutcome(_:outcome:)`` moves it.
+    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled and when it has failed for good, and
+    /// alone it doesn't say which. (Until row L210 it let one go while a failed attempt waited to retry too.) This count
+    /// moves only for a cancel. ``recordDownloadOutcome(_:outcome:)`` moves it.
     private(set) var cancelledDownloads: [String: Int] = [:]
 
     // MARK: - Person Rollup Signal
@@ -3126,7 +3138,7 @@ final class AppState {
             return
         }
         Task { @MainActor [weak self] in
-            let found = try? await pipeline.unindexedDownloadedVolumeIds()
+            let found = await FailureWords.passingOver("Counting volumes to index") { try await pipeline.unindexedDownloadedVolumeIds() }
             guard let self, let batch = self.indexingBatch else { return }
             guard let found else {
                 // A transient failure: the next volume asks again. With no next volume, nothing
@@ -3424,7 +3436,7 @@ final class AppState {
 
     /// Re-reads ``indexedVolumeIds`` from the index and waits for it to land.
     func reseedIndexedVolumeIds(pipeline: IndexingPipeline) async {
-        await reseedIndexedVolumeIds(reading: { try? pipeline.allIndexedVolumeIds() })
+        await reseedIndexedVolumeIds(reading: { await FailureWords.passingOver("Reading which volumes are indexed") { try pipeline.allIndexedVolumeIds() } })
     }
 
     /// Replaces ``indexedVolumeIds`` with what `read` finds, keeping every change made while it
@@ -4366,16 +4378,24 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
-/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:from:)``).
+/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:inside:isQuestion:from:)``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
 ///          the iPad's sidebar could not keep the person the reader then chose for it
+///   1.1 — 2026-12-30 (row L194): the set of documents the search runs inside, and whether it's a question
 struct SearchHandoff: Equatable, Sendable {
     /// The search.
     let parameters: SearchParameters
     /// The saved search it is, where it is one (`SavedSearch.id`).
     let savedSearch: UUID?
+    /// The set of documents it runs inside, which Search names over its results: one of the reader's own, or the documents
+    /// another search looked in. It travels beside the parameters and not in them, because an iPhone and an iPad drop a
+    /// document gate that comes with a search: a project's history can be one, and that is never handed on (#377 Phase 2a).
+    var set: NamedDocumentSet? = nil
+    /// Whether the keywords are a question, which Search asks on Meaning: a search of the log that was one (the owner's
+    /// answer 951). Every other hand-off is a search for words.
+    var isQuestion = false
 }
 
 /// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
@@ -4689,9 +4709,11 @@ extension AppState {
     /// producing window's own `\.sceneID` (so the SAME window switches to Search and runs the query — no
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
-    /// `savedSearch` is the id of the saved search that `params` are, where it opens one.
-    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, from sceneID: SceneID?) {
-        let search = SearchHandoff(parameters: params, savedSearch: savedSearch)
+    /// `savedSearch` is the id of the saved search that `params` are, where it opens one, `set` the set of documents the
+    /// search runs inside, where it has one, and `isQuestion` whether its words are asked on Meaning.
+    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                    isQuestion: Bool = false, from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch, set: set, isQuestion: isQuestion)
         #if os(macOS)
         pendingSearch = Handoff(target: .macSearch, payload: search)
         #else
@@ -4699,10 +4721,26 @@ extension AppState {
         #endif
     }
 
+    /// Runs a search of the log again, for the two screens that list the log: History, and the Mac's History menu.
+    ///
+    /// From its words alone, without the filters or the set it first ran in. A question is asked again (the owner's answers
+    /// 951 and 1021): until row L194 its row searched for the question's words, so one that said *100 closest matches* opened
+    /// the 59 documents that have every one of them. A question that ranked a held list is asked of the whole series, since
+    /// that list has gone.
+    ///
+    /// - Parameters:
+    ///   - words: The row's words.
+    ///   - scopeSignature: Its scope signature, which says whether they were a question.
+    ///   - sceneID: The window to open it in, as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` has it.
+    func openLoggedSearch(_ words: String, scopeSignature: String?, from sceneID: SceneID?) {
+        openSearch(SearchParameters(keywords: words), isQuestion: SearchScopeSignature.isMeaningRoute(scopeSignature),
+                   from: sceneID)
+    }
+
     /// Asks Search to show its tips (#1299): the Search Tips sheet in the addressed window's Search tab on iPad and
     /// iPhone, the Tips panel in the singleton `frus.search` window on macOS.
     ///
-    /// Addressed exactly as ``openSearch(_:savedSearch:from:)`` addresses a query, so a request and a search cannot disagree about
+    /// Addressed exactly as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` addresses a query, so a request and a search cannot disagree about
     /// which window they reach. On iOS, pair with `openTab(.search, from:)`; on macOS, front the Search window. A
     /// `.commands` producer has no `\.sceneID` and passes `nil`, which on an iPad with two windows is the first-wins
     /// behaviour `openTab(_:from:)` documents for a nil scene.

@@ -86,6 +86,8 @@ import SwiftUI
 ///          kept by a bureau no longer shows the bureau's; and a 0 says that the list also tries the other names
 ///   1.12 — 2026-12-28 (row L186, #2368): reads the list again when an indexing pass over its volume ends, as after an update,
 ///          where it kept the old one until it was opened again. The branches the reader had closed stay closed
+///   1.13 — 2026-12-30 (row L210, the owner's answer 1069): a list that can't be read says so, with *Retry*, where it read
+///          "No Sources Listed"
 struct VolumeSourcesView: View {
 
     /// The volume whose sources list is being shown.
@@ -115,6 +117,8 @@ struct VolumeSourcesView: View {
 
     @State private var sources: [VolumeSourceEntry] = []
     @State private var isLoading = true
+    /// Whether the list couldn't be read from the index (L210). The one read before it stays as it was, for its branches.
+    @State private var isUnread = false
     /// How many indexing passes over the volume had ended when the list was last read, or `nil` before the first read.
     ///
     /// Guards `loadSources(after:)` against duplicate runs. The body is a `Group` emitting list
@@ -202,6 +206,14 @@ struct VolumeSourcesView: View {
                             .font(.callout)
                     }
                     .padding(.vertical, 4)
+                }
+            } else if isUnread {
+                Section {
+                    UnreadListRow(sentence: FailureWords.volumeSourcesNotRead) {
+                        isLoading = true
+                        loadedPasses = nil
+                        Task { await loadSources(after: finishedPasses) }
+                    }
                 }
             } else if sources.isEmpty {
                 Section {
@@ -734,9 +746,19 @@ struct VolumeSourcesView: View {
             isLoading = false
             return
         }
-        let entries = (try? await pipeline.volumeSources(forVolumeId: volumeId)) ?? []
+        let entries: [VolumeSourceEntry]
+        do {
+            entries = try await pipeline.volumeSources(forVolumeId: volumeId)
+        } catch {
+            FailureWords.note(error, "Reading a volume’s sources")
+            guard loadedPasses == passes else { return }
+            isUnread = true
+            isLoading = false
+            return
+        }
         // A pass that has ended meanwhile reads its own.
         guard loadedPasses == passes else { return }
+        isUnread = false
         let closed = Self.expandableIDs(collectionTree).subtracting(expandedNodes)
         sources = entries
         collectionTree = Self.keepingIDs(of: collectionTree, in: Self.buildTree(entries.filter { $0.kind == .item }))
@@ -767,9 +789,13 @@ struct VolumeSourcesView: View {
                 decimalClass: target.decimalClass,
                 jobNumber: target.jobNumber)
         }
-        neighborCounts = keys.isEmpty
-            ? [:]
-            : try? await pipeline.archivalNeighborCounts(forKeys: keys)
+        do {
+            neighborCounts = keys.isEmpty ? [:] : try await pipeline.archivalNeighborCounts(forKeys: keys)
+        } catch {
+            // Each row keeps its button, without a number on it.
+            FailureWords.note(error, "Counting the documents that share a volume’s sources")
+            neighborCounts = nil
+        }
         #if DEBUG
         print("[VolumeSourcesView] Neighbor counts loaded for \(keys.count) keyed entries")
         #endif

@@ -104,7 +104,7 @@ This optional 229 MB download is Google’s EmbeddingGemma model, provided under
 
 ### 1.4d Search Model — Storage Section Footer
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | property: SemanticModelSection | lines: 73–74 | key: settings.model.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | property: SemanticModelSection | lines: 78–79 | key: settings.model.footer -->
 
 Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental.
 
@@ -112,7 +112,7 @@ Meaning searches rank documents by what an AI model detects your question to mea
 
 #### Volumes & Storage — the search model’s section
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.body | lines: 66–67 | key: settings.model.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.body | lines: 71–72 | key: settings.model.header | shared: iOS+macOS (single edit point) -->
 
 Meaning Search
 
@@ -120,7 +120,7 @@ Meaning Search
 
 #### The search model’s download stopped early
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1672–1673 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1684–1685 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The download stopped early, at %1$@ of %2$@. Try again.
 
@@ -128,7 +128,7 @@ The download stopped early, at %1$@ of %2$@. Try again.
 
 #### The search model’s download was refused
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1681–1682 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1693–1694 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
 
 The server refused the download (error %lld).
 

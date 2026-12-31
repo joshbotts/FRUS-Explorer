@@ -321,14 +321,14 @@ struct CorpusAnalyticsServiceTests {
             try await pipeline.indexVolume("frus1977-80v01")
 
             let service = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-            let scope: Set<String> = ["frus1969-76v01"]
+            let scope = CorpusAnalyticsScope.volumes(["frus1969-76v01"])
 
             // Corpus-wide first, then scoped — the scoped call must NOT be served the
             // cached corpus-wide result.
             let corpusWide = try await service.termFrequencyByVolume(term: "treaty")
             #expect(corpusWide.count == 2, "Corpus-wide query sees both volumes")
 
-            let scoped = try await service.termFrequencyByVolume(term: "treaty", volumeIds: scope)
+            let scoped = try await service.termFrequencyByVolume(term: "treaty", scope: scope)
             #expect(scoped.map(\.volumeId) == ["frus1969-76v01"], "Scope restricts to the one volume")
             #expect(scoped.first?.count == 2, "Per-volume count is preserved under scope")
 
@@ -337,7 +337,7 @@ struct CorpusAnalyticsServiceTests {
             #expect(corpusWideAgain.count == 2, "Corpus-wide cache entry is unaffected by the scoped call")
 
             // The date axis honours the scope too: only v01's two documents count.
-            let scopedYears = try await service.termFrequencyByYear(term: "treaty", volumeIds: scope)
+            let scopedYears = try await service.termFrequencyByYear(term: "treaty", scope: scope)
             #expect(scopedYears.reduce(0) { $0 + $1.count } == 2,
                     "By-Year counts are restricted to the scoped volume's documents")
         }
@@ -520,15 +520,15 @@ struct CorpusAnalyticsServiceTests {
             #expect(corpusWide[1971] == 3, "Three documents are dated 1971 corpus-wide")
 
             // Scoped to v01: only its two 1971 documents count.
-            let scoped = try await service.documentTotalsByYear(volumeIds: ["frus1969-76v01"])
+            let scoped = try await service.documentTotalsByYear(scope: .volumes(["frus1969-76v01"]))
             #expect(scoped[1971] == 2, "Scope restricts the denominator to v01's two documents")
 
-            let scopedDecade = try await service.documentTotalsByDecade(volumeIds: ["frus1969-76v01"])
+            let scopedDecade = try await service.documentTotalsByDecade(scope: .volumes(["frus1969-76v01"]))
             #expect(scopedDecade[1970] == 2, "Scoped decade total matches the scoped year total")
 
-            // An empty scope is treated as whole-corpus (unscoped).
-            let emptyScope = try await service.documentTotalsByYear(volumeIds: [])
-            #expect(emptyScope[1971] == 3, "An empty scope means the whole corpus")
+            // No volume chosen is every volume, as the scope's button has it.
+            let emptyScope = try await service.documentTotalsByYear(scope: .init(volumeIds: []))
+            #expect(emptyScope[1971] == 3, "No volume chosen means every volume")
         }
     }
 
@@ -563,9 +563,9 @@ struct CorpusAnalyticsServiceTests {
             let march = try #require(PeriodNumber.month(of: "1971-03")), february = try #require(PeriodNumber.month(of: "1978-02"))
             let days = try ["1971-03-01", "1971-03-31", "1978-02-01"].map { try #require(PeriodNumber.day(of: $0)) }
             #expect(try await service.datedPeriods() == .init(months: [march, february], days: days))
-            #expect(try await service.datedPeriods(volumeIds: ["frus1977-80v01"]) == .init(months: [february], days: [days[2]]))
-            #expect(try await service.datedPeriods(volumeIds: []) == .init(months: [march, february], days: days),
-                    "an empty scope is every volume")
+            #expect(try await service.datedPeriods(scope: .volumes(["frus1977-80v01"])) == .init(months: [february], days: [days[2]]))
+            #expect(try await service.datedPeriods(scope: .init(volumeIds: [])) == .init(months: [march, february], days: days),
+                    "no volume chosen is every volume")
         }
     }
 
@@ -613,9 +613,9 @@ struct CorpusAnalyticsServiceTests {
 
             // Scoped to v01: 2 matches / 3 documents → 66.6…%. Numerator and denominator
             // must both be scoped so the within-scope share is correct.
-            let scope: Set<String> = ["frus1969-76v01"]
-            let scopedMatches = try await service.termFrequencyByYear(term: "treaty", volumeIds: scope)
-            let scopedTotals = try await service.documentTotalsByYear(volumeIds: scope)
+            let scope = CorpusAnalyticsScope.volumes(["frus1969-76v01"])
+            let scopedMatches = try await service.termFrequencyByYear(term: "treaty", scope: scope)
+            let scopedTotals = try await service.documentTotalsByYear(scope: scope)
             let sMatch = scopedMatches.first { $0.year == 1971 }?.count ?? 0
             let sTotal = scopedTotals[1971] ?? 0
             #expect(sMatch == 2 && sTotal == 3, "Scoped numerator and denominator both restrict to v01")
@@ -661,17 +661,17 @@ struct CorpusAnalyticsServiceTests {
             try await pipeline.indexVolume("frus1919Parisv13")
 
             let service = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-            let scope: Set<String> = ["frus1919Parisv13"]
+            let scope = CorpusAnalyticsScope.volumes(["frus1919Parisv13"])
 
             // Numerator: "commission" matches the 6 undated docs, bucketed at 1919 (the
             // volume start year, since they have no date_iso).
-            let matches = try await service.termFrequencyByYear(term: "commission", volumeIds: scope)
+            let matches = try await service.termFrequencyByYear(term: "commission", scope: scope)
             let match1919 = matches.first { $0.year == 1919 }?.count ?? 0
             #expect(match1919 == 6, "All six undated 'commission' documents bucket into the start year 1919")
 
             // Denominator: MUST include those undated documents (start-year fallback),
             // so the 1919 total is 8 (2 dated + 6 undated), not 2 (dated only).
-            let totals = try await service.documentTotalsByYear(volumeIds: scope)
+            let totals = try await service.documentTotalsByYear(scope: scope)
             let total1919 = totals[1919] ?? 0
             #expect(total1919 == 8, "The denominator counts undated docs at the start year too (2 dated + 6 undated)")
 
@@ -683,8 +683,8 @@ struct CorpusAnalyticsServiceTests {
 
             // By-Decade inherits the same fix (numerator reuses termFrequencyByYear,
             // denominator reuses documentTotalsByYear).
-            let decadeMatches = try await service.termFrequencyByDecade(term: "commission", volumeIds: scope)
-            let decadeTotals = try await service.documentTotalsByDecade(volumeIds: scope)
+            let decadeMatches = try await service.termFrequencyByDecade(term: "commission", scope: scope)
+            let decadeTotals = try await service.documentTotalsByDecade(scope: scope)
             let m1910s = decadeMatches.first { $0.decadeStart == 1910 }?.count ?? 0
             let t1910s = decadeTotals[1910] ?? 0
             #expect(m1910s == 6 && t1910s == 8, "The 1910s decade bucket mirrors the 1919 year bucket")

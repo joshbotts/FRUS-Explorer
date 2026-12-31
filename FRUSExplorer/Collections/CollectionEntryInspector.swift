@@ -128,6 +128,7 @@ import SwiftData
 ///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.26 — L170 (the owner's answer 860): the headnote card's buttons are ``HeadnoteButtons``, and on an iPhone they stand one
 ///          under another where they don't fit on one line, where they stayed on it and broke their words
+///   1.27 — 2026-12-30 (row L210): a source note that can't be read says so, and not that the document has none
 ///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents. A
 ///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981)
 struct CollectionEntryInspector: View {
@@ -227,6 +228,8 @@ struct CollectionEntryInspector: View {
     /// the real export-heading fallback (M3, finding 1); empty until `load()` resolves it.
     @State private var resolvedCitation = ""
     @State private var sourceNote: String?
+    /// Whether that note couldn't be read, which isn't the same as a document that has none (row L210).
+    @State private var sourceNoteIsUnread = false
     /// The volume's heading as the index stores it, which the drawn opening reads through the one reading (L59, L34);
     /// `nil` until `load()` reads it, and for a document the index does not hold.
     @State private var indexedHeader: String?
@@ -1635,8 +1638,8 @@ struct CollectionEntryInspector: View {
     private func headnoteDocumentText() async -> String? {
         // 1. Indexed body text (one line, joined as printed) — the cheapest correct source.
         if let pipeline = appState.indexingPipeline,
-           let fetched = try? await pipeline.fetchDocumentBodyText(
-               volumeId: entry.volumeId, documentId: entry.documentId),
+           let fetched = await FailureWords.passingOver("Reading a document to summarize", {
+               try await pipeline.fetchDocumentBodyText(volumeId: entry.volumeId, documentId: entry.documentId) }),
            !fetched.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return fetched
         }
@@ -1655,6 +1658,9 @@ struct CollectionEntryInspector: View {
             if let sourceNote, !sourceNote.isEmpty {
                 Label { Text(sourceNote).font(.callout).textSelection(.enabled) }
                     icon: { Image(systemName: "archivebox") }
+            } else if sourceNoteIsUnread {
+                Label(FailureWords.sourceNotesNotRead, systemImage: "archivebox")
+                    .foregroundStyle(.secondary).font(.callout)
             } else {
                 Label(String(localized: "collection.inspector.noSource",
                              defaultValue: "No archival source note indexed"),
@@ -1688,10 +1694,10 @@ struct CollectionEntryInspector: View {
         documentId: String, volumeId: String, manifestEntry: VolumeManifestEntry,
         pipeline: IndexingPipeline?, style: CitationStyle = .historyAtState
     ) async -> String {
-        let printed = (try? await pipeline?.documentNumber(volumeId: volumeId,
-                                                           documentId: documentId)) ?? nil
-        let heading = style == .historyAtState ? nil
-            : (try? await pipeline?.documentHeadingsByKey([(volumeId: volumeId, documentId: documentId)]))?[
+        let printed = await FailureWords.passingOver("Reading a cited document’s number") {
+            try await pipeline?.documentNumber(volumeId: volumeId, documentId: documentId) }
+        let heading = style == .historyAtState ? nil : await FailureWords.passingOver("Reading a cited document’s heading") {
+            try await pipeline?.documentHeadingsByKey([(volumeId: volumeId, documentId: documentId)]) }?[
                 "\(volumeId)/\(documentId)"]
         let docMeta = FRUSDocumentMetadata(
             documentId: documentId,
@@ -1730,8 +1736,8 @@ struct CollectionEntryInspector: View {
                 style: entry.collection?.citationStyle.flatMap(CitationStyle.init(rawValue:)) ?? .historyAtState)
         }
         // L59: the volume's heading and dateline the drawn opening prints, which it reads through the one reading (L34).
-        if let stored = (try? await appState.indexingPipeline?.documentHeadingsByKey(
-            [(volumeId: vid, documentId: did)]))?["\(vid)/\(did)"] {
+        if let stored = await FailureWords.passingOver("Reading a collection’s document’s heading", {
+            try await appState.indexingPipeline?.documentHeadingsByKey([(volumeId: vid, documentId: did)]) })?["\(vid)/\(did)"] {
             indexedHeader = stored.header
             indexedDateline = stored.dateline
         }
@@ -1784,17 +1790,22 @@ struct CollectionEntryInspector: View {
         summaryPromptName = shown.flatMap { promptNames[$0.promptId] }
 
         if let store = appState.crossReferenceStore {
-            header = (try? await store.documentHeaders(
-                for: [(volumeId: vid, documentId: did)]))?["\(vid)/\(did)"]
-            let inbound = (try? await store.inboundEdges(forDocumentId: did, volumeId: vid))?.count ?? 0
-            let outbound = (try? await store.outboundEdges(forDocumentId: did, volumeId: vid))?.count ?? 0
-            crossRefCount = inbound + outbound
+            header = await FailureWords.passingOver("Reading a collection’s document’s title") {
+                try await store.documentHeaders(for: [(volumeId: vid, documentId: did)]) }?["\(vid)/\(did)"]
+            crossRefCount = await FailureWords.passingOver("Counting a document’s references") {
+                try await store.inboundEdges(forDocumentId: did, volumeId: vid).count
+                    + store.outboundEdges(forDocumentId: did, volumeId: vid).count } ?? 0
         }
 
         // As the export asks for it (L173).
-        let stored = try? await appState.indexingPipeline?
-            .fetchDocumentSourceNote(volumeId: vid, documentId: did)
-        sourceNote = SourceNoteParser.sourceNote(stored, inVolume: vid)
+        do {
+            let stored = try await appState.indexingPipeline?.fetchDocumentSourceNote(volumeId: vid, documentId: did)
+            sourceNote = SourceNoteParser.sourceNote(stored, inVolume: vid)
+            sourceNoteIsUnread = false
+        } catch {
+            FailureWords.note(error, "Reading the source note of a collection’s document")
+            (sourceNote, sourceNoteIsUnread) = (nil, true)
+        }
 
         isLoading = false
     }

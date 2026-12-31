@@ -193,6 +193,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.14 — 2026-12-30 (row L210, the owner's answer 1069): changes that can't be read are said under *Changed by an update*,
+///          with *Retry*, where no annotated document was said to have changed
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -220,6 +222,8 @@ struct ResearchView: View {
     /// R-5 P2: every unreviewed change the device's re-indexes have recorded, keyed by document.
     /// Loaded off the body path; re-read when the indexed set changes.
     @State private var unreviewedRevisions: [String: IndexingPipeline.DocumentRevision] = [:]
+    /// Whether the changes couldn't be read from the index the last time, so that which documents changed isn't known (L210).
+    @State private var changesAreUnread = false
     /// The row whose change set is open in the review sheet (R-5 P3).
     @State private var reviewEntry: ResearchDocumentEntry?
     /// Every `"volumeId/documentId"` an update removed, reviewed or not (R-5 P3b-1).
@@ -800,16 +804,19 @@ struct ResearchView: View {
                 // R-5 P2: the affected-documents filter. Shown only when there is something to
                 // review — a row that is always present with a zero is a warning the reader learns
                 // to skip, and the design's §5.5 asks for "a badge that waits", not one that nags.
-                if updatedDocumentCount > 0 {
+                // Shown without a number where the changes couldn't be read, since its list then says so (L210).
+                if updatedDocumentCount > 0 || changesAreUnread {
                     sidebarRow(.updated) {
                         Label {
                             HStack {
                                 Text(String(localized: "research.sidebar.updated",
                                             defaultValue: "Changed by an update"))
                                 Spacer()
-                                Text("\(updatedDocumentCount)")
-                                    .font(FRUSTheme.captionFont)
-                                    .foregroundStyle(.secondary)
+                                if !changesAreUnread {
+                                    Text("\(updatedDocumentCount)")
+                                        .font(FRUSTheme.captionFont)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         } icon: {
                             Image(systemName: "arrow.triangle.2.circlepath")
@@ -952,7 +959,9 @@ struct ResearchView: View {
             }
         }()
         Group {
-            if docs.isEmpty {
+            if case .updated = item, changesAreUnread {
+                UnreadListView(sentence: FailureWords.updateChangesNotRead) { Task { await loadUnreviewedRevisions() } }
+            } else if docs.isEmpty {
                 ContentUnavailableView(
                     String(localized: "research.empty.noDocs", defaultValue: "No Documents"),
                     systemImage: "note.text",
@@ -1447,10 +1456,18 @@ struct ResearchView: View {
     /// Reads every unreviewed change the device's re-indexes recorded (R-5 P2).
     private func loadUnreviewedRevisions() async {
         guard let pipeline = appState.indexingPipeline else { return }
-        let rows = (try? await pipeline.unreviewedDocumentRevisions()) ?? []
-        unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
-                                         uniquingKeysWith: { first, _ in first })
-        vanishedKeys = Set((try? await pipeline.vanishedDocumentKeys()) ?? [])
+        do {
+            let rows = try await pipeline.unreviewedDocumentRevisions()
+            let vanished = try await pipeline.vanishedDocumentKeys()
+            unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
+                                             uniquingKeysWith: { first, _ in first })
+            vanishedKeys = Set(vanished)
+            changesAreUnread = false
+        } catch {
+            // The rows read before stay marked as they were, and the list of the changed ones says that it couldn't be read.
+            FailureWords.note(error, "Reading which annotated documents changed")
+            changesAreUnread = true
+        }
     }
 
     private func documents(for item: ResearchSidebarItem) -> [ResearchDocumentEntry] {
@@ -1769,7 +1786,7 @@ struct ResearchRowHeads: ViewModifier {
             let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (volumeId: parts[0], documentId: parts[1]) : nil
         }
-        return try? await store.documentTitleFacts(for: pairs)
+        return await FailureWords.passingOver("Reading the titles of Research’s documents") { try await store.documentTitleFacts(for: pairs) }
     }
 }
 

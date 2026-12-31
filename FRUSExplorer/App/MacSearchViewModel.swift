@@ -154,6 +154,8 @@ import SwiftData
 ///          **+ Filter** (#2385)
 ///   1.26 — 2026-12-29 (row L198): `lookedForResults`, for the window's count, which said "No results" of a search that
 ///          failed and of a question the Mac had no model to ask
+///   1.27 — 2026-12-30 (row L194): `appliedSet`, the set of documents that searches run inside, which a chart or a word cloud
+///          can hand over before the window has ever opened Filters
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -379,6 +381,21 @@ final class MacSearchViewModel {
         return params
     }
 
+    /// The chart that *Visualize in Corpus Analytics* opens over the results on screen, by iPhone and iPad's rule
+    /// (`SearchViewModel.chartOfTheSearch(tagName:volumesName:)`, row L194).
+    ///
+    /// - Parameters:
+    ///   - tagName: A tag's name by its id.
+    ///   - volumesName: What to call a choice of volumes.
+    /// - Returns: The chart, or `nil` where there is none to offer.
+    func chartOfTheSearch(tagName: (UUID) -> String?, volumesName: ([String]) -> String) -> AnalyticsParameters? {
+        guard executedRoute.offersReadings else { return nil }
+        return AnalyticsSearchHandoff.chart(of: submittedSearchParameters, inside: appliedSet, tagName: tagName, volumesName: volumesName)
+    }
+
+    /// Whether the results on screen have a chart to open, which is when they're those of words.
+    var offersAChart: Bool { executedRoute.offersReadings && submittedSearchParameters.hasTextTerms }
+
     /// The parameters the facet panel aggregates a keyword match under: the submitted ones, except while a held
     /// list's own rows are on screen, whose match is the one they were found by (#1577 lane 5, lane 4's finding).
     /// The submitted ones then hold the emptied field and the list as the gate, which would aggregate a keyword
@@ -407,12 +424,25 @@ final class MacSearchViewModel {
     /// Nil until then (and nil if `searchService` is not yet available).
     var filterVM: SearchViewModel? = nil
 
-    /// The applied working corpus's name where the corpus is the one thing that gates a search's documents, for the last
-    /// line under *No Results* (`ZeroResultScope`, L129, #2223): the filter view model's, which knows the project's scope
-    /// (`SearchViewModel.workingCorpusNameAlone`), and `nil` while this window holds a list, which it holds here and not
-    /// there.
-    var workingCorpusNameAlone: String? {
-        pinnedBase == nil ? filterVM?.workingCorpusNameAlone : nil
+    /// A set that a search was handed over with before there was a filter view model, which takes it when it's made
+    /// (``syncToFilterVM(searchService:volumeEntries:indexedVolumeIds:userTags:)``). A chart's link can open this window for
+    /// the first time, and Filters is opened later or never.
+    private var setBeforeFilters: NamedDocumentSet?
+
+    /// The set of documents that searches run inside, or `nil`: what the banner names, and what the filter view model holds
+    /// once there is one (`SearchViewModel.appliedSet`).
+    var appliedSet: NamedDocumentSet? {
+        if let filterVM { return filterVM.appliedSet }
+        return setBeforeFilters
+    }
+
+    /// ``appliedSet`` where it is the one thing that gates a search's documents, for the last line under *No Results*
+    /// (`ZeroResultScope`, L129, #2223): the filter view model's, which knows the project's scope
+    /// (`SearchViewModel.appliedSetAlone`), and `nil` while this window holds a list, which it holds here and not there.
+    var appliedSetAlone: NamedDocumentSet? {
+        guard pinnedBase == nil else { return nil }
+        if let filterVM { return filterVM.appliedSetAlone }
+        return setBeforeFilters
     }
 
     /// The volumes a Volumes facet last chose, or `nil` when none is remembered (#1686).
@@ -587,7 +617,7 @@ final class MacSearchViewModel {
                        totalMatchCount: totalMatchCount,
                        documentsOnPage: pagedResults.count,
                        pageCount: totalPages,
-                       appliedCorpusTruncation: filterVM?.appliedWorkingCorpusTruncation,
+                       appliedCorpusTruncation: appliedSet?.capture,
                        route: executedRoute,
                        // #1758: the filters the rows were found under.
                        narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows, route: executedRoute,
@@ -657,7 +687,7 @@ final class MacSearchViewModel {
         for page in [currentPage, currentPage + 1] {
             let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
             guard !waiting.isEmpty else { continue }
-            guard let cut = try? await service.snippets(for: waiting, parameters: search),
+            guard let cut = await FailureWords.passingOver("Cutting results’ lines", { try await service.snippets(for: waiting, parameters: search) }),
                   list == executedSearchVersion else { return }
             lines.keep(cut, ofList: list)
         }
@@ -673,7 +703,7 @@ final class MacSearchViewModel {
         guard let search, let service = searchService else { return [:] }
         let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
         guard !waiting.isEmpty else { return [:] }
-        return (try? await service.snippets(for: waiting, parameters: search)) ?? [:]
+        return await FailureWords.passingOver("Cutting the first results’ lines") { try await service.snippets(for: waiting, parameters: search) } ?? [:]
     }
 
     // MARK: - Checklist Mode (#189-D)
@@ -1440,14 +1470,17 @@ final class MacSearchViewModel {
         // Labelling it unconditionally "project" named the wrong scope whenever a corpus was the
         // source, which is the common case: the corpus is applied from the filter sheet two
         // controls away, while a History gate needs an active project in History mode.
+        //
+        // Since row L194 the first can be any of the reader's sets, and each is called what it is.
         if parameters.documentIds != nil {
-            let corpus = filterVM?.appliedWorkingCorpusKeys != nil
-            let project = filterVM?.projectScope != .off
-            switch (corpus, project) {
-            case (true, true):  parts.append("corpus + project")
-            case (true, false): parts.append("corpus")
-            default:            parts.append("project")
+            let set: String? = switch appliedSet?.record?.kind {
+            case .workingCorpus?: "corpus"
+            case .collection?: "collection"
+            case .savedSearch?: "saved search"
+            case .tag?, nil: appliedSet == nil ? nil : "documents"
             }
+            let project = filterVM.map { $0.projectScope != .off } ?? false
+            parts.append([set, project || set == nil ? "project" : nil].compactMap(\.self).joined(separator: " + "))
         }
         if !parameters.userTagIds.isEmpty        { parts.append("tags") }
         if parameters.phrase != nil              { parts.append("phrase") }
@@ -1703,6 +1736,10 @@ final class MacSearchViewModel {
         // "Advanced…" open with a live @Query source, the section always reflects current tags
         // with no relaunch.
         filterVM.availableUserTags  = userTags
+        if let setBeforeFilters {
+            filterVM.take(handedOver: setBeforeFilters)
+            self.setBeforeFilters = nil
+        }
         mirrorParameters(into: filterVM)
     }
 
@@ -1713,7 +1750,7 @@ final class MacSearchViewModel {
     /// split out for ``applyParameters(_:)`` (#1646): a hand-off or a recalled search replaces the
     /// parameters, and until this ran there too the filter view model kept the search before it.
     /// Whatever derived from it outside the popover then re-applied that search: the banner's ✕ (now
-    /// ``leaveWorkingCorpus()``) dropped a person's Find all mentions and emptied the list, and a
+    /// ``leaveAppliedSet()``) dropped a person's Find all mentions and emptied the list, and a
     /// change of project (``applyProjectScope()``) put back the volumes it held.
     ///
     /// - Parameter filterVM: The filter view model, which the caller has made.
@@ -1814,8 +1851,8 @@ final class MacSearchViewModel {
     ///
     /// Sets both `parameters` and the reflected UI state (scope toggles, query text, the filter
     /// view model), then bumps `parametersVersion` so `.task(id: searchTrigger)` fires a new search.
-    /// The search runs inside the applied working corpus, if there is one, and under none of the
-    /// snapshot's own document gates (`SearchParameters.runningInside(workingCorpus:)`, #1646).
+    /// The search runs inside the set it is handed over with, or inside the working corpus applied in Filters, if there is
+    /// one, and under none of the snapshot's own document gates (`SearchParameters.runningInside(workingCorpus:)`, #1646).
     ///
     /// A keyword-less person handoff (the People browser's "Find all mentions") runs on its
     /// `personRef`/`personRollupId` filter alone — `performSearch` now treats a person filter as a
@@ -1828,8 +1865,12 @@ final class MacSearchViewModel {
     /// - Parameters:
     ///   - params: The snapshot.
     ///   - savedSearch: The saved search it is, which keeps the reader's choice where it can't tell whom it is for (#2210).
-    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {
+    ///   - set: The set it was handed over with, or `nil` (`SearchViewModel.take(handedOver:)`, row L194).
+    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {
         leaveBaseForHandoff()
+        // The set first, since the parameters are gated by it below. With no filter view model yet, any set there is came with
+        // a hand-over, so the new one, or none, takes its place.
+        if let filterVM { filterVM.take(handedOver: set) } else { setBeforeFilters = set }
         // The people listed in the popover are the last search's (#2210).
         openedSavedSearch = savedSearch
         personChoices = nil
@@ -1847,7 +1888,7 @@ final class MacSearchViewModel {
         // iPhone and iPad's does (#1646). Until #1646 the corpus was dropped here with the
         // project's gates and nothing composed it back, so a hand-off or a recalled search ran
         // over the whole scope under "Inside …".
-        parameters = params.runningInside(workingCorpus: filterVM?.appliedWorkingCorpusKeys)
+        parameters = params.runningInside(workingCorpus: appliedSet?.documentKeys)
         // And the filter VM takes the new parameters, so that an edit made outside the popover
         // re-applies this search and not the one before it (`mirrorParameters(into:)`).
         if let filterVM { mirrorParameters(into: filterVM) }
@@ -1871,11 +1912,15 @@ final class MacSearchViewModel {
     /// - Parameters:
     ///   - params: The hand-off's parameters.
     ///   - savedSearch: The saved search they are, where the hand-off opens one.
-    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil) {
+    ///   - set: The set the search runs inside, where the hand-off names one (row L194).
+    ///   - asQuestion: Whether its words are a question to ask on Meaning: one from the search log, where this Mac can ask
+    ///     one (`SearchHandoff.isQuestion`).
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                      asQuestion: Bool = false) {
         let namesASearch = params.namesASearchToRun
         let heldListEngine = pinnedBase?.direction.baseEngine
-        if namesASearch { searchMode = .keywords }
-        applyParameters(params, savedSearch: savedSearch)
+        if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
+        applyParameters(params, savedSearch: savedSearch, inside: set)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
     }
 
@@ -1908,16 +1953,17 @@ final class MacSearchViewModel {
         }
     }
 
-    /// Leaves the applied working corpus, and runs the same search again over the full scope: the
+    /// Leaves the set that searches run inside, and runs the same search again over the full scope: the
     /// banner's ✕ (#1646).
     ///
-    /// Only the document gate is derived again, from the project's scope with no corpus in it. The ✕
+    /// Only the document gate is derived again, from the project's scope with no set in it. The ✕
     /// called `applyAdvancedFilters()`, which copies back every field the popover edits from the
     /// filter view model, and a facet's narrowing writes `parameters` alone: so the ✕ undid a person
     /// or a year chosen in Facets, and, until `applyParameters(_:)` mirrored its parameters, a
     /// hand-off's own filters, which after a person's Find all mentions emptied the list.
-    func leaveWorkingCorpus() {
-        filterVM?.clearWorkingCorpus()
+    func leaveAppliedSet() {
+        filterVM?.leaveAppliedSet()
+        setBeforeFilters = nil
         let scoped = scopeDerivedParams()
         parameters.documentIds        = scoped.documentIds
         parameters.excludeDocumentIds = scoped.excludeDocumentIds
@@ -1964,7 +2010,7 @@ final class MacSearchViewModel {
         // INTERSECTION — both are document-grain constraints the user applied. Missing here, an
         // applied corpus was written to `filterVM` and never reached `parameters`, so the Mac
         // search ignored it entirely while the filter sheet showed it as applied.
-        let gated = DocumentScopeGate.combine(corpus: fvm.appliedWorkingCorpusKeys,
+        let gated = DocumentScopeGate.combine(corpus: fvm.appliedSet?.documentKeys,
                                               projectGate: documentIds)
         return (volumeIds, gated, exclude)
     }
@@ -2553,7 +2599,7 @@ final class MacSearchViewModel {
                 fetchLimit: lastFetchLimit,
                 indexedVolumeCount: indexedVolumeCount,
                 parameters: submittedSearchParameters,
-                appliedCorpusId: filterVM?.appliedWorkingCorpusId,
+                appliedCorpusId: appliedSet?.workingCorpusId,
                 renderedExpression: lastRenderedExpression,
                 // See the iOS twin: a Meaning run records the route signature, never an
                 // FTS-shaped scope the appendix would decode into keyword claims. It names the

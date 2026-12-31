@@ -164,6 +164,12 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.17 — 2026-12-29 (row L188): the controls over the trajectories are menus where their names don't fit side by side (#2382),
 ///          and VoiceOver stops at each decade of both charts, one person's line at a time (#2401). A message in a chart's place
 ///          stands in the middle of the Mac's window, where three of the four stood at its left
+///   1.18 — 2026-12-30 (row L194, the owner's answer 1022): the two saved tables of people end with the address of each
+///          person's entry in a volume's list of persons, and two people of one name are told apart on the ranking by the
+///          volume that most documents name them by. Both were the index's number for the person
+///   1.19 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, under *This Chart Didn't Load*
+///          and with *Retry*, where the ranking had no one in it and two people were never named together. Nor is a table saved
+///          without the addresses of their entries
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -197,10 +203,15 @@ struct PersonAnalyticsView: View {
     @State private var didSeedYearRange = false
 
     @State private var ranking: [PersonMentionRanking] = []
+    /// The volume that most documents name each of the ranked people by, where two of them have one name, by their numbers: what
+    /// tells the two apart on the chart (row L194, the owner's answer 1022).
+    @State private var namesakesVolumes: [Int: String] = [:]
     @State private var viewMode: AnalyticsViewMode = .chart
     @State private var isLoadingRanking = false
     /// Whether the index lists no person at all, in any year, as of the last reading of an empty ranking.
     @State private var listsNoOne = false
+    /// What the ranking says where it couldn't be read from the index (row L210), or `nil` where it was.
+    @State private var rankingUnread: String?
     /// The grouping that the ranking was last read from (`AppState.personRollupGeneration`), or `nil` before the first
     /// reading. An empty ranking from an older one is about to be read again.
     @State private var rankedGeneration: Int?
@@ -253,6 +264,8 @@ struct PersonAnalyticsView: View {
     @State private var searchText: String = ""
     /// Whom the typed name finds, for the comparison's field and the network's, the best match first (#2350).
     @State private var searchResults: [PersonNameMatch] = []
+    /// What the field says where the name couldn't be looked up in the index (row L210), or `nil` where it was.
+    @State private var searchUnread: String?
 
     /// Decade toggle for the trajectory chart. Off → per-year.
     /// Active volume scope for every Person Analytics query (`nil` = whole corpus). Set via the
@@ -415,8 +428,34 @@ struct PersonAnalyticsView: View {
     /// Exports the most-mentioned-people ranking.
     private func exportRankingCSV() {
         let title = String(localized: "personAnalytics.ranking.heading", defaultValue: "Most-Mentioned People")
-        deliver(rankingInspectorTable(title: title),
-                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
+        // The rows as they are now, and not as they are once the addresses have been read.
+        deliver(for: ranking.map(\.rollupId), { [self, ranking, namesakesVolumes] in
+            rankingInspectorTable(title: title, of: ranking, namesakesVolumes: namesakesVolumes, entries: $0)
+        }, personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
+    }
+
+    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194). Where they
+    /// can't be read, no file is made, and the reader is told why (row L210).
+    ///
+    /// - Parameters:
+    ///   - people: The people in the table, by their numbers.
+    ///   - table: Makes the table, given the addresses by number.
+    ///   - provenance: The methods statement to stamp above it.
+    private func deliver(for people: [Int], _ table: @escaping @MainActor ([Int: String]) -> ChartInspectorData,
+                         _ provenance: AnalyticsProvenance) {
+        Task {
+            var entries: [Int: String] = [:]
+            if let store = appState.personMentionStore {
+                do {
+                    entries = try await PersonAnalyticsExport.entryAddresses(of: people, people: store,
+                                                                             structures: appState.indexingPipeline)
+                } catch {
+                    exportError = FailureWords.peopleNotRead(error, "Reading people’s entries for a saved table")
+                    return
+                }
+            }
+            deliver(table(entries), provenance)
+        }
     }
 
     /// The per-person trajectory series exactly as the CSV exports them — plotted value
@@ -431,7 +470,7 @@ struct PersonAnalyticsView: View {
     private func exportTrajectoryCSV() {
         let title = String(localized: "personAnalytics.comparison.heading", defaultValue: "Mention Trajectories")
         let series = trajectoryExportSeries()
-        deliver(trajectoryInspectorTable(title: title, series: series),
+        deliver(for: series.map(\.rollupId), { [self] in trajectoryInspectorTable(title: title, series: series, entries: $0) },
                 personProvenance(figureTitle: title,
                                  periodGrain: periodGrainLabel,
                                  valueMode: normalization.pickerLabel,
@@ -492,10 +531,11 @@ struct PersonAnalyticsView: View {
     /// The trajectory's tabular form — one build shared by export and descriptor (#268).
     private func trajectoryInspectorTable(
         title: String,
-        series: [PersonComparison.Series]
+        series: [PersonComparison.Series],
+        entries: [Int: String] = [:]
     ) -> ChartInspectorData {
         AnalyticsChartTables.personTrajectoryTable(
-            title: title, periodColumn: periodGrainLabel, series: series,
+            title: title, periodColumn: periodGrainLabel, series: series, entries: entries,
             isNormalized: isNormalized)
     }
 
@@ -816,6 +856,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let rankingUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: rankingUnread) {
+                    Task { await loadRanking() }
+                }
             } else if ranking.isEmpty, listsNoOne, appState.isGatheringPeople {
                 StillGatheringPeople()
             } else if ranking.isEmpty {
@@ -875,17 +919,17 @@ struct PersonAnalyticsView: View {
 
     /// The ranking's tabular form — ONE build shared by the CSV export and the Audio Graph
     /// descriptor (#268), so the sonified series and the exported one cannot drift.
-    private func rankingInspectorTable(title: String) -> ChartInspectorData {
-        // Same id/suffix pairing the chart uses (`rankingChart`'s local `rowKey`), so the
-        // "chart label" column matches the figure's y-axis text row for row.
-        let labels = disambiguatedRankingLabels(
-            ranking.map { (id: String($0.rollupId), name: $0.canonicalName, shortSuffix: String($0.rollupId)) })
+    private func rankingInspectorTable(title: String, of ranking: [PersonMentionRanking],
+                                       namesakesVolumes: [Int: String], entries: [Int: String] = [:]) -> ChartInspectorData {
+        // The chart's own labels, so the "chart label" column matches the figure's y-axis text row for row.
+        let labels = PersonAnalyticsMath.rankingLabels(ranking, volumes: namesakesVolumes)
         return AnalyticsChartTables.personRankingTable(
             title: title,
             rows: ranking.map { (rollupId: $0.rollupId,
                                  name: $0.canonicalName,
                                  axisLabel: labels[String($0.rollupId)] ?? $0.canonicalName,
-                                 documents: $0.mentionCount) })
+                                 documents: $0.mentionCount) },
+            entries: entries)
     }
 
     private var rankingChart: some View {
@@ -896,10 +940,11 @@ struct PersonAnalyticsView: View {
             .axChartDescriptor(
                 inspector: rankingInspectorTable(
                     title: String(localized: "personAnalytics.ranking.heading",
-                                  defaultValue: "Most-Mentioned People")),
+                                  defaultValue: "Most-Mentioned People"),
+                    of: ranking, namesakesVolumes: namesakesVolumes),
                 title: String(localized: "personAnalytics.ranking.heading",
                               defaultValue: "Most-Mentioned People"),
-                labelColumn: 2, valueColumn: 4)
+                labelColumn: 2, valueColumn: 3)
             // Interaction belongs to the on-screen chart only; the exported figure omits it.
             .chartOverlay { proxy in
                 GeometryReader { geo in
@@ -936,9 +981,7 @@ struct PersonAnalyticsView: View {
         // This keying is kept verbatim in the export — re-keying on names for a published figure
         // would reintroduce the merged-bar bug into the artifact of record.
         let rowKey: (PersonMentionRanking) -> String = { String($0.rollupId) }
-        let axisLabels = disambiguatedRankingLabels(
-            ranking.map { (id: rowKey($0), name: $0.canonicalName, shortSuffix: String($0.rollupId)) }
-        )
+        let axisLabels = PersonAnalyticsMath.rankingLabels(ranking, volumes: namesakesVolumes)
         return Chart(ranking) { row in
             BarMark(
                 x: .value(String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents"),
@@ -1045,6 +1088,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let unread = comparison.documentsUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: unread) {
+                    Task { await loadTrajectories() }
+                }
             } else if trajectoryPoints.isEmpty, leavesOutShares {
                 // Everyone chosen is named, but only where there are too few documents for a share.
                 let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
@@ -1093,6 +1140,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let unread = comparison.sharedUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: unread) {
+                    Task { await loadRelationship() }
+                }
             } else if relationshipPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.relationship.empty.title", defaultValue: "No Shared Documents"),
@@ -1230,6 +1281,7 @@ struct PersonAnalyticsView: View {
                 .task(id: personSearchKey) { await runPersonSearch() }
             }
             .padding(.horizontal)
+            searchUnreadNote
 
             if !searchResults.isEmpty {
                 VStack(spacing: 0) {
@@ -1252,6 +1304,19 @@ struct PersonAnalyticsView: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    /// That a typed name couldn't be looked up, under either field (row L210). The field listed no one.
+    @ViewBuilder
+    private var searchUnreadNote: some View {
+        if let searchUnread {
+            Text(searchUnread)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+        }
     }
 
     /// One person the typed name finds, in either field's list: their name, the spelling that matched where theirs hasn't the
@@ -1289,6 +1354,7 @@ struct PersonAnalyticsView: View {
             #if os(iOS)
             .id(PersonFieldAboveItsPeople.fieldID)
             #endif
+            searchUnreadNote
 
             if atComparisonCap {
                 Text(CountCopy.phrase(Self.maxComparisonPeople,
@@ -1437,7 +1503,7 @@ struct PersonAnalyticsView: View {
         .chartStops(trajectoryStops, byDecade: byDecade)
         // #268: THE chart the refusal cannot protect — the table interleaves every person's
         // rows and all its cells parse, so fed whole it would sonify one zig-zag crossing
-        // every person. Split by Person (0); label = period (2); value = Plotted (5), which
+        // every person. Split by Person (0); label = period (1); value = Plotted (4), which
         // matches raw-vs-normalized exactly.
         .axChartDescriptor(
             inspector: trajectoryInspectorTable(
@@ -1446,7 +1512,7 @@ struct PersonAnalyticsView: View {
                 series: trajectoryExportSeries()),
             title: String(localized: "personAnalytics.comparison.heading",
                           defaultValue: "Mention Trajectories"),
-            labelColumn: 2, valueColumn: 5, splitBySeriesColumn: 0)
+            labelColumn: 1, valueColumn: 4, splitBySeriesColumn: 0)
         .frame(height: 300)
         .padding(.horizontal)
     }
@@ -1589,12 +1655,33 @@ struct PersonAnalyticsView: View {
         guard let store = appState.personMentionStore else { return }
         isLoadingRanking = true
         let range = yearRange, generation = appState.personRollupGeneration
-        ranking = (try? await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)) ?? []
-        // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
-        let anyone = ranking.isEmpty ? (try? await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1)) ?? [] : ranking
-        listsNoOne = anyone.isEmpty
+        do {
+            let ranked = try await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)
+            // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
+            let anyone = ranked.isEmpty ? try await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1) : ranked
+            let volumes = await volumesOfNamesakes(among: ranked, in: store)
+            ranking = ranked
+            namesakesVolumes = volumes
+            listsNoOne = anyone.isEmpty
+            rankingUnread = nil
+        } catch {
+            ranking = []
+            rankingUnread = FailureWords.peopleNotRead(error, "Ranking people by their mentions")
+        }
         rankedGeneration = generation
         isLoadingRanking = false
+    }
+
+    /// The volume that most documents name each person by, for those of `people` who share a name: "1977–1980, vol. XI, pt. 1"
+    /// for the Hamilton Fish who was a congressman, and "1873, pt. 1, vol. I" for the Secretary of State.
+    private func volumesOfNamesakes(among people: [PersonMentionRanking], in store: PersonMentionStore) async -> [Int: String] {
+        let shared = Dictionary(grouping: people, by: \.canonicalName).values.filter { $0.count > 1 }.joined().map(\.rollupId)
+        guard !shared.isEmpty else { return [:] }
+        let entries = await FailureWords.passingOver("Telling people of one name apart") { try await store.mainEntries(of: shared) } ?? [:]
+        return entries.mapValues { entry in
+            appState.manifestStore.entry(forVolumeId: entry.volumeId)
+                .map { FRUSShortCitation($0).volume(in: .historyAtState, namesSeries: false) } ?? entry.volumeId
+        }
     }
 
     /// What the lookup of a typed name goes by: the text, and the grouping whose numbers its people have, since a name left in
@@ -1605,12 +1692,23 @@ struct PersonAnalyticsView: View {
     /// to an earlier letter never takes the place of a later one's, nor fills the list once the field is empty.
     private func runPersonSearch() async {
         let name = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return searchResults = [] }
+        guard !name.isEmpty else {
+            searchUnread = nil
+            return searchResults = []
+        }
         try? await Task.sleep(for: .milliseconds(150))
         guard !Task.isCancelled, let store = appState.personMentionStore else { return }
-        let found = (try? await store.peopleMatchingName(name))?.people ?? []
+        let found: [PersonNameMatch], failure: String?
+        do {
+            found = try await store.peopleMatchingName(name).people
+            failure = nil
+        } catch {
+            found = []
+            failure = FailureWords.peopleNotRead(error, "Looking up a person’s name")
+        }
         guard !Task.isCancelled else { return }
         searchResults = found
+        searchUnread = failure
     }
 
     /// Reads what the trajectories draw (``PersonComparison/readDocuments(from:volumeIds:)``).
@@ -1646,6 +1744,8 @@ struct PersonAnalyticsView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L206): out of `PersonAnalyticsView`, which had it as eight states of its own
+///   1.1 — 2026-12-30 (row L210): `documentsUnread` and `sharedUnread`, where an index that can't be read was one that names
+///         none of them
 @Observable
 @MainActor
 final class PersonComparison {
@@ -1674,6 +1774,10 @@ final class PersonComparison {
     private(set) var isReadingDocuments = false
     /// Whether the documents that name both people are being read.
     private(set) var isReadingShared = false
+    /// What the trajectories say where the documents that name each person couldn't be read (row L210), or `nil`.
+    private(set) var documentsUnread: String?
+    /// The same, of the documents that name both.
+    private(set) var sharedUnread: String?
 
     /// How many readings of their documents have started. Only the last to start writes what it finds, so that two people
     /// added quickly don't leave the chart with what the first reading found, for one of them (finding CA-5-2).
@@ -1762,9 +1866,16 @@ final class PersonComparison {
         let asked = people, numbers = asked.map(\.rollupId)
         async let named = store.mentioningDocumentTrajectories(rollupIds: numbers, volumeIds: volumeIds)
         async let totals = store.datedDocumentsInTaggedVolumesByYear(volumeIds: volumeIds)
-        let documents = (try? await named) ?? [:]
-        let byYear = (try? await totals) ?? [:]
+        let documents: [Int: [Int: Int]], byYear: [Int: Int], failure: String?
+        do {
+            (documents, byYear) = try await (named, totals)
+            failure = nil
+        } catch {
+            (documents, byYear) = ([:], [:])
+            failure = FailureWords.peopleNotRead(error, "Reading the documents that name each person")
+        }
         guard read == readsStarted else { return }
+        documentsUnread = failure
         for index in lines.indices where asked.contains(lines[index].person) {
             lines[index].documents = documents[lines[index].person.rollupId] ?? [:]
         }
@@ -1779,19 +1890,25 @@ final class PersonComparison {
         let read = sharedReadsStarted
         guard let store, lines.count == 2 else {
             sharedDocuments = [:]
+            sharedUnread = nil
             isReadingShared = false
             return
         }
         isReadingShared = true
         await findPeopleAgain(using: store)
         let pair = people
-        var byYear: [Int: Int] = [:]
+        var byYear: [Int: Int] = [:], failure: String?
         if pair.count == 2 {
-            byYear = (try? await store.coMentionTimeline(rollupA: pair[0].rollupId, rollupB: pair[1].rollupId,
-                                                         volumeIds: volumeIds)) ?? [:]
+            do {
+                byYear = try await store.coMentionTimeline(rollupA: pair[0].rollupId, rollupB: pair[1].rollupId,
+                                                           volumeIds: volumeIds)
+            } catch {
+                failure = FailureWords.peopleNotRead(error, "Reading the documents that name two people")
+            }
         }
         guard read == sharedReadsStarted else { return }
         sharedDocuments = byYear
+        sharedUnread = failure
         isReadingShared = false
     }
 }

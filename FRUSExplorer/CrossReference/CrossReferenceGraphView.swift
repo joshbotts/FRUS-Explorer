@@ -36,14 +36,14 @@ enum CompactGraphContent {
 /// layout (`CrossReferenceGraphViewModel.forceDirectedLayout`, Fruchterman–Reingold
 /// since #1764), with animated settling that respects the system Reduce Motion setting.
 ///
-/// When the total node count exceeds 30, same-volume nodes are grouped into cluster
-/// nodes. Clusters expand on tap/click.
+/// Where the canvas has no room for every document, the graph draws them in groups, each opened by a
+/// tap or a click, and a line over it says so (row L190).
 ///
 /// ## Node Labels
 /// A node's label is its number ("Doc. 42"), its page ("p. 531") or its header cut to 20
-/// characters, with its date under it; a cluster's is its count ("12 docs"). Labels are
-/// placed by `GraphNodeLabels` in `labelPriority` order (#1764): the central document's
-/// always, every other below or above its node only where it keeps clear of the labels
+/// characters, with its date under it; a group's is its volume, years or dates over its count
+/// ("12 docs"). Labels are placed by `GraphNodeLabels` in `labelPriority` order (#1764): the central
+/// document's always, every other below or above its node only where it keeps clear of the labels
 /// already placed and of every other disc.
 ///
 /// ## Edge Labels
@@ -58,9 +58,9 @@ enum CompactGraphContent {
 ///
 /// ## Accessibility
 /// The `Canvas` is hidden from VoiceOver. Transparent hit-area buttons overlaid at
-/// each node position serve as accessibility elements, each labelled with the document
-/// title and its role (inbound / outbound / cluster). This satisfies the requirement for
-/// explicit accessibility element overlays on custom Canvas views.
+/// each node position take taps, clicks and keyboard focus. VoiceOver reads the graph as a list
+/// of its documents instead (`graphAccessibilityList`), every one of them, whatever the canvas
+/// draws in groups.
 ///
 /// ## Reduce Motion
 /// The force-directed settling animation is disabled when the system Reduce Motion
@@ -177,6 +177,11 @@ enum CompactGraphContent {
 ///          and iPhone's leaves out the advice to resize a window; VoiceOver says the reference list's *hops*
 ///   2.20 — 2026-12-29 (row L188, #2382): the layout and the depth are in a bar of their own (``GraphControlBar``), as menus
 ///          where the row can't hold their names, which every iPhone cut
+///   2.21 — 2026-12-29 (row L190, #2427, #2384): a graph too large for its canvas is drawn in groups by volume, by the volumes'
+///          years or by date (the owner's answer 1014), with a line over it that says so and closes them (``GraphGroupsNote``).
+///          An opened group that needs more room is laid out on a larger sheet, shown whole. A touch or a click takes the
+///          circle the reader sees, since no node's reach covers another's disc. Volumes go by their names, where a
+///          document's card, the strip of documents visited and a document with no heading gave their files'
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -245,6 +250,7 @@ struct CrossReferenceGraphView: View {
     /// filter bar switches between them.
     @State private var compactContentMode: CompactGraphContent = .list
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #endif
 
     init(
@@ -520,7 +526,7 @@ struct CrossReferenceGraphView: View {
 
     /// What a visit of the capture's documents lists on this device: the packet the plan editor would
     /// derive from them, both halves on, read through the same data source and bundled indexes
-    /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from.
+    /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from, or it can't be read (L210).
     private func visitPreview(of capture: CrossReferenceGraphCapture) async -> CrossReferenceGraphVisitPreview? {
         guard let pipeline = appState.indexingPipeline else { return nil }
         let manifest = appState.manifestStore.catalogueEntries
@@ -530,6 +536,7 @@ struct CrossReferenceGraphView: View {
         let model = await TripPacketBuilder.build(
             sourceDocuments: capture.seeds, referenceDocuments: capture.seeds, researchQuestion: nil,
             dataSource: dataSource, indexes: .bundled)
+        guard dataSource.reads.failure == nil else { return nil }
         return CrossReferenceGraphVisitPreview(model: model, capture: capture,
                                                indexedVolumeIds: appState.indexedVolumeIds)
     }
@@ -576,15 +583,44 @@ struct CrossReferenceGraphView: View {
     }
 
     /// Canvas with the time brush and legend strip docked beneath it (outside
-    /// the canvas, so they can never obscure nodes).
+    /// the canvas, so they can never obscure nodes), and over it, on a narrow screen,
+    /// the line that says the graph is in groups.
+    ///
+    /// The whole of it is measured, and the canvas told how much room it would have without that line and
+    /// with a key of one row: whether the graph is in groups can't depend on the line that says so.
     private var graphWithLegend: some View {
-        VStack(spacing: 0) {
-            graphContentArea
-            if vm.layoutMode == .timeline && vm.timelineEligible {
-                TimelineBrushView(vm: vm)
+        GeometryReader { area in
+            VStack(spacing: 0) {
+                if vm.groupsNote != nil, hasGroupsNoteOverGraph {
+                    GraphGroupsNote(vm: vm, isStacked: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
+                        .padding(.bottom, 6)
+                }
+                let isTimeline = vm.layoutMode == .timeline && vm.timelineEligible
+                graphContentArea(room: CGSize(width: area.size.width,
+                                              height: max(area.size.height - min(legendRowHeight, 40) - (isTimeline ? 30 : 0), 0)))
+                if isTimeline {
+                    TimelineBrushView(vm: vm)
+                }
+                CrossReferenceGraphKey(hasFartherDocuments: vm.displayNodes.contains(where: CrossReferenceGraphViewModel.isFarther),
+                                       hasCollections: vm.displayNodes.contains(where: \.isUnit),
+                                       hasCentralFiles: vm.displayNodes.contains { $0.centralFileClassKey != nil })
             }
-            legendFooter
         }
+    }
+
+    /// The height of the key while it's of one row, at the reader's text size.
+    @ScaledMetric(relativeTo: .caption2) private var legendRowHeight: CGFloat = 22
+
+    /// Whether the line that says the graph is in groups stands over the graph: on a narrow screen, and at the largest text
+    /// sizes, where the bar has no room for it (``GraphControlBar``).
+    private var hasGroupsNoteOverGraph: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize
+        #else
+        false
+        #endif
     }
 
     /// Canvas with the optional reference-list side panel (regular widths).
@@ -613,15 +649,19 @@ struct CrossReferenceGraphView: View {
 
     // MARK: - Graph Content
 
+    /// - Parameter room: The canvas as it would be without the line that says the graph is in groups, and with a key of one row.
     @ViewBuilder
-    private var graphContentArea: some View {
+    private func graphContentArea(room: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { geo in
+                // The layout's own size, which an opened group can make larger than the canvas; its middle is the canvas's.
+                let sheet = vm.layoutSize == .zero ? geo.size : vm.layoutSize
                 ZStack(alignment: .topLeading) {
-                    graphCanvas
                     edgeHitAreas    // invisible hit areas at each edge midpoint
                     nodeHitAreas
                 }
+                .frame(width: sheet.width, height: sheet.height)
+                .frame(width: geo.size.width, height: geo.size.height)
                 .scaleEffect(vm.scale, anchor: .center)
                 .offset(vm.panOffset)
                 // The empty canvas takes hits, so a drag, pinch or double-tap can start there as
@@ -631,8 +671,10 @@ struct CrossReferenceGraphView: View {
                 .gesture(panGesture)
                 .gesture(resetViewportGesture)
                 .onChange(of: geo.size, initial: true) { _, size in
-                    vm.onCanvasSizeChanged(size, reduceMotion: reduceMotion)
+                    vm.onCanvasSizeChanged(size, room: room, reduceMotion: reduceMotion)
                 }
+                // Under the hit areas, and as large as the canvas whatever the sheet's size.
+                .background { graphCanvas(of: sheet) }
                 #if os(macOS)
                 .background {
                     // Scroll-wheel / trackpad-scroll zoom (spec Section 11:
@@ -682,24 +724,12 @@ struct CrossReferenceGraphView: View {
 
     @ViewBuilder
     private var graphAccessibilityList: some View {
-        // Reads the *base* nodes so VoiceOver always lists real documents, even
-        // while the canvas folds some of them into timeline date clusters; in the
-        // reference list's order (#1764), so VoiceOver reads the rows the eye sees.
-        let order = CrossReferenceGraphViewModel.precedesInReferenceList
-        let inbound = vm.baseDisplayNodes.filter {
-            if case .inbound = $0.kind { return true }
-            if case .clusterInbound = $0.kind { return true }
-            return false
-        }.sorted(by: order)
-        let outbound = vm.baseDisplayNodes.filter {
-            if case .outbound = $0.kind { return true }
-            if case .clusterOutbound = $0.kind { return true }
-            return false
-        }.sorted(by: order)
-        let extended = vm.baseDisplayNodes.filter {
-            if case .extended = $0.kind { return true }
-            return false
-        }.sorted(by: order)
+        // Reads the graph as built, so VoiceOver always lists every document, even
+        // while the canvas draws some of them in groups; in the reference list's
+        // order (#1764), so VoiceOver reads the rows the eye sees.
+        let inbound = vm.listedNodes.filter(CrossReferenceGraphViewModel.isInbound)
+        let outbound = vm.listedNodes.filter(CrossReferenceGraphViewModel.isOutbound)
+        let extended = vm.listedNodes.filter(CrossReferenceGraphViewModel.isFarther)
 
         VStack(alignment: .leading, spacing: 0) {
             if !inbound.isEmpty {
@@ -791,6 +821,9 @@ struct CrossReferenceGraphView: View {
         /// every adjacent node. Everything outside the set draws dimmed so the
         /// active neighbourhood pops out of a dense graph. `nil` = no focus.
         let focusKeys: Set<String>?
+        /// The edges that lead each circle back to the center, while the graph is in groups: every other is drawn fainter (row
+        /// L190). `nil` = every edge at its own strength.
+        let leadingEdgeIds: Set<String>?
 
         /// `true` when `key` should draw at full strength.
         func isFocused(_ key: String) -> Bool {
@@ -805,7 +838,8 @@ struct CrossReferenceGraphView: View {
         let resolvedEdge = vm.resolvedEdgeKey
 
         var focusKeys: Set<String>? = nil
-        if let key = resolvedNode {
+        // A document that stands in a closed group is on no circle to focus.
+        if let key = resolvedNode, vm.displayNodes.contains(where: { $0.id == key }) {
             var keys: Set<String> = [key]
             for edge in vm.displayEdges where edge.source == key || edge.target == key {
                 keys.insert(edge.source)
@@ -834,15 +868,17 @@ struct CrossReferenceGraphView: View {
             hasParkedNodes: vm.timelineHasParkedNodes,
             labelOrder: vm.labelPriority(focusKeys: focusKeys),
             isSettling: vm.isAnimatingLayout,
-            focusKeys: focusKeys
+            focusKeys: focusKeys,
+            leadingEdgeIds: vm.leadingEdgeIds
         )
     }
 
     // MARK: - Canvas
 
-    private var graphCanvas: some View {
+    /// The graph as it's drawn, on a sheet of a size.
+    private func graphCanvas(of sheet: CGSize) -> some View {
         let snapshot = makeRenderSnapshot()
-        return Canvas { context, size in
+        return GraphSheetCanvas(scale: vm.scale, offset: vm.panOffset, sheet: sheet) { context, size in
             // Date axis first so nodes and labels draw above it (timeline mode only).
             if snapshot.isTimeline {
                 drawTimelineAxis(snapshot, in: &context, size: size)
@@ -859,6 +895,7 @@ struct CrossReferenceGraphView: View {
                          referenceType: edge.referenceType,
                          degree: edge.degree,
                          isSelected: snapshot.resolvedEdgeKey == edge.id,
+                         isFaint: snapshot.leadingEdgeIds.map { !$0.contains(edge.id) } ?? false,
                          referenceCount: edge.referenceCount,
                          targetRadius: snapshot.radii[edge.target] ?? 18)
             }
@@ -873,7 +910,7 @@ struct CrossReferenceGraphView: View {
                          radius: snapshot.radii[node.id] ?? 18)
             }
             // Labels last, above every disc and edge (#1764).
-            drawLabels(snapshot, in: &context)
+            drawLabels(snapshot, in: &context, size: size)
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -958,14 +995,7 @@ struct CrossReferenceGraphView: View {
             return String(localized: "graph.node.unit.hint",
                           defaultValue: "Opens this collection’s record. There is no document here to open.")
         }
-        if node.isDateCluster {
-            return String(localized: "graph.node.dateCluster.hint",
-                          defaultValue: "Expands this date group")
-        }
-        if node.isCluster {
-            return String(localized: "graph.node.cluster.hint",
-                          defaultValue: "Right-click or long-press for options")
-        }
+        if node.group != nil { return Self.openGroupName }
         return String(localized: "graph.node.hint",
                       defaultValue: "Shows details; right-click or long-press for actions")
     }
@@ -977,6 +1007,7 @@ struct CrossReferenceGraphView: View {
         // SwiftUI focus system. Tab-key and Full Keyboard Access users can now navigate
         // between nodes without VoiceOver (F-018).
         Button {
+            guard !vm.hasJustOpenedAGroup else { return }
             // #837: a unit node terminates the walk. There is no document behind it to select,
             // recentre on, or open — so the tap routes to the collection record and returns
             // before any of the document-node handling below.
@@ -985,6 +1016,11 @@ struct CrossReferenceGraphView: View {
                    let record = CollectionAuthorityStore.shared?.record(id: id) {
                     unitCollectionRecord = record
                 }
+                return
+            }
+            // A group opens, on every platform: there's nothing about it to pin (row L190).
+            if node.group != nil {
+                vm.openGroup(node.id)
                 return
             }
             #if os(macOS)
@@ -1005,10 +1041,12 @@ struct CrossReferenceGraphView: View {
             }
             #endif
         } label: {
+            // As far as `graphNodeHitAreaDiameter` allows, but never over another node's disc, so that a touch chooses the
+            // circle the reader sees (row L190). Where two stood side by side, the later one's reach lay over the earlier.
+            let reach = 2 * (vm.nodeTouchRadii[node.id] ?? FRUSTheme.graphNodeHitAreaDiameter / 2)
             Circle()
                 .fill(Color.clear)
-                .frame(width: FRUSTheme.graphNodeHitAreaDiameter,
-                       height: FRUSTheme.graphNodeHitAreaDiameter)
+                .frame(width: reach, height: reach)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -1066,29 +1104,14 @@ struct CrossReferenceGraphView: View {
                           systemImage: "building.columns")
                 }
             }
-        } else if node.isDateCluster {
+        } else if node.group != nil {
             Button {
-                vm.toggleDateCluster(node.id)
-                vm.selectedNodeKey = nil
+                vm.openGroup(node.id)
             } label: {
-                Label(
-                    String(localized: "graph.contextMenu.expandDateCluster",
-                           defaultValue: "Expand Date Group"),
-                    systemImage: "arrow.up.left.and.arrow.down.right"
-                )
+                Label(Self.openGroupName, systemImage: "arrow.up.left.and.arrow.down.right")
             }
-        } else if node.isCluster {
-            Button {
-                vm.toggleCluster(node.id)
-                vm.selectedNodeKey = nil
-            } label: {
-                Label(
-                    String(localized: "graph.contextMenu.expandCluster",
-                           defaultValue: "Expand Cluster"),
-                    systemImage: "arrow.up.left.and.arrow.down.right"
-                )
-            }
-        } else if !node.isCentral {
+        } else if !node.isCentral, node.documentId != nil {
+            // Nothing for a central-file class, which has no document: its menu offered three items that did nothing.
             Button {
                 vm.navigateToNode(node.id)
             } label: {
@@ -1160,82 +1183,6 @@ struct CrossReferenceGraphView: View {
         }
     }
 
-    // MARK: - Legend
-
-    /// One-line legend strip rendered *below* the canvas (never over it —
-    /// the floating overlay version obscured nodes; Session 162 live-testing
-    /// feedback). Decodes node colour, the arrow convention, and node size.
-    private var legendFooter: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                legendItem(color: .blue, text: String(
-                    localized: "graph.legend.inbound",
-                    defaultValue: "Cites this document"))
-                legendItem(color: .orange, text: String(
-                    localized: "graph.legend.outbound",
-                    defaultValue: "Cited by this document"))
-                legendItem(color: .secondary.opacity(0.5), text: String(
-                    localized: "graph.legend.extended",
-                    defaultValue: "Further hops"))
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
-                    Text(String(localized: "graph.legend.arrow.short",
-                                defaultValue: "Points to the cited document"))
-                }
-                Text(String(localized: "graph.legend.size",
-                            defaultValue: "Size = connection count"))
-                // #837, conditional: the key appears only when the canvas carries a unit node.
-                // A permanent entry for something usually absent teaches a vocabulary the
-                // reader will not see, and the strip is already at its width budget.
-                if vm.displayNodes.contains(where: \.isUnit) {
-                    legendItem(color: .teal, text: String(
-                        localized: "graph.legend.unit",
-                        defaultValue: "Not printed — opens the collection"))
-                }
-            }
-            // Narrow fallback (iPhone graph mode): colours + arrow only.
-            HStack(spacing: 12) {
-                legendItem(color: .blue, text: String(
-                    localized: "graph.legend.inbound.short",
-                    defaultValue: "Cites"))
-                legendItem(color: .orange, text: String(
-                    localized: "graph.legend.outbound.short",
-                    defaultValue: "Cited by"))
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
-                    Text(String(localized: "graph.legend.arrow.shorter",
-                                defaultValue: "To the cited document"))
-                }
-                if vm.displayNodes.contains(where: \.isUnit) {
-                    legendItem(color: .teal, text: String(
-                        localized: "graph.legend.unit.short",
-                        defaultValue: "Not printed"))
-                }
-            }
-        }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "graph.legend.a11y",
-                                   defaultValue: "Graph legend"))
-    }
-
-    /// One colour-swatch item of the legend strip.
-    private func legendItem(color: Color, text: String) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color.opacity(0.45))
-                .frame(width: 8, height: 8)
-            Text(text)
-        }
-    }
-
     // MARK: - Info Panel
 
     /// Unified info panel: shows node details when a node is active, or edge
@@ -1247,7 +1194,8 @@ struct CrossReferenceGraphView: View {
         if let edge = vm.selectedEdge(), let context = edge.combinedContext {
             edgeInfoPanel(edge: edge, context: context)
         } else if let key = vm.resolvedNodeKey,
-                  let node = vm.displayNodes.first(where: { $0.id == key }) {
+                  let node = vm.displayNodes.first(where: { $0.id == key })
+                    ?? vm.baseDisplayNodes.first(where: { $0.id == key }) {
             nodeInfoPanel(node: node, key: key)
         }
     }
@@ -1258,15 +1206,13 @@ struct CrossReferenceGraphView: View {
             VStack(alignment: .leading, spacing: 6) {
                 // Source → Target header
                 HStack(spacing: 4) {
-                    Text(vm.displayNodes.first(where: { $0.id == edge.source })?.metadata?.header
-                         ?? edge.source)
+                    Text(vm.displayNodes.first(where: { $0.id == edge.source })?.nameAtLineEnd ?? edge.source)
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
                     Image(systemName: "arrow.right")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text(vm.displayNodes.first(where: { $0.id == edge.target })?.metadata?.header
-                         ?? edge.target)
+                    Text(vm.displayNodes.first(where: { $0.id == edge.target })?.nameAtLineEnd ?? edge.target)
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
                 }
@@ -1281,8 +1227,6 @@ struct CrossReferenceGraphView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 }
-
-                Divider()
 
                 let directionLabel = edge.degree > 1
                     ? String(localized: "graph.context.extendedRef", defaultValue: "Extended reference")
@@ -1313,8 +1257,7 @@ struct CrossReferenceGraphView: View {
     private func nodeInfoPanel(node: DisplayNode, key: String) -> some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 6) {
-                Text(node.metadata?.header
-                     ?? ((node.isCluster || node.isDateCluster) ? node.accessibilityLabel : key))
+                Text(node.title)
                     .font(.headline)
                     .lineLimit(2)
 
@@ -1324,8 +1267,8 @@ struct CrossReferenceGraphView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let volId = node.metadata?.volumeId {
-                    Text(volId)
+                if node.documentId != nil, let volumeId = node.volumeId {
+                    Text(vm.volumeName(of: volumeId))
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
@@ -1348,29 +1291,12 @@ struct CrossReferenceGraphView: View {
                     )
                 }
 
-                if !node.isDownloaded && !node.isCentral && !node.isDateCluster {
+                if !node.isDownloaded, !node.isCentral, node.documentId != nil {
                     undownloadedSection(for: node)
                 }
 
-                if node.isDateCluster {
-                    Button {
-                        vm.toggleDateCluster(key)
-                        vm.selectedNodeKey = nil
-                    } label: {
-                        Text(String(localized: "graph.dateCluster.expand",
-                                    defaultValue: "Expand Date Group"))
-                    }
-                    .buttonStyle(.bordered)
-                } else if node.isCluster {
-                    Button {
-                        vm.toggleCluster(key)
-                        vm.selectedNodeKey = nil
-                    } label: {
-                        Text(String(localized: "graph.cluster.expand",
-                                    defaultValue: "Expand Cluster"))
-                    }
-                    .buttonStyle(.bordered)
-                } else if !node.isCentral {
+                // A group opens at a tap, so its card has nothing to press, and an archival node has no document.
+                if !node.isCentral, node.documentId != nil {
                     HStack(spacing: 8) {
                         Button {
                             vm.navigateToNode(key)
@@ -1549,7 +1475,7 @@ struct CrossReferenceGraphView: View {
                         let stepsBack = vm.history.count - index
                         for _ in 0..<stepsBack { vm.navigateBack() }
                     } label: {
-                        Text(entry.header ?? "\(entry.volumeId)/\(entry.documentId)")
+                        Text(entry.title)
                             .font(.system(size: 11))
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
@@ -1562,8 +1488,8 @@ struct CrossReferenceGraphView: View {
                 }
 
                 // Current document (non-interactive)
-                if let header = vm.graph?.nodeMetadata[vm.centralKey]?.header {
-                    Text(header)
+                if let central = vm.baseDisplayNodes.first(where: \.isCentral) {
+                    Text(central.titleWithVolume)
                         .font(.system(size: 11, weight: .medium))
                         .lineLimit(1)
                         .foregroundStyle(.primary)
@@ -1616,6 +1542,10 @@ struct CrossReferenceGraphView: View {
     static var resetViewportName: String {
         String(localized: "graph.resetView.a11y", defaultValue: "Reset view")
     }
+    /// What a group's menu does with it, as a tap or a click does (row L190).
+    static var openGroupName: String {
+        String(localized: "graph.contextMenu.openGroup", defaultValue: "Open Group")
+    }
     /// Name of the Save As menu, in the toolbar and on the reference list (#1990); see ``graphInfoName``.
     static var saveAsName: String {
         String(localized: "graph.save.menu", defaultValue: "Save As")
@@ -1657,16 +1587,18 @@ struct CrossReferenceGraphView: View {
         #endif
     }
 
-    /// The info popover's paragraph on the Depth control, in the words of its choices (the owner's answer 838). An iPhone
-    /// has no window to resize, so its paragraph ends before that advice.
+    /// The info popover's paragraph on the Depth control, in the words of its choices (the owner's answer 838), and on the groups
+    /// a deep graph is drawn in (answer 1014). An iPhone has no window to resize, so its paragraph leaves that advice out.
     /// - Parameter resizesWindow: Whether the graph is in a window a reader can resize: on the Mac and iPad.
     /// - Returns: The paragraph.
     static func depthHelp(resizesWindow: Bool) -> String {
-        resizesWindow
+        let depth = resizesWindow
             ? String(localized: "graph.info.degree.body",
                      defaultValue: "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further. Resize the window to see denser graphs more clearly.")
             : String(localized: "graph.info.degree.body.phone",
                      defaultValue: "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.")
+        return depth + " " + String(localized: "graph.info.degree.groups",
+                                    defaultValue: "Where there isn’t room for every document, the graph draws them in groups: by volume, by their volumes’ years, or, on the timeline, by date. Select a group to open it.")
     }
 
     /// Whether this device gives the graph a window a reader can resize.
@@ -1909,6 +1841,8 @@ struct CrossReferenceGraphView: View {
     ///   readable without relying on node colour alone.
     /// - When `isSelected` is `true` (the edge's midpoint hit area is hovered or
     ///   pinned), the stroke is drawn brighter for feedback.
+    /// - When `isFaint` is `true`, it's drawn at 35% of its strength: in a graph in groups, every
+    ///   edge but those that lead back to the center (row L190).
     private func drawEdge(
         _ ctx: inout GraphicsContext,
         from: CGPoint,
@@ -1916,6 +1850,7 @@ struct CrossReferenceGraphView: View {
         referenceType: ReferenceType,
         degree: Int,
         isSelected: Bool,
+        isFaint: Bool,
         referenceCount: Int,
         targetRadius: CGFloat
     ) {
@@ -1928,15 +1863,16 @@ struct CrossReferenceGraphView: View {
         let isExtended = degree > 1
         let baseWidth: CGFloat = isSelected ? 2.5 : (isExtended ? 1.0 : 1.5)
         let lineWidth = baseWidth + min(CGFloat(referenceCount - 1) * 0.5, 2.0)
+        let strength = isFaint ? 0.35 : 1
         let color: Color
         if isSelected {
             color = .accentColor.opacity(0.7)
         } else if isExtended {
-            color = .secondary.opacity(0.25)
+            color = .secondary.opacity(0.25 * strength)
         } else if referenceType == .editorialNote {
-            color = .accentColor.opacity(0.4)
+            color = .accentColor.opacity(0.4 * strength)
         } else {
-            color = .secondary.opacity(0.4)
+            color = .secondary.opacity(0.4 * strength)
         }
         ctx.stroke(path, with: .color(color), lineWidth: lineWidth)
 
@@ -1981,12 +1917,18 @@ struct CrossReferenceGraphView: View {
         case .inbound:                     fillColor = isSelected ? .blue.opacity(0.7) : .blue.opacity(0.3)
         case .outbound:                    fillColor = isSelected ? .orange.opacity(0.7) : .orange.opacity(0.3)
         case .extended:                    fillColor = isSelected ? .secondary.opacity(0.5) : .secondary.opacity(0.2)
-        case .clusterInbound:              fillColor = isSelected ? .blue.opacity(0.5) : .blue.opacity(0.2)
-        case .clusterOutbound:             fillColor = isSelected ? .orange.opacity(0.5) : .orange.opacity(0.2)
-        case .dateCluster:                 fillColor = isSelected ? .purple.opacity(0.5) : .purple.opacity(0.25)
+        // A group has the color of what its documents are to the center, on the timeline too: until row L190 one of dates was
+        // purple, whatever it held.
+        case .group(let group):
+            let strength = isSelected ? 0.5 : group.isOfDates ? 0.25 : 0.2
+            switch group.relation {
+            case .inbound:                 fillColor = .blue.opacity(strength)
+            case .outbound:                fillColor = .orange.opacity(strength)
+            case .extended:                fillColor = .secondary.opacity(isSelected ? 0.5 : 0.3)
+            }
         // #837. TEAL because every other hue is spoken for: accent is central, blue inbound,
-        // orange outbound (chosen for red-green safety), secondary extended, purple date
-        // clusters. And it is a CIRCLE like every other node, not the handoff's rounded square:
+        // orange outbound (chosen for red-green safety), secondary extended. And it is a
+        // CIRCLE like every other node, not the handoff's rounded square:
         // the shipped archival vocabulary already reads circle = collection and square = class,
         // and inverting it here would make one shape mean two things across one feature (owner's
         // decision, 2026-08-19). The `building.columns` glyph below carries the distinction
@@ -2030,89 +1972,46 @@ struct CrossReferenceGraphView: View {
 
     // MARK: - Node labels (#1764)
 
-    /// A node's label as the canvas draws it: its number or title, and its date under it, measured
-    /// together so `GraphNodeLabels.place(_:avoiding:settling:)` keeps the whole block clear.
+    /// A node's label as the canvas draws it: its number or title with its date under it, or a group's name with its count under
+    /// it, measured together so `GraphNodeLabels.place(_:avoiding:settling:within:)` keeps the whole block clear.
     private struct NodeLabelBlock {
-        /// The node's number, page or title, or `nil` when it has none.
-        let title: GraphicsContext.ResolvedText?
-        /// The node's date, or `nil` when it has none.
-        let date: GraphicsContext.ResolvedText?
-        /// The height the title line takes, from the top of the block to the top of the date.
-        let titleHeight: CGFloat
-        /// The block's measured size: the wider line by both lines' heights.
+        /// The lines, top to bottom, each with the distance from the top of the block to its own.
+        let lines: [(text: GraphicsContext.ResolvedText, top: CGFloat)]
+        /// The block's measured size: the widest line by all the lines' heights.
         let size: CGSize
     }
 
-    /// The text of a node's first label line: a cluster's count, a page's number (#1799), a
-    /// document's number, or its title cut by `GraphNodeLabels.shortLabel(_:limit:)`; empty for a
-    /// node with none, an archival unit's or a class's, whose names are in their VoiceOver labels and
-    /// panels.
-    private func labelText(for node: DisplayNode) -> String {
-        switch node.kind {
-        case .clusterInbound(_, let count), .clusterOutbound(_, let count):
-            return CountCopy.phrase(count,
-                                    one: String(localized: "graph.node.cluster.docsLabel.one",
-                                                defaultValue: "%@ doc"),
-                                    many: String(localized: "graph.node.cluster.docsLabel.many",
-                                                 defaultValue: "%@ docs"))
-        case .dateCluster(let periodLabel, let count, _):
-            return CountCopy.phrase(count,
-                                    one: String(localized: "graph.node.dateCluster.label.one",
-                                                defaultValue: "%1$@ doc · %2$@"),
-                                    many: String(localized: "graph.node.dateCluster.label.many",
-                                                 defaultValue: "%1$@ docs · %2$@"),
-                                    then: [periodLabel])
-        default:
-            if let page = node.metadata?.citedPage {
-                // A page the index left on its volume (#1799), named as a document is by its
-                // number; the panel's title names the volume too.
-                return String(
-                    format: String(localized: "graph.node.page %lld",
-                                   defaultValue: "p. %lld"),
-                    Int64(page)
-                )
-            } else if let num = node.metadata?.documentNumber {
-                return String(
-                    format: String(localized: "graph.node.docNumber %@",
-                                   defaultValue: "Doc. %@"),
-                    num
-                )
-            } else if let header = node.metadata?.header {
-                let trimmed = header.trimmingCharacters(in: .whitespaces)
-                return GraphNodeLabels.shortLabel(trimmed, limit: 20)
-            }
-            return ""
-        }
-    }
-
     /// A node's label block, styled and measured as the canvas draws it: the central document's in
-    /// 10 pt, every other in 8 pt, a node three hops out in a fainter colour, and the date a point
-    /// smaller under the title. `nil` for a node with neither a title nor a date.
+    /// 10 pt, every other in 8 pt, a document two hops out or more in a fainter colour, and the last line,
+    /// its date or a group's count, a point smaller and a point lower. `nil` for a node with no label.
     private func labelBlock(for node: DisplayNode, dateLabel: String?,
                             in context: GraphicsContext) -> NodeLabelBlock? {
-        let text = labelText(for: node)
-        guard !text.isEmpty || dateLabel != nil else { return nil }
+        var names = CrossReferenceGraphViewModel.labelLines(for: node)
+        let detail = node.group == nil ? dateLabel : names.popLast()
+        guard !names.isEmpty || detail != nil else { return nil }
         let isExtendedNode: Bool
         if case .extended = node.kind { isExtendedNode = true } else { isExtendedNode = false }
         let primaryStyle: AnyShapeStyle = isExtendedNode
             ? AnyShapeStyle(Color.secondary.opacity(0.6))
             : AnyShapeStyle(Color.primary.opacity(0.75))
-        let fontSize: CGFloat = node.isCentral ? 10 : 8
+        let fontSize = CrossReferenceGraphViewModel.labelPointSize(isCentral: node.isCentral)
         let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
 
-        let title = text.isEmpty ? nil : context.resolve(
-            Text(verbatim: text).font(.system(size: fontSize)).foregroundStyle(primaryStyle))
-        let date = dateLabel.map {
-            context.resolve(Text(verbatim: $0)
+        var lines: [(text: GraphicsContext.ResolvedText, top: CGFloat)] = []
+        var size = CGSize.zero
+        func add(_ text: Text) {
+            let line = context.resolve(text), measured = line.measure(in: unbounded)
+            lines.append((line, size.height))
+            size = CGSize(width: max(size.width, measured.width), height: size.height + measured.height)
+        }
+        for name in names { add(Text(verbatim: name).font(.system(size: fontSize)).foregroundStyle(primaryStyle)) }
+        if let detail {
+            if !names.isEmpty { size.height += 1 }
+            add(Text(verbatim: detail)
                 .font(.system(size: fontSize - 1))
                 .foregroundStyle(Color.secondary.opacity(isExtendedNode ? 0.6 : 0.9)))
         }
-        let titleSize = title?.measure(in: unbounded) ?? .zero
-        let dateSize = date?.measure(in: unbounded) ?? .zero
-        let titleHeight = title == nil ? 0 : titleSize.height + 1
-        return NodeLabelBlock(title: title, date: date, titleHeight: titleHeight,
-                              size: CGSize(width: max(titleSize.width, dateSize.width),
-                                           height: titleHeight + dateSize.height))
+        return NodeLabelBlock(lines: lines, size: size)
     }
 
     /// Places and draws the node labels (#1764), as the co-mention, volume and archival network
@@ -2121,12 +2020,12 @@ struct CrossReferenceGraphView: View {
     /// clear of the labels already placed and of every other disc, a node with no label's included
     /// (`CrossReferenceGraphViewModel.labelRequests(order:positions:radii:sizes:)`). While the layout
     /// animates, only the central document's label is placed. A label outside the selected node's
-    /// neighbourhood is dimmed with its node.
+    /// neighbourhood is dimmed with its node. None crosses the canvas's edges (row L190).
     ///
     /// Until #1764 a graph of 40 nodes or fewer drew every label wherever it fell and a larger one
     /// drew only the central, cluster and focused nodes' labels; at three hops from
     /// `frus1952-54v02p1` d16, 247 nodes, the iPad capture labelled the focus alone.
-    private func drawLabels(_ snapshot: GraphRenderSnapshot, in context: inout GraphicsContext) {
+    private func drawLabels(_ snapshot: GraphRenderSnapshot, in context: inout GraphicsContext, size: CGSize) {
         var blocks: [String: NodeLabelBlock] = [:]
         for node in snapshot.nodes {
             if let block = labelBlock(for: node, dateLabel: snapshot.dateLabels[node.id], in: context) {
@@ -2136,7 +2035,9 @@ struct CrossReferenceGraphView: View {
         let requests = CrossReferenceGraphViewModel.labelRequests(
             order: snapshot.labelOrder, positions: snapshot.positions, radii: snapshot.radii,
             sizes: blocks.mapValues(\.size))
-        let placed = GraphNodeLabels.place(requests, settling: snapshot.isSettling)
+        // On the timeline no name stands on the axis or its years.
+        let axis = snapshot.isTimeline ? [CGRect(x: 0, y: snapshot.axisY - 5, width: size.width, height: 24)] : []
+        let placed = GraphNodeLabels.place(requests, avoiding: axis, settling: snapshot.isSettling, within: CGRect(origin: .zero, size: size))
         if let first = requests.first, blocks[first.id] != nil,
            let plate = GraphNodeLabels.plate(for: requests, placed: placed) {
             GraphNodeLabels.drawPlate(&context, in: plate)
@@ -2145,12 +2046,8 @@ struct CrossReferenceGraphView: View {
             guard let block = blocks[id] else { continue }
             var labelContext = context
             if !snapshot.isFocused(id) { labelContext.opacity = 0.3 }
-            if let title = block.title {
-                labelContext.draw(title, at: CGPoint(x: rect.midX, y: rect.minY), anchor: .top)
-            }
-            if let date = block.date {
-                labelContext.draw(date, at: CGPoint(x: rect.midX, y: rect.minY + block.titleHeight),
-                                  anchor: .top)
+            for line in block.lines {
+                labelContext.draw(line.text, at: CGPoint(x: rect.midX, y: rect.minY + line.top), anchor: .top)
             }
         }
     }
@@ -2170,6 +2067,7 @@ struct CrossReferenceGraphView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188): out of ``CrossReferenceGraphView``, so that a test can measure it at every width
+///   1.1 — 2026-12-29 (row L190): the line that says the graph is in groups, beside the controls where there's a row for it
 struct GraphControlBar: View {
 
     /// The graph, whose layout and depth these set.
@@ -2180,6 +2078,7 @@ struct GraphControlBar: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -2188,14 +2087,14 @@ struct GraphControlBar: View {
                     layoutControl(asMenu: false)
                     Divider().frame(height: 16)
                     depthControl(asMenu: false)
-                    sparseGraphNoteInRow
+                    notesInRow
                     contentPicker
                 }
                 HStack(spacing: 12) {
                     layoutControl(asMenu: true).fixedSize()
                     Divider().frame(height: 16)
                     depthControl(asMenu: true).fixedSize()
-                    sparseGraphNoteInRow
+                    notesInRow
                     contentPicker
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -2281,12 +2180,18 @@ struct GraphControlBar: View {
                      defaultValue: "Choose how many hops of cross-references to display"))
     }
 
-    /// The note that the graph opened at two hops, in the row where there's room for one, or the row's empty middle.
+    /// What the graph has to say of itself, in the row where there's room for it: that it opened at two hops, and that it's in
+    /// groups. Or the row's empty middle.
     @ViewBuilder
-    private var sparseGraphNoteInRow: some View {
-        if vm.autoExpandedSparseGraph, !isNarrow {
-            // It takes what the controls leave, and asks for nothing, so that it doesn't turn them into menus.
-            sparseGraphNote.lineLimit(1).frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    private var notesInRow: some View {
+        let isInGroups = vm.groupsNote != nil && !dynamicTypeSize.isAccessibilitySize
+        if vm.autoExpandedSparseGraph || isInGroups, !isNarrow {
+            // They take what the controls leave, and ask for nothing, so that they don't turn the controls into menus.
+            VStack(alignment: .leading, spacing: 1) {
+                if vm.autoExpandedSparseGraph { sparseGraphNote.lineLimit(1) }
+                if isInGroups { GraphGroupsNote(vm: vm) }
+            }
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
         } else {
             Spacer(minLength: 0)
         }
@@ -2326,6 +2231,179 @@ struct GraphControlBar: View {
     }
 }
 
+// MARK: - GraphGroupsNote
+
+/// The line over a graph drawn in groups, "844 documents and 98 pages, in groups. Select one to open it.", with *Close Groups* once
+/// one is open (row L190; the owner's answer 1014).
+///
+/// VoiceOver hears only the counts: its list of the graph has every document, and no group to open.
+///
+/// Its text stops growing at the first accessibility size, as a bar's does (the owner's answer 671): at the largest it would take
+/// four lines, 204 points, from an iPhone SE's graph.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+struct GraphGroupsNote: View {
+
+    /// The graph the line is about.
+    let vm: CrossReferenceGraphViewModel
+    /// Whether *Close Groups* goes under the line, as over a narrow screen's graph, and not beside it.
+    var isStacked = false
+
+    /// What closes every open group.
+    static var closeName: String { String(localized: "graph.groups.close", defaultValue: "Close Groups") }
+
+    var body: some View {
+        if let note = vm.groupsNote, let counts = vm.countsInGroups {
+            let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(DisplayGroup.countPhrase(documents: counts.documents, pages: counts.pages))
+                if vm.hasOpenGroups {
+                    Button {
+                        vm.closeGroups()
+                    } label: {
+                        Text(Self.closeName)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.accentColor)
+                            .fixedSize()
+                            .minimumHitTarget()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
+    }
+}
+
+// MARK: - CrossReferenceGraphKey
+
+/// What the colors of a document's graph mean, on a strip *below* the canvas (never over it: the floating overlay version obscured
+/// nodes; Session 162 live-testing feedback), with the arrow's convention and, where there's room, what sets a circle's size.
+///
+/// On an iPhone, and in the Mac's window as it opens, its words are shorter, on two rows where one can't hold them all: an iPhone's
+/// can't where the graph has both farther documents and archives (row L190, the owner's answer 1020). Until that row those words
+/// left the gray circles out, which are most of a graph at two hops or three, and neither key had a word for the archives of a graph
+/// whose only ones are central files.
+///
+/// Its text stops growing at the first accessibility size, as a bar's does (the owner's answer 671): at the largest, no iPhone held
+/// one row's words, and each row takes its height from the graph.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation, from the graph's own view, with *Further hops* in the shorter words
+struct CrossReferenceGraphKey: View {
+
+    /// Whether the graph draws documents two or three hops away, alone or in groups: the gray circles.
+    let hasFartherDocuments: Bool
+
+    /// Whether it draws an archival collection (#837). A permanent entry for something usually absent would teach a vocabulary the
+    /// reader doesn't see, on a strip that's already at its width.
+    let hasCollections: Bool
+
+    /// Whether it draws a central file (#834), which has a collection's color and none to open.
+    let hasCentralFiles: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                item(color: .blue, text: String(
+                    localized: "graph.legend.inbound",
+                    defaultValue: "Cites this document"))
+                item(color: .orange, text: String(
+                    localized: "graph.legend.outbound",
+                    defaultValue: "Cited by this document"))
+                fartherItem
+                arrowItem(String(localized: "graph.legend.arrow.short",
+                                 defaultValue: "Points to the cited document"))
+                Text(String(localized: "graph.legend.size",
+                            defaultValue: "Size = connection count"))
+                if hasCollections {
+                    item(color: .teal, text: String(
+                        localized: "graph.legend.unit",
+                        defaultValue: "Not printed — opens the collection"))
+                } else if hasCentralFiles {
+                    notPrintedItem
+                }
+            }
+            HStack(spacing: 12) {
+                shorterColors
+                shorterRest
+            }
+            VStack(spacing: 3) {
+                HStack(spacing: 12) { shorterColors }
+                HStack(spacing: 12) { shorterRest }
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(String(localized: "graph.legend.a11y",
+                                   defaultValue: "Graph legend"))
+    }
+
+    /// The documents' colors, in fewer words.
+    @ViewBuilder
+    private var shorterColors: some View {
+        item(color: .blue, text: String(
+            localized: "graph.legend.inbound.short",
+            defaultValue: "Cites"))
+        item(color: .orange, text: String(
+            localized: "graph.legend.outbound.short",
+            defaultValue: "Cited by"))
+        if hasFartherDocuments { fartherItem }
+    }
+
+    /// The arrow and the archival color, in fewer words.
+    @ViewBuilder
+    private var shorterRest: some View {
+        arrowItem(String(localized: "graph.legend.arrow.shorter",
+                         defaultValue: "To the cited document"))
+        if hasCollections || hasCentralFiles { notPrintedItem }
+    }
+
+    /// The archives, in fewer words, which are true of a central file too.
+    private var notPrintedItem: some View {
+        item(color: .teal, text: String(
+            localized: "graph.legend.unit.short",
+            defaultValue: "Not printed"))
+    }
+
+    /// The gray circles, in the reference list's words.
+    private var fartherItem: some View {
+        item(color: .secondary.opacity(0.5), text: String(
+            localized: "graph.legend.extended",
+            defaultValue: "Further hops"))
+    }
+
+    /// The arrow, and what it means.
+    private func arrowItem(_ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "arrow.right")
+                .font(.system(size: 8, weight: .semibold))
+            Text(text)
+        }
+    }
+
+    /// One color of the graph, and what it means.
+    private func item(color: Color, text: String) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color.opacity(0.45))
+                .frame(width: 8, height: 8)
+            Text(text)
+        }
+    }
+}
+
 // MARK: - TimelineBrushView
 
 /// Interactive time-range brush docked beneath the timeline canvas
@@ -2335,8 +2413,8 @@ struct GraphControlBar: View {
 /// dated document. Dragging across empty space selects a window; dragging
 /// inside the window moves it; dragging its edges resizes it. While a window
 /// is active the timeline axis zooms to it, dated nodes outside disappear,
-/// and date clusters recompute on the zoomed scale — zooming in naturally
-/// dissolves them. The clear button (and a brush narrower than 2% of the
+/// and what's inside is grouped again on the zoomed scale, so zooming in
+/// takes the groups of dates apart. The clear button (and a brush narrower than 2% of the
 /// range) resets to the full extent.
 struct TimelineBrushView: View {
 
@@ -2541,6 +2619,41 @@ struct GraphSaveMenuItems: View {
         Button(action: actions.addToArchivesVisit) {
             Label(String(localized: "graph.save.visit", defaultValue: "Archives Visit…"),
                   systemImage: "building.columns")
+        }
+    }
+}
+
+// MARK: - GraphSheetCanvas
+
+/// A document's graph, drawn at the scale and offset it's shown at (row L190).
+///
+/// A graph with an opened group can be laid out on a sheet four times as wide as its canvas. Drawn in a view of that size and
+/// then scaled, it came out blank on a 13-inch iPad, whose sheet was past the 8,192 pixels that one surface could have there,
+/// and where it did come out it took sixteen times the memory of what was on the screen. This view is the canvas's size, and
+/// scales what it draws. So a graph is also sharp when the reader zooms in.
+///
+/// The hit areas over it are views, scaled and moved by the same two values with `.scaleEffect` about the middle and `.offset`,
+/// so a point of the sheet is where a touch on it lands. Both values animate, and Reset View moves the drawing with them.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L190): initial implementation
+@Animatable
+struct GraphSheetCanvas: View {
+    /// The magnification, about the middle.
+    var scale: CGFloat
+    /// How far the reader has moved the graph.
+    var offset: CGSize
+    /// The size of the sheet the graph is laid out on, whose middle is the canvas's.
+    @AnimatableIgnored var sheet: CGSize
+    /// Draws the graph in the sheet's own coordinates, given its size.
+    @AnimatableIgnored var draw: (inout GraphicsContext, CGSize) -> Void
+
+    var body: some View {
+        Canvas { context, size in
+            context.translateBy(x: size.width / 2 + offset.width, y: size.height / 2 + offset.height)
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -sheet.width / 2, y: -sheet.height / 2)
+            draw(&context, sheet)
         }
     }
 }
@@ -2759,8 +2872,7 @@ extension DisplayNode {
     /// download that does not exist.
     var glyphName: String {
         if terminatesWalk { return "building.columns" }
-        if isDateCluster { return "calendar" }
-        if isCluster { return "folder" }
+        if let group { return group.isOfDates ? "calendar" : "folder" }
         if !isDownloaded { return "icloud.slash" }
         return "doc.text"
     }

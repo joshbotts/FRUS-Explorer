@@ -169,9 +169,9 @@ struct SubseriesScorer: SimilarityScorer {
         var arrangement: VolumeArrangement?
         if candidates.contains(where: { $0.volumeId == anchor.volumeId }),
            let pipeline = dependencies.indexingPipeline {
-            // `try?` deliberately: RelatedDocumentsEngine wraps this whole call in `try?` and
-            // coalesces a throw to "no contribution", so letting one escape would zero the axis for
-            // every candidate — the exact silent-flat failure this work exists to prevent.
+            // `try?` deliberately: RelatedDocumentsEngine takes a throw from this call for an axis that
+            // couldn't be looked at (L210), so letting one escape would zero the axis for every
+            // candidate, where the floor below still tells the anchor's own volume from the rest.
             if let structure = try? await pipeline.cachedVolumeStructure(forVolumeId: anchor.volumeId),
                !structure.isEmpty {
                 arrangement = VolumeArrangement(structure)

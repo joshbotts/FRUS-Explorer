@@ -45,10 +45,10 @@ struct CorpusVolumePresence: Equatable, Sendable {
     /// update in place has been read.
     var finishedPasses: Int
     /// How many of the volume's downloads have been cancelled since launch. The queue lets a volume go for a
-    /// cancel, and for a failed attempt while it waits to retry; this moves for the first alone.
+    /// cancel, and for a download that has ended; this moves for the first alone.
     var cancelledDownloads: Int
-    /// The volume's last download failed, with its retries spent. The queue lets a volume go for each failed attempt, and
-    /// this is set at the last, until the volume is queued again.
+    /// The volume's last download failed, with its retries spent. The queue holds it until then (row L210), and this is set
+    /// at the last, until the volume is queued again.
     var hasFailedDownload = false
 }
 
@@ -166,11 +166,11 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
     ///   download behind it: put back, or already here when Download Volume asked for it, where no
     ///   indexing follows. A download another window starts needs no step on the prompt, which draws
     ///   "Downloading…" while the queue holds the volume, as iOS's page does. The failed download of a volume that
-    ///   isn't here is for the page's `downloadFailures` observer, since a failed attempt also leaves the queue while it
-    ///   waits to retry. A failed update leaves the file it was to replace, and opens that (#2378).
+    ///   isn't here is for the page's `downloadFailures` observer, which shows why. A failed update leaves the file it was to
+    ///   replace, and opens that (#2378).
     /// - "Downloading…" opens the volume again when its download is cancelled (#2313): at the prompt, or,
     ///   where the download was an update's, at the contents of the file already here. The queue may be heard
-    ///   to let the volume go before the cancel is, and alone it says nothing, since a retry may be coming.
+    ///   to let the volume go before the cancel is, and alone it says nothing of why.
     /// - The indexing phase is the page's own pass, or one it waits for, and follows
     ///   `currentIndexingProgress` to the contents. A cancel opens the volume again there too, and so does a download
     ///   that has failed for good (#2378), unless the index holds it: the page took an update's download for landed when

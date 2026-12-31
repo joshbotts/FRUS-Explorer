@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import SwiftUI
+import SwiftData
 import Charts
 
 // MARK: - AnalyticsViewMode
@@ -63,6 +64,8 @@ enum AnalyticsViewMode: String, CaseIterable {
 /// Version history:
 ///   1.0 — D1 Phase 3: initial implementation
 ///   1.1 — R-2 PR-D: `valueUnit` captured — it changes what is counted, not how it is drawn
+///   1.2 — 2026-12-30 (row L194): a chart of one of the reader's sets keeps it by its record, and a chart of a search keeps
+///          the search's filters
 struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
     /// Stable identity for `ForEach` / list membership (not part of query equality).
     let id: UUID
@@ -80,9 +83,14 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
     var savedAt: Date
     /// What the query counted. `nil` in queries saved before PR-D; treated as `documents`.
     var valueUnit: AnalyticsValueUnit?
+    /// The reader's set it counted, or `nil`. It's read again each time the query is, so a tag's chart counts what the tag is
+    /// on now, and a set that has been deleted says so.
+    var scopeRecord: ReaderSetRecord? = nil
+    /// The search whose documents it counted, or `nil`.
+    var scopeSearch: AnalyticsSearchScope? = nil
 
     /// Query equality ignoring `id`/`savedAt` — used for de-duplication and the "is the current
-    /// query already saved?" check. Scope identity is the volume-id set; `scopeLabel` is derived.
+    /// query already saved?" check. Scope identity is the volume-id set, or the set's record or search; `scopeLabel` is derived.
     ///
     /// The year range is compared only on the **date-based** axes: the categorical breakdowns
     /// (By Subseries / By Volume) ignore it entirely when computing results, so including it would
@@ -90,6 +98,7 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
     /// render an identical chart (review fix).
     func matchesQuery(_ other: SavedAnalyticsQuery) -> Bool {
         guard terms == other.terms, axis == other.axis, scopeVolumeIds == other.scopeVolumeIds,
+              scopeRecord == other.scopeRecord, scopeSearch == other.scopeSearch,
               (valueUnit ?? .documents) == (other.valueUnit ?? .documents) else {
             return false
         }
@@ -104,6 +113,13 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
             return "\(joined) · \(axis.pickerLabel) · \(scope)"
         }
         return "\(joined) · \(axis.pickerLabel)"
+    }
+}
+
+extension AnalyticsYears {
+    /// Opens a chart as it was saved, on the years it was saved with.
+    mutating func open(_ saved: SavedAnalyticsQuery) {
+        open(on: saved.yearStart...max(saved.yearStart, saved.yearEnd))
     }
 }
 
@@ -123,10 +139,14 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 /// `viewMode`. A toolbar picker switches between "By Year" and "By Subseries".
 ///
 /// ## Year range filtering
-/// `yearRangeStart` and `yearRangeEnd` default to 1861 (first FRUS volume
-/// year) and the current calendar year. The chart x-axis is pinned to this
-/// range via `.chartXScale(domain:)`. Filtering is applied in `filteredYearData`
+/// The years shown are the scope's own, from the first document it counts to the last, until the reader
+/// sets others (`AnalyticsYears`, row L194); for every indexed volume they are the series'. The chart
+/// x-axis is pinned to them via `.chartXScale(domain:)`. Filtering is applied in `filteredYearData`
 /// at display time; no re-query is needed.
+///
+/// ## The scope
+/// A chart counts every indexed volume, the volumes chosen, or a set of documents: one of the reader's own, or those a search
+/// looked in (`CorpusChartScope`, row L194). A set is read when the chart is loaded, and again when the reader changes it.
 ///
 /// ## Platform placement
 /// - **macOS**: standalone `frus.analytics` Window opened from `MainWindowView`.
@@ -211,9 +231,15 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.26 — 2026-12-29 (row L188): VoiceOver stops at each decade of a chart over years, and at each term's own where terms
 ///         are compared (`ChartStop`, #2401). The names and values given to the bars and lines are gone, since nothing read
 ///         them; and a drag by decade takes the decades it touches (#2354). *By Year*'s menu has one arrow on the Mac
+///   1.27 — 2026-12-30 (row L194, the owner's answers 1015, 1018, 1019, 1023 and 1028): a chart of one of the reader's tags,
+///         collections, working corpora or saved searches, or of what a search looked in, with a line that says how many of
+///         its documents are counted; it opens on its scope's own years, with half a year of room at each end; a chart by
+///         year or decade with nothing in the years chosen says so; and a tapped bar opens the scope's volumes alone
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
+    /// The reader's records, which a chart of one of their sets is read from.
+    @Environment(\.modelContext) private var modelContext
     /// Done's close and the View-in-Search hand-off's: the sheet's dismissal, or — at the root of
     /// the iPad Corpus Analytics window — the window's close, which brings a main window forward
     /// first (#1368).
@@ -289,36 +315,45 @@ struct AnalyticsView: View {
     @State private var selectedViewMode: AnalyticsViewMode = .chart
     @State private var chartAxis: AnalyticsChartAxis = .byYear
 
-    /// Start year for the chart x-axis and year-data filter. Defaults to 1861
-    /// (the year of the first FRUS volume).
     /// The in-chart scrubber's live selection (#306), in the chart's own x units — calendar years
     /// on the By Year axis, decade *starts* on By Decade.
     ///
-    /// Held separately from `yearRangeStart`/`yearRangeEnd` rather than bound to them directly:
+    /// Held separately from ``years`` rather than bound to them directly:
     /// Swift Charts updates this continuously through a drag, and writing the year range on every
     /// frame would re-filter and re-render the series under the user's finger. It is committed
     /// once, when the drag ends.
     @State private var scrubSelection: ClosedRange<Int>?
 
-    @State private var yearRangeStart: Int = 1861
+    /// The years the chart shows: its scope's own, until the reader sets others (row L194). They start at 1861, the year of
+    /// the first FRUS volume, and end with the calendar year until the series' last is known (`seedDefaultYearRange()`).
+    @State private var years = AnalyticsYears(bounds: ChartScrubRange.corpusFirstYear...Calendar.current.component(.year, from: Date()))
 
-    /// End year for the chart x-axis and year-data filter. Defaults to the
-    /// current calendar year, re-evaluated at view construction.
-    @State private var yearRangeEnd: Int = Calendar.current.component(.year, from: Date())
-
-    /// Guards one-time seeding of `yearRangeEnd` from the corpus span on first
+    /// Guards one-time seeding of ``years`` from the corpus span on first
     /// appearance (see `seedDefaultYearRange()`).
     @State private var didSeedYearRange = false
 
-    /// Optional volume-ID scope carried in from a `WordCloud → Analytics` handoff.
-    /// When non-empty, every chart query is restricted to these volumes; `nil`
-    /// means the whole indexed corpus (the default and only state for the
-    /// toolbar-button presentation).
-    @State private var scopeVolumeIds: [String]? = nil
+    /// What the chart counts: every indexed volume, the volumes chosen, or a set of documents (row L194).
+    @State private var chartScope = CorpusChartScope()
+    /// How often the records of the set charted have changed since the view appeared (`ReaderSetObserver`).
+    @State private var setChanges = 0
+    /// What the set was last read under, so that a term added to its chart doesn't run its saved search again.
+    @State private var setReadUnder: SetReadKey?
+    /// The reading under way. A later choice stops it.
+    @State private var setReadTask: Task<CorpusAnalyticsSetReader.Outcome, any Error>?
+    /// Whether the reading under way runs a saved search, which the line under the chips says.
+    @State private var runsASavedSearch = false
 
-    /// Human-readable label for `scopeVolumeIds` (a volume or subseries title),
-    /// shown in the scope chip. `nil` when the query is corpus-wide.
-    @State private var scopeLabel: String? = nil
+    /// What a set's reading depends on besides the set.
+    private struct SetReadKey: Equatable {
+        /// The set.
+        let set: CorpusChartSet
+        /// The changes of its records so far.
+        let changes: Int
+        /// The volumes this device has indexed, since a chart counts text.
+        let indexedVolumeIds: Set<String>
+        /// The index they are in, which a re-index replaces.
+        let indexGeneration: Int
+    }
 
     /// User preference: whether to overlay a smoothed trend line on date-bucketed
     /// charts. Defaults to true. Has no effect on the by-subseries horizontal
@@ -338,7 +373,7 @@ struct AnalyticsView: View {
     @State private var compareNormalizationMode: AnalyticsNormalizationMode = .percentOfDocuments
 
     /// Corpus document totals per year — the `% of documents` denominator (CA-4),
-    /// fetched (scoped to `scopeVolumeIds`) alongside the term data in `runSearch()`.
+    /// fetched (in ``chartScope``) alongside the term data in `reloadData()`.
     @State private var documentTotalsByYear: [Int: Int] = [:]
 
     /// Corpus document totals per decade bucket — the By-Decade `% of documents`
@@ -416,7 +451,7 @@ struct AnalyticsView: View {
     /// range carried over from another view (currently: Search's over-cap
     /// handoff — see `AnalyticsParameters`).
     ///
-    /// - Parameter initialParameters: When non-nil, `termInput`/`committedTerm`
+    /// - Parameter initialParameters: When non-nil, `committedTerm`
     ///   and the year-range bounds are seeded from it and a search is run
     ///   automatically as soon as the view appears, so the chart is already
     ///   populated — mirroring how `SearchView(initialParameters:)` immediately
@@ -482,18 +517,19 @@ struct AnalyticsView: View {
         }
     }
 
-    /// `true` when the user has narrowed the range away from its default values.
-    private var yearRangeIsCustom: Bool {
-        yearRangeStart != 1861 || yearRangeEnd != corpusMaxYear
-    }
+    /// The first year shown, for the chart's x-axis and its year-data filter.
+    private var yearRangeStart: Int { years.shown.lowerBound }
+    /// The last year shown.
+    private var yearRangeEnd: Int { years.shown.upperBound }
 
-    /// The years chosen.
-    private var chosenYears: ClosedRange<Int> { yearRangeStart...yearRangeEnd }
+    /// The years shown.
+    private var chosenYears: ClosedRange<Int> { years.shown }
 
     /// Whether the chart is by decade and the years the reader chose start or end partway through one. Every mark by
-    /// decade counts its ten years, so the chart then says that it holds years outside them (row L176).
+    /// decade counts its ten years, so the chart then says that it holds years outside them (row L176). A scope's own years
+    /// can cut one too, and there is nothing outside them to speak of.
     private var decadesAreCut: Bool {
-        chartAxis == .byDecade && yearRangeIsCustom && WholeDecades.areCut(by: chosenYears)
+        chartAxis == .byDecade && years.areNarrowed && WholeDecades.areCut(by: chosenYears)
     }
 
     // MARK: - Lines (row L176)
@@ -710,12 +746,13 @@ struct AnalyticsView: View {
     private func currentQuery() -> SavedAnalyticsQuery {
         SavedAnalyticsQuery(id: UUID(), terms: committedTerms, axis: chartAxis,
                             yearStart: yearRangeStart, yearEnd: yearRangeEnd,
-                            scopeVolumeIds: scopeVolumeIds, scopeLabel: scopeLabel, savedAt: Date(),
+                            scopeVolumeIds: chartScope.volumeIds, scopeLabel: chartScope.label, savedAt: Date(),
                             // The PREFERENCE, not the effective unit: restoring must reinstate what
                             // the researcher asked for. `valueUnit` falls back to documents on an axis
                             // or query that cannot serve occurrences, and saving that fallback would
                             // quietly demote the query for every later restore.
-                            valueUnit: storedValueUnit)
+                            valueUnit: storedValueUnit,
+                            scopeRecord: chartScope.set?.record, scopeSearch: chartScope.set?.search)
     }
 
     /// `true` when the current query is already in the saved list (drives the star's filled state).
@@ -744,7 +781,8 @@ struct AnalyticsView: View {
     }
 
     /// Records the current committed query as the most-recent (de-duplicated, capped), unless Log
-    /// Research Sessions is off (L174, answer 812). Called from `reloadData` on each committed search.
+    /// Research Sessions is off (L174, answer 812). Called from `reloadData` on each committed search, once its scope's own
+    /// years are known: until row L194 every chart opened on the same ones.
     /// It writes ONLY the recents key, so recording a recent can never clobber another window's saved
     /// queries.
     private func recordRecentQuery() {
@@ -756,10 +794,9 @@ struct AnalyticsView: View {
     private func restoreQuery(_ q: SavedAnalyticsQuery) {
         committedTerms = q.terms
         chartAxis = q.axis
-        yearRangeStart = q.yearStart
-        yearRangeEnd = q.yearEnd
-        scopeVolumeIds = (q.scopeVolumeIds?.isEmpty == true) ? nil : q.scopeVolumeIds
-        scopeLabel = scopeVolumeIds == nil ? nil : q.scopeLabel
+        years.open(q)
+        chartScope = CorpusChartScope(volumeIds: q.scopeVolumeIds, label: q.scopeLabel, record: q.scopeRecord,
+                                      search: q.scopeSearch)
         storedValueUnit = q.valueUnit ?? .documents
         termInput = ""
         reloadData()
@@ -783,7 +820,8 @@ struct AnalyticsView: View {
     /// occurrences contains document counts, whatever the picker still says.
     private var exportProvenance: AnalyticsProvenance {
         CorpusAnalyticsExport.provenance(
-            terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel,
+            terms: committedTerms, axis: chartAxis, scopeLabel: chartScope.set == nil ? chartScope.label : nil,
+            set: chartScope.countedSet(resources: .bundled),
             indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
             isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit,
             showsFitLine: showFitLine, decadesAreCut: decadesAreCut)
@@ -802,8 +840,8 @@ struct AnalyticsView: View {
             .padding(.horizontal)
     }
 
-    /// Whether a scope narrows the volumes this screen counts.
-    private var isScoped: Bool { scopeVolumeIds != nil }
+    /// Whether a scope leaves out any of the documents this device has indexed.
+    private var isScoped: Bool { chartScope.isNarrowed }
 
     /// The data table behind the active chart (D3), or `nil` when nothing is committed.
     ///
@@ -1010,6 +1048,7 @@ struct AnalyticsView: View {
                         // Wave B: one consolidated filter row (term + scope / range / group-by chips)
                         // replaces the four stacked bars, so the chart lands above the fold.
                         filterRow
+                        countedSetLine
                         if chartAxis.isCategorical && !committedTerm.isEmpty {
                             categoricalYearNote
                         }
@@ -1125,6 +1164,16 @@ struct AnalyticsView: View {
         .task(id: handoffCountKey) {
             await countHandoffMatch(for: handoffCountKey)
         }
+        // Row L194: an open chart follows its set, so a document tagged in another window is counted.
+        .background {
+            if let record = chartScope.set?.followed {
+                ReaderSetObserver(record) {
+                    setChanges += 1
+                    if !committedTerms.isEmpty { reloadData() }
+                }
+                .id(record)
+            }
+        }
     }
 
     // MARK: - Cross-View Handoff (Search ↔ Analytics)
@@ -1132,34 +1181,35 @@ struct AnalyticsView: View {
     /// Applies a `Search → Analytics` handoff: seeds the term and (if present)
     /// the year-range bounds, then runs the chart query immediately so the user
     /// lands on a populated chart rather than an empty "enter a term" prompt.
-    /// Seeds `yearRangeEnd` to the most recent corpus year on first appearance.
+    /// Seeds the last of ``years`` to the most recent corpus year on first appearance.
     /// The `@State` initialiser can't read `appState`, so the field starts at a
     /// placeholder and is corrected here once. Runs at most once per view
     /// lifetime so it never clobbers a range the user has since adjusted.
     private func seedDefaultYearRange() {
         guard !didSeedYearRange else { return }
         didSeedYearRange = true
-        yearRangeEnd = corpusMaxYear
+        years = AnalyticsYears(bounds: ChartScrubRange.corpusFirstYear...max(ChartScrubRange.corpusFirstYear, corpusMaxYear))
     }
 
     private func applyAnalyticsParameters(_ params: AnalyticsParameters?) {
         guard let params else { return }
         let term = params.term.trimmingCharacters(in: .whitespaces)
         guard !term.isEmpty else { return }
-        termInput = term
-        if let start = params.yearRangeStart { yearRangeStart = start }
-        if let end = params.yearRangeEnd { yearRangeEnd = end }
-        // Always assign the scope (including nil) so a later corpus-wide handoff
-        // clears a scope left over from a previous one on the long-lived macOS window.
-        scopeVolumeIds = (params.scopeVolumeIds?.isEmpty == true) ? nil : params.scopeVolumeIds
-        scopeLabel = scopeVolumeIds == nil ? nil : params.scopeLabel
-        runSearch()
+        termInput = ""   // The word has its chip. Left in the field, it began the next one that the reader typed.
+        // Always assign the years and the scope (including none) so a later corpus-wide handoff
+        // clears those left over from a previous one on the long-lived macOS window. Until row L194 the years
+        // stayed, so a search with no dates opened a chart of an earlier search's.
+        years.open(params)
+        chartScope = CorpusChartScope(volumeIds: params.scopeVolumeIds, label: params.scopeLabel, record: params.scopeRecord,
+                                      search: params.scopeSearch)
+        runSearch(term: term)
     }
 
-    /// Opens the `Analytics → Search` hand-off: ``handoffSearchParameters``, the search whose count
+    /// Opens the `Analytics → Search` hand-off: ``handoffDestination``, the search whose count
     /// the link prints, and switches to Search.
     ///
-    /// Carries `committedTerm` over as `keywords`, the active volume scope — so a Word Cloud →
+    /// Carries `committedTerm` over as `keywords`, the active scope — volumes as a filter, and a set of documents as the set
+    /// that Search runs inside and names (row L194) — so a Word Cloud →
     /// Analytics → Search chain lands on the documents the scoped chart drew from — and, on a
     /// date-based axis whose range the reader narrowed, the years as a `DateRange` (January 1st of
     /// the start year through December 31st of the end year). Search reads those years by its own
@@ -1167,11 +1217,11 @@ struct AnalyticsView: View {
     /// the chart (#1756, ``AnalyticsSearchHandoff``). Mirrors the `pendingSearch` handoff used
     /// throughout the app (see `PersonIndexView`, `IndexingSummaryCard`, `MacDocumentView`).
     private func openMatchingDocumentsInSearch() {
-        let parameters = handoffSearchParameters
+        guard let destination = handoffDestination else { return }
         let target = closeWindow.handOffTarget(from: sceneID)
-        appState.openSearch(parameters, from: target)
+        appState.openSearch(destination.parameters, inside: destination.set, from: target)
         #if DEBUG
-        print("[AnalyticsView] Handoff to Search — term: \"\(committedTerm)\", dateRange: \(String(describing: parameters.dateRange)), scopeVolumes: \(scopeVolumeIds?.count ?? 0)")
+        print("[AnalyticsView] Handoff to Search — term: \"\(committedTerm)\", dateRange: \(String(describing: destination.parameters.dateRange)), scopeVolumes: \(chartScope.volumeIds?.count ?? 0), set: \(destination.set?.documentKeys.count ?? 0)")
         #endif
         navigateToSearch(frontingHandOffTo: target)
     }
@@ -1182,15 +1232,15 @@ struct AnalyticsView: View {
     /// the researcher can go straight from "this subseries/volume has N matches" to
     /// the documents themselves. No date range is applied — these axes are not
     /// date-based.
+    ///
+    /// The search is the kit's, as the link's is (`CorpusChartScope.destination(term:years:bar:)`): over the documents' own
+    /// text (#1306), since a tapped bar makes the same offer — this subseries has N matches, go and see them — and in the
+    /// scope's documents alone, since the bar counts no others.
     private func openScopedDocumentsInSearch(volumeIds: [String]) {
-        guard !volumeIds.isEmpty else { return }
-        // #1306: notes and summaries OFF, for the reason `openMatchingDocumentsInSearch` gives. A
-        // tapped bar makes the same offer its header link does — this subseries has N matches, go
-        // and see them — so it owes the same arithmetic.
+        guard !volumeIds.isEmpty,
+              let destination = chartScope.destination(term: committedTerm, years: nil, bar: volumeIds) else { return }
         let target = closeWindow.handOffTarget(from: sceneID)
-        appState.openSearch(SearchParameters(keywords: committedTerm, volumeIds: volumeIds,
-                                             includeSummaries: false, includeNotes: false),
-                            from: target)
+        appState.openSearch(destination.parameters, inside: destination.set, from: target)
         #if DEBUG
         print("[AnalyticsView] Scoped handoff to Search — term: \"\(committedTerm)\", volumes: \(volumeIds.count)")
         #endif
@@ -1257,26 +1307,24 @@ struct AnalyticsView: View {
 
     // MARK: - Search Handoff Bar
 
-    /// The search the "View N documents ↗" link opens now (#1756): the committed term, the volume
-    /// scope and, on a date-based axis whose range the reader narrowed, those years.
-    private var handoffSearchParameters: SearchParameters {
-        AnalyticsSearchHandoff.parameters(term: committedTerm, axis: chartAxis,
-                                          startYear: yearRangeStart, endYear: yearRangeEnd,
-                                          yearsNarrowed: yearRangeIsCustom, scopeVolumeIds: scopeVolumeIds)
+    /// The search the "View N documents ↗" link opens now (#1756), with the set it opens it inside: the committed term, the
+    /// scope and, on a date-based axis whose years leave out some of the scope's, those years. `nil` until a set has been read.
+    private var handoffDestination: AnalyticsSearchHandoff.Destination? {
+        chartScope.destination(term: committedTerm, years: chartAxis.isDateBased && years.areNarrowed ? chosenYears : nil)
     }
 
     /// ``handoffMatch`` when it was taken for the search the link would open now, and otherwise
     /// `nil`: the link then reads without a number until Search has counted, rather than print a
     /// count for years no longer chosen.
     private var currentHandoffMatch: AnalyticsSearchHandoff.Match? {
-        guard let match = handoffMatch, match.parameters == handoffSearchParameters else { return nil }
+        guard let match = handoffMatch, match.parameters == handoffDestination?.counted else { return nil }
         return match
     }
 
     /// What the hand-off link's count is taken for (#1756).
     private struct HandoffCountKey: Equatable {
-        /// The search the link would open, or `nil` while nothing is committed, while terms are
-        /// compared, or for a term the chart refuses: the link is hidden then.
+        /// The search the link would open, as it's counted, or `nil` while nothing is committed, while terms are
+        /// compared, until a set has been read, or for a term the chart refuses: the link is hidden then.
         let parameters: SearchParameters?
         /// The chart's run, so a run again after indexing counts again.
         let fetchToken: Int
@@ -1292,7 +1340,7 @@ struct AnalyticsView: View {
     /// (`IndexingPipeline.documentKeysMatching`).
     private var handoffCountKey: HandoffCountKey {
         let counted = !isComparing && !committedTerm.isEmpty && unsupportedExactTerms.isEmpty
-        return HandoffCountKey(parameters: counted ? handoffSearchParameters : nil,
+        return HandoffCountKey(parameters: counted ? handoffDestination?.counted : nil,
                                fetchToken: fetchToken, hasSearchService: appState.searchService != nil)
     }
 
@@ -1500,8 +1548,12 @@ struct AnalyticsView: View {
             indexedVolumeIds: appState.indexedVolumeIds,
             wholeScope: .indexed,
             volumeTitle: volumeTitle,
-            scopeVolumeIds: $scopeVolumeIds,
-            scopeLabel: $scopeLabel,
+            // Under a set the bar is handed no volumes rather than none, so that it reads the set's name (`readerSets`).
+            // It writes the volumes and then the label, and a choice of volumes lets go of a set.
+            scopeVolumeIds: Binding(get: { chartScope.set == nil ? chartScope.volumeIds : [] },
+                                    set: { ids in changeScope { $0.choose(volumeIds: ids, label: $0.label) } }),
+            scopeLabel: Binding(get: { chartScope.label },
+                                set: { label in changeScope { $0.choose(volumeIds: $0.volumeIds, label: label) } }),
             onChange: {
                 guard !committedTerms.isEmpty else { return }
                 reloadData()
@@ -1509,28 +1561,72 @@ struct AnalyticsView: View {
             // The bar's Topic-index door leaves this surface for the Browse tab, so a sheet
             // presentation has to close behind it (#1274); a window passes nil and stays.
             onNavigateAway: onNavigate,
+            readerSets: ReaderSetsSection.Choice(chosen: chartScope.set?.record) { record, name in
+                changeScope { $0.choose(.record(record), label: name) }
+                guard !committedTerms.isEmpty else { return }
+                reloadData()
+            },
             presentation: .chip
         )
+    }
+
+    /// Has the chart count something else, as the scope's menu asks. The years of the scope it leaves go with it.
+    private func changeScope(_ change: (inout CorpusChartScope) -> Void) {
+        change(&chartScope)
+        years.leaveScope()
+    }
+
+    /// Under the chips, while the chart counts a set (row L194, the owner's answers 1015 and 1018): how many of its documents
+    /// are counted, in amber where some are in volumes this device hasn't indexed; or that its saved search is running. A set
+    /// with nothing to count speaks in the chart's place.
+    @ViewBuilder
+    private var countedSetLine: some View {
+        if !committedTerm.isEmpty, chartScope.set != nil {
+            if let reading = chartScope.reading {
+                if let line = CorpusAnalyticsCopy.countedSet(reading) {
+                    CountedSetLine(text: line, isWarning: reading.notIndexed > 0)
+                        .padding(.horizontal)
+                        .padding(.bottom, 4)
+                }
+            } else if runsASavedSearch {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text(CorpusAnalyticsCopy.runningTheSearch)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.bottom, 4)
+            }
+        }
     }
 
     /// The compact year-range chip, dimmed (not hidden) on the categorical axes whose breakdowns
     /// ignore the range — `categoricalYearNote` below the row explains it (design decision, Wave B).
     private var yearChip: some View {
         AnalyticsYearRangeBar(
-            start: $yearRangeStart,
-            end: $yearRangeEnd,
+            start: firstYear,
+            end: lastYear,
             corpusMaxYear: corpusMaxYear,
             isCompactWidth: isCompactWidth,
-            isCustom: yearRangeIsCustom,
-            onReset: {
-                yearRangeStart = 1861
-                yearRangeEnd = corpusMaxYear
-            },
+            isCustom: years.canReset,
+            onReset: { years.reset() },
             presentation: .chip
         )
         .controlSize(.small)   // match the sibling menu chips' height in the row
         .disabled(chartAxis.isCategorical)
         .opacity(chartAxis.isCategorical ? 0.45 : 1)
+    }
+
+    /// The first year shown, as the reader sets it.
+    private var firstYear: Binding<Int> {
+        Binding(get: { yearRangeStart }, set: { years.choose(first: $0) })
+    }
+
+    /// The last year shown, as the reader sets it.
+    private var lastYear: Binding<Int> {
+        Binding(get: { yearRangeEnd }, set: { years.choose(last: $0) })
     }
 
     /// The Administration-preset menu (one tap sets the range to a president's term), re-homed from
@@ -1542,8 +1638,8 @@ struct AnalyticsView: View {
             AdministrationPresetMenu(
                 administrations: administrations,
                 corpusMaxYear: corpusMaxYear,
-                yearStart: $yearRangeStart,
-                yearEnd: $yearRangeEnd
+                yearStart: firstYear,
+                yearEnd: lastYear
             )
             .menuStyle(.button)
             .buttonStyle(.bordered)
@@ -1712,6 +1808,10 @@ struct AnalyticsView: View {
             let message = CorpusAnalyticsCopy.indexDidNotAnswer(comparing: isComparing)
             ContentUnavailableView(message.title, systemImage: "exclamationmark.triangle",
                                    description: Text(message.detail))
+        } else if !committedTerm.isEmpty, let reading = chartScope.reading,
+                  let message = CorpusAnalyticsCopy.nothingToCount(reading) {
+            // Row L194: ahead of No Results, which would say that no document of the set has the term.
+            ContentUnavailableView(message.title, systemImage: Self.setSymbol(reading.kind), description: Text(message.detail))
         } else if committedTerm.isEmpty {
             ContentUnavailableView(
                 String(localized: "analytics.prompt.title", defaultValue: "Enter a Term"),
@@ -1742,6 +1842,16 @@ struct AnalyticsView: View {
             case .table:
                 tableContent
             }
+        }
+    }
+
+    /// The symbol of a kind of set, over what the chart says of one with nothing to count: the one its own lists have.
+    private static func setSymbol(_ kind: ReaderSetRecord.Kind?) -> String {
+        switch kind {
+        case .tag: "tag"
+        case .collection: "folder"
+        case .savedSearch: "magnifyingglass"
+        case .workingCorpus, nil: "tray.full"
         }
     }
 
@@ -1865,7 +1975,7 @@ struct AnalyticsView: View {
     ///
     /// `totals` is `documentTotalsByYear` for the By-Year axis and
     /// `documentTotalsByDecade` for the By-Decade axis — the scoped corpus denominator
-    /// fetched in `runSearch()`, keyed the same way the chart buckets its periods.
+    /// fetched in `reloadData()`, keyed the same way the chart buckets its periods.
     private func normalizedValue(count: Int, period: Int, totals: [Int: Int]) -> Double? {
         guard isNormalized else { return Double(count) }
         guard let total = totals[period], total > 0 else { return nil }
@@ -1918,10 +2028,12 @@ struct AnalyticsView: View {
     /// Swift Charts' framework-default formatting (locale thousands grouping, e.g.
     /// "4,187"), preserving the original document-count axis byte-for-byte — the raw
     /// path only supplies grid line + tick + a default `AxisValueLabel()`, exactly as
-    /// before this axis was made explicit for the normalized mode.
+    /// before this axis was made explicit for the normalized mode. Its marks are whole numbers
+    /// (row L194): over one or two documents, which a small set often comes to, the framework's own
+    /// counted in halves.
     @AxisContentBuilder
     private var valueAxisMarks: some AxisContent {
-        AxisMarks { value in
+        AxisMarks(values: isNormalized ? .automatic : .automatic(minimumStride: 1)) { value in
             AxisGridLine()
             AxisTick()
             if isNormalized {
@@ -1950,11 +2062,11 @@ struct AnalyticsView: View {
 
     /// Caption disclosing the active normalization mode beneath the By-Year / By-Decade
     /// charts. Only shown when `% of documents` is active; says what is divided by what, over the
-    /// volumes counted (`CorpusAnalyticsCopy.shareCaption(byDecade:scoped:)`).
+    /// volumes counted (`CorpusAnalyticsCopy.shareCaption(byDecade:scoped:inSet:)`).
     @ViewBuilder
     private var normalizationCaption: some View {
         if isNormalized {
-            Text(CorpusAnalyticsCopy.shareCaption(byDecade: chartAxis == .byDecade, scoped: isScoped))
+            Text(CorpusAnalyticsCopy.shareCaption(byDecade: chartAxis == .byDecade, scoped: isScoped, inSet: chartScope.set != nil))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2012,14 +2124,12 @@ struct AnalyticsView: View {
         }
         .chartForegroundStyleScale(domain: scale.domain, range: scale.range)
         .chartLegend(.hidden)
-        .chartXScale(domain: decadeStride ? WholeDecades.axis(for: chosenYears) : chosenYears)
+        .chartXScale(domain: YearAxis.domain(for: chosenYears, byDecade: decadeStride))
         .chartXAxis {
             if decadeStride {
                 decadeAxisMarks
             } else {
-                AxisMarks { _ in
-                    AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat)
-                }
+                yearAxisMarks
             }
         }
         .chartYAxis { valueAxisMarks }
@@ -2080,20 +2190,29 @@ struct AnalyticsView: View {
         }
     }
 
+    /// The x-axis of a chart by year: a line and a label where Swift Charts puts them, and at each year of a chart of ten or
+    /// fewer (`YearAxis`).
+    @AxisContentBuilder
+    private var yearAxisMarks: some AxisContent {
+        AxisMarks(values: YearAxis.marksEachYear(chosenYears) ? .stride(by: 1) : .automatic) { _ in
+            AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat)
+        }
+    }
+
     /// Applies a finished scrubber drag to the year range (#306). The arithmetic lives in
     /// `ChartScrubRange.resolve` so it can be tested; this is the state write.
     private func commitScrub(_ range: ClosedRange<Int>, decadeStride: Bool) {
         defer { scrubSelection = nil }
-        guard let resolved = ChartScrubRange.resolve(selection: range,
+        // The axis has half a year of room at each end (`YearAxis`), and a drag into it is a drag to the last year shown.
+        guard let resolved = ChartScrubRange.resolve(selection: decadeStride ? range : range.clamped(to: chosenYears),
                                                      decadeStride: decadeStride,
                                                      corpusMaxYear: corpusMaxYear) else { return }
         guard resolved.lowerBound != yearRangeStart || resolved.upperBound != yearRangeEnd else {
             return
         }
-        yearRangeStart = resolved.lowerBound
-        yearRangeEnd = resolved.upperBound
-        // Nothing else to do: the scope chip and its Reset already read `yearRangeIsCustom`, which
-        // is derived from these two, so a drag surfaces both without a second code path.
+        // Nothing else to do: the years' chip and its Reset read the same value, so a drag surfaces both without a
+        // second code path.
+        years.choose(resolved)
     }
 
     /// Display titles for the source series currently colored, resolved here (where `appState` is
@@ -2179,13 +2298,13 @@ struct AnalyticsView: View {
         .chartForegroundStyleScale(domain: compareColorScale.domain, range: compareColorScale.range)
         .chartLineStyleScale(domain: compareLineStyleScale.domain, range: compareLineStyleScale.range)
         .chartLegend(.visible)
-        .chartXScale(domain: decadeStride ? WholeDecades.axis(for: chosenYears) : chosenYears)
+        .chartXScale(domain: YearAxis.domain(for: chosenYears, byDecade: decadeStride))
         .chartYAxis { valueAxisMarks }
         .chartXAxis {
             if decadeStride {
                 decadeAxisMarks
             } else {
-                AxisMarks { _ in AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat) }
+                yearAxisMarks
             }
         }
         .chartXAxisLabel(xLabel, alignment: .center)
@@ -2272,6 +2391,9 @@ struct AnalyticsView: View {
         return VStack(alignment: .leading, spacing: 8) {
             chartHeading
 
+            if matchesAreInOtherYears {
+                nothingInTheYearsShown(total: totalAllYears)
+            } else {
             if isComparing {
                 compareIntChart(
                     lines: committedTerms.map { (term: $0, line: periodLine(for: $0)) },
@@ -2313,6 +2435,7 @@ struct AnalyticsView: View {
             totalsFootnote(filtered: totalFiltered, total: totalAllYears)
                 .padding(.horizontal)
             }
+            }
         }
         .padding(.vertical)
     }
@@ -2328,6 +2451,9 @@ struct AnalyticsView: View {
         return VStack(alignment: .leading, spacing: 8) {
             chartHeading
 
+            if matchesAreInOtherYears {
+                nothingInTheYearsShown(total: totalAll)
+            } else {
             if isComparing {
                 compareIntChart(
                     lines: committedTerms.map { (term: $0, line: periodLine(for: $0)) },
@@ -2371,6 +2497,7 @@ struct AnalyticsView: View {
 
             wholeDecadesNote(inTable: false)
                 .padding(.horizontal)
+            }
             }
         }
         .padding(.vertical)
@@ -2596,8 +2723,8 @@ struct AnalyticsView: View {
     ///    A "spans N years" figure from `yearData` would inherit that fabrication, which is why there
     ///    isn't one.
     /// 3. **The denominator is volumes indexed on this device**, not the manifest's 553, and in a scope the
-    ///    scope's among them (row L176), which are all the search looks in. A share of
-    ///    the published series would be a claim about data the device does not have.
+    ///    scope's among them (row L176), or the ones a set's documents are in (row L194), which are all the search looks in.
+    ///    A share of the published series would be a claim about data the device does not have.
     ///
     /// Returns `nil` while comparing (the sentence would need a subject) and until Search has counted
     /// the link's documents.
@@ -2606,8 +2733,8 @@ struct AnalyticsView: View {
     /// boundaries — a share gate buried in a view body is a rule nothing can check.
     private var volumeDispersion: CorpusDispersion? {
         guard !isComparing, !committedTerm.isEmpty, let match = currentHandoffMatch else { return nil }
-        let searched = scopeVolumeIds.map { appState.indexedVolumeIds.intersection($0) } ?? appState.indexedVolumeIds
-        return CorpusDispersion.make(volumeCounts: match.volumeCounts, indexedVolumeCount: searched.count)
+        return CorpusDispersion.make(volumeCounts: match.volumeCounts,
+                                     indexedVolumeCount: chartScope.searchedVolumeCount(indexed: appState.indexedVolumeIds))
     }
 
     /// The dispersion footnote: how many volumes hold the match, and — only when it is genuinely a
@@ -2624,7 +2751,9 @@ struct AnalyticsView: View {
     /// it followed a narrowed range (#1756).
     @ViewBuilder
     private var dispersionFootnote: some View {
-        if let d = volumeDispersion, let line = CorpusAnalyticsCopy.volumesLine(d, scoped: isScoped) {
+        if let d = volumeDispersion,
+           let line = chartScope.reading.map({ CorpusAnalyticsCopy.volumesLine(d, of: $0) })
+               ?? CorpusAnalyticsCopy.volumesLine(d, scoped: isScoped) {
             Text(line)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
@@ -2639,14 +2768,14 @@ struct AnalyticsView: View {
         IntegerFormatStyle<Int>.number.grouping(.never)
     }
 
-    /// Renders the count footnote shown under each chart. When the user has
-    /// narrowed the range away from defaults, displays both the in-range count
-    /// and the count of every year alongside.
+    /// Renders the count footnote shown under each chart. Where the years shown leave some of the matches out,
+    /// displays both the in-range count and the count of every year alongside: with years the reader set, with a chart
+    /// saved before its set grew past them, and with a preface dated years after the documents it introduces (row L194).
     @ViewBuilder
     private func totalsFootnote(filtered: Int, total: Int) -> some View {
         HStack(spacing: 4) {
             totalFootnote(count: filtered)
-            if yearRangeIsCustom && total != filtered {
+            if total != filtered {
                 Text(verbatim: "·")
                     .foregroundStyle(.tertiary)
                     .font(.caption)
@@ -2655,6 +2784,28 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             }
+        }
+    }
+
+    /// Whether a chart by year or by decade has matches, and none of them in the years shown (row L194), for one term or for
+    /// every term compared.
+    private var matchesAreInOtherYears: Bool {
+        let byDecade = chartAxis == .byDecade
+        return committedTerms.contains { byDecade ? !decadeSeries(for: $0).isEmpty : !yearSeries(for: $0).isEmpty }
+            && committedTerms.allSatisfy { byDecade ? filteredDecadeData(for: $0).isEmpty : filteredYearData(for: $0).isEmpty }
+    }
+
+    /// In place of a chart by year or by decade with nothing in the years shown (row L194): until then it was an empty plot.
+    /// These two place a page with no date in its volume's first year, so there is always something in some year.
+    ///
+    /// - Parameter total: How many documents of the one term match in every year, which the line under it gives.
+    @ViewBuilder
+    private func nothingInTheYearsShown(total: Int) -> some View {
+        nothingInYearsNotice(anyDated: true)
+            .padding(.horizontal)
+        if !isComparing {
+            totalsFootnote(filtered: 0, total: total)
+                .padding(.horizontal)
         }
     }
 
@@ -3252,17 +3403,32 @@ struct AnalyticsView: View {
 
     // MARK: - Search Action
 
-    /// Commits a search term and loads its data. Defaults to the live text field (`termInput`) for
-    /// the user-typed Search / Return path; callers re-running for a state change (e.g. a scope
-    /// change) call `reloadData()` directly so they never depend on the field's current contents.
-    ///
-    /// D1 Phase 1: a Search press commits exactly one term (a later phase lets the user add up to
-    /// five). The fan-out over `committedTerms` in `reloadData()` already handles a multi-term set.
-    private func runSearch(term explicitTerm: String? = nil) {
-        let term = (explicitTerm ?? termInput).trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
+    /// Charts one term in place of those on screen, for a chart that another screen opens. Return in the field adds a term to
+    /// them instead (``addTerm()``), and a change of state, such as the scope's, calls `reloadData()`.
+    private func runSearch(term: String) {
         committedTerms = [term]
         reloadData()
+    }
+
+    /// The reading of ``chartScope``'s set that a load waits for: started here where the set, its records or the index have
+    /// changed since it was last read, and `nil` where what was read still stands, or for a scope of volumes.
+    ///
+    /// A term added to the chart of a saved search therefore doesn't run the search again.
+    private func readOfTheSet() -> (key: SetReadKey, name: String?, task: Task<CorpusAnalyticsSetReader.Outcome, any Error>)? {
+        guard let set = chartScope.set else { return nil }
+        let key = SetReadKey(set: set, changes: setChanges, indexedVolumeIds: appState.indexedVolumeIds,
+                             indexGeneration: appState.indexGeneration)
+        guard chartScope.outcome == nil || setReadUnder != key else { return nil }
+        let reader = CorpusAnalyticsSetReader(
+            records: SemanticMapScopeReader(modelContext: modelContext, searchService: appState.searchService,
+                                            indexedVolumeCount: appState.indexedVolumeIds.count,
+                                            personMentionStore: appState.personMentionStore),
+            indexedVolumeIds: appState.indexedVolumeIds)
+        runsASavedSearch = reader.runsASavedSearch(set)
+        setReadTask?.cancel()
+        let task = Task { try await reader.read(set) }
+        setReadTask = task
+        return (key, set.record.flatMap(reader.name(of:)), task)
     }
 
     /// Fetches the per-axis chart data for every committed term (D1). The term-independent document
@@ -3275,6 +3441,7 @@ struct AnalyticsView: View {
         let token = fetchToken
         let terms = committedTerms
         guard !terms.isEmpty else {
+            setReadTask?.cancel()
             // Nothing committed — clear every result surface.
             yearDataByTerm = [:]; decadeDataByTerm = [:]; monthDataByTerm = [:]
             dayDataByTerm = [:]; subseriesDataByTerm = [:]; volumeDataByTerm = [:]
@@ -3287,7 +3454,6 @@ struct AnalyticsView: View {
             isLoading = false
             return
         }
-        recordRecentQuery()   // D1 Phase 3: remember this committed query
         isLoading = true
         loadFailed = false
         yearDataByTerm = [:]; decadeDataByTerm = [:]; monthDataByTerm = [:]
@@ -3297,30 +3463,41 @@ struct AnalyticsView: View {
         documentTotalsByYear = [:]; documentTotalsByDecade = [:]
         datedPeriods = CorpusAnalyticsService.DatedPeriods()
         occurrenceYearDataByTerm = [:]
-        // Restrict every axis to the active volume-ID scope (Word Cloud → Analytics handoff);
-        // `nil`/empty means the whole corpus, the default presentation.
-        let scope: Set<String>? = scopeVolumeIds.map(Set.init)
+        let set = readOfTheSet()
+        let bounds = years.bounds
         let singleTerm = terms.count == 1
         // Read once, here: `storedValueUnit` can change mid-fetch, and a task that decided to skip
         // the occurrence query must not later be treated as though it had run it.
         let unit = storedValueUnit
         Task {
             do {
+                if let set {
+                    let outcome = try await set.task.value
+                    guard token == fetchToken else { return }
+                    chartScope.take(outcome, name: set.name)
+                    setReadUnder = set.key
+                }
+                // Restrict every axis to the active scope; no volumes chosen means the whole corpus, the default presentation.
+                guard token == fetchToken else { return }
+                let scope = chartScope.counted ?? .documents(.none)
+                // The years of what it counts, which the chart opens on (row L194, the owner's answer 1028). Every indexed
+                // volume keeps the series' years.
+                let ownYears = chartScope.isNarrowed ? try await service.documentYears(scope: scope, within: bounds) : nil
                 // Term-independent corpus document totals (the % of documents denominator, CA-4),
                 // fetched once with the same scope as the numerator so a scoped share is a correct
                 // within-scope proportion.
-                async let totalsYear   = service.documentTotalsByYear(volumeIds: scope)
-                async let totalsDecade = service.documentTotalsByDecade(volumeIds: scope)
+                async let totalsYear   = service.documentTotalsByYear(scope: scope)
+                async let totalsDecade = service.documentTotalsByDecade(scope: scope)
                 // The months and days with any document, so that a line knows a zero from a gap (row L176).
-                async let periods = service.datedPeriods(volumeIds: scope)
+                async let periods = service.datedPeriods(scope: scope)
                 // Per-volume source-color breakdown drives single-term coloring only (dropped while
                 // comparing), so fetch it only for a lone committed term.
                 let yearVolumes = singleTerm
-                    ? try await service.termFrequencyByYearAndVolume(term: terms[0], volumeIds: scope)
+                    ? try await service.termFrequencyByYearAndVolume(term: terms[0], scope: scope)
                     : []
                 // Per-term axis data. The service methods are already single-term and per-term
                 // cached, so re-running after adding a term only re-hits the DB for the new term.
-                var years:     [String: [YearFrequency]]      = [:]
+                var yearCounts: [String: [YearFrequency]]     = [:]
                 var decades:   [String: [DecadeFrequency]]    = [:]
                 var months:    [String: [MonthFrequency]]     = [:]
                 var days:      [String: [DayFrequency]]       = [:]
@@ -3348,18 +3525,18 @@ struct AnalyticsView: View {
                     // series, so the second call is a cache hit and the two cannot disagree
                     // (#1305).
                     occurrenceYearVolumes = try await service.termOccurrencesByYearAndVolume(
-                        term: terms[0], volumeIds: scope)
+                        term: terms[0], scope: scope)
                     occurrenceYears[terms[0]] = try await service.termOccurrencesByYear(
-                        term: terms[0], volumeIds: scope)
+                        term: terms[0], scope: scope)
                 }
                 for term in terms {
-                    async let y  = service.termFrequencyByYear(term: term, volumeIds: scope)
-                    async let d  = service.termFrequencyByDecade(term: term, volumeIds: scope)
-                    async let m  = service.termFrequencyByMonth(term: term, volumeIds: scope)
-                    async let dd = service.termFrequencyByDay(term: term, volumeIds: scope)
-                    async let s  = service.termFrequencyBySubseries(term: term, volumeIds: scope)
-                    async let v  = service.termFrequencyByVolume(term: term, volumeIds: scope)
-                    years[term]     = try await y
+                    async let y  = service.termFrequencyByYear(term: term, scope: scope)
+                    async let d  = service.termFrequencyByDecade(term: term, scope: scope)
+                    async let m  = service.termFrequencyByMonth(term: term, scope: scope)
+                    async let dd = service.termFrequencyByDay(term: term, scope: scope)
+                    async let s  = service.termFrequencyBySubseries(term: term, scope: scope)
+                    async let v  = service.termFrequencyByVolume(term: term, scope: scope)
+                    yearCounts[term] = try await y
                     decades[term]   = try await d
                     months[term]    = try await m
                     days[term]      = try await dd
@@ -3371,7 +3548,9 @@ struct AnalyticsView: View {
                 let held = try await periods
                 // Discard this run if a newer term set superseded it mid-fetch.
                 guard token == fetchToken else { return }
-                yearDataByTerm = years
+                years.take(scopeYears: ownYears)
+                recordRecentQuery()   // D1 Phase 3: remember this committed query
+                yearDataByTerm = yearCounts
                 decadeDataByTerm = decades
                 monthDataByTerm = months
                 dayDataByTerm = days
@@ -3386,6 +3565,7 @@ struct AnalyticsView: View {
                 occurrenceAvailability = availability
             } catch {
                 guard token == fetchToken else { return }
+                recordRecentQuery()
                 loadFailed = true
                 #if DEBUG
                 print("[AnalyticsView] The chart's counts were not read — \(error)")
@@ -3393,5 +3573,42 @@ struct AnalyticsView: View {
             }
             if token == fetchToken { isLoading = false }
         }
+    }
+}
+
+// MARK: - CountedSetLine
+
+/// The line under the chart's chips that says how many of a set's documents it counts (row L194), in amber where some are in
+/// volumes this device hasn't indexed.
+///
+/// It's whole where the screen has the room. At the largest text size it takes five rows of an iPhone SE's screen, which left
+/// the chart 13 points. So where it's taller than its share it scrolls in a strip, as the word cloud's note does
+/// (``PrintedFormsNote``).
+struct CountedSetLine: View {
+
+    /// What it says: `CorpusAnalyticsCopy.countedSet(_:)`.
+    let text: String
+    /// Whether some of the set's documents aren't indexed here.
+    let isWarning: Bool
+
+    /// The line's identifier, which a UI test finds it by.
+    static let identifier = "analytics.countedSet"
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            label.fixedSize(horizontal: false, vertical: true)
+            ScrollView { label }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: PrintedFormsNote.scrollingHeight)
+        }
+    }
+
+    /// The text, at the width the chips have.
+    private var label: some View {
+        Text(verbatim: text)
+            .font(.caption2)
+            .foregroundStyle(StatusLineStyle(isWarning: isWarning))
+            .accessibilityIdentifier(Self.identifier)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

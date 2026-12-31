@@ -762,6 +762,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.19 — 2026-12-29 (plan of record row L197, #2375): `writtenCorrections`, the corrected types this index was given,
 ///         whichever launch gave them, so that one undone on another device while the app was closed is found. It's kept
 ///         with the index's other stamps and not in the index. No index version
+///  5.20 — 2026-12-30 (plan of record row L210): a statement is stepped in one place, which throws where a row can't be read
+///         (`auxStep(_:)`). Sixty-six reads took that for the end of the rows, and gave a part of their answer or none; five
+///         more statements, of the passes, dropped a write that failed. A pass that can't read back what it stored throws, and so
+///         leaves the volume without the record that its last pass finished, for the reader to index again. And opening an
+///         index no longer drops a table whose columns couldn't be read. Nothing the indexer stores changes, so no index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -4144,7 +4149,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(handle) }
         var rows: [(volumeId: String, documentId: String)] = []
-        while sqlite3_step(handle) == SQLITE_ROW {
+        while try auxStep(handle) {
             guard let volume = sqlite3_column_text(handle, 0),
                   let document = sqlite3_column_text(handle, 1) else { continue }
             rows.append((volumeId: String(cString: volume), documentId: String(cString: document)))
@@ -4182,7 +4187,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(handle) }
         var rows: [(volumeId: String, documentId: String, userTagIds: String)] = []
-        while sqlite3_step(handle) == SQLITE_ROW {
+        while try auxStep(handle) {
             guard let volume = sqlite3_column_text(handle, 0),
                   let document = sqlite3_column_text(handle, 1) else { continue }
             let stored = sqlite3_column_text(handle, 2).map { String(cString: $0) } ?? ""
@@ -4251,42 +4256,28 @@ public actor IndexingPipeline {
 
     /// The expression ``sourceExplorerFacts(volumeId:documentId:)`` reads the dateline's typo mark by:
     /// the column, or `0` on an index without it (``datelineApparentTypoColumn``).
+    ///
+    /// It throws where the file can't say (row L210), and then keeps no answer: one that was kept would have stood for as
+    /// long as the index was open.
     private var datelineApparentTypoExpression: String {
-        if datelineApparentTypoColumn == nil {
-            var stmt: OpaquePointer?
-            defer { sqlite3_finalize(stmt) }
-            var found = false
-            if sqlite3_prepare_v2(auxDb, "PRAGMA table_info(document_cache)", -1, &stmt, nil) == SQLITE_OK {
-                while sqlite3_step(stmt) == SQLITE_ROW {
-                    if let name = sqlite3_column_text(stmt, 1), String(cString: name) == "dateline_apparent_typo" {
-                        found = true
-                        break
-                    }
-                }
-            }
-            datelineApparentTypoColumn = found
+        get throws {
+            let hasColumn = try datelineApparentTypoColumn
+                ?? Self.columns(of: "document_cache", on: auxDb).contains("dateline_apparent_typo")
+            datelineApparentTypoColumn = hasColumn
+            return hasColumn ? "dc.dateline_apparent_typo" : "0"
         }
-        return datelineApparentTypoColumn == true ? "dc.dateline_apparent_typo" : "0"
     }
 
     /// The `ORDER BY` a volume's `document_cache` rows are read in: `document_order, rowid`, or
-    /// `rowid` on an index with no `document_order` (``documentOrderColumn``).
+    /// `rowid` on an index with no `document_order` (``documentOrderColumn``). It throws, and keeps no answer, where the
+    /// file can't say, as ``datelineApparentTypoExpression`` does.
     private var volumeOrder: String {
-        if documentOrderColumn == nil {
-            var stmt: OpaquePointer?
-            defer { sqlite3_finalize(stmt) }
-            var found = false
-            if sqlite3_prepare_v2(auxDb, "PRAGMA table_info(document_cache)", -1, &stmt, nil) == SQLITE_OK {
-                while sqlite3_step(stmt) == SQLITE_ROW {
-                    if let name = sqlite3_column_text(stmt, 1), String(cString: name) == "document_order" {
-                        found = true
-                        break
-                    }
-                }
-            }
-            documentOrderColumn = found
+        get throws {
+            let hasColumn = try documentOrderColumn
+                ?? Self.columns(of: "document_cache", on: auxDb).contains("document_order")
+            documentOrderColumn = hasColumn
+            return hasColumn ? "document_order, rowid" : "rowid"
         }
-        return documentOrderColumn == true ? "document_order, rowid" : "rowid"
     }
 
     /// Returns all documents for a volume in its file's order.
@@ -4308,10 +4299,11 @@ public actor IndexingPipeline {
     /// - Throws: What stopped the read, at its first statement or partway. Until row L198 one that stopped partway gave the
     ///   rows it had, or none, and a volume whose documents couldn't be read listed as one without any.
     public func documents(forVolume volumeId: String) throws -> [DocumentBrowserEntry] {
+        let order = try volumeOrder
         let sql = """
             SELECT document_id, document_number, header, dateline, source_note, is_editorial_note
             FROM document_cache WHERE volume_id = ?
-            ORDER BY \(volumeOrder)
+            ORDER BY \(order)
             """
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
@@ -4447,10 +4439,11 @@ public actor IndexingPipeline {
         forDocumentNumber documentNumber: String,
         inVolume volumeId: String
     ) throws -> DocumentBrowserEntry? {
+        let order = try volumeOrder
         let sql = """
             SELECT document_id, document_number, header, dateline, source_note, is_editorial_note
             FROM document_cache WHERE volume_id = ? AND document_number = ? COLLATE NOCASE
-            ORDER BY document_number = ? DESC, \(volumeOrder)
+            ORDER BY document_number = ? DESC, \(order)
             LIMIT 1
             """
         let stmt = try auxPrepare(sql)
@@ -4627,7 +4620,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        return sqlite3_step(s) == SQLITE_ROW
+        return try auxStep(s)
     }
 
     /// Whether `volumeId`'s indexing started and has not finished — it is running now, or it was
@@ -4679,7 +4672,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        return sqlite3_step(s) == SQLITE_ROW
+        return try auxStep(s)
     }
 
     /// A list that a volume's front matter prints, which the index keeps in a table of its own.
@@ -4719,7 +4712,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        return sqlite3_step(s) == SQLITE_ROW
+        return try auxStep(s)
     }
 
     /// Every volume that holds documents and no record that its last store pass finished (#1566):
@@ -4739,7 +4732,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         var ids = Set<String>()
-        while sqlite3_step(s) == SQLITE_ROW {
+        while try auxStep(s) {
             if let cStr = sqlite3_column_text(s, 0) {
                 ids.insert(String(cString: cStr))
             }
@@ -4790,7 +4783,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(s) }
         if let volumeId { sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP) }
         var files: [IndexedVolumeFile] = []
-        while sqlite3_step(s) == SQLITE_ROW {
+        while try auxStep(s) {
             guard let volume = sqlite3_column_text(s, 0), let sha = sqlite3_column_text(s, 1) else { continue }
             files.append(IndexedVolumeFile(volumeId: String(cString: volume), blobSHA1: String(cString: sha),
                                            sizeBytes: Int(sqlite3_column_int64(s, 2))))
@@ -4802,18 +4795,7 @@ public actor IndexingPipeline {
     /// written at version 75 or later does, and so does one from before that a read-write open
     /// migrated; one from before 75 opened read-only does not.
     private nonisolated func recordsIndexedVolumeFiles() throws -> Bool {
-        var stmt: OpaquePointer?
-        let rc = sqlite3_prepare_v2(auxDb, "PRAGMA table_info(volume_structures)", -1, &stmt, nil)
-        guard rc == SQLITE_OK, let s = stmt else {
-            let msg = auxDb.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
-            throw IndexingError.sqliteError(code: rc, message: msg)
-        }
-        defer { sqlite3_finalize(s) }
-        var columns = Set<String>()
-        while sqlite3_step(s) == SQLITE_ROW {
-            if let name = sqlite3_column_text(s, 1) { columns.insert(String(cString: name)) }
-        }
-        return columns.isSuperset(of: ["file_blob_sha1", "file_size_bytes"])
+        try Self.columns(of: "volume_structures", on: auxDb).isSuperset(of: ["file_blob_sha1", "file_size_bytes"])
     }
 
     /// Whether `volumeId`'s file is in the volumes directory, asked of the disk.
@@ -4935,13 +4917,18 @@ public actor IndexingPipeline {
             .map(\.volumeId)
     }
 
-    /// Whether a volume is in the index whole, from the file that is in its place now.
+    /// Whether a volume is in the index whole, from the file that is in its place now. Where the index can't say, it isn't
+    /// known to be, and the pass that asks indexes it.
     private nonisolated func isIndexedFromItsFile(_ volumeId: String) -> Bool {
-        guard (try? isVolumeIndexed(volumeId)) == true, (try? isStoreUnfinished(volumeId)) == false else { return false }
-        let mark = Self.replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId)
-        return !Self.isAnotherFile(at: volumesDirectory.appendingPathComponent("\(volumeId).xml"),
-                                   isMarked: FileManager.default.fileExists(atPath: mark.path),
-                                   than: try? indexedVolumeFile(forVolumeId: volumeId))
+        do {
+            guard try isVolumeIndexed(volumeId), try !isStoreUnfinished(volumeId) else { return false }
+            let mark = Self.replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId)
+            return !Self.isAnotherFile(at: volumesDirectory.appendingPathComponent("\(volumeId).xml"),
+                                       isMarked: FileManager.default.fileExists(atPath: mark.path),
+                                       than: try indexedVolumeFile(forVolumeId: volumeId))
+        } catch {
+            return false
+        }
     }
 
     /// Indexes each of `volumeIds` that still awaits it, one at a time and in the order given: the
@@ -4992,7 +4979,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         var digests: [String] = []
-        while sqlite3_step(s) == SQLITE_ROW {
+        while try auxStep(s) {
             if let cStr = sqlite3_column_text(s, 0) {
                 digests.append(String(cString: cStr))
             }
@@ -5015,7 +5002,7 @@ public actor IndexingPipeline {
         }
         defer { sqlite3_finalize(s) }
         var ids = Set<String>()
-        while sqlite3_step(s) == SQLITE_ROW {
+        while try auxStep(s) {
             if let cStr = sqlite3_column_text(s, 0) {
                 ids.insert(String(cString: cStr))
             }
@@ -5097,9 +5084,10 @@ public actor IndexingPipeline {
     /// Replaces `despatchSerial(volumeId:documentId:)`, whose only callers were the two Source
     /// Explorer views and which read the serial alone through a raw `sqlite3_step`.
     public func sourceExplorerFacts(volumeId: String, documentId: String) throws -> SourceExplorerFacts? {
+        let typoMark = try datelineApparentTypoExpression
         let stmt = try auxPrepare("""
             SELECT dc.header, dc.dateline, dc.despatch_serial, dd.date_iso, dd.date_iso_max,
-                   \(datelineApparentTypoExpression)
+                   \(typoMark)
             FROM document_cache dc
             LEFT JOIN document_dates dd ON dd.volume_id = dc.volume_id AND dd.document_id = dc.document_id
             WHERE dc.volume_id = ? AND dc.document_id = ?
@@ -5161,7 +5149,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         var entries: [VolumeSourceEntry] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             entries.append(VolumeSourceEntry(
                 kind:         VolumeSourceKind(rawValue: auxColumnString(stmt, 5) ?? "item") ?? .item,
                 depth:        auxColumnIntOptional(stmt, 6) ?? 0,
@@ -7593,7 +7581,7 @@ public actor IndexingPipeline {
         }
 
         var keys = Set<String>()
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let vid = auxColumnString(stmt, 0), let did = auxColumnString(stmt, 1) {
                 keys.insert("\(vid)/\(did)")
             }
@@ -7636,8 +7624,8 @@ public actor IndexingPipeline {
     ///     list's order.
     /// - Throws: `IndexingError` when the statement cannot be prepared, as when an attached store is
     ///   asked for and the index has none attached: a reader's summaries are then refused, not read
-    ///   from the index. As before, a step that fails while the rows are read ends them there, from
-    ///   either source, without an error.
+    ///   from the index. And when a row can't be read, from either source, where until row L210 the list
+    ///   ended there as if that were all of it.
     public func documentsInDateRange(
         _ range: DateRange,
         scopeVolumeIds: [String]?,
@@ -7656,7 +7644,7 @@ public actor IndexingPipeline {
         }
 
         var rows: [ChronologyRow] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             guard let vid = auxColumnString(stmt, 0),
                   let did = auxColumnString(stmt, 1),
                   let iso = auxColumnString(stmt, 5)
@@ -7845,7 +7833,7 @@ public actor IndexingPipeline {
     ///
     /// - Parameter range: The inclusive days; either end may be `nil`, open.
     /// - Returns: The documents by first day, a day's in the index's order.
-    /// - Throws: `IndexingError` when the statement cannot be prepared.
+    /// - Throws: `IndexingError` when the statement cannot be prepared or a row can't be read.
     public func documentDatesInDateRange(_ range: DateRange) throws -> [ChronologyRangeEntry] {
         let (parts, binds) = Self.chronologyRangeConditions(range, scopeVolumeIds: nil)
         let sql = """
@@ -7863,7 +7851,7 @@ public actor IndexingPipeline {
         }
 
         var entries: [ChronologyRangeEntry] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             guard let vid = auxColumnString(stmt, 0),
                   let did = auxColumnString(stmt, 1),
                   let iso = auxColumnString(stmt, 2)
@@ -7926,7 +7914,7 @@ public actor IndexingPipeline {
         }
 
         var result: [(key: String, count: Int)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let key = auxColumnString(stmt, 0) {
                 result.append((key: key, count: Int(sqlite3_column_int(stmt, 1))))
             }
@@ -7972,7 +7960,7 @@ public actor IndexingPipeline {
         }
 
         var result: [(bucketKey: String, volumeId: String, count: Int)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let key = auxColumnString(stmt, 0), let vid = auxColumnString(stmt, 1) {
                 result.append((bucketKey: key, volumeId: vid, count: Int(sqlite3_column_int(stmt, 2))))
             }
@@ -8040,7 +8028,7 @@ public actor IndexingPipeline {
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
             Self.bindKeys(chunk, to: stmt)
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 if let k = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                     result[k] = d
                 }
@@ -8073,7 +8061,7 @@ public actor IndexingPipeline {
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
             Self.bindKeys(chunk, to: stmt)
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let k = auxColumnString(stmt, 0), let iso = auxColumnString(stmt, 1) else { continue }
                 result[k] = DocumentDateMetadata(
                     dateISO: iso,
@@ -8115,7 +8103,7 @@ public actor IndexingPipeline {
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
             Self.bindKeys(chunk, to: stmt)
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let k = auxColumnString(stmt, 0) else { continue }
                 result[k] = DocumentArchivalSource(
                     volumeId: auxColumnString(stmt, 1) ?? "",
@@ -8152,7 +8140,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
         var result: [String: String] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let k = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                 result[k] = d
             }
@@ -8160,23 +8148,6 @@ public actor IndexingPipeline {
         return result
     }
 
-    /// Returns **every** indexed document — including undated ones — as a
-    /// `(volumeId, documentId, dateISO?)` triple.
-    ///
-    /// Unlike `allDocumentDates()`, which omits documents whose `date_iso` is
-    /// `NULL` (or absent from `document_dates`), this enumerates the canonical set of
-    /// indexed documents (`document_cache`) and LEFT JOINs their stored `date_iso`.
-    /// Undated documents appear with a `nil` `dateISO`, letting analytics apply the
-    /// same volume-start-year fallback the term-frequency numerator uses so the
-    /// normalization denominator counts exactly the same document population as the
-    /// numerator.
-    ///
-    /// The result is intended for the same analytics workloads as
-    /// `allDocumentDates()` (316,839 rows, measured 2026-07-30), and callers should cache it and
-    /// invalidate on index change.
-    ///
-    /// - Returns: One `(volumeId, documentId, dateISO)` triple per indexed document,
-    ///   with `dateISO == nil` for undated documents.
     /// Returns every indexed document's `rowid` alongside its `(volumeId, documentId)` key.
     ///
     /// The map that lets an occurrence count be dated without joining `document_cache`.
@@ -8198,7 +8169,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
         var result: [(rowid: Int64, volumeId: String, documentId: String)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let v = auxColumnString(stmt, 1), let d = auxColumnString(stmt, 2) {
                 result.append((rowid: sqlite3_column_int64(stmt, 0), volumeId: v, documentId: d))
             }
@@ -8206,19 +8177,39 @@ public actor IndexingPipeline {
         return result
     }
 
-    public func allDocumentKeysWithDates() throws -> [(volumeId: String, documentId: String, dateISO: String?)] {
+    /// Returns **every** indexed document, including undated ones, with its date and whether it is
+    /// the editors' own front matter.
+    ///
+    /// Unlike `allDocumentDates()`, which omits documents whose `date_iso` is
+    /// `NULL` (or absent from `document_dates`), this enumerates the canonical set of
+    /// indexed documents (`document_cache`) and LEFT JOINs their stored `date_iso`.
+    /// Undated documents appear with a `nil` `dateISO`, letting analytics apply the
+    /// same volume-start-year fallback the term-frequency numerator uses so the
+    /// normalization denominator counts exactly the same document population as the
+    /// numerator.
+    ///
+    /// The mark is read since row L194, for the years a chart opens on
+    /// (`CorpusAnalyticsService.documentYears(scope:within:)`). The index that serves the key holds it,
+    /// so the pass takes as long as it did: 0.17 to 0.19 s over the whole series' 321,749 rows.
+    ///
+    /// The result is intended for the same analytics workloads as
+    /// `allDocumentDates()`, and callers should cache it and invalidate on index change.
+    ///
+    /// - Returns: One row per indexed document, with `dateISO == nil` for undated documents.
+    public func allDocumentKeysWithDates() throws -> [IndexedDocumentDate] {
         let sql = """
-            SELECT dc.volume_id, dc.document_id, dd.date_iso
+            SELECT dc.volume_id, dc.document_id, dd.date_iso, dc.is_front_matter
             FROM document_cache dc
             LEFT JOIN document_dates dd
               ON dd.volume_id = dc.volume_id AND dd.document_id = dc.document_id
             """
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
-        var result: [(volumeId: String, documentId: String, dateISO: String?)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        var result: [IndexedDocumentDate] = []
+        while try auxStep(stmt) {
             if let v = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
-                result.append((volumeId: v, documentId: d, dateISO: auxColumnString(stmt, 2)))
+                result.append(IndexedDocumentDate(volumeId: v, documentId: d, dateISO: auxColumnString(stmt, 2),
+                                                  isEditorsFrontMatter: sqlite3_column_int(stmt, 3) == 1))
             }
         }
         return result
@@ -8889,7 +8880,7 @@ public actor IndexingPipeline {
         // file keeps warning about. Non-fatal: a missing breakdown must never fail an index.
         do { try refreshDocumentSubjects(forVolume: data.volumeId) }
         catch {
-            logger.error("storeIndexData: subject rows failed for \(data.volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+            logger.error("storeIndexData: subject rows failed for \(data.volumeId, privacy: .public): \(FailureCause.trace(of: error), privacy: .public)")
         }
     }
 
@@ -10574,24 +10565,15 @@ public actor IndexingPipeline {
     /// Called from `init` (nonisolated context) to configure WAL mode and create tables.
     private static func setupDatabase(_ db: OpaquePointer) throws {
         func exec(_ sql: String) throws { try Self.exec(sql, on: db) }
-        // Schema-introspection helpers for idempotent migrations. `name`/`table` are always
-        // hardcoded literals here, so string interpolation is safe (no user input).
-        func tableExists(_ name: String) -> Bool {
-            var stmt: OpaquePointer?
-            defer { sqlite3_finalize(stmt) }
-            let sql = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='\(name)' LIMIT 1"
-            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return false }
-            return sqlite3_step(stmt) == SQLITE_ROW
-        }
-        func columnExists(_ column: String, inTable table: String) -> Bool {
-            var stmt: OpaquePointer?
-            defer { sqlite3_finalize(stmt) }
-            guard sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &stmt, nil) == SQLITE_OK
-            else { return false }
-            while sqlite3_step(stmt) == SQLITE_ROW {
-                if let c = sqlite3_column_text(stmt, 1), String(cString: c) == column { return true }
-            }
-            return false
+        /// Whether the file has `table` in a shape from before `columns`, so that it's dropped and made again: the table
+        /// is there, and one of them isn't.
+        ///
+        /// It throws where the file can't say (row L210). "No such column" was the answer to that too, so a read that
+        /// failed while the index opened dropped a table that was whole, and every volume had lost its source notes
+        /// until it was indexed again.
+        func predates(_ columns: Set<String>, _ table: String) throws -> Bool {
+            let held = try Self.columns(of: table, on: db)
+            return !held.isEmpty && !columns.isSubset(of: held)
         }
         try exec("PRAGMA journal_mode=WAL")
         try exec("PRAGMA synchronous=NORMAL")
@@ -10994,9 +10976,7 @@ public actor IndexingPipeline {
         // The table is fully derived from the TEI, so an old-shape table (detected by
         // the absent newest column) is dropped and recreated — the established
         // volume_sources migration pattern; the version-19 reindex repopulates it.
-        if tableExists("document_sources") && (!columnExists("lot_file_norm", inTable: "document_sources")
-                                               || !columnExists("decimal_class", inTable: "document_sources")
-                                               || !columnExists("job_number_norm", inTable: "document_sources")) {
+        if try predates(["lot_file_norm", "decimal_class", "job_number_norm"], "document_sources") {
             try? exec("DROP TABLE document_sources")
         }
         try exec("""
@@ -11222,10 +11202,7 @@ public actor IndexingPipeline {
         // reinserting them, the whole table empties. Measured on the owner's index after #807
         // shipped without this line: 33,764 rows across 258 volumes → 0, and every volume's
         // Sources tab read "No Sources Listed".
-        if tableExists("volume_sources") && (!columnExists("kind", inTable: "volume_sources")
-                                             || !columnExists("lot_file_norm", inTable: "volume_sources")
-                                             || !columnExists("note", inTable: "volume_sources")
-                                             || !columnExists("job_number", inTable: "volume_sources")) {
+        if try predates(["kind", "lot_file_norm", "note", "job_number"], "volume_sources") {
             try? exec("DROP TABLE volume_sources")
         }
         try exec("""
@@ -11935,7 +11912,7 @@ public actor IndexingPipeline {
             """)
         defer { sqlite3_finalize(stmt) }
         var out: [String] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             out.append("\(auxColumnString(stmt, 0) ?? "")/\(auxColumnString(stmt, 1) ?? "")")
         }
         return out
@@ -12007,7 +11984,7 @@ public actor IndexingPipeline {
             """)
         defer { sqlite3_finalize(stmt) }
         var out: [DocumentRevision] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             out.append(DocumentRevision(
                 volumeId: auxColumnString(stmt, 0) ?? "",
                 documentId: auxColumnString(stmt, 1) ?? "",
@@ -12074,7 +12051,7 @@ public actor IndexingPipeline {
     /// pass added last. A row whose document has left the index (`'vanished'`) has no place, and
     /// follows the rest in rowid order.
     public func documentRevisions(forVolumeId volumeId: String) throws -> [DocumentRevision] {
-        let order = volumeOrder == "rowid" ? "r.rowid"
+        let order = try volumeOrder == "rowid" ? "r.rowid"
             : "c.document_order IS NULL, c.document_order, r.rowid"
         let stmt = try auxPrepare("""
             SELECT r.document_id, r.content_hash, r.body_hash, r.changed_at, r.change_kind,
@@ -12088,7 +12065,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         var out: [DocumentRevision] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             out.append(DocumentRevision(
                 volumeId: volumeId,
                 documentId: auxColumnString(stmt, 0) ?? "",
@@ -12128,7 +12105,7 @@ public actor IndexingPipeline {
             """)
         defer { sqlite3_finalize(stmt) }
         var out: [DocumentRevision] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             out.append(DocumentRevision(
                 volumeId: auxColumnString(stmt, 0) ?? "",
                 documentId: auxColumnString(stmt, 1) ?? "",
@@ -12149,7 +12126,7 @@ public actor IndexingPipeline {
     /// documents are left out, and come back with it, as a changed one's do; and so is one the pass under way hasn't
     /// stored yet.
     public func newDocuments() throws -> [VolumeUpdateReview.NewDocuments] {
-        let order = volumeOrder == "rowid" ? "c.rowid" : "c.document_order, c.rowid"
+        let order = try volumeOrder == "rowid" ? "c.rowid" : "c.document_order, c.rowid"
         let stmt = try auxPrepare("""
             SELECT r.volume_id, r.changed_at, c.document_id, c.document_number, c.header, c.dateline, c.is_editorial_note
               FROM document_revisions r
@@ -12186,7 +12163,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try auxStep(stmt) else { return nil }
         return DocumentRevision(
             volumeId: volumeId, documentId: documentId,
             contentHash: auxColumnString(stmt, 0) ?? "",
@@ -12418,7 +12395,7 @@ public actor IndexingPipeline {
         sqlite3_bind_text(stmt, 1, volumeId,   -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
         var results: [ExternalCitation] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             guard let anchor = auxColumnString(stmt, 0),
                   let rawText = auxColumnString(stmt, 7) else { continue }
             results.append(ExternalCitation(
@@ -12464,7 +12441,7 @@ public actor IndexingPipeline {
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
             Self.bindKeys(chunk, to: stmt)
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let key = auxColumnString(stmt, 0),
                       let anchor = auxColumnString(stmt, 1),
                       let rawText = auxColumnString(stmt, 8) else { continue }
@@ -12515,7 +12492,7 @@ public actor IndexingPipeline {
         for (i, value) in bindings.enumerated() {
             sqlite3_bind_text(stmt, Int32(i + 1), value, -1, SQLITE_TRANSIENT_IP)
         }
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return (0, 0) }
+        guard try auxStep(stmt) else { return (0, 0) }
         return (Int(sqlite3_column_int(stmt, 0)), Int(sqlite3_column_int(stmt, 1)))
     }
 
@@ -12544,7 +12521,7 @@ public actor IndexingPipeline {
             """
         let stmt = try auxPrepare(refsSQL)
         defer { sqlite3_finalize(stmt) }
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return (0, 0) }
+        guard try auxStep(stmt) else { return (0, 0) }
         let withReferences = Int(sqlite3_column_int(stmt, 0))
         return (withReferences, try documentCacheCount())
     }
@@ -13035,7 +13012,7 @@ public actor IndexingPipeline {
         sqlite3_bind_text(findStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
 
         var toResolve: [(rowid: Int64, pageId: String, pageNum: Int)] = []
-        while sqlite3_step(findStmt) == SQLITE_ROW {
+        while try auxStep(findStmt) {
             let rowid = sqlite3_column_int64(findStmt, 0)
             guard let pageId = auxColumnString(findStmt, 1) else { continue }
             // Strip the "pg_" prefix to extract the arabic page number.
@@ -13055,7 +13032,7 @@ public actor IndexingPipeline {
         let rowsStmt = try auxPrepare(PageSpanResolver.arabicPageRowsSQL)
         defer { sqlite3_finalize(rowsStmt) }
         sqlite3_bind_text(rowsStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        while sqlite3_step(rowsStmt) == SQLITE_ROW {
+        while try auxStep(rowsStmt) {
             guard let docId = auxColumnString(rowsStmt, 0) else { continue }
             rows.append((documentId: docId, isStart: sqlite3_column_int(rowsStmt, 1) != 0,
                          pageInt: Int(sqlite3_column_int64(rowsStmt, 2))))
@@ -13069,7 +13046,7 @@ public actor IndexingPipeline {
         let factsStmt = try auxPrepare(PageSpanResolver.citedDocumentFactsSQL)
         defer { sqlite3_finalize(factsStmt) }
         sqlite3_bind_text(factsStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        while sqlite3_step(factsStmt) == SQLITE_ROW {
+        while try auxStep(factsStmt) {
             guard let docId = auxColumnString(factsStmt, 0) else { continue }
             facts[docId] = CitedDocumentFacts(printedNumber: auxColumnString(factsStmt, 1),
                                               dateISO: auxColumnString(factsStmt, 2),
@@ -13105,7 +13082,7 @@ public actor IndexingPipeline {
             sqlite3_bind_text(updateStmt, 2, pageId, -1, SQLITE_TRANSIENT_IP)
             sqlite3_bind_text(updateStmt, 3, resolution.rawValue, -1, SQLITE_TRANSIENT_IP)
             sqlite3_bind_int64(updateStmt, 4, rowid)
-            sqlite3_step(updateStmt)
+            try auxStep(updateStmt)
             resolvedCount += 1
         }
 
@@ -13154,7 +13131,7 @@ public actor IndexingPipeline {
         sqlite3_bind_text(findStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
 
         var toResolve: [(rowid: Int64, targetVolumeId: String, pageId: String, pageNum: Int)] = []
-        while sqlite3_step(findStmt) == SQLITE_ROW {
+        while try auxStep(findStmt) {
             let rowid = sqlite3_column_int64(findStmt, 0)
             guard let targetVolumeId = auxColumnString(findStmt, 1),
                   let pageId = auxColumnString(findStmt, 2),
@@ -13261,12 +13238,12 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(crossStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
                 sqlite3_bind_text(crossStmt, 2, tvol, -1, SQLITE_TRANSIENT_IP)
                 sqlite3_bind_text(crossStmt, 3, cols.documentId, -1, SQLITE_TRANSIENT_IP)
-                sqlite3_step(crossStmt)
+                try auxStep(crossStmt)
             } else {
                 sqlite3_reset(sameStmt)
                 sqlite3_bind_text(sameStmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
                 sqlite3_bind_text(sameStmt, 2, cols.documentId, -1, SQLITE_TRANSIENT_IP)
-                sqlite3_step(sameStmt)
+                try auxStep(sameStmt)
             }
             marked += Int(sqlite3_changes(auxDb))
         }
@@ -13386,11 +13363,13 @@ public actor IndexingPipeline {
         digest: String, volumeIds: Set<String>) throws -> Int {
         // A digest change invalidates every stored id, so rebuild rather than merge.
         var staleDigest = false
-        let probe = try auxPrepare("SELECT digest FROM document_subject_volumes LIMIT 1")
-        if sqlite3_step(probe) == SQLITE_ROW, let raw = sqlite3_column_text(probe, 0) {
-            staleDigest = String(cString: raw) != digest
+        do {
+            let probe = try auxPrepare("SELECT digest FROM document_subject_volumes LIMIT 1")
+            defer { sqlite3_finalize(probe) }
+            if try auxStep(probe), let raw = sqlite3_column_text(probe, 0) {
+                staleDigest = String(cString: raw) != digest
+            }
         }
-        sqlite3_finalize(probe)
         if staleDigest {
             // BOTH tables, or the surviving one describes a vocabulary the markers no longer match.
             try auxExec("DELETE FROM document_subjects")
@@ -13399,11 +13378,13 @@ public actor IndexingPipeline {
         }
 
         var done = Set<String>()
-        let marked = try auxPrepare("SELECT volume_id FROM document_subject_volumes")
-        while sqlite3_step(marked) == SQLITE_ROW {
-            if let raw = sqlite3_column_text(marked, 0) { done.insert(String(cString: raw)) }
+        do {
+            let marked = try auxPrepare("SELECT volume_id FROM document_subject_volumes")
+            defer { sqlite3_finalize(marked) }
+            while try auxStep(marked) {
+                if let raw = sqlite3_column_text(marked, 0) { done.insert(String(cString: raw)) }
+            }
         }
-        sqlite3_finalize(marked)
 
         // Only volumes that are actually indexed: the artifact covers all 552, and inserting rows
         // for a volume the reader has never downloaded would put documents in the facet that no
@@ -13510,12 +13491,12 @@ public actor IndexingPipeline {
                     sqlite3_bind_text(crossStmt, 1, target.sourceVolume, -1, SQLITE_TRANSIENT_IP)
                     sqlite3_bind_text(crossStmt, 2, tvol, -1, SQLITE_TRANSIENT_IP)
                     sqlite3_bind_text(crossStmt, 3, cols.documentId, -1, SQLITE_TRANSIENT_IP)
-                    sqlite3_step(crossStmt)
+                    try auxStep(crossStmt)
                 } else {
                     sqlite3_reset(sameStmt)
                     sqlite3_bind_text(sameStmt, 1, target.sourceVolume, -1, SQLITE_TRANSIENT_IP)
                     sqlite3_bind_text(sameStmt, 2, cols.documentId, -1, SQLITE_TRANSIENT_IP)
-                    sqlite3_step(sameStmt)
+                    try auxStep(sameStmt)
                 }
                 marked += Int(sqlite3_changes(auxDb))
             }
@@ -13615,7 +13596,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, bind, key.volumeId, -1, SQLITE_TRANSIENT_IP); bind += 1
                 sqlite3_bind_text(stmt, bind, key.documentId, -1, SQLITE_TRANSIENT_IP); bind += 1
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 if let text = auxColumnString(stmt, 0), !text.isEmpty { result.append(text) }
             }
         }
@@ -13659,7 +13640,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, bind, key.volumeId, -1, SQLITE_TRANSIENT_IP); bind += 1
                 sqlite3_bind_text(stmt, bind, key.documentId, -1, SQLITE_TRANSIENT_IP); bind += 1
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 if let volumeId = auxColumnString(stmt, 0), let documentId = auxColumnString(stmt, 1) {
                     result.insert(WordCloudDocumentKey(volumeId: volumeId, documentId: documentId))
                 }
@@ -13707,7 +13688,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, position + 1, key.documentId, -1, SQLITE_TRANSIENT_IP)
                 position += 2
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 let key = DocumentKey(
                     volumeId: auxColumnString(stmt, 0) ?? "",
                     documentId: auxColumnString(stmt, 1) ?? "")
@@ -13817,7 +13798,7 @@ public actor IndexingPipeline {
             for value in statement.binds {
                 sqlite3_bind_text(stmt, bind, value, -1, SQLITE_TRANSIENT_IP); bind += 1
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let volumeId = auxColumnString(stmt, 0),
                       let documentId = auxColumnString(stmt, 1) else { continue }
                 let summary = auxColumnString(stmt, 2)
@@ -14019,7 +14000,7 @@ public actor IndexingPipeline {
     public func documentCacheCount() throws -> Int {
         let stmt = try auxPrepare("SELECT COUNT(*) FROM document_cache")
         defer { sqlite3_finalize(stmt) }
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return 0 }
+        guard try auxStep(stmt) else { return 0 }
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
@@ -14034,7 +14015,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare("SELECT volume_id, document_id FROM document_cache")
         defer { sqlite3_finalize(stmt) }
         var keys: [WordCloudDocumentKey] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let v = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                 keys.append(WordCloudDocumentKey(volumeId: v, documentId: d))
             }
@@ -14077,7 +14058,7 @@ public actor IndexingPipeline {
             sqlite3_bind_text(stmt, Int32(index + 1), value, -1, SQLITE_TRANSIENT_IP)
         }
         var keys: [WordCloudDocumentKey] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             if let v = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                 keys.append(WordCloudDocumentKey(volumeId: v, documentId: d))
             }
@@ -14438,13 +14419,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(s) }
         sqlite3_bind_text(s, 1, volumeId,   -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(s, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        let step = sqlite3_step(s)
-        guard step == SQLITE_ROW else {
-            guard step == SQLITE_DONE else {
-                throw IndexingError.sqliteError(code: step, message: String(cString: sqlite3_errmsg(auxDb)))
-            }
-            return nil
-        }
+        guard try auxStep(s) else { return nil }
         return sqlite3_column_text(s, 0).map { String(cString: $0) }
     }
 
@@ -14878,7 +14853,7 @@ public actor IndexingPipeline {
                 for (i, norm) in chunk.enumerated() {
                     sqlite3_bind_text(stmt, Int32(i + 1), norm, -1, SQLITE_TRANSIENT_IP)
                 }
-                while sqlite3_step(stmt) == SQLITE_ROW {
+                while try auxStep(stmt) {
                     if let c = sqlite3_column_text(stmt, 0) {
                         jobCounts[String(cString: c)] = Int(sqlite3_column_int(stmt, 1))
                     }
@@ -14908,7 +14883,7 @@ public actor IndexingPipeline {
             for (i, norm) in chunk.enumerated() {
                 sqlite3_bind_text(stmt, Int32(i + 1), norm, -1, SQLITE_TRANSIENT_IP)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 if let norm = auxColumnString(stmt, 0) {
                     lotCounts[norm] = Int(sqlite3_column_int64(stmt, 1))
                 }
@@ -14949,7 +14924,7 @@ public actor IndexingPipeline {
                     bind += 1
                 }
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 let idx = Int(sqlite3_column_int64(stmt, 0))
                 guard chunk.indices.contains(idx) else { continue }
                 counts[chunk[idx].key] = Int(sqlite3_column_int64(stmt, 1))
@@ -15315,7 +15290,7 @@ public actor IndexingPipeline {
         sqlite3_bind_int64(stmt, Int32(params.count + 1), Int64(Int32.max))
 
         var matched: [RelatedDocument] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             let vid = auxColumnString(stmt, 0) ?? ""
             let did = auxColumnString(stmt, 1) ?? ""
             guard !vid.isEmpty, !did.isEmpty else { continue }
@@ -15762,7 +15737,7 @@ public actor IndexingPipeline {
             sqlite3_bind_text(stmt, Int32(i + 1), Self.likeEscaped(word) + "%", -1, SQLITE_TRANSIENT_IP)
         }
         var stored: [String: [String]] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             guard let lead = auxColumnString(stmt, 0) else { continue }
             stored[CollectionKeying.typing(of: lead), default: []].append(lead)
         }
@@ -15888,7 +15863,7 @@ public actor IndexingPipeline {
         for (i, p) in match.params.enumerated() {
             sqlite3_bind_text(stmt, Int32(i + 1), p, -1, SQLITE_TRANSIENT_IP)
         }
-        guard sqlite3_step(stmt) == SQLITE_ROW else {
+        guard try auxStep(stmt) else {
             return CollectionLocalStats(documentCount: 0, volumeCount: 0)
         }
         return CollectionLocalStats(
@@ -15967,7 +15942,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
         var groups: [ArchivalLibraryGroup] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             guard let volume = sqlite3_column_text(stmt, 0),
                   let era = sqlite3_column_text(stmt, 1) else { continue }
             let repository = sqlite3_column_text(stmt, 2).map { String(cString: $0) }
@@ -16007,7 +15982,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
         var groups: [ArchivalLibraryCollectionGroup] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             groups.append(ArchivalLibraryCollectionGroup(
                 lotFileNorm: sqlite3_column_text(stmt, 0).map { String(cString: $0) },
                 repository: sqlite3_column_text(stmt, 1).map { String(cString: $0) },
@@ -16208,7 +16183,7 @@ public actor IndexingPipeline {
         for (i, p) in countParams.enumerated() {
             sqlite3_bind_text(countStmt, Int32(i + 1), p, -1, SQLITE_TRANSIENT_IP)
         }
-        if sqlite3_step(countStmt) == SQLITE_ROW {
+        if try auxStep(countStmt) {
             totalCount = Int(sqlite3_column_int64(countStmt, 0))
         } else {
             totalCount = 0
@@ -16226,7 +16201,7 @@ public actor IndexingPipeline {
         // bounded (the largest is 7,056 rows) and the COUNT(*) above already scanned it.
         let fetchLimit = ordering == .stratified ? Int(Int32.max) : limit
         sqlite3_bind_int64(selectStmt, Int32(selectParams.count + 1), Int64(fetchLimit))
-        while sqlite3_step(selectStmt) == SQLITE_ROW {
+        while try auxStep(selectStmt) {
             let vid   = auxColumnString(selectStmt, 0) ?? ""
             let did   = auxColumnString(selectStmt, 1) ?? ""
             let head  = auxColumnString(selectStmt, 2) ?? did
@@ -16290,7 +16265,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId,   -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try auxStep(stmt) else { return nil }
         return auxColumnString(stmt, 0)
     }
 
@@ -16324,7 +16299,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, Int32(2 * i + 1), pair.volumeId,   -1, SQLITE_TRANSIENT_IP)
                 sqlite3_bind_text(stmt, Int32(2 * i + 2), pair.documentId, -1, SQLITE_TRANSIENT_IP)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 if let k = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                     out[k] = d
                 }
@@ -16344,7 +16319,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try auxStep(stmt) else { return nil }
         return DocumentCacheRow(
             volumeId: volumeId, documentId: documentId,
             documentNumber: auxColumnString(stmt, 0),
@@ -16468,7 +16443,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, position + 1, doc.documentId, -1, SQLITE_TRANSIENT_IP)
                 position += 2
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let volumeId = auxColumnString(stmt, 0),
                       let documentId = auxColumnString(stmt, 1),
                       let number = auxColumnString(stmt, 2) else { continue }
@@ -16510,7 +16485,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, position + 1, doc.documentId, -1, SQLITE_TRANSIENT_IP)
                 position += 2
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let volumeId = auxColumnString(stmt, 0),
                       let documentId = auxColumnString(stmt, 1) else { continue }
                 result["\(volumeId)/\(documentId)"] = (auxColumnString(stmt, 2) ?? "", auxColumnString(stmt, 3))
@@ -16649,7 +16624,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try auxStep(stmt) else { return nil }
         return sqlite3_column_int(stmt, 0) != 0
     }
 
@@ -16662,7 +16637,7 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(stmt) == SQLITE_ROW,
+        guard try auxStep(stmt),
               let cString = sqlite3_column_text(stmt, 0) else { return nil }
         let header = String(cString: cString).trimmingCharacters(in: .whitespacesAndNewlines)
         return header.isEmpty ? nil : header
@@ -16764,7 +16739,7 @@ public actor IndexingPipeline {
             defer { sqlite3_finalize(probe) }
             sqlite3_bind_text(probe, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
             sqlite3_bind_text(probe, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-            if sqlite3_step(probe) != SQLITE_ROW {
+            if try !auxStep(probe) {
                 logger.warning("\(label, privacy: .public): \(volumeId, privacy: .public)/\(documentId, privacy: .public) not in cache")
             }
         }
@@ -16819,13 +16794,51 @@ public actor IndexingPipeline {
         return s
     }
 
+    /// Steps `stmt` once: `true` for a row, and `false` once there are no more.
+    ///
+    /// **Every statement of the index is stepped here,** or by the static form below where there is no pipeline yet (row
+    /// L210). SQLite ends a statement with one code when it has no more rows and with another when it can't read the next
+    /// one. A loop that asks only `== SQLITE_ROW` takes both for the end, so it gives what it had read by then, or
+    /// nothing, as if that were all. Sixty-six of this file's reads did: a volume whose list of sources couldn't be read
+    /// had *No Sources Listed*, and a pass whose references couldn't be read ended as one that had finished.
+    /// `RawStepScanTests` fails on the next one.
+    ///
+    /// nonisolated, as `auxDb` is: the reads that answer without waiting for the actor are stepped here as well.
+    ///
+    /// - Throws: `IndexingError.sqliteError`, with SQLite's code.
     @discardableResult
-    private func auxStep(_ stmt: OpaquePointer) throws -> Bool {
+    private nonisolated func auxStep(_ stmt: OpaquePointer) throws -> Bool { try Self.step(stmt, on: auxDb) }
+
+    /// Steps `stmt`, a statement of `db`, once. ``auxStep(_:)`` says why nothing else does.
+    @discardableResult
+    private static func step(_ stmt: OpaquePointer, on db: OpaquePointer?) throws -> Bool {
         let rc = sqlite3_step(stmt)
         if rc == SQLITE_ROW  { return true  }
         if rc == SQLITE_DONE { return false }
-        let msg = auxDb.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+        let msg = db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
         throw IndexingError.sqliteError(code: rc, message: msg)
+    }
+
+    /// The columns `table` has in this file: none where the file has no such table.
+    ///
+    /// A file from before a column's version, opened to be read only, hasn't got it, and that's an answer. A file that
+    /// can't be read gives none, and throws.
+    ///
+    /// - Parameters:
+    ///   - table: The table's name, a literal of this file's and never a reader's text, since a `PRAGMA` binds nothing.
+    ///   - db: The connection to ask.
+    private static func columns(of table: String, on db: OpaquePointer?) throws -> Set<String> {
+        var stmt: OpaquePointer?
+        let rc = sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &stmt, nil)
+        guard rc == SQLITE_OK, let stmt else {
+            throw IndexingError.sqliteError(code: rc, message: db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown")
+        }
+        defer { sqlite3_finalize(stmt) }
+        var columns = Set<String>()
+        while try step(stmt, on: db) {
+            if let name = sqlite3_column_text(stmt, 1) { columns.insert(String(cString: name)) }
+        }
+        return columns
     }
 
     private func auxBindOptional(_ stmt: OpaquePointer, _ col: Int32, _ value: String?) {
@@ -17731,7 +17744,7 @@ extension IndexingPipeline {
             sqlite3_bind_text(stmt, Int32(i + 1), value, -1, SQLITE_TRANSIENT_IP)
         }
         var rows: [(term: String, definition: String, volume: String)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             rows.append((
                 auxColumnString(stmt, 0) ?? "",
                 auxColumnString(stmt, 1) ?? "",

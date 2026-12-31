@@ -88,7 +88,7 @@ is the index, not the entry.
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
 | `SummarizationPromptCopyTests` | iPhone 17 or iPad Pro 11-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the pane's first action |
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
-| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; needs no volume; the iPad under 27.2 |
+| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the iPad; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |
@@ -99,7 +99,7 @@ is the index, not the entry.
 | `FilterDateRangeHandOffTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; on the iPad run each test alone on a fresh boot; on both leave the app installed; allow 600 s a test |
 | `ChronologyRangeHandOffTests`, `ChronologyRangeSaveTests` (in `ChronologyRangeTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 4 and 2 tests, 6 passed on each; never skips; on the iPad run each test alone on a fresh boot with the app uninstalled first, and the save test under 27.2; allow 600 s a test |
 | `ChronologyFirstRangeTests` (in `ChronologyRangeTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; the iPhone's run is a control; on the iPad run it on a fresh boot; allow 600 s |
-| `WorkingCorpusCloudUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; allow 600 s a test |
+| `WorkingCorpusCloudUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests, 5 passed on each; never skips; allow 600 s a test |
 | `WorkingCorpusCombineUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; allow 600 s a test |
 | `SeriesMapsViewsTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps; iPhone 17, `OS=27.0`; and iPhone SE (3rd generation), `OS=27.0`, by its id (`0D979960…`, named *A5L4 iPhone SE (3rd generation)* on this Mac) | 7 tests: on the iPad 5 run, each alone on a fresh boot of an erased simulator, and the iPhone's two skip; on an iPhone 6 run and the narrowed window's case skips, so no one device is the guard; an iPad in Full Screen Apps skips that case too, and a skip is not a pass; the case of *Dates* runs under 26.5 too; allow 900 s a test (#2252) |
 | `ResearchRailMapsTests` | iPhone 17 and iPad Pro 13-inch (M5), each iPad test alone on a fresh boot | 4 tests, 4 passed on each; never skips; allow 600 s |

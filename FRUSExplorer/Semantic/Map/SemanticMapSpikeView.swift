@@ -2229,7 +2229,7 @@ struct SemanticMapSpikeView: View {
     /// so an index being written does not hold it.
     private func indexedHeading(volumeID: String, documentID: String) async -> String? {
         guard let store = appState.crossReferenceStore,
-              let headings = try? await store.documentHeaders(for: [(volumeId: volumeID, documentId: documentID)])
+              let headings = await FailureWords.passingOver("Reading a mapped document’s heading", { try await store.documentHeaders(for: [(volumeId: volumeID, documentId: documentID)]) })
         else { return nil }
         return headings["\(volumeID)/\(documentID)"]
     }
@@ -2245,8 +2245,8 @@ struct SemanticMapSpikeView: View {
             var window = whole
             if let pipeline = appState.indexingPipeline {
                 let iso = SeriesSelection.isoDays(whole)
-                if let entries = try? await pipeline.documentDatesInDateRange(
-                    DateRange(earliest: iso.start, latest: iso.end)) {
+                if let entries = await FailureWords.passingOver("Reading the days around one on a map", {
+                    try await pipeline.documentDatesInDateRange(DateRange(earliest: iso.start, latest: iso.end)) }) {
                     let rows = entries.compactMap { entry -> (first: Int32, last: Int32)? in
                         guard let first = SeriesSelection.dayNumber(fromISO: entry.dateISO) else { return nil }
                         return (first, entry.dateISOMax.flatMap(SeriesSelection.dayNumber(fromISO:)) ?? first)
@@ -4955,10 +4955,11 @@ struct SemanticMapSpikeView: View {
 /// owner's answer, decision 354): their tags, collections, working corpora and saved searches, beside *Administration*,
 /// shown when the reader has any of them.
 ///
-/// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which count by volume (decision
+/// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which counted by volume (decision
 /// 266): *Administration* set the precedent beside it, "a second menu rather than a row inside the bar", and the owner
-/// kept the shared bar as it is. The map can take a set of documents where the charts cannot, because its scope is a
-/// flag for each document already (`SemanticMapColouring.scopeMask(documentKeys:map:index:eraForVolume:)`).
+/// kept the shared bar as it is. The map can take a set of documents because its scope is a
+/// flag for each document already (`SemanticMapColouring.scopeMask(documentKeys:map:index:eraForVolume:)`). Of the
+/// charts, Corpus Analytics takes one too since row L194, from a section of its bar's own menu (`ReaderSetsSection`).
 ///
 /// A view of its own, so that its four queries draw this menu again when the reader's research changes, and not the
 /// map's whole body. Its lists are named as the word cloud's scope menu names them, *Tag*, *Collection*, *Working
@@ -4969,6 +4970,7 @@ struct SemanticMapSpikeView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-11-30: L77 — initial implementation
+///   1.1 — 2026-12-30 (row L194): its lists are `ReaderSetLists`, which Corpus Analytics' scope menu draws too
 struct SemanticMapReaderSetsMenu: View {
 
     /// The set the map is scoped to, which its item marks.
@@ -4985,41 +4987,11 @@ struct SemanticMapReaderSetsMenu: View {
     static let identifier = "semanticMap.scope.researchMenu"
 
     var body: some View {
-        let savedSearches = SavedSearch.oneCopyEach(savedSearchCopies)
-        if !(tags.isEmpty && collections.isEmpty && corpora.isEmpty && savedSearches.isEmpty) {
+        let lists = ReaderSetLists(tags: tags, collections: collections, corpora: corpora,
+                                   savedSearches: SavedSearch.oneCopyEach(savedSearchCopies), chosen: chosen, choose: choose)
+        if !lists.isEmpty {
             Menu {
-                if !tags.isEmpty {
-                    Menu(SemanticMapScopeReader.kindName(.tag)) {
-                        ForEach(tags) { tag in
-                            item(SemanticMapScopeRecord(kind: .tag, id: tag.id),
-                                 name: SemanticMapScopeReader.name(of: tag))
-                        }
-                    }
-                }
-                if !collections.isEmpty {
-                    Menu(SemanticMapScopeReader.kindName(.collection)) {
-                        ForEach(CollectionEditorNaming.sortedByListName(collections)) { collection in
-                            item(SemanticMapScopeRecord(kind: .collection, id: collection.id),
-                                 name: SemanticMapScopeReader.name(of: collection))
-                        }
-                    }
-                }
-                if !corpora.isEmpty {
-                    Menu(SemanticMapScopeReader.kindName(.workingCorpus)) {
-                        ForEach(corpora) { corpus in
-                            item(SemanticMapScopeRecord(kind: .workingCorpus, id: corpus.id),
-                                 name: SemanticMapScopeReader.name(of: corpus))
-                        }
-                    }
-                }
-                if !savedSearches.isEmpty {
-                    Menu(SemanticMapScopeReader.kindName(.savedSearch)) {
-                        ForEach(savedSearches) { search in
-                            item(SemanticMapScopeRecord(kind: .savedSearch, id: search.id),
-                                 name: SemanticMapScopeReader.name(of: search))
-                        }
-                    }
-                }
+                lists
             } label: {
                 Label(String(localized: "semanticMap.scope.research", defaultValue: "Your Research"),
                       systemImage: "rectangle.stack")
@@ -5028,24 +5000,6 @@ struct SemanticMapReaderSetsMenu: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityIdentifier(Self.identifier)
-        }
-    }
-
-    /// One set's item: its name, marked when the map is scoped to it.
-    ///
-    /// - Parameters:
-    ///   - record: The set.
-    ///   - name: Its name.
-    /// - Returns: The item.
-    private func item(_ record: SemanticMapScopeRecord, name: String) -> some View {
-        Button {
-            choose(record, name)
-        } label: {
-            if record == chosen {
-                Label(name, systemImage: "checkmark")
-            } else {
-                Text(verbatim: name)
-            }
         }
     }
 }

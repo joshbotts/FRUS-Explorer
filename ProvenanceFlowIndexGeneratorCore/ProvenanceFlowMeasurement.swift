@@ -34,6 +34,12 @@ import TEIHeaderKit
 /// against the collection axis's 42.5%. Those are the comparanda printed below. They were measured before references by
 /// page counted (index version 81); the axis has 1.9 per pair, 117 and 10.4% now, against 40.4%. Flows draws it since row
 /// L188, by the owner's answer 947 and not by this bar.
+///
+/// ## The mixed quadrant isn't what Flows draws between a collection and a file
+/// Section C counts a reference as mixed only where the file's end names no collection: 4,629 and 4,424 at index version 81.
+/// `ProvenanceFlowIndex.Crossing` has 16,307, since most notes that give a number from 1950 on name the Department's Central
+/// Files too, and it leaves out the 304 of these that a number at both ends puts between central files (row L208, the owner's
+/// answer 1003).
 public enum ProvenanceFlowMeasurement {
 
     /// The five era bands the archival surfaces use, as (firstYear, lastYear, title).

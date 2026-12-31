@@ -97,6 +97,10 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
 ///          existing index read-only but not immutable, for an index its host writes on another
 ///          connection while it is searched, and `readOnlyURI(for:)` builds the URI it opens; the
 ///          immutable open is unchanged
+///   2.4 — 2026-12-30 (row L210): a file that can't be read while it's opened throws SQLite's own error, where the
+///          read-only opens said that it was of generation 0 or lacked a table, and the read-write one dropped its search
+///          table and made it again. The vocabulary's reads (`FTS5Vocabulary.swift`) throw as well, where they gave the
+///          terms or the documents they had read before the failure, or none
 public actor FTS5Store {
 
     // Module-internal rather than private so `FTS5Vocabulary.swift`'s extension can
@@ -143,8 +147,8 @@ public actor FTS5Store {
     /// It creates, migrates and marks nothing, and nothing may write the file while it is open.
     /// It refuses, with `FTS5Error.openFailed`, a database of another schema generation than
     /// `FTS5Connection.currentSchemaGeneration`, which it cannot migrate, or one that lacks `schema`'s
-    /// table or its vocabulary table. Temporary tables, which stems and vocabulary lookups use,
-    /// live in memory.
+    /// table or its vocabulary table. One that can't be read throws `FTS5Error.sqliteError`. Temporary
+    /// tables, which stems and vocabulary lookups use, live in memory.
     ///
     /// - Parameters:
     ///   - databaseURL: File URL of an existing index.
@@ -175,12 +179,14 @@ public actor FTS5Store {
     /// The read-only opens' shared body: the file opened read-only, immutable or not, and checked.
     private init(readingDatabaseAt databaseURL: URL, schema: FTS5Schema, immutable: Bool) throws {
         let connection = try FTS5Connection(readingDatabaseAt: databaseURL, immutable: immutable)
-        let generation = connection.userVersion()
+        let generation = try connection.userVersion()
         guard generation == FTS5Connection.currentSchemaGeneration else {
             throw FTS5Error.openFailed(path: databaseURL.path, message: "schema generation \(generation); this build reads generation \(FTS5Connection.currentSchemaGeneration)")
         }
-        for table in [schema.tableName, schema.vocabTableName] where !connection.tableExists(table) {
-            throw FTS5Error.openFailed(path: databaseURL.path, message: "no \(table) table")
+        for table in [schema.tableName, schema.vocabTableName] {
+            guard try connection.tableExists(table) else {
+                throw FTS5Error.openFailed(path: databaseURL.path, message: "no \(table) table")
+            }
         }
         self.schema = schema
         self.connection = connection

@@ -158,31 +158,35 @@ struct HandoffVisibilityTests {
     /// them. The receiving half — that `applyParameters` applies what it is sent — is a runtime
     /// test in `SearchViewTests`, on both platforms.
     ///
-    /// Since #1756 the link's parameters are built by `AnalyticsSearchHandoff.parameters`, which the
-    /// link both counts and opens (``analyticsLinkCountsTheSearchItOpens()``), so that is the body
-    /// read for it; a tapped bar still builds its own.
+    /// Since row L194 the link's search and a tapped bar's are one function's
+    /// (`AnalyticsSearchHandoff.destination(term:years:volumeIds:set:)`), for a chart of volumes, of one of the reader's sets
+    /// and of a search, so each is asked for, and the view is read for opening what it is given.
     @Test("Both Corpus Analytics hand-offs open Search over document text only")
     func analyticsHandoffsNarrowTheScope() throws {
-        // The link's parameters are the kit's `AnalyticsSearchHandoff` (S24a); a tapped bar's are the view's.
-        for (file, member) in [("../FRUSCoreKit/Analytics/AnalyticsSearchHandoff.swift", "static func parameters(term:"),
-                               ("Analytics/AnalyticsView.swift", "private func openScopedDocumentsInSearch(")] {
-            let source = try Self.source(file)
-            let body = try Self.memberBody(member, in: source)
-            #expect(body.contains("includeSummaries: false"), """
-                \(member) opens Search at its default scope, which reads the reader's own summaries. \
-                The chart's count cannot match the result count it sends them to.
-                """)
-            #expect(body.contains("includeNotes: false"), """
-                \(member) opens Search at its default scope, which reads the reader's own notes.
-                """)
+        let reading = CorpusAnalyticsSetReading(kind: .workingCorpus, documentKeys: ["v1/d1"], source: .record, indexedVolumeIds: ["v1"])
+        let record = ReaderSetRecord(kind: .workingCorpus, id: UUID())
+        let search = AnalyticsSearchScope(SearchParameters(keywords: "berlin", yearKeys: ["1948"]), inside: nil)
+        for set in [nil, .record(record, name: "Berlin", reading: reading), .search(search, inside: nil)] as [AnalyticsSearchHandoff.ChartedSet?] {
+            for bar in [nil, ["v1"]] as [[String]?] {
+                let opened = AnalyticsSearchHandoff.destination(term: "withdraw", years: 1948...1949, volumeIds: bar, set: set)
+                #expect(!opened.parameters.includeSummaries && !opened.parameters.includeNotes && opened.parameters.includeDocumentText, """
+                    A link of the chart's opens Search over the reader's own summaries or notes. The chart's count cannot match \
+                    the result count it sends them to.
+                    """)
+            }
         }
+        let source = try Self.source("Analytics/AnalyticsView.swift")
+        let bar = try Self.memberBody("private func openScopedDocumentsInSearch(", in: source)
+        #expect(bar.contains("let destination = chartScope.destination(term: committedTerm, years: nil, bar: volumeIds)")
+                && bar.contains("appState.openSearch(destination.parameters, inside: destination.set, from: target)"))
+        #expect(!source.contains("openSearch(SearchParameters("), "a link of the chart's builds a search of its own")
     }
 
     /// #1756: the link prints the count of the search it opens, and the dispersion beside it
     /// decomposes that count. The link used to print the chart's own sum (2,803 for *Berlin* over
     /// Eisenhower's years) and open a search that read the same years by Search's rule (2,833).
     ///
-    /// The structural half, read from source: the hand-off opens ``handoffSearchParameters``, the
+    /// The structural half, read from source: the hand-off opens ``handoffDestination``, the
     /// count is requested for the same property, and the link's words and the dispersion read the
     /// count taken for it. The runtime half — that the count is the one Search shows for what it
     /// was handed — is `AnalyticsHandoffCountTests` in `SearchViewTests`.
@@ -190,15 +194,15 @@ struct HandoffVisibilityTests {
     func analyticsLinkCountsTheSearchItOpens() throws {
         let source = try Self.source("Analytics/AnalyticsView.swift")
         let open = try Self.memberBody("private func openMatchingDocumentsInSearch(", in: source)
-        #expect(open.contains("let parameters = handoffSearchParameters")
-                && open.contains("appState.openSearch(parameters, from: target)"), """
-            The hand-off no longer opens `handoffSearchParameters`, so the search it opens is not the \
+        #expect(open.contains("let destination = handoffDestination")
+                && open.contains("appState.openSearch(destination.parameters, inside: destination.set, from: target)"), """
+            The hand-off no longer opens `handoffDestination`, so the search it opens is not the \
             one whose count the link prints.
             """)
-        let built = try Self.memberBody("private var handoffSearchParameters:", in: source)
-        #expect(built.contains("AnalyticsSearchHandoff.parameters("))
+        let built = try Self.memberBody("private var handoffDestination:", in: source)
+        #expect(built.contains("chartScope.destination(term: committedTerm, years: chartAxis.isDateBased && years.areNarrowed ? chosenYears : nil)"))
         let key = try Self.memberBody("private var handoffCountKey:", in: source)
-        #expect(key.contains("handoffSearchParameters"), """
+        #expect(key.contains("handoffDestination?.counted"), """
             The count is requested for something other than the search the link opens.
             """)
         #expect(key.contains("unsupportedExactTerms.isEmpty"), """

@@ -27,6 +27,8 @@ import SwiftUI
 ///   1.2 — Session 2026-10-09: #1582 — the figures above, re-measured; the count beside a term is
 ///         now the number of volumes that define it (`GlossaryEntry.volumeCount`)
 ///   1.3 — L131 (#2235): the count beside each further definition groups its digits
+///   1.4 — 2026-12-30 (row L210, the owner's answer 1069): abbreviations that can't be read are said, with *Retry*, where the
+///         search had no results
 struct GlossaryLookupView: View {
 
     @Environment(AppState.self) private var appState
@@ -36,6 +38,8 @@ struct GlossaryLookupView: View {
     @State private var entries: [GlossaryEntry] = []
     @State private var isSearching = false
     @State private var unavailable = false
+    /// Whether the abbreviations couldn't be read from the index (L210).
+    @State private var isUnread = false
     /// Terms the user has expanded to see every wording.
     @State private var expanded: Set<String> = []
 
@@ -50,6 +54,8 @@ struct GlossaryLookupView: View {
                         description: Text(String(localized: "glossary.unavailable.detail",
                                                  defaultValue: "Download a volume to build the glossary index."))
                     )
+                } else if isUnread {
+                    UnreadListView(sentence: FailureWords.abbreviationsNotRead) { Task { await load() } }
                 } else if entries.isEmpty && !isSearching && !query.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
@@ -131,7 +137,14 @@ struct GlossaryLookupView: View {
         unavailable = false
         isSearching = true
         defer { isSearching = false }
-        entries = (try? await pipeline.glossaryLookup(query: query)) ?? []
+        do {
+            entries = try await pipeline.glossaryLookup(query: query)
+            isUnread = false
+        } catch {
+            FailureWords.note(error, "Looking up an abbreviation")
+            entries = []
+            isUnread = true
+        }
     }
 }
 

@@ -944,7 +944,7 @@ struct PersonRollupWiringTests {
     /// again under the number they have now (#2210). A reader that skips it counts, collects or summarizes someone
     /// else's documents under the right name, and nothing on screen says so. Read on 2026-12-12: eleven places read a
     /// saved search's parameters, and five of them rightly do not. L174 added two that read its tags and run nothing,
-    /// and L172 one that counts a search, for the form of a summarization run.
+    /// L172 one that counts a search, for the form of a summarization run, and L194 one that reads a search for a chart.
     @Test("Everything that runs a saved search finds its person first")
     func savedSearchReadersFindThePerson() throws {
         let asItRuns = "Search finds the person as it runs, and the saved search, by its id, keeps the one the reader chooses"
@@ -980,7 +980,7 @@ struct PersonRollupWiringTests {
                 }
             }
         }
-        #expect(found == 14, "the scan reads every place, and no fewer: count them again when one is added")
+        #expect(found == 15, "the scan reads every place, and no fewer: count them again when one is added")
         #expect(met == Set(asSaved.keys), "an exception whose line has gone leaves this list")
     }
 
@@ -1000,11 +1000,14 @@ struct PersonRollupWiringTests {
     }
 
     /// Both readers take the people as an optional that may be left out, for the tests that need none. A production call
-    /// that leaves them out runs a saved search by the number it was saved with (#2210).
-    @Test("The Word Cloud and the semantic map hand their readers the index's people")
+    /// that leaves them out runs a saved search by the number it was saved with (#2210). Since L194 a chart reads by the maps'
+    /// reader, and so does a cloud's word that is searched inside the cloud's own set.
+    @Test("The Word Cloud, the semantic map and Corpus Analytics hand their readers the index's people")
     func readersAreGivenThePeople() throws {
         for (path, call) in [("FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift", "WordCloudScopeResolver("),
-                             ("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", "SemanticMapScopeReader(")] {
+                             ("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", "SemanticMapScopeReader("),
+                             ("FRUSExplorer/Analytics/AnalyticsView.swift", "SemanticMapScopeReader("),
+                             ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "SemanticMapScopeReader(")] {
             let text = try source(path)
             let start = try #require(text.range(of: call), "\(path) no longer constructs \(call)")
             #expect(text[start.upperBound...].prefix(400).contains("personMentionStore: appState.personMentionStore"),
@@ -1057,7 +1060,7 @@ struct PersonRollupWiringTests {
     /// Fails unless the list in `path`, which holds everyone, looks through the kit's names and says the spelling that matched.
     private func looksThroughThePrintedNames(_ path: String) throws {
         let text = try source(path)
-        for call in ["spellings.matching(", "try? await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
+        for call in ["spellings.matching(", "try await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
                      "PrintedSpelling.line"] {
             #expect(text.contains(call), "\(path) no longer calls \(call)")
         }

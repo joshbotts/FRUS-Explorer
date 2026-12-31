@@ -202,7 +202,7 @@ struct DocumentHeaderDisplayTests {
               header: "doc.header", number: "doc.documentNumber"),
         .init(file: "FRUSExplorer/CrossReference/ReferenceListPanel.swift",
               signature: "private func rowContent(node: DisplayNode, edge: DisplayEdge?) -> some View {",
-              header: "node.metadata?.header", number: "node.metadata?.documentNumber"),
+              header: "node.title", number: "node.metadata?.documentNumber"),   // the stored header, or a name where there's none (row L190)
     ]
 
     @Test("Each numbered row hands its stored fields to the rule, draws the number and title it returns, and reads neither field elsewhere")
@@ -254,6 +254,12 @@ struct DocumentHeaderDisplayTests {
             == [.readsStoredField("header")])
         #expect(try problems(Self.rowFixture(extra: ".help(doc.header.trimmingCharacters(in: .whitespaces))"))
             == [.readsStoredField("header")])
+        // A heading that's given by another name than the stored field's, as the graph's list gives it, is watched for by that name.
+        let titled = "let row = DocumentHeaderDisplay.numberedRow(header: node.title, number: doc.documentNumber)"
+        #expect(try Self.numberedRowProblems(in: Self.rowFixture(call: titled), header: "node.title",
+                                             number: "doc.documentNumber") == [])
+        #expect(try Self.numberedRowProblems(in: Self.rowFixture(call: titled, extra: "Text(node.title)"), header: "node.title",
+                                             number: "doc.documentNumber") == [.readsStoredField("node.title")])
         // A harmless rewrite of the drawn title is not a false alarm.
         #expect(try problems(Self.rowFixture(title: "Text(row.title.capitalized)")) == [])
         // The rule given the wrong field, its output never bound, or never called at all.
@@ -349,6 +355,11 @@ struct DocumentHeaderDisplayTests {
             if try Self.wordRegex(#"\.\s*"# + field + #"\b"#).firstMatch(in: outside) != nil {
                 problems.append(.readsStoredField(field))
             }
+        }
+        // A heading by another name, the graph's `node.title`, is that whole expression: `row.title` is what the rule returns.
+        if !storedFields.contains(where: { header.hasSuffix("." + $0) }),
+           try Self.wordRegex(#"\b"# + NSRegularExpression.escapedPattern(for: header) + #"\b"#).firstMatch(in: outside) != nil {
+            problems.append(.readsStoredField(header))
         }
         guard let binding = try firstCapture(#"let\s+(\w+)\s*=\s*DocumentHeaderDisplay\.numberedRow\("#,
                                              in: declaration) else {

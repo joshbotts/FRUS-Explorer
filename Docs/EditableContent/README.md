@@ -24,11 +24,11 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 40 KB | 11 | 0 | — |
 | [03-Repository-README.md](03-Repository-README.md) | Repository README | 12 KB | 1 | 0 | — |
 | [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 37 KB | 45 | 0 | — |
-| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 345 KB | 611 | 0 | — |
-| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 224 KB | 453 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 328 KB | 735 | 0 | — |
-| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 510 KB | 919 | 0 | — |
-| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 240 KB | 533 | 0 | — |
+| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 372 KB | 653 | 0 | — |
+| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 240 KB | 479 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 331 KB | 739 | 0 | — |
+| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 520 KB | 936 | 0 | — |
+| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 244 KB | 540 | 0 | — |
 
 **Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. [Proofs/Screens/](Proofs/Screens/) holds the same for the text of the main paths' screens, Search, the reader, Collections and the first run, in each state a reader can be in. Its [README](Proofs/README.md) lists them.
 
@@ -37,7 +37,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 ## How to read this file
 
 - **Block text = what the app shows now.** A block is the text between a `SOURCE` comment and its `END SOURCE`
-  comment. Edit it in place; only text inside blocks is written back, by key. (The forty-three blocks under a
+  comment. Edit it in place; only text inside blocks is written back, by key. (The forty-eight blocks under a
   RETIRED banner are the exception: their strings are gone from the app.)
 - **✎ = your edit that is not in the app as you wrote it.** It sits directly under its block. Since lane WB
   (2026-09-30) the only ✎ boxes are the eight edits it held and the three it shipped with a name or phrase
@@ -208,7 +208,7 @@ network dock (`archival.network.dock.summary.v3`); #1483’s `source.explorer.no
 - **§11.4** — `source.explorer.nara.outsideCustody` (iOS text)
 - **§12.1** — `wordcloud.info.measure.title`, `wordcloud.info.keyness.numbers.title`
 - **§12.4** — `wordcloud.lens.unavailable.title`, `wordcloud.lens.noTerms.title`
-- **§14 (Archival Flows)** — `archival.info.flows.ibid.title`, `archival.info.flows.mixed.title`
+- **§14 (Archival Flows)** — `archival.info.flows.ibid.title`, `archival.info.flows.twice.title`
 - **§18.3** — `archival.measure.detail.documents.uncounted`
 - **§18.4** — `series.chart.lag.a11y.v2`
 - **§18.10** — `chronology.spanning.chip.one`, `chronology.spanning.chip.many`, `chronology.spanning.chip.a11y.one`, `chronology.spanning.chip.a11y.many`

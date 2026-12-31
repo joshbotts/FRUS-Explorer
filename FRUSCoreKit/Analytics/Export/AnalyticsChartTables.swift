@@ -67,6 +67,8 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///   1.9 — 2026-12-29 (row L206, the owner's answers 954 and 960): the mention-trajectory table's share is of the dated
 ///         documents in volumes whose editors tagged people, and its column says so. A year with too few of them for a share
 ///         keeps its row, with both counts and an empty Plotted cell
+///   1.10 — 2026-12-30 (row L194, the owner's answer 1022): both tables of people end with the address of each person's entry
+///         in a volume's list of persons, where they had the number the index gives them until its people next change
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -222,28 +224,39 @@ public enum AnalyticsChartTables {
     /// The most-mentioned-people ranking table.
     ///
     /// `axisLabel` is the chart's own y-axis text (`disambiguatedRankingLabels`), so a row whose
-    /// canonical name is shared by two unmerged rollups reads the same here as on the figure — and
-    /// the rollup id is carried so the two are still distinguishable.
+    /// canonical name is shared by two people reads the same here as on the figure.
+    ///
+    /// The last column is the address of the person's main entry in a volume's list of persons (row L194, the owner's answer
+    /// 1022), which tells two people of one name apart for anyone who opens it. It took the place of the number the index
+    /// gives a person until its people next change: when one volume is taken away, 15,132 of 18,029 people get another.
     ///
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - rows: Each ranked person's rollup id, canonical name, chart axis label, and how many dated documents name them.
+    ///   - entries: The address of each person's entry, by rollup id (`PersonAnalyticsExport.entryAddresses(of:people:structures:)`):
+    ///     none for the chart's own Audio Graph, which reads the same table and not that column.
     /// - Returns: The table backing the ranking chart.
     public static func personRankingTable(
         title: String,
-        rows: [(rollupId: Int, name: String, axisLabel: String, documents: Int)]
+        rows: [(rollupId: Int, name: String, axisLabel: String, documents: Int)],
+        entries: [Int: String] = [:]
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
             String(localized: "analytics.export.column.chartLabel", defaultValue: "Chart label"),
-            String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
             String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
+            personEntryColumn,
         ]
         let cells = rows.enumerated().map { index, row in
-            ["\(index + 1)", row.name, row.axisLabel, "\(row.rollupId)", "\(row.documents)"]
+            ["\(index + 1)", row.name, row.axisLabel, "\(row.documents)", entries[row.rollupId] ?? ""]
         }
         return ChartInspectorData(id: "person.ranking", title: title, columns: columns, rowCells: cells)
+    }
+
+    /// The heading of the column that both tables of people end with.
+    private static var personEntryColumn: String {
+        String(localized: "analytics.export.column.personEntry", defaultValue: "Entry in a list of persons")
     }
 
     /// The mention-trajectory table — the one that genuinely lets a reader check the figure.
@@ -260,6 +273,7 @@ public enum AnalyticsChartTables {
     ///   - title: The chart's title.
     ///   - periodColumn: `Year` or `Decade`, matching the by-decade toggle.
     ///   - series: Each compared person with their periods (``PersonAnalyticsMath/periods(documents:datedTotals:range:byDecade:isShare:)``).
+    ///   - entries: The address of each person's entry in a list of persons, by rollup id, as for ``personRankingTable(title:rows:entries:)``.
     ///   - isNormalized: Whether the chart plots shares rather than counts of documents.
     ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the trajectory chart. It states the numbers the chart plots
@@ -269,16 +283,17 @@ public enum AnalyticsChartTables {
         title: String,
         periodColumn: String,
         series: [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])],
+        entries: [Int: String] = [:],
         isNormalized: Bool,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
-            String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
             periodColumn,
             String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
             String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in volumes that tag people"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
+            personEntryColumn,
         ]
         let graphSeries = series.map { person in
             ChartAudioGraph.Series(name: person.name, points: person.points.compactMap { point in
@@ -293,18 +308,18 @@ public enum AnalyticsChartTables {
         }
         return ChartInspectorData(
             id: "person.trajectory", title: title, columns: columns, locale: locale,
-            audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[5], series: graphSeries,
+            audioGraph: ChartAudioGraph(xLabel: columns[1], yLabel: columns[4], series: graphSeries,
                                         namesEverySeries: true)
         ) { locale in
             series.flatMap { person in
                 person.points.map { point in
                     [
                         person.name,
-                        "\(person.rollupId)",
                         "\(point.period)",
                         "\(point.documents)",
                         point.datedTotal.map(String.init) ?? "",
                         point.plotted.map { isNormalized ? formatShare($0 * 100, locale: locale) : "\(Int($0))" } ?? "",
+                        entries[person.rollupId] ?? "",
                     ]
                 }
             }

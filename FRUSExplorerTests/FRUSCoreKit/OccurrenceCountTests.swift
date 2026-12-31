@@ -262,7 +262,7 @@ struct OccurrenceCountServiceTests {
             #expect(all.first { $0.year == 1971 }?.count == 3, "Corpus-wide: 2 + 1")
 
             let scoped = try await service.termOccurrencesByYear(
-                term: "treaty", volumeIds: ["frus1969-76v01"])
+                term: "treaty", scope: .volumes(["frus1969-76v01"]))
             #expect(scoped.first { $0.year == 1971 }?.count == 2,
                     "Scoped to v01 the count must drop to that volume's 2 — an unscoped numerator beside a scoped document count is the same class of lie as an unscoped denominator")
         }
@@ -385,31 +385,31 @@ struct OccurrenceCountServiceTests {
             try await pipeline.indexVolume("frus1969-76v02")
             let spelt = "occ:treaty"
 
-            for scope in [nil, Set(["frus1969-76v01", "frus1969-76v02"])] as [Set<String>?] {
+            for scope in [CorpusAnalyticsScope.everything, .volumes(["frus1969-76v01", "frus1969-76v02"])] {
                 // Each series as a service that has cached nothing answers it, so neither can have been
                 // served from the other; they differ, so a crossing would show.
                 let occurrences = try await CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-                    .termOccurrencesByYearAndVolume(term: "treaty", volumeIds: scope)
+                    .termOccurrencesByYearAndVolume(term: "treaty", scope: scope)
                 let documents = try await CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-                    .termFrequencyByYearAndVolume(term: spelt, volumeIds: scope)
+                    .termFrequencyByYearAndVolume(term: spelt, scope: scope)
                 #expect(Self.lines(occurrences) == ["1971 frus1969-76v01 3", "1971 frus1969-76v02 1", "1972 frus1969-76v02 1"])
                 #expect(Self.lines(documents) == ["1972 frus1969-76v02 1"], "\(String(describing: scope))")
 
                 // The occurrences first: the documents query asked after them is not served their entry.
                 let occurrencesFirst = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-                #expect(Self.lines(try await occurrencesFirst.termOccurrencesByYearAndVolume(term: "treaty", volumeIds: scope))
+                #expect(Self.lines(try await occurrencesFirst.termOccurrencesByYearAndVolume(term: "treaty", scope: scope))
                         == Self.lines(occurrences))
-                #expect(Self.lines(try await occurrencesFirst.termFrequencyByYearAndVolume(term: spelt, volumeIds: scope))
+                #expect(Self.lines(try await occurrencesFirst.termFrequencyByYearAndVolume(term: spelt, scope: scope))
                         == Self.lines(documents), "the documents query was served the occurrence series' entry")
 
                 // The documents first: the occurrences asked after them, and the years they sum to, are not
                 // served the documents query's entry.
                 let documentsFirst = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
-                #expect(Self.lines(try await documentsFirst.termFrequencyByYearAndVolume(term: spelt, volumeIds: scope))
+                #expect(Self.lines(try await documentsFirst.termFrequencyByYearAndVolume(term: spelt, scope: scope))
                         == Self.lines(documents))
-                #expect(Self.lines(try await documentsFirst.termOccurrencesByYearAndVolume(term: "treaty", volumeIds: scope))
+                #expect(Self.lines(try await documentsFirst.termOccurrencesByYearAndVolume(term: "treaty", scope: scope))
                         == Self.lines(occurrences), "the occurrence series was served the documents query's entry")
-                #expect(try await documentsFirst.termOccurrencesByYear(term: "treaty", volumeIds: scope).map(\.count) == [4, 1])
+                #expect(try await documentsFirst.termOccurrencesByYear(term: "treaty", scope: scope).map(\.count) == [4, 1])
             }
 
             // The occurrence series is served from its own cache until `invalidateCache()` clears it: a volume

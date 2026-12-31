@@ -323,7 +323,7 @@ struct ExcerptVerificationWiringTests {
     @Test("A read failure reports as uncheckable, never as wrong")
     func readFailureIsNotAVerdict() throws {
         let sheet = try Self.source("FRUSExplorer/Collections/CollectionExportSheet.swift")
-        #expect(sheet.contains("documentBodyTextsByKey(forKeys: Array(keys))) ?? [:]"),
+        #expect(sheet.contains("{ try await pipeline?.documentBodyTextsByKey(forKeys: Array(keys)) } ?? [:]"),
                 "a thrown read must degrade to an empty map, which reports as not-indexed")
     }
 

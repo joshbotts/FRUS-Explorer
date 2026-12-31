@@ -744,6 +744,36 @@ struct FRUSShortCitationTests {
         #expect(try form("frus1977-80v09Ed2") == "_FRUS_, 1977–1980, vol. IX, Second, Revised Edition")
     }
 
+    /// Volume Connections drew 57 volumes that others cite and the catalogue doesn't list, each by its file's name (#2439). Each is named
+    /// by its id now, in the form its title would give: over the volumes of 1958 and later that the catalogue does list, as the 57
+    /// are, the two readings agree but for one, whose title joins its three volumes with slashes.
+    @Test("A volume the catalog doesn't list is named from its id, as its title would name it (#2439)")
+    func namesAVolumeFromItsId() throws {
+        let names = ["frus1981-88v12": "FRUS, 1981–1988, vol. XII", "frus1981-88v47p2": "FRUS, 1981–1988, vol. XLVII, pt. 2",
+                     "frus1989-92v04": "FRUS, 1989–1992, vol. IV", "frus1993-00v20": "FRUS, 1993–2000, vol. XX",
+                     "frus1958-60v11mSupp": "FRUS, 1958–1960, vol. XI, Microfiche Supplement",
+                     "frus1958-60v15-16mSupp1": "FRUS, 1958–1960, vols. XV, XVI, Microfiche Supplement 1",
+                     "frus1961-63v17-21mSupp": "FRUS, 1961–1963, vols. XVII, XVIII, XIX, XX, XXI, Microfiche Supplement"]
+        for (id, name) in names { #expect(FRUSShortCitation.name(readFrom: id) == name) }
+        let later = try testManifestEntries().filter { $0.subseries.prefix(4) >= "1958" }
+        var read = 0, apart: [String] = []
+        for entry in later {
+            guard let name = FRUSShortCitation.name(readFrom: entry.volumeId) else { continue }
+            read += 1
+            if name != FRUSShortCitation(entry).volume(in: .historyAtState).replacingOccurrences(of: "_", with: "") { apart.append(entry.volumeId) }
+        }
+        #expect(read > 100, "read \(read) of \(later.count)")
+        #expect(apart == ["frus1961-63v10-12mSupp"], "\(apart)")
+    }
+
+    @Test("An id that says less than its volume's title would, or no FRUS volume's, is read as no name", arguments: [
+        "frus1969-76ve05p1", "frus1894app2", "frus1951-54IranEd2", "frus1977-80v09Ed2", "frus1917-72PubDipv06", "frus1919Parisv03",
+        "frus1958-60v16-15mSupp", "frus1958-60v00", "frus1958-60v01-30", "frus1958-60v", "frus58v01", "my-own-volume", "",
+    ])
+    func namesNoOtherId(id: String) {
+        #expect(FRUSShortCitation.name(readFrom: id) == nil)
+    }
+
     /// A document the volume does not number (the Potsdam volume's 217) is named by its volume alone, ending in the
     /// period every citation ends in, and no id stands in for its number.
     @Test("An unnumbered document is named by its volume alone")

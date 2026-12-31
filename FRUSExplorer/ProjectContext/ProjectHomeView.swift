@@ -958,7 +958,7 @@ struct ProjectHomeView: View {
         }
         // A read failure degrades to no snippets, which is the same as an unindexed volume and
         // renders as the pre-#553 row. There is nothing here worth surfacing an error for.
-        leadSnippets = (try? await pipeline.documentSnippets(forKeys: keys)) ?? [:]
+        leadSnippets = await FailureWords.passingOver("Reading suggestions’ first lines") { try await pipeline.documentSnippets(forKeys: keys) } ?? [:]
     }
 
     /// "Related to N of your documents" (+ an editorial-note marker).

@@ -41,6 +41,8 @@ import SourceNoteKit
 ///          what went
 ///   1.6 — index version 81 (L171): 3,977 → 3,874 records, and the floor follows them
 ///   1.6 — 2026-12-22 (row L169): the short words the bundled names end in, each read as an abbreviation or not
+///   1.7 — 2026-12-30 (row L208, the owner's answer 1071): a repository's name begins with its keyword, and a search by either
+///          finds its collections
 @Suite("CollectionAuthorityStore — bundled artifact lookups")
 struct CollectionAuthorityStoreTests {
 
@@ -552,5 +554,37 @@ struct CollectionAuthorityStoreTests {
         let long = index.collections.filter { $0.name.count > 1_000 }
         #expect(long.isEmpty, "\(long.map { "\($0.id): \($0.name.count)" })")
         #expect(index.collections.count > 3_830, "read \(index.collections.count) records")
+    }
+
+    /// The owner's answer 1071. Flows' list and the Network's looked for what the reader typed in the keyword, so "Nixon Library"
+    /// found none of the 82 collections there, and "Nixon" all of them.
+    @Test("A search by a repository's name finds what a search by its keyword does, for every repository in the file")
+    func aRepositoryIsFoundByItsNameAndByItsKeyword() throws {
+        let collections = try index().collections
+        let keywords = Set(collections.compactMap(\.repository))
+        #expect(keywords.count == 26, "\(keywords.count) repositories")
+        #expect(keywords.filter { AuthorityCollectionRecord.repositoryName(ofKeyword: $0) != $0 }.sorted() == ["Naval Historical", "Nixon"])
+        for keyword in keywords.sorted() {
+            let name = AuthorityCollectionRecord.repositoryName(ofKeyword: keyword)
+            #expect(name.hasPrefix(keyword), "\(name) would lose the reader who types \(keyword)")
+            let held = collections.filter { $0.repository == keyword }.map(\.id)
+            for typed in [name, keyword, "  \(name.uppercased()) "] {
+                let found = Set(collections.filter { $0.isFound(by: typed) }.map(\.id))
+                #expect(found.isSuperset(of: held), "\(typed) found \(found.intersection(held).count) of \(held.count)")
+            }
+        }
+        #expect(collections.count { $0.isFound(by: "nixon library") } == 82 && collections.count { $0.isFound(by: "Naval Historical Center") } == 9)
+    }
+
+    @Test("A search also finds a collection by a part of its name, and nothing typed keeps them all")
+    func aCollectionIsFoundByItsName() throws {
+        let index = try index()
+        let whitman = try #require(index.record(id: "txt:eisenhower library|whitman file"))
+        #expect(whitman.isFound(by: "whitman") && whitman.isFound(by: "MAN FI") && whitman.isFound(by: "eisenhower"))
+        #expect(!whitman.isFound(by: "eisenhower whitman") && !whitman.isFound(by: "nixon"))
+        // A collection with no repository is found by its name alone.
+        let unplaced = try #require(index.collections.first { $0.repository == nil })
+        #expect(unplaced.isFound(by: unplaced.name) && !unplaced.isFound(by: "Library of Congress"))
+        #expect(index.collections.allSatisfy { $0.isFound(by: "") && $0.isFound(by: " \n") })
     }
 }

@@ -163,7 +163,8 @@ import AppKit
 ///          that prints each (`CollectionPreviewPointing.onPointAtApparatus`)
 ///   1.17 — L192 (#2409): the entries, the chosen row's place and the stored rows are read when one of them changes, and
 ///          not at each letter typed in Collection settings (`KeptReading`)
-///   1.18 — L193: the collection's own number over a document is a part of the page. It is the collection's to change, so a
+///   1.18 — 2026-12-30: L210 — *Retry* under *Preview Unavailable*
+///   1.19 — L193: the collection's own number over a document is a part of the page. It is the collection's to change, so a
 ///          click on it opens the collection's settings at *Number the documents*
 ///          (`CollectionPreviewPointing.onPointAtNumber`), and not the document's
 struct CollectionPreviewView: View {
@@ -436,6 +437,14 @@ struct CollectionPreviewView: View {
                           systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(error)
+                } actions: {
+                    // What it says to do in a moment: until L210 the page was made again only by an edit of the collection.
+                    Button(FailureWords.retry) {
+                        skipDebounceOnce = true
+                        refreshToken += 1
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("collection.preview.retry")
                 }
             } else if let html {
                 CollectionPreviewWebView(html: html, collectionId: collection.id, reveal: reveal, place: place,
