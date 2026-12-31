@@ -39,7 +39,8 @@ private struct AppOverADamagedIndex {
             volumesDirectory: dir.appendingPathComponent("volumes", isDirectory: true))
         appState.personMentionStore = try PersonMentionStore(readingDatabaseAt: index)
         appState.pageRangeStore = try PageRangeStore(readingDatabaseAt: index)
-        appState.crossReferenceStore = try CrossReferenceStore(databaseURL: index, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
+        // As the others are, to read a file that nothing writes. The app's own way of opening it needs a writer to have it open.
+        appState.crossReferenceStore = try CrossReferenceStore(readingDatabaseAt: index, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
     }
 
     /// Takes the index's files away.
@@ -356,8 +357,14 @@ struct FailedReadRuleTests {
 
         let damaged = try AppOverADamagedIndex(ruining: "document_cache")
         defer { damaged.remove() }
-        await DocumentTagAssignment.carryOverLegacyTags(from: try #require(damaged.appState.crossReferenceStore), container: container,
-                                                        defaults: defaults)
+        let unread = try #require(damaged.appState.crossReferenceStore)
+        // The damage is what stops the read. A store that couldn't open the file would pass what follows as well, and did.
+        do {
+            Issue.record("the ruined table is read: \(try await unread.documentsWithUserTags())")
+        } catch {
+            #expect("\(error)".contains("malformed"), "precondition: something else than the damage stopped the read: \(error)")
+        }
+        await DocumentTagAssignment.carryOverLegacyTags(from: unread, container: container, defaults: defaults)
         #expect(!DocumentTagAssignment.legacyTagsAreCarriedOver(defaults: defaults), "a read that failed was taken for one that found no tags")
         #expect(try carried().isEmpty)
 
