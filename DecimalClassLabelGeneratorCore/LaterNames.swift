@@ -19,7 +19,7 @@ import Foundation
 /// table. The index was read for four sets of initials alone, a line at a time.
 ///
 /// ## Only what a file is cited by
-/// The manuals print about 700 headings in these classes. Those here are the ones that *FRUS* cites, each held against its documents. A
+/// Each manual prints about a thousand headings in these classes. Those here are the ones that *FRUS* cites, each held against its documents. A
 /// number they don't have reads as its country alone, and as nothing in a class that isn't arranged by country. A few are left out
 /// because their only documents have a misprinted number: `815.3` is `315.3` with its first figure wrong, and *Manufacturing* isn't what
 /// those are about.

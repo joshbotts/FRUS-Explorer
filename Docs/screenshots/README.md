@@ -726,6 +726,15 @@ Row L214 says what else a central file's number names on a line of its own, wher
   library's document that no longer asks for a key before the app's own list has answered.
 - **No capture shows Flows,** whose lists of pairs say who holds each collection, or *All Classes*.
 
+### Nothing goes stale with L215 (2026-12-31)
+
+Row L215 names the central files of 1950 to 1963, and a file cited on both sides of 1950 by the years most of its documents are from.
+
+- **`browse-archives`, in `ipad/` (no. 16), stands but for L209 and L214, above:** the frame holds the first files of 1910 to 1949, whose names
+  don't change. A capture scrolled to *Decimal file · 1950–1959* would show the new names, *Korea — Political affairs* first among them.
+- **`archival-analytics`, in both folders, stands:** it ranks named collections.
+- **No capture shows Flows,** the ranking of central files, or a collection's *Sources & Archives*.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before
