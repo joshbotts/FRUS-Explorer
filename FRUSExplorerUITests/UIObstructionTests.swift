@@ -1342,9 +1342,9 @@ final class UIObstructionTests: XCTestCase {
     /// with them floating.
     ///
     /// ## What this caught
-    /// Until row L200 a wide iPad had the question as the navigation bar's subtitle. iPadOS draws no title and no subtitle while
-    /// the tabs float over the bar (#1430), so neither page said what the project was about there. The owner chose a line, as
-    /// an iPhone has (answer 1087).
+    /// Until row L200 a wide iPad had the question as the navigation bar's subtitle. While the tabs float over the bar iPadOS draws
+    /// no title and no subtitle on Search, on Browse's first page or on its lists (#1430), so none of them said what the project
+    /// was about there. The owner chose a line, as an iPhone has (answer 1087).
     ///
     /// ## The oracles
     /// - **One line.** Browse's two columns could each draw their own, and the levels carry one for the single column.

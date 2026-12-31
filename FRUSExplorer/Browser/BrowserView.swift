@@ -144,7 +144,7 @@ import SwiftData
 ///          file's page on the Archives axis
 ///   2.28 — 2026-12-31 (row L200, the owner's answer 1087): a wide iPad says what the project is working on in a line, as an
 ///          iPhone does: one over both panes, or one over the page where there is one. It was the bar's subtitle, which iPadOS
-///          doesn't draw while the tabs float over the bar
+///          doesn't draw on Browse's first page and its lists while the tabs float over the bar
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -720,16 +720,17 @@ struct BrowserView: View {
     ///   title jumping to the list pane's edge, a question cut at the divider — happened under a
     ///   large title. `UIObstructionTests` scenario 15 checks that the empty path's title sits on
     ///   My Scopes' inline row; without this container's `.inline` it is large.
-    /// - **In the floating tab-bar representation no title is drawn.** iPadOS gives that slot
-    ///   to the tab bar and draws no inline title or subtitle — on Search as well — which the
-    ///   owner accepted for now (#1430).
+    /// - **In the floating tab-bar representation the first page and the lists have no title.** iPadOS
+    ///   gives that slot to the tab bar and draws no inline title or subtitle there — on Search as
+    ///   well — which the owner accepted for now (#1430). A volume's title and a document's it draws in
+    ///   a row under the tabs (27.2, seen for row L200).
     ///
     /// ## The research question is a line under the bar (row L200)
     /// One `WorkingOnBanner` over both panes, as a top inset of the `HStack`, which is inside the
     /// stack (#486). It needs nothing on the empty-path placeholder, and stays when a document
     /// drops the list pane. The levels are rendered with `inTwoPane: true`, which turns their own
-    /// copy off. It was the bar's subtitle from #1367 until the owner's answer 1087, so it wasn't
-    /// drawn while the tabs float. **What comes and goes with the project is inside the banner,
+    /// copy off. It was the bar's subtitle from #1367 until the owner's answer 1087, so the first page
+    /// and the lists didn't have it while the tabs float. **What comes and goes with the project is inside the banner,
     /// never around the panes:** the subtitle's modifier once chose between two views around them,
     /// and switching the project in this bar's picker rebuilt both, emptying a search and reloading
     /// a document (scenario 16).
