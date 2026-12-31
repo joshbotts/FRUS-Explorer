@@ -644,6 +644,48 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1775. **Archival Analytics draws, saves and searches a repository's name, and groups and colors by its keyword** (answer 1071, "Full names"). The two older lists are searched by one rule in the kit, `AuthorityCollectionRecord.isFound(by:)`: each name begins with its keyword, so either form finds the same collections, and a test holds that for all 26 repositories. Chosen over giving the authority the full names as its keywords, since they're part of each record's id.
 
+### L194's, 2026-12-31
+
+*1776 to 1779, 1781 to 1786, 1788 and 1793 rest on the owner's answers and on the page they read. The rest are this row's own. The owner can change any of them.*
+
+1776. **The reader's own sets are in the scope's own menu, under *Your Research*,** and not in a second control beside it (answers 1015, "Yes, as drawn", and 1016, "Yes"). Person, Cross-Reference and Archival Analytics don't take them.
+
+1777. **A chart counts a set whole, and only what's indexed here, and says so** (answer 1018, "Yes"). A saved search is counted past the first 1,000 results that the maps and the clouds take. A tag's documents are its own list's and not the index's copy of it: the two agree but for the moment after a tag is given. An open chart follows its set's records, and reads what's indexed again at its next load.
+
+1778. **A chart opened from a search counts the documents that the search looked in, whatever narrowed it** (answer 1019, "Yes, always"). With one volume scope, one set or one tag, that is the chart's scope, and whole years are its years. With any other filter, or two of those, the scope is the search itself, dates among its filters. The chart is of the search on screen as it ran, and is offered over the results of words alone.
+
+1779. **Every chart opens on its scope's own years** (answer 1028, "Yes, everywhere"): the first and last year of its documents, less a preface or a list of sources, which is dated when its editors wrote it. Years that the reader sets stay through a change of scope, until *Reset*. Years set back to the scope's own are none set, so they follow the next scope. A document from before 1861 is on no chart, so it doesn't stretch the years.
+
+1780. **A chart takes its years from what opened it, or its scope's own, and never from the chart before.** On the Mac, whose window stays open, a search with no dates had opened on the years of the search before it. A saved chart keeps the years it was saved with, so one that 1.1.1 saved over a volume opens on 1861–1992. A recent entry is written once its years are known, so it comes back on them.
+
+1781. **The axis has half a year of room at each end, and a chart of ten years or fewer has a mark at each** (answer 1028's page).
+
+1782. **A cloud's word is charted, or searched for, inside the cloud's own documents by two items of its menu, worded for what the cloud is made of** (answers 751 and 1016). *Search within this saved search* looks in all of its results, as the chart does, where the cloud counts the first 1,000. The search items keep *Search for this term*'s reach, the reader's notes and summaries among it.
+
+1783. **Each item looks for every form that the cloud counts** (answer 1017, "Yes, all the items / The older two items as well, and a tap on the word"). The forms are a table in the kit, 343 forms of 269 words. A form is in it where it finds more of the documents that clouds counted than it adds others. *Proceeding* stays out, as the owner was shown. Chosen over a tally from each cloud's own count: a cloud kept from before has none, and with a table every device looks for the same.
+
+1784. **A name of several words goes in quotation marks** (answer 1024, "Yes").
+
+1785. **A question in the log is asked again on Meaning, from its words alone** (answers 951 and 1021, "Yes / Ask it on Meaning, where the app offers the model"). In the moment after a launch when there's no engine to ask, its row looks for its words, as every row did.
+
+1786. ***Person id* gives way to the address of the person's entry in a volume's list of persons** (answer 1022, "The entry's address"): the entry that most documents name them by. Three volumes print their list in a section with another name (`frus1873p1v1`, `frus1873p1v2` and `frus1945Berlinv02`), and the address goes there. In three more the file gives the list no place of its own (`frus1917Supp02v02`, `frus1918Supp01v02` and `frus1932v04`), so the address is the volume's.
+
+1787. **On the ranking's axis, two people of one name are told apart by the volume that names each most,** where the app's own number did it. Eleven names are shared, by 22 people.
+
+1788. **A search saved inside a working corpus is counted inside it** (answer 1037, "Yes, everywhere"). L195 has Search go back inside.
+
+1789. **A set handed to Search takes the place of a corpus the reader had chosen in Filters, and that corpus doesn't come back when the set is left.** The bar over the results says at each moment which it is. Filters shows a set in a section of its own whenever its list of working corpora can't: a collection, a saved search, another search's documents, or a corpus deleted since.
+
+1790. **A smart collection's word cloud reads the first 1,000 results of its saved search,** as a saved search's own cloud does, and says so.
+
+1791. **A figure's facts line has the set's bare name,** as the maps' has, and the method's *Scope* line says what it is.
+
+1792. **A cloud whose set has nothing to look in says why, and Search isn't opened.** The words are the first sentence of what the chart says of the same set.
+
+1793. **Thirteen variants of approved sentences stand as written** (answer 1072, "As written"), for a set of one document, a search with no name, and a half-sentence in each manual.
+
+1794. **Where the line on a set would take the chart's room, it scrolls in a strip two rows tall,** as the word cloud's note does. At the largest text size it takes five rows of an iPhone SE's screen, and the chart had 13 points left. It has 108 now.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1563,6 +1605,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** none. No manual, ledger or website picture shows *Flows*, or a visit with these papers. The two of Archival Analytics (`ipad/` and `macos/archival-analytics`) are the 1948–1960 ranking, which names neither holder.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-30):** `v2` at `7aba185cd` (#2460, L190) merged in as `380024d8d`, from L190's tested head, `84b02ac21`, the last commit that both sides hold. There was no conflict. What came in is records and the website's page script, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2461, `9d7e0d3b`, a squash onto `7aba185c` (#2460) at 00:13:18 UTC on 2026-12-31, by the orchestrator, from its head `1c381057`, whose tree, `54ba9aec0`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub gave B no machine, so it merged on the Mac's landing set (answer 648). Recorded by L194, at its head.
 
 **L209. What a central file on two countries, on a war, or on a claim is called** (answers 971 and 976). Medium; shared code.
 - **Two countries.** `724.3415` is Bolivia, Paraguay and boundary questions, the Chaco dispute, and the app calls it "Bolivia". 675 files, with 28,295 documents, are like it. The subjects are the Department's own, from its manual of 1910 to 1949.
@@ -1717,6 +1760,61 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - A tag, collection or search that's been deleted reads as no documents, and never as the whole series.
 - The scope's name, and how much of it this device has indexed, go in the saved query, the method block and the export.
 - **Asks the owner:** the words.
+
+**L194's record, 2026-12-31.** Built on `claude/l194-corpus-analytics-takes-a-scope` from L197's pushed head (`640609a79`), in L185's session and worktree, with L208's head, which holds L205, L211, L192 and L190, merged in twice on December 30: `62ac8c609` as `9cbc449f9`, and its tested head, `b0afe3847`, as `db698b27a`. No issue: the owner's answers 748, 749, 751, 951, 1015 to 1019, 1021 to 1024, 1028, 1037 and 1072. Shared code, 22 files under `FRUSCoreKit/`. New: `Analytics/CorpusAnalyticsScope.swift`, `CorpusAnalyticsSet.swift` and `AnalyticsYears.swift`; `Analytics/Export/CorpusAnalyticsExport+CountedSet.swift`; `Analytics/WordCloud/CloudWordSearch.swift`; and `Search/NamedDocumentSet.swift`. Changed: `Analytics/CorpusAnalyticsService.swift`, `AnalyticsSearchHandoff.swift`, `ChartPeriods.swift` and `PersonAnalyticsMath.swift`; `Analytics/Export/CorpusAnalyticsExport.swift`, `PersonAnalyticsExport.swift`, `AnalyticsChartTables.swift` and `AnalyticsProvenance.swift`; `Browser/VolumeStructure.swift`; `Citation/CitationFormatter.swift` and `FRUSCanonicalURL.swift`; `Models/PersonMentionStore.swift`; and `Search/IndexingPipeline.swift`, `SearchService.swift`, `SearchScopeSignature.swift` and `SearchScreenCopy.swift`. No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first** (decision 183), each so in 1.1.1:
+
+- **A chart opened from a search counted more than the search did.** *Visualize in Corpus Analytics* took a search's words and years. A search in one volume, or in a working corpus, opened a chart of every volume on the device, and nothing said so.
+- **A search for a cloud's word missed much of what the cloud had counted.** A cloud counts *said* under *say*, and the index keeps the two apart. In a working corpus of 282 documents on the Berlin airlift the cloud counts *say* in 164, and a search for *say* found 109. A name was the other way about: *West Berlin* found 176 documents there, and the cloud counts 82.
+- **A chart of one volume opened on 132 years.** Of the series' 553 volumes, 357 cover four years or fewer, so their bars stood in a thirtieth of the page. A chart of a single year had a bar and no year under it.
+- **A question in the search log was run as words.** The row said *100 closest matches*, and a tap on it opened the 59 documents that have every word of the question.
+- ***Person id*, in two of Person Analytics' saved tables, was a number of the app's own,** and another person's after the next change to who is who.
+- **A smart collection's *Word Cloud* came out empty,** since it read the collection's own entries, which a smart collection doesn't use.
+- **Two working corpora of one name both had the check mark in Search's Filters.** On the Mac, choosing the second where the two are the same size changed nothing.
+- **A tapped subseries bar opened every indexed volume of that subseries,** whatever the chart was kept to.
+- **A chart of one or two documents had half a document on its axis:** 0.5 and 1.5. Small sets make such charts common.
+- **VoiceOver didn't call a word in a cloud's list a button,** and on the Mac it gave no count and couldn't press it.
+- **A chart opened from another screen kept its word in the term field,** so a second word typed there was joined to it.
+
+**What it does now:**
+
+- **Corpus Analytics charts one of the reader's own sets.** Its *Scope* menu lists tags, collections, working corpora and saved searches under *Your Research* (1015). The chart counts that set's documents alone, a share is a share of those, and a line under the chips says how many there are: “Counts 3 of the working corpus’s 4 documents. The other one is in a volume you haven’t indexed.” It's in amber where some are missing.
+- **A chart keeps up with its set** (1018). Tag another document, and the chart counts it. A saved search is run again each time and counted whole. A corpus stays as it was saved. A set that's deleted is said to be, and never turns into the whole library.
+- **Its link opens Search inside the same set,** which Search names over its results, as *Inside “Berlin airlift”*, until the reader leaves it. For a tag it's Search's own tag filter. Until now a working corpus was the only set that Search could be inside.
+- **A chart opened from a search counts what the search looked in** (1019), whatever narrowed it. Volumes, one set or one tag become the chart's scope. With any other filter, or with two, the scope reads *Your search*.
+- **Every chart opens on its scope's own years** (1028), for a volume, a subseries, a subject and a set alike. The reader's own years stay through a change of scope, and *Reset* goes back to the scope's. Each end of the axis has half a year of room, and a chart of ten years or fewer has a mark at each.
+- **A word of a cloud can be charted, or searched for, inside the cloud's own documents** (751 and 1016), by two items that are worded for what the cloud is made of. And every item of the menu, with a tap on the word, looks for each form that the cloud counts (1017): **say OR said**. A name of several words goes in quotation marks (1024).
+- **A question in the log is asked again** on Meaning (951 and 1021), in History and from the Mac's *Research* ▸ *History*.
+- **The two saved tables give each person's entry in a list of persons,** as an address on history.state.gov (1022).
+
+**Checked:**
+
+- **The old behaviors put back.** With eight of them in the kit, its new suites fail, with 325 issues in the 92 tests run. With nine more in the app, 11 of 85 tests in eight suites fail, at least one for each.
+- **Search's count and the chart's are one,** by the kit in a release build over the full index of 553 volumes. A working corpus of 282 documents, a tag on 41, a collection of 8, a saved search's 900 and a set of 15,000, each with six terms, *say OR said*, *"West Berlin"* and *treaty -peace* among them: none of the 30 counts differs from Search's own inside the same set.
+- **A chart of a set is quicker than one of everything.** *Berlin* takes 505 ms over all 553 volumes, 295 over 15,000 documents and 265 over 282 (the median of seven, each with nothing kept from before). A saved search of 58,679 documents is read whole in 27 ms. The years of all 553 volumes: 43 cover one, 357 four or fewer, and 528 ten or fewer.
+- **While developing:** the 212 compiled scans, and all of the kit's suites, 4,675 tests in 555 suites. They rewrote three proofs, which this row commits, and then passed. Then 983 of the unit target's 1,428 types on an iPhone 17 under iOS 27.0: 8,375 tests, of which two failed at their first run and 13 were skipped, since a simulator has no search model. The two were wrong themselves. Corrected, they passed among 2,412 tests of the 299 types that read what changed since.
+- **UI tests:** ten suites on an iPhone 17 under iOS 27.0, 43 tests, and three on an iPad Pro 13-inch (M5) under 27.2, 13 tests. All pass. Four didn't at first, and none for the app's sake: a step of this row's own test looked for Search where an iPhone shows Browse; an older Search test fails at a new installation's first launch, on both devices, as the UI runbook says; and on the iPad the suite before had left its window in front. Each passed when it was run again.
+- **The pages in the app:** on an iPhone SE at the standard and the largest text size, an iPhone 17 and an iPad Pro 13-inch, and in a hidden copy of the Mac app over eleven real volumes. The Mac's walks chart each kind of set, open Search inside it and leave it, chart that search, and ask a question of the log again, from *Research* ▸ *History* and from the History window. The pictures led to four fixes: a set's line that took the chart's room, half documents on an axis, a cloud's words that weren't buttons, and a word left in the term field. Not seen: a word's menu at the largest text size.
+- **The landing set,** on `a29c056ba` over `b0afe3847`, from 05:36:40 to 06:14:36 UTC on December 31, passed the first time: the kit's build; 7,088 package tests in 826 suites; both builds; the unit target on an iPhone 17 under iOS 27.0, 11,292 tests in 1,434 suites, with none failed and 17 skipped; and the hygiene checks, 8 of 8.
+- **Not run:** CI before the pull request, a device, iOS 26, and VoiceOver by ear.
+
+**Found, and left:**
+
+- **A chart that 1.1.1 saved over a volume opens on 1861–1992.** Every chart opened on those years, so they were saved with it, and “A saved chart keeps the years it was saved with.” *Reset* goes to the volume's own.
+- **On the Mac, *Research* ▸ *History* ▸ *Searches Executed* can list the same words twice,** once asked and once searched for, with nothing to tell them apart. Since this row they do different things. The History window has their counts, *93 closest matches* and *13 results*. The orchestrator put it to the owner as question 1081.
+- **At the largest text size on an iPhone SE** the chart's link is cut (“View 2 docu…”), and so are three lines of a word cloud's header. Both are so without this row. L202 has them.
+- **On the Mac, VoiceOver probably can't press the template cards of a collection's settings** (`CollectionCompositionRows.swift`). They have the modifier that this row took off the cloud's words, which in a small program of its own left a button that couldn't be pressed. Not tried in the app. L201 has them, with a second control of the same kind (lines 382 and 1139).
+- **“Rotate to landscape for a wider chart” stands over *No Results*** and *Nothing to Count*, where there's no chart. L202 has it.
+
+**For what comes next:**
+
+- **For testers:** “Corpus Analytics charts your own sets: a tag, a collection, a working corpus or a saved search. A chart opens on the years of what it counts, and one that you open from a search counts the documents the search looked in. In a word cloud, a word can be searched for inside the cloud’s own documents, in every form that the cloud counts.” And in one line, fixes: a question in the search log is asked again, and a smart collection's word cloud is no longer empty.
+- **For the owner's device pass:** *Corpus Analytics* ▸ **Scope** ▸ *Your Research* ▸ one of your own corpora, then **View N documents**. Tag a document with a tag that a chart is open on, and watch the chart. Open the same corpus's word cloud, hold a word, and choose **Search within this corpus**. In Search, set two filters and choose **Visualize in Corpus Analytics**. And in *History*, tap a question.
+- **Pictures it makes stale: one,** `macos/analytics`, the chart of *Berlin* from 1944 to 1975. Its first bar hangs half off the plot and its last stands on the axis's “0”, and both have room now. Nothing else in it changes. The other two of Corpus Analytics stand: the iPad's draws lines over 132 years, where half a year can't be seen, and the Mac's second is the table. The ledger, `Docs/screenshots/README.md`, says so.
+- **Owed to L195:** Search goes back inside the corpus that a saved search was saved in (1037). `L194-notes.md` has the hand-over: `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` takes a `NamedDocumentSet`, by its kind, its id and its name, or the documents alone where the corpus has been deleted.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** `v2` at `34940a285` (#2462) merged in as `c565b62f7`, from L208's tested head, `b0afe3847`, by name. The session log and the plan are `v2`'s, with these records added. What came in is records, the website's pages, the manuals' first lines and the website's page script, so the app, the kit and the tests are the landing set's.
 
 **L195. Working corpora from more places, and out to a list of citations** (answers 753 and 755). Medium to large; shared code.
 - ***Save as Working Corpus…*** (answer 753) on a collection, a tag and a saved search, on every platform. The rule is a kit type beside `ChronologyRangeSave`: the name, where it came from and on what day, the cut, and what it left out. A saved search is read past 1,000 results, and a collection's documents go in once each. **No schema change.**
@@ -2251,6 +2349,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
 - **Once the Office of the Historian answers:** posting the findings of the note to it (`OH-Note-2026-12-22.md`) as issues, if it wants them. The owner sent it a link on December 30, 2026, and offered that (answer 999a). `OH-Note-2026-12-22-Owner-Notes.md` says in B.1 what to do then. The Office has the link, so the note, its folder, and `v2` keep their names and places, and the note never goes to `Completed/`.
   - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
+  - **Merged** as #2462, `34940a28`, a squash onto `9d7e0d3b` (#2461) at 04:14:03 UTC on 2026-12-31, by 1.1.1's orchestrator, from its head `58332106`, whose tree, `f368d2605`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L194, at its head.
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
