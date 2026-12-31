@@ -879,6 +879,126 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
     }
 }
 
+// MARK: - SearchOnItsSideTests (row L200, #2365)
+
+/// Search with the phone on its side: the choice of Keywords or Meaning can be tapped, and a scroll leaves a result the room to be
+/// read in, whatever the reader's text size.
+///
+/// ## The defect
+/// On an iPhone SE (3rd generation) on its side the search field, the rows over the results and the iCloud banner took the whole
+/// height. At the standard size 15 points were left for the list, which didn't scroll them away, and from XXXL up the choice was
+/// behind the field as well.
+///
+/// ## What each test does
+/// It searches with the phone upright and turns it, as a reader with results up does, with the banner of a reader with iCloud
+/// off. Then the choice can be tapped, and shares a line with the buttons; the banner is one line. A finger moves the page until
+/// a result stands at its top, and the result has ``least`` points or more between the field and the banner. A pull brings the
+/// choice back.
+///
+/// Two more hold the phone upright at the largest text sizes, where the rows leave a result no room either: they scroll there too.
+///
+/// ## Devices
+/// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@MainActor
+final class SearchOnItsSideTests: XCTestCase {
+
+    /// What a result has to have between the field and the banner, in points: a heading's line and more at every size.
+    private static let least: CGFloat = 80
+
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        if let app {
+            LayerScreen(app: app).leave()
+            app.terminate()
+        }
+        app = nil
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testAResultCanBeReadAtTheStandardSize() throws { try assertAResultCanBeRead(at: nil, named: "L", onItsSide: true) }
+    func testAResultCanBeReadAtTheMiddleAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3", onItsSide: true)
+    }
+    func testAResultCanBeReadAtTheLargestAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: true)
+    }
+    func testAResultCanBeReadUprightAtTheMiddleAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3", onItsSide: false)
+    }
+    func testAResultCanBeReadUprightAtTheLargestAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: false)
+    }
+
+    private func assertAResultCanBeRead(at category: String?, named size: String, onItsSide: Bool) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
+        let screen = LayerScreen(app: app), place = "\(size), \(onItsSide ? "on its side" : "upright")"
+        screen.waitForTheMeaningEngine()
+        // The words are found once the fixture is indexed; the count stands over the results at every size.
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' results'")).firstMatch
+        for _ in 1...5 {
+            screen.submit(LayerScreen.fixturePhrase, waitForEmptying: false)
+            if count.waitForExistence(timeout: 12) { break }
+        }
+        XCTAssertTrue(count.exists, "\(place): the search found nothing")
+        if onItsSide {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let deadline = Date().addingTimeInterval(LayerScreen.patience)
+            while app.frame.width < app.frame.height, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+            XCTAssertGreaterThan(app.frame.width, app.frame.height, "the phone did not turn")
+        }
+
+        let meaning = app.segmentedControls.buttons["Meaning"].firstMatch
+        XCTAssertTrue(meaning.waitForExistence(timeout: LayerScreen.patience) && meaning.isHittable,
+                      "\(place): the choice of Keywords or Meaning can't be tapped, at \(meaning.frame)")
+        let banner = screen.element("tabShell.syncBanner")
+        XCTAssertTrue(banner.waitForExistence(timeout: LayerScreen.patience), "\(place): no banner, so nothing here is measured against it")
+        let bannerFrame = banner.frame, fieldFoot = app.searchFields.firstMatch.frame.maxY
+        if onItsSide {
+            let filters = screen.element("search.actions.filter").frame
+            XCTAssertEqual(filters.midY, meaning.frame.midY, accuracy: 6, "\(place): the choice and the buttons don't share a line")
+            XCTAssertLessThan(bannerFrame.height, 60, "\(place): the banner is more than a line")
+        }
+
+        // By a finger beside the rows' controls, until a result stands under the field.
+        let row = screen.fixtureRows.firstMatch
+        var moves = 0
+        func room() -> CGFloat {
+            guard row.exists else { return 0 }
+            let foot = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch.frame.maxY : fieldFoot
+            return min(row.frame.maxY, banner.frame.minY) - max(row.frame.minY, foot)
+        }
+        while room() < Self.least, moves < 8 {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: bannerFrame.minY - 12))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 8, dy: bannerFrame.minY - 12 - min(120, bannerFrame.minY - fieldFoot + 40))))
+            moves += 1
+        }
+        print("[#2365] \(place): window \(app.frame.size), field foot \(Int(fieldFoot)), banner \(Int(bannerFrame.minY))-\(Int(bannerFrame.maxY)), "
+              + "the choice at \(meaning.exists ? String(Int(meaning.frame.midY)) : "none"), a result has \(Int(room())) points after \(moves) moves")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Search \(place)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertGreaterThanOrEqual(room(), Self.least, "\(place): no result can be read after \(moves) moves")
+
+        for _ in 0..<8 where !(meaning.exists && meaning.isHittable) {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: fieldFoot + 16))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 8, dy: fieldFoot + 220)))
+        }
+        XCTAssertTrue(meaning.exists && meaning.isHittable, "\(place): a pull doesn't bring the choice back")
+    }
+}
+
 // MARK: - SaveSearchSheetTests
 
 /// Search ▸ More ▸ Save this search on iPhone and iPad: the sheet offers the search's words as the name, and its Save is
