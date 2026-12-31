@@ -167,6 +167,8 @@ struct ResearchNoteEditorView: View {
         }
         .frame(minWidth: 520, minHeight: 440)
         .onAppear { vm.load(context: modelContext) }
+        // L212: what another device changes in the note comes in, where the reader hasn't changed it here.
+        .onChange(of: vm.stored) { vm.follow() }
         // L19 (IPA-2): closing the composer window with changes asks first, as the sheet's swipe does.
         .modifier(UnsavedNoteGuard(isActive: guardsChanges, isNewNote: vm.noteToEdit == nil,
                                    onRefusedDismissal: requestDiscard))
@@ -202,6 +204,8 @@ struct ResearchNoteEditorView: View {
             .toolbar { editorToolbar }
         }
         .onAppear { vm.load(context: modelContext) }
+        // L212: what another device changes in the note comes in, where the reader hasn't changed it here.
+        .onChange(of: vm.stored) { vm.follow() }
         // L19 (IPA-2): the sheet's swipe asks before losing changes; a tap beside an iPad's sheet is refused.
         .modifier(UnsavedNoteGuard(isActive: guardsChanges, isNewNote: vm.noteToEdit == nil,
                                    onRefusedDismissal: requestDiscard))

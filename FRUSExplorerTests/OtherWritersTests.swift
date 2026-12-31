@@ -616,6 +616,122 @@ struct RichTextShownWordsTests {
 }
 
 #if os(iOS)
+// MARK: - HostedScreen
+
+/// One of the app's own screens, in a window of the test host's scene, over a store that another writer can reach.
+@MainActor
+private final class HostedScreen {
+    /// The store, and the other writer.
+    let two: TwoWriters
+    /// The window.
+    private let window: UIWindow
+
+    /// Shows what `screen` makes of `two`, and looks after its context as the app does.
+    init(over two: TwoWriters, _ screen: some View) throws {
+        self.two = two
+        OtherWriters.shared.start(observing: two.screens)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to host the screen in")
+        window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: screen.environment(AppState()).modelContainer(two.container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+    }
+
+    /// The text view that holds a note's words.
+    var note: UITextView? {
+        Self.all(UITextView.self, in: window).first { $0.isEditable && ($0.text ?? "").contains(where: \.isLetter) }
+    }
+
+    /// The texts of the fields on the screen.
+    var fields: [String] { Self.all(UITextField.self, in: window).compactMap(\.text) }
+
+    /// Waits until the note's text view shows `text`.
+    func shows(_ text: String) async -> Bool { await TwoWriters.settle { self.note?.text == text } }
+
+    /// Types `text` at the end of the note, as the keyboard does. Returns whether the note took the keyboard.
+    func type(_ text: String) -> Bool {
+        guard let note, note.isFirstResponder || note.becomeFirstResponder() else { return false }
+        note.selectedRange = NSRange(location: (note.text as NSString).length, length: 0)
+        note.insertText(text)
+        return true
+    }
+
+    /// Puts the keyboard away.
+    func leave() { window.endEditing(true) }
+
+    /// Takes the window down.
+    func close() {
+        window.endEditing(true)
+        window.isHidden = true
+        window.rootViewController = nil
+        OtherWriters.shared.stop()
+    }
+
+    /// Every view of `type` under `view`.
+    private static func all<Found: UIView>(_ type: Found.Type, in view: UIView) -> [Found] {
+        ((view as? Found).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+    }
+}
+
+// MARK: - AnOpenFormTests
+
+/// A note's editor and a project's form stand open while another device changes what they were opened on.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@Suite("L212: a form that stands open follows what another device changes, where nobody has changed it here", .serialized)
+@MainActor
+struct AnOpenFormTests {
+
+    @Test("An open note shows the words that another device gave it, and a letter typed then joins them")
+    func aNote() async throws {
+        let two = try TwoWriters([]), note = ResearchNote(documentId: "d1", volumeId: "frus1961-63v06", bodyText: "older")
+        two.screens.insert(note)
+        try two.screens.save()
+        let host = try HostedScreen(over: two, ResearchNoteEditorView(documentId: "d1", volumeId: "frus1961-63v06",
+                                                                      activeProjectId: nil, noteToEdit: note))
+        defer { host.close() }
+        try #require(await host.shows("older"), "the editor opened without its words")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<ResearchNote>()).first).bodyText = "newer"
+        }
+        #expect(await host.shows("newer"), "the editor shows \(host.note?.text ?? "nothing")")
+        try #require(host.type("!"), "the editor took no focus")
+        #expect(await host.shows("newer!"))
+    }
+
+    @Test("An open project's form shows the name that another device gave it")
+    func aProject() async throws {
+        let two = try TwoWriters([]), project = Project(name: "Berlin", researchQuestion: "Why in August?")
+        two.screens.insert(project)
+        try two.screens.save()
+        let host = try HostedScreen(over: two, ProjectEditorView(projectToEdit: project))
+        defer { host.close() }
+        try #require(await TwoWriters.settle { host.fields.contains("Berlin") }, "the form opened without its name: \(host.fields)")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<Project>()).first).name = "Berlin and Vienna"
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin and Vienna") }, "the form's fields hold \(host.fields)")
+    }
+
+    @Test("Project Home shows the question that another device gave the project, and a letter typed then joins it")
+    func aProjectsPage() async throws {
+        let two = try TwoWriters([]), project = Project(name: "Berlin", researchQuestion: "Why in August?")
+        two.screens.insert(project)
+        try two.screens.save()
+        let host = try HostedScreen(over: two, ProjectHomeView(projectId: project.id))
+        defer { host.close() }
+        try #require(await host.shows("Why in August?"), "the page opened without its question: \(host.note?.text ?? "nothing")")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<Project>()).first).researchQuestion = "Why then"
+        }
+        #expect(await host.shows("Why then"), "the page shows \(host.note?.text ?? "nothing")")
+        try #require(host.type("?"), "the question took no focus")
+        #expect(await TwoWriters.settle { project.researchQuestion == "Why then?" }, "the project has \(project.researchQuestion ?? "none")")
+    }
+}
+
 // MARK: - AnOpenCollectionTests
 
 /// The app's own editor stands open while another device changes the collection.
@@ -629,65 +745,15 @@ struct RichTextShownWordsTests {
 @MainActor
 struct AnOpenCollectionTests {
 
-    /// The editor in a window of the test host's scene, over a store that another writer can reach.
-    @MainActor
-    private final class Host {
-        /// The store, and the other writer.
-        let two: TwoWriters
-        /// The window.
-        private let window: UIWindow
-
-        init() throws {
-            two = try TwoWriters([.heading, .prose, .document])
-            OtherWriters.shared.start(observing: two.screens)
-            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
-                                     "The test host has no window scene to host the editor in")
-            window = UIWindow(windowScene: scene)
-            window.rootViewController = UIHostingController(
-                rootView: CollectionEditorView(collection: two.collection).environment(AppState()).modelContainer(two.container))
-            window.isHidden = false
-            window.layoutIfNeeded()
-        }
-
-        /// The note block's text view.
-        var note: UITextView? {
-            Self.all(UITextView.self, in: window).first { $0.isEditable && ($0.text ?? "").contains(where: \.isLetter) }
-        }
-
-        /// The texts of the fields on the screen.
-        var fields: [String] { Self.all(UITextField.self, in: window).compactMap(\.text) }
-
-        /// Waits until the note's text view shows `text`.
-        func shows(_ text: String) async -> Bool { await TwoWriters.settle { self.note?.text == text } }
-
-        /// Types `text` at the end of the note, as the keyboard does. Returns whether the note took the keyboard.
-        func type(_ text: String) -> Bool {
-            guard let note, note.isFirstResponder || note.becomeFirstResponder() else { return false }
-            note.selectedRange = NSRange(location: (note.text as NSString).length, length: 0)
-            note.insertText(text)
-            return true
-        }
-
-        /// Puts the keyboard away.
-        func leave() { window.endEditing(true) }
-
-        /// Takes the window down.
-        func close() {
-            window.endEditing(true)
-            window.isHidden = true
-            window.rootViewController = nil
-            OtherWriters.shared.stop()
-        }
-
-        /// Every view of `type` under `view`.
-        private static func all<Found: UIView>(_ type: Found.Type, in view: UIView) -> [Found] {
-            ((view as? Found).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
-        }
+    /// The editor over a collection of a heading, a note and a document.
+    private static func editor() throws -> HostedScreen {
+        let two = try TwoWriters([.heading, .prose, .document])
+        return try HostedScreen(over: two, CollectionEditorView(collection: two.collection))
     }
 
     @Test("A heading and a note that another device changed are on the screen, and a letter typed there is added to the new note")
     func showsAndKeeps() async throws {
-        let host = try Host()
+        let host = try Self.editor()
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
         try host.two.elsewhere(.anotherContainer) { _, _, theirs in
@@ -707,7 +773,7 @@ struct AnOpenCollectionTests {
 
     @Test("Words typed in the note and not yet saved stay, with the keyboard, and are saved last")
     func typedWordsAreSavedLast() async throws {
-        let host = try Host()
+        let host = try Self.editor()
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
         try #require(host.type(", typed"), "the note took no focus")
@@ -736,7 +802,7 @@ struct AnOpenCollectionTests {
 
     @Test("A note left open, with nothing in it to save, shows what came in and keeps the keyboard", arguments: [true, false])
     func anOpenedNoteKeepsTheKeyboard(typedAndSaved: Bool) async throws {
-        let host = try Host()
+        let host = try Self.editor()
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
         try #require(typedAndSaved ? host.type("!") : host.note?.becomeFirstResponder() == true, "the note took no focus")
@@ -751,7 +817,7 @@ struct AnOpenCollectionTests {
 
     @Test("A row that another device adds comes on the screen, and one it deletes goes")
     func rowsComeAndGo() async throws {
-        let host = try Host()
+        let host = try Self.editor()
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
         try host.two.elsewhere(.anotherContainer) { context, collection, theirs in

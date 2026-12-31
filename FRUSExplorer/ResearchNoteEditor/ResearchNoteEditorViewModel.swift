@@ -39,7 +39,8 @@ import SwiftData
 ///          paragraph each (``GeneratedSummary/plainReaderText(separator:)``), not its stored JSON
 ///   1.3 — L19 (#1919, IPA-2): ``opening`` and ``hasChanges``; the formatted body is read in `init`,
 ///          where it is recorded, not in `load(context:)`
-///   1.4 — L212: Save writes only what the reader changed here (``save(context:)``)
+///   1.4 — L212: Save writes only what the reader changed here (``save(context:)``), and the rest follows the note while the
+///          editor stands open (``follow()``)
 @Observable
 @MainActor
 final class ResearchNoteEditorViewModel {
@@ -70,9 +71,17 @@ final class ResearchNoteEditorViewModel {
     }
 
     /// What the editor opened with: the note being edited, or a new note's starting state (empty,
-    /// filed under the active project). Recorded once, in `init`, and never written again, so an
+    /// filed under the active project). Recorded in `init`, and moved by ``follow()`` alone, so an
     /// appearance of the editor after a picker closes cannot move it.
-    let opening: Snapshot
+    private(set) var opening: Snapshot
+
+    /// The note as it is stored now, or `nil` for a new one, or one that is gone.
+    var stored: Snapshot? {
+        noteToEdit.flatMap(Self.readable).map {
+            Snapshot(bodyText: $0.bodyText, richText: $0.richText, projectIds: Set($0.projectIds),
+                     userTagIds: Set($0.userTagIds), selectedSummaryIds: Set($0.selectedSummaryIds))
+        }
+    }
 
     /// What the editor holds now.
     var current: Snapshot {
@@ -152,6 +161,23 @@ final class ResearchNoteEditorViewModel {
         // appearance: the record must agree with what the editor first shows, and a later read of
         // the stored copy must not replace formatting the reader has changed since.
         richText = note?.richText
+    }
+
+    /// Brings into the editor what another device has changed in the note since, in each part that the
+    /// reader hasn't changed here (L212).
+    ///
+    /// The Mac's editor is a window, which can stand open for days. It went on showing the words it had
+    /// opened with, and one letter typed there saved them, with that letter in them, over the newer ones.
+    func follow() {
+        guard let note = noteToEdit.flatMap(Self.readable), let stored, stored != opening else { return }
+        if !isBodyChanged {
+            bodyText = stored.bodyText
+            richText = stored.richText
+        }
+        projectIds = Self.applying(projectIds, since: opening.projectIds, to: note.projectIds)
+        userTagIds = Self.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
+        selectedSummaryIds = Self.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
+        opening = stored
     }
 
     /// `note`, or `nil` when it has been deleted or belongs to no context, when its stored values

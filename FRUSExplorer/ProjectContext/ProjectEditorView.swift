@@ -40,7 +40,8 @@ import SwiftData
 ///          ellipsis-menu-only on macOS. The host still presents the merge picker.
 ///   1.3 — L174 (the owner's answers 788, 794 and 813): Delete Project's question names the project, says what goes with
 ///          it and what stays, and hangs on the button, so its arrow points there
-///   1.4 — L212: Save writes only what the reader changed in the form (``FormText``)
+///   1.4 — L212: Save writes only what the reader changed in the form, and the rest follows the project while the form stands
+///          open (``FormText``)
 struct ProjectEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -98,6 +99,13 @@ struct ProjectEditorView: View {
                      defaultValue: "New Project")
             : String(localized: "project.editor.title.edit",
                      defaultValue: "Edit Project")
+    }
+
+    /// The project's two texts as they're stored now, or `nil` for a new project, or for one that's gone: a deleted record's values
+    /// may no longer be read, and the form is drawn once more while its sheet closes.
+    private var stored: [String]? {
+        guard let project = projectToEdit, !project.isDeleted, project.modelContext != nil else { return nil }
+        return [project.name, project.researchQuestion ?? ""]
     }
 
     /// Whether Save is disabled (empty project name).
@@ -218,6 +226,12 @@ struct ProjectEditorView: View {
 
             manageSection
         }
+        // L212: what another device changes in the project comes in, where the reader hasn't changed it here.
+        .onChange(of: stored) { _, stored in
+            guard let stored else { return }
+            name.follow(stored[0])
+            researchQuestion.follow(stored[1])
+        }
     }
 
     /// Merge and Delete, as visible rows rather than a swipe or a context menu (S-3b).
@@ -336,6 +350,12 @@ struct FormText: Equatable {
     init(_ text: String) {
         self.text = text
         opening = text
+    }
+
+    /// Takes what another device has made of it since, where the reader hasn't changed it here.
+    mutating func follow(_ stored: String) {
+        if !isChanged { text = stored }
+        opening = stored
     }
 
     /// Whether the reader has changed it here.

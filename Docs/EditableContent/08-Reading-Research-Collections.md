@@ -7354,14 +7354,14 @@ The app moves every note, collection, Archives Visit, summary, and history entry
 <!-- END SOURCE: project.merge.explanation -->
 
 #### Footer — Merging needs a second project to merge into. Deleting…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 265–266 | key: project.editor.manage.footer.only -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 279–280 | key: project.editor.manage.footer.only -->
 
 Merging needs a second project to merge into. Deleting keeps your notes, collections, and history — it only unlinks them from this project.
 
 <!-- END SOURCE: project.editor.manage.footer.only -->
 
 #### Footer — Merging moves everything filed here into the project you…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 267–268 | key: project.editor.manage.footer -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 281–282 | key: project.editor.manage.footer -->
 
 Merging moves everything filed here into the project you choose. Deleting keeps your notes, collections, and history — it only unlinks them from this project.
 
@@ -7375,7 +7375,7 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 <!-- END SOURCE: project.focus.suggested.detail -->
 
 #### %lld documents in volumes you have not downloaded read as…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 806–814 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 809–817 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
 
 **One:** %1$@ document in volumes you have not downloaded reads as close to %2$@ as that document’s nearest neighbors already on this device.
 
@@ -7386,21 +7386,21 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 <!-- END SOURCE: project.reach.caption -->
 
 #### As you add documents to this project’s collections, related…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 848–849 | key: project.home.leads.placeholder -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 851–852 | key: project.home.leads.placeholder -->
 
 As you add documents to this project’s collections, related documents you haven’t gathered yet will surface here.
 
 <!-- END SOURCE: project.home.leads.placeholder -->
 
 #### No activity in this project yet. Read documents, take…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1128–1129 | key: project.home.recent.empty -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1131–1132 | key: project.home.recent.empty -->
 
 No activity in this project yet. Read documents, take notes, or build a collection while this project is active and it will appear here.
 
 <!-- END SOURCE: project.home.recent.empty -->
 
 #### Footer — A collection can belong to more than one project. Attaching…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1379–1380 | key: project.collections.manage.footer -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1382–1383 | key: project.collections.manage.footer -->
 
 A collection can belong to more than one project. Attaching it here doesn’t remove it from any others.
 
@@ -7422,14 +7422,14 @@ Untitled Collection
 <!-- END SOURCE: collection.untitled.name -->
 
 #### Empty state — Tag documents while you research, then choose which tags…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1544–1545 | key: project.focusTags.empty.detail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1547–1548 | key: project.focusTags.empty.detail -->
 
 Tag documents while you research, then choose which tags focus this project’s suggestions here.
 
 <!-- END SOURCE: project.focusTags.empty.detail -->
 
 #### %lld documents · reached from %lld of yours
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1650–1653 | keys: project.reach.volumeDetail.one, project.reach.volumeDetail.many -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1653–1656 | keys: project.reach.volumeDetail.one, project.reach.volumeDetail.many -->
 
 **One:** %1$@ document · reached from %2$@ of yours
 
@@ -7498,7 +7498,7 @@ Choose a tag or All Research Documents from the sidebar.
 <!-- END SOURCE: research.empty.noSelection.detail.v2 -->
 
 #### Discard Changes?
-<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardTitle | lines: 494–494 | key: note.editor.discard.title -->
+<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardTitle | lines: 498–498 | key: note.editor.discard.title -->
 
 *The title of the dialog the note editor shows before it closes a note that holds something unsaved — its text, its formatting, its tags, its projects or its summaries (L19, #1919): from the editor's Discard, and on iPhone and iPad from a swipe down on the editor (a tap beside an iPad's editor leaves it open); on the Mac from Discard, Esc and closing the note's window. Its buttons are Keep Editing and Discard Changes, and one of the two messages below follows the title.*
 
@@ -7507,7 +7507,7 @@ Discard Changes?
 <!-- END SOURCE: note.editor.discard.title -->
 
 #### This note has not been saved.
-<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardMessage(isNewNote:) | lines: 509–510 | key: note.editor.discard.message.new -->
+<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardMessage(isNewNote:) | lines: 513–514 | key: note.editor.discard.message.new -->
 
 *The dialog's message for a note being written, which has never been saved.*
 
@@ -7516,7 +7516,7 @@ This note has not been saved.
 <!-- END SOURCE: note.editor.discard.message.new -->
 
 #### Your changes to this note have not been saved.
-<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardMessage(isNewNote:) | lines: 511–512 | key: note.editor.discard.message.edit -->
+<!-- SOURCE: FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift | NoteEditorDialogCopy.discardMessage(isNewNote:) | lines: 515–516 | key: note.editor.discard.message.edit -->
 
 *The dialog's message for a note saved before and changed since.*
 

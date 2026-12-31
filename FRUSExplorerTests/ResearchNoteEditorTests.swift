@@ -317,6 +317,35 @@ struct ResearchNoteEditorTests {
                 && copy.projectIds == note.projectIds)
     }
 
+    @Test("An open editor shows what another device made of the note, and a letter typed then goes into the newer words (L212)")
+    func anUntouchedEditorFollows() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        #expect(editor.bodyText == "older")
+        editor.follow()
+        #expect(editor.bodyText == "newer" && editor.richText == note.richText && editor.userTagIds == [tags[0], tags[1]])
+        #expect(!editor.hasChanges, "the editor would ask before it closes, over what another device did")
+        editor.bodyText += "!"
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "newer!")
+    }
+
+    @Test("Words changed in an open editor stay in it, and the rest follows the note (L212)")
+    func whatWasChangedHereStays() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.bodyText = "typed here"
+        editor.userTagIds = [tags[2]]
+        editor.follow()
+        #expect(editor.bodyText == "typed here" && editor.userTagIds == [tags[1], tags[2]] && editor.hasChanges)
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "typed here" && note.userTagIds == [tags[1], tags[2]])
+
+        // A note that's gone leaves the editor as it is.
+        container.mainContext.delete(note)
+        try container.mainContext.save()
+        editor.follow()
+        #expect(editor.stored == nil && editor.bodyText == "typed here")
+    }
+
     @Test("A project's form saves the text that was changed in it, and leaves the other as another device has it (L212)")
     func aProjectsFormSavesWhatWasChanged() {
         let project = Project(name: "Berlin", researchQuestion: "Why then?")
@@ -336,6 +365,13 @@ struct ResearchNoteEditorTests {
         name = FormText("Vienna")
         name.text = "Vienna "
         #expect(!name.isChanged)
+
+        // While the form stands open, a text that nobody changed in it follows the project, and one that somebody did stays.
+        name.follow("Vienna, 1961")
+        #expect(name.text == "Vienna, 1961" && !name.isChanged)
+        name.text = "Geneva"
+        name.follow("Vienna, June 1961")
+        #expect(name.text == "Geneva" && name.isChanged)
     }
 
     /// Inserting a summary changes the body and links the summary, and both are what Save writes.

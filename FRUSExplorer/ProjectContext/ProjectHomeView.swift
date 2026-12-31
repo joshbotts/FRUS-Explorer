@@ -94,6 +94,7 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///   1.6 — 2026-12-28 (row L184, the owner's answer 940): in Recent Searches a question counts its closest matches, by the
 ///      log's one count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`)
+///   1.7 — L212: the research question follows what another device makes of it while the page stands open
 struct ProjectHomeView: View {
 
     /// The project this dashboard shows.
@@ -159,8 +160,10 @@ struct ProjectHomeView: View {
 
     /// Local draft of the research question, loaded from the model on appearance and
     /// saved live on every edit (like the collection editors) — so an in-progress edit
-    /// is never lost if the window closes before the field would have "committed".
-    @State private var questionDraft: String = ""
+    /// is never lost if the window closes before the field would have "committed". While the
+    /// page stands open it follows what another device makes of the question (L212): one letter
+    /// typed here saved the older words over the newer.
+    @State private var question = FormText("")
 
     /// Whether the focus-subjects editor sheet is presented (#377 Phase 2b).
     @State private var showFocusEditor = false
@@ -250,7 +253,7 @@ struct ProjectHomeView: View {
             // and its spinner from the previous project before starting this one's.
             recomputeTask?.cancel()
             isRecomputing = false
-            questionDraft = project?.researchQuestion ?? ""
+            question = FormText(project?.researchQuestion ?? "")
             if let project { draftWeights = ProjectLeadsService.effectiveWeights(for: project) }
             scheduleRecompute(immediate: true)   // no chatter to debounce on open / project switch
         }
@@ -618,7 +621,7 @@ struct ProjectHomeView: View {
             TextField(
                 String(localized: "project.home.question.placeholder",
                        defaultValue: "What is this project’s research question?"),
-                text: $questionDraft,
+                text: $question.text,
                 axis: .vertical
             )
             .textFieldStyle(.plain)
@@ -626,8 +629,9 @@ struct ProjectHomeView: View {
             .foregroundStyle(.secondary)
             .lineLimit(1...4)
             // Save live — `commitQuestion` no-ops when unchanged, so the initial `.task` load
-            // (which sets `questionDraft` to the model's value) never writes a spurious edit.
-            .onChange(of: questionDraft) { _, _ in commitQuestion(project) }
+            // (which sets `question` to the model's value) never writes a spurious edit.
+            .onChange(of: question.text) { commitQuestion(project) }
+            .onChange(of: project.researchQuestion) { _, stored in question.follow(stored ?? "") }
 
             if let range = dateFocusText(project) {
                 Label(range, systemImage: "calendar")
@@ -658,8 +662,7 @@ struct ProjectHomeView: View {
 
     /// Writes the draft back to the model only when it actually changed.
     private func commitQuestion(_ project: Project) {
-        let trimmed = questionDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let newValue = trimmed.isEmpty ? nil : trimmed
+        let newValue = question.trimmed.isEmpty ? nil : question.trimmed
         if project.researchQuestion != newValue {
             project.researchQuestion = newValue
         }
