@@ -783,6 +783,16 @@ waits with `wait(for:timeout:)` now. The floating case then passed twice, on the
 still fails with the Home Screen in front. A Browse tab that reads as hittable is no sign that the app is in front: one
 does behind the Home Screen too.
 
+**A sixteenth test, since L196: Chronology comes back as it was left** (`testChronologyLeftOpenAtAQuitComesBackAsItWasLeft`, the owner's
+answer 1036). It lists the fixture's three months, turns the order round, puts the chart away, opens another app, and quits this one
+from the background. The second launch is told a year with no documents to open Chronology on (`FRUS_UI_TEST_CHRONOLOGY_RANGE`), so
+a window that had kept nothing would list nothing. **It has to leave the app
+before it quits it.** iPadOS saves what a window keeps as it goes to the background. With a window of the screen's width Home sends it
+there. With one that floats, as every window does once an earlier case has narrowed one, Home only uncovers the Home Screen: the status
+bar goes on naming the app, and its window in front stays in the foreground. Quit from there, Chronology came back on other days
+(the whole suite, 2026-12-31). It passes both ways now, with a window that floats and in Full
+Screen Apps, in 72 s each. In that whole run the other fifteen did as they should: 14 passed, and 1 was skipped.
+
 **How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
 its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
 (L125's two and the rail-tool case) first reads the switcher's windows by scene, and the teardown swipes away the one
@@ -1397,8 +1407,8 @@ through `CitationPlainText`, as Copy Citation does, and the field has an `access
 **On the code before L109** (`v2` at `5a9e2081`, iOS 27.0) it fails on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s) at its placeholder check, after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The label's check, after it, was not reached. **Measured on L109's code** (`8ea053b5`): on the iPhone 17, 3 passed (470, 108 and 50 s); on the iPad Pro 13-inch (M5), 3 passed (517, 119 and 46 s).
 **Since L193** the first also turns on *Number the documents*, off for a new collection, whose label says what it prints, and
 reads twelve of *Wording*'s fields: *Item* and *Items* are among them, which show only while the documents are numbered. **On
-L193's code** (`e6d1531c6`, 2026-12-31) it passed on the iPhone 17 under 27.0 (63 s) and on the iPad Pro 13-inch (M5) under
-27.2 (97 s).
+L193's code** (`44ed6c5fb`, 2026-12-31), 3 passed on the iPhone 17 under 27.0 (37, 16 and 11 s) and on the iPad Pro 13-inch
+(M5) under 27.2 (51, 18 and 12 s).
 
 ```bash
 xcodebuild test \
@@ -1670,7 +1680,7 @@ tests alone over `v2` at `19b1a665`, the iPhone 17 under 27.0, 2026-12-03), both
 the editor without the caret in it* (224 s), and D5 at *Regenerate replaced the headnote written here without asking*
 (387 s), with Apple Intelligence's new draft already in the headnote's place. **On L94's code** (`f4bfffb8`, test without
 building on one build): 3 tests, 3 passed on the iPhone 17 under 27.0 (459, 532 and 472 s, 1,463 s in all), and
-3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`e6d1531c6`) Regenerate's passed on the iPhone 17 (46 s). **Pass both allowance flags, as the command below
+3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`44ed6c5fb`) 3 passed on the iPhone 17 under 27.0 (44, 47 and 45 s). **Pass both allowance flags, as the command below
 does.** `-maximum-test-execution-time-allowance` only caps the allowance, it never raises it. A run that passed the
 maximum alone at 900 kept the default 600 s, and on the iPad it cut the first two tests at 600 s, each at its last tap,
 the editor's Save. Neither was hung: each was waiting on XCUI's lookups of about 6 s.
@@ -1754,8 +1764,10 @@ and 23 s; 03:46 to 03:50 UTC).
 first screen doesn't show, so it's dragged into view. Then, with *Show Parts* on, it taps the number over the document in the
 preview: the sheet opens again with that switch in view and still on, and not the document's settings. **WebKit names an element
 by its letters as drawn,** and the page draws a number in capitals, so the test asks for *Item 1* in either case; its first run
-(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`1f0d87e95`; 13:25 UTC
-on 2026-12-31) it passed (43 s), and so did the title's test in the first run (18 s). The code before L193 has no such switch.
+(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`44ed6c5fb`; 14:02 to
+14:08 UTC on 2026-12-31), 10 passed in 204 s: beside the page (16 s), the note and the heading (30 s), the number (25 s),
+pointing in landscape (24 s) and in portrait (17 s), the title (18 s), the colophon and the Chronology (22 s), and the sheet at
+AX3 (19 s), at AX5 (19 s) and in portrait (13 s). The code before L193 has no such switch.
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
@@ -3415,5 +3427,27 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`IPadMenuBarUITests` (row L196, #2418, the owner's answer 1030) presses an iPad's menu keys, and its first test needs the first launch after a boot.** In that launch alone the simulator has a keyboard as the app opens, as a reader's iPad with one attached has. In every later one XCTest plugs a keyboard in for each `typeKey` and unplugs it a quarter of a second after. iPadOS has the app write its menus as it opens, when a keyboard is there, and until L196 nothing had them written again. So a run on a simulator that is already in use passes on code that is dead for a reader.
+
+- **Shut the iPad down, boot it, and let it settle** before the run: until the Mac's load is under 15, or 90 seconds at least. A busy app can miss XCTest's keyboard, and then the press stays with the system. The suite presses a key up to three times, and says in its log which press did it.
+- **The whole suite in Windowed Apps.** The Help test taps the app's name in the status bar, which only that mode has.
+- **Two of its tests in Full Screen Apps too:** the first, and the one that closes a tool's window. As a window opens or closes, iPadOS changes the windows' states, their looks and the keyboard in another order there, and more slowly. That mode has no app's name in the status bar to tap, so *Help* is tried in Windowed Apps alone.
+- **The FRUS Research Guide opens by itself** when a fresh install indexes its first volumes, and under it the tabs' keys do nothing, by this row's own rule. A test closes it first.
+- **An iPad's window comes back on the tab it was left on,** by the test before as well, whatever the launch asks for. Until this suite's helper went to Search itself, two of its tests failed there on a new simulator, twice.
+- **Ask Search's field, and not the tab bar.** An iPad hides the bar while the field is in use.
+- **Which window has the keyboard** is in the simulator's log, by UIKit: the category `KeyWindow`, "did become application key". Read it with the simulator shut: `/usr/bin/log show -D ~/Library/Developer/CoreSimulator/Devices/<id>/data/var/db/diagnostics --info --predicate '…'`.
+
+**What it measured on the code before.** On 1.1.1's menus all five of its tests of the day failed, and ⌘⇧N, ⌘F, ⌥⌘↓ and ⌘⇧R did nothing over an open document. With the five tabs and the Mac's focused value, ⌘3, ⌘2, ⌘5 and ⌘4 did nothing with a keyboard from the start. On the menus' next form, which named the window whose look had changed, ⌘3 did nothing once Chronology's window was closed. On the one after it, which asked who had the keyboard at each change but only once, the same in Full Screen Apps.
+
+**Measured on 2026-12-31,** on an iPad Pro 13-inch (M5) made for the row, iPadOS 27.2, each time on a calm fresh boot and a fresh install: in Windowed Apps the whole suite, 6 of 6, in 9, 37, 26, 18, 21 and 31 s; in Full Screen Apps the first test and the one that closes a tool's window, 2 of 2, in 11 and 31 s. There the first press of ⌘3 after *Done* was lost and the second worked: the test presses as the window comes forward, before the menus have followed.
+
+```bash
+# after a build for testing: the whole suite in Windowed Apps, on an iPad just booted and left to settle
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/IPadMenuBarUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```

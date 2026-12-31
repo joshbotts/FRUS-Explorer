@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every figure and every list in Planning/OH-Note-2026-12-22.md, the draft note to the Office of the
+"""Every figure and every list in Planning/OH-Note-2026-12-22.md, the note to the Office of the
 Historian about errors in its Foreign Relations files. Read-only; Python 3.9 or later, nothing to install.
 
   python3 -I Planning/OH-Note-2026-12-22/office_errors.py <clone of HistoryAtState/frus>
