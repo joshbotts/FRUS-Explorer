@@ -261,10 +261,10 @@ enum HighlightAnnouncement: Equatable {
     /// Says it, once the menu or the card that it was chosen in has closed and VoiceOver has moved on from it.
     @MainActor
     func post(_ names: HighlightColorNames) {
-        let words = TransientToast.announcement(words(names))
+        let announcement = TransientToast.announcement(words(names))
         Task { @MainActor in
             try? await Task.sleep(for: TransientToast.announcementDelay)
-            AccessibilityNotification.Announcement(words).post()
+            AccessibilityNotification.Announcement(announcement).post()
         }
     }
 }
