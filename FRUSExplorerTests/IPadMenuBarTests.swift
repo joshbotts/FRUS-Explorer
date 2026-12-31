@@ -12,6 +12,7 @@ import Foundation
 import SwiftData
 import Testing
 import UIKit
+import os
 @testable import FRUSExplorer
 
 // MARK: - IPadMenuBarTests
@@ -94,6 +95,139 @@ struct IPadMenuBarTests {
         let first = state.pendingSearchField
         state.openSearchField(from: SceneID("front"))
         #expect(state.pendingSearchField != first, "Search's `onChange` would hear nothing")
+    }
+}
+
+// MARK: - MenuBarTests
+
+/// Which window an iPad's menus act on when two of the app's are open (row L196, #2418): the one in front, with a document's window
+/// beside the main one. What a window has is its own, so what changes in the one behind can't reach the menus.
+///
+/// `IPadMenuBarUITests` presses the keys, and its first test does so as a reader's iPad has them, with the keyboard there from the
+/// start.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L196, #2418): initial implementation
+@Suite("An iPad's menus act on the window in front, and on no other (row L196, #2418)", .serialized)
+@MainActor
+struct MenuBarTests {
+
+    /// The main window, with tabs, and a document's, which has a document and no tabs, side by side in the test host's scene.
+    @MainActor
+    private struct SideBySide {
+        let menuBar = MenuBar()
+        let main = MenuWindow(), document = MenuWindow()
+        let mainWindow: UIWindow, documentWindow: UIWindow
+
+        init() throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "the test host has no window scene")
+            mainWindow = Self.window(in: scene, for: main, of: menuBar)
+            documentWindow = Self.window(in: scene, for: document, of: menuBar)
+            main.tabs = Self.tabs(on: .browse)
+            document.document = Self.actions(of: "frus1961-63v05/d42")
+        }
+
+        /// A window behind the others, with the view that `OffersMenus` puts in each.
+        private static func window(in scene: UIWindowScene, for menus: MenuWindow, of menuBar: MenuBar) -> UIWindow {
+            let window = UIWindow(windowScene: scene)
+            window.traitOverrides.activeAppearance = .inactive
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+            window.rootViewController?.view.addSubview(MenuWindowView { menuBar.cameForward(menus) })
+            return window
+        }
+
+        static func tabs(on tab: AppTab) -> WindowTabs { WindowTabs(scene: SceneID("main"), selected: tab, choose: { _ in }) }
+
+        static func actions(of document: String) -> DocumentCommandActions {
+            DocumentCommandActions(documentKey: document, canGoPrevious: true, canGoNext: true, canHighlight: false,
+                                   isResearchPanelVisible: true, goPrevious: {}, goNext: {}, addNote: {}, highlightSelection: { _ in },
+                                   toggleResearchPanel: {}, openInNewWindow: {}, canFindInDocument: true, startFindInDocument: {},
+                                   findNext: {}, findPrevious: {}, printDocument: {})
+        }
+
+        /// Gives the keyboard to `window`, or to neither, which is how it is while a menu is open.
+        func bringForward(_ window: UIWindow?) {
+            for each in [mainWindow, documentWindow] {
+                each.traitOverrides.activeAppearance = each === window ? .active : .inactive
+                each.rootViewController?.view.subviews.forEach { $0.updateTraitsIfNeeded() }
+            }
+        }
+
+        /// Whether `change` changes anything that the menus have read, which is what has them written again.
+        func menusHear(_ change: () -> Void) -> Bool {
+            let heard = OSAllocatedUnfairLock(initialState: false)
+            withObservationTracking {
+                _ = menuBar.front?.tabs
+                _ = menuBar.front?.document
+            } onChange: { heard.withLock { $0 = true } }
+            change()
+            return heard.withLock { $0 }
+        }
+
+        /// Takes both windows down.
+        func close() {
+            for window in [mainWindow, documentWindow] {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+        }
+    }
+
+    @Test("With the main window in front the menus have its tabs, and with a document's in front they have its document and no tabs")
+    func theOneInFront() throws {
+        let both = try SideBySide()
+        #expect(both.menuBar.front == nil, "a window that isn't in front took the menus")
+        both.bringForward(both.mainWindow)
+        #expect(both.menuBar.front === both.main)
+        #expect(both.menuBar.front?.tabs?.selected == .browse && both.menuBar.front?.document == nil)
+        both.bringForward(both.documentWindow)
+        #expect(both.menuBar.front === both.document)
+        #expect(both.menuBar.front?.tabs == nil, "the View menu's five items aren't dimmed over a document's window")
+        #expect(both.menuBar.front?.document?.documentKey == "frus1961-63v05/d42")
+        both.bringForward(both.mainWindow)
+        #expect(both.menuBar.front === both.main)
+        both.close()
+    }
+
+    @Test("A menu that is open takes the keyboard from its window, and still acts on it")
+    func anOpenMenu() throws {
+        let both = try SideBySide()
+        both.bringForward(both.documentWindow)
+        both.bringForward(nil)
+        #expect(both.menuBar.front === both.document)
+        both.close()
+    }
+
+    @Test("What changes in the window in front has the menus written again, and what changes in the one behind doesn't")
+    func whatTheMenusHear() throws {
+        let both = try SideBySide()
+        both.bringForward(both.documentWindow)
+        #expect(!both.menusHear { both.main.tabs = SideBySide.tabs(on: .search) }, "the menus heard a window that isn't in front")
+        #expect(both.menuBar.front?.tabs == nil)
+        #expect(both.menusHear { both.document.document = SideBySide.actions(of: "frus1961-63v05/d43") })
+        #expect(both.menusHear { both.document.document = nil }, "closing the document left the menus as they were")
+        #expect(both.menusHear { both.bringForward(both.mainWindow) }, "another window came forward and the menus weren't told")
+        #expect(both.menuBar.front?.tabs?.selected == .search, "the window behind lost what changed in it")
+        both.close()
+    }
+
+    /// A focused value that comes once iPadOS has made the menus never reaches them. The Mac's half of the two shared menus is its own.
+    @Test("No menu of an iPad's reads a focused value")
+    func noFocusedValues() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for (file, menu) in [("App/FRUSExplorerApp.swift", "struct DocumentMenuContent: View {"),
+                             ("App/FRUSExplorerApp.swift", "struct HelpMenuContent: View {"),
+                             ("App/FRUSExplorerApp.swift", "struct IOSFindMenuContent: View {"),
+                             ("App/IPadMenuBar.swift", "struct TabMenuContent: View {")] {
+            let source = try String(contentsOf: root.appending(path: "FRUSExplorer/\(file)"), encoding: .utf8)
+            let start = try #require(source.range(of: menu), "no \(menu)")
+            let body = String(try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound)))
+            let iPads = body.replacing(/#if os\(macOS\)[\s\S]*?(#else|#endif)/, with: "")
+            #expect(!iPads.contains("@FocusedValue"), "\(menu) waits on a value that comes too late for it")
+            #expect(iPads.contains("MenuBar.shared.front?."), "\(menu) doesn't ask which window is in front")
+        }
     }
 }
 
@@ -200,8 +334,7 @@ struct GuideWindowTests {
 
     /// `WindowTargetingTests.onlyAMainWindowTakesWhatComesFromOutside` holds that every iPad window but the main one goes through
     /// `AuxWindowOriginModifier`, in one of its two forms, and the main one through `ContinuationHost`.
-    /// Each has its menus made again as well, or a key that was dim as they were first made does nothing.
-    @Test("Every iPad window gives the Help menu itself, and has its menus made again: the main one, and both forms of the others")
+    @Test("Every iPad window gives the menu bar itself: the main one, and both forms of the others")
     func everyWindowOffersIt() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         for (file, type, times) in [("App/AppState.swift", "struct AuxWindowOriginModifier: ViewModifier {", 2),
@@ -209,9 +342,7 @@ struct GuideWindowTests {
             let source = try String(contentsOf: root.appending(path: "FRUSExplorer/\(file)"), encoding: .utf8)
             let start = try #require(source.range(of: type), "no \(type)")
             let body = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
-            for modifier in ["OffersResearchGuide()", "RemakesMenus()"] {
-                #expect(body.components(separatedBy: modifier).count - 1 == times, "\(modifier) in \(type)")
-            }
+            #expect(body.components(separatedBy: "OffersMenus()").count - 1 == times, "\(type)")
         }
     }
 }

@@ -12,14 +12,58 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-// What the menu bar of an iPad acts on in the window in front (row L196, #2418; the owner's answer 1030): the window's five tabs,
-// for the View and Find menus, and the window itself, for the guide that the Help menu opens. A menu belongs to no window, so each
-// window publishes its own with `.focusedSceneValue(…)`, as a document publishes its actions.
+// What the menu bar of an iPad acts on (row L196, #2418; the owner's answer 1030): the window in front, with its five tabs for the View
+// and Find menus, its document for Document and Find, and the window itself, for the guide that the Help menu opens. A menu belongs to
+// no window, so each window keeps what it has (`OffersMenus`), and the menus read what the one in front has (`MenuBar`).
+
+// MARK: - The window in front
+
+/// One of an iPad's windows, as the menu bar knows it: what the menus can act on while it's in front.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L196, #2418): initial implementation
+@MainActor
+@Observable
+final class MenuWindow {
+
+    /// The window's tabs; `nil` in a document's window and a tool's, which have none.
+    var tabs: WindowTabs?
+
+    /// What can be done with the document on the screen; `nil` where there's none.
+    var document: DocumentCommandActions?
+
+    /// The window itself, which the Help menu opens the guide over.
+    @ObservationIgnored let guide = GuideWindow()
+}
+
+/// Which of an iPad's windows the menus act on: the one in front.
+///
+/// The Mac's menus read a focused value. An iPad's can't: with a keyboard attached, iPadOS has the app write its menus as it opens,
+/// before a window has anything to give them, and SwiftUI doesn't write them again when a focused value changes. An item that was dim
+/// then stayed dim, and took its key and did nothing (read in the app's own log, iPadOS 27.2). A change here has them written again.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L196, #2418): initial implementation
+@MainActor
+@Observable
+final class MenuBar {
+
+    /// The app's.
+    static let shared = MenuBar()
+
+    /// The window in front, or the last one that was. A menu that is open takes the keyboard from its window, and still acts on it.
+    private(set) var front: MenuWindow?
+
+    /// Has the menus act on `window` from here on.
+    func cameForward(_ window: MenuWindow) {
+        if front !== window { front = window }
+    }
+}
 
 // MARK: - The tabs
 
-/// The tabs of the window in front, which `MainTabView` publishes. A document's window and a tool's have no tabs and publish
-/// none, which dims the View menu's five items there.
+/// A window's tabs, which `MainTabView` publishes. A document's window and a tool's have no tabs and publish none, which dims the
+/// View menu's five items while one of them is in front.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196, #2418): initial implementation
@@ -45,7 +89,7 @@ struct WindowTabs: Equatable {
 struct TabMenuContent: View {
 
     /// The tabs of the window in front; `nil` dims all five.
-    @FocusedValue(\.windowTabs) private var tabs
+    private var tabs: WindowTabs? { MenuBar.shared.front?.tabs }
 
     var body: some View {
         ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { place, tab in
@@ -66,9 +110,9 @@ struct TabMenuContent: View {
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196, the owner's answer 1030): initial implementation
 @MainActor
-final class GuideWindow: Equatable {
+final class GuideWindow {
 
-    /// A view in the window, or `nil` until SwiftUI has built it (`GuideWindowReader`).
+    /// A view in the window, or `nil` until SwiftUI has built it (`MenuWindowReader`).
     weak var view: UIView?
 
     /// The window's identity, which the guide's own links address (`SeriesScopeBar`).
@@ -76,8 +120,6 @@ final class GuideWindow: Equatable {
 
     /// The guide, while it's open.
     private weak var guide: UIViewController?
-
-    nonisolated static func == (lhs: GuideWindow, rhs: GuideWindow) -> Bool { lhs === rhs }
 
     /// Opens the guide over whatever the window shows. Asked again while it's open, it does nothing.
     ///
@@ -98,67 +140,86 @@ final class GuideWindow: Equatable {
     }
 }
 
-/// Lets the Help menu open the guide over this window. Each of an iPad's windows has it, through `ContinuationHost` and
+// MARK: - Each window
+
+/// Has the menu bar act on this window while it's in front. Each of an iPad's windows has it, through `ContinuationHost` and
 /// `AuxWindowOriginModifier`.
-struct OffersResearchGuide: ViewModifier {
+struct OffersMenus: ViewModifier {
+
+    /// The menus that act on it. A test gives its own.
+    var menuBar = MenuBar.shared
 
     /// The window's identity.
     @Environment(\.sceneID) private var sceneID
 
-    /// This window.
-    @State private var window = GuideWindow()
+    /// What this window has. It keeps its own, so that what changes in a window behind never reaches the menus.
+    @State private var window = MenuWindow()
+
+    /// This window's tabs, as `MainTabView` publishes them.
+    @FocusedValue(\.windowTabs) private var tabs
+
+    /// The actions of the document on the screen, as `DocumentView` publishes them.
+    @FocusedValue(\.documentCommands) private var document
 
     func body(content: Content) -> some View {
         content
-            .background(GuideWindowReader(window: window, scene: sceneID))
-            .focusedSceneValue(\.guideWindow, window as GuideWindow?)
+            .background(MenuWindowReader(window: window, scene: sceneID, menuBar: menuBar))
+            .onChange(of: tabs, initial: true) { _, now in window.tabs = now }
+            .onChange(of: document, initial: true) { _, now in window.document = now }
     }
 }
 
-/// Gives a `GuideWindow` a view in the window it stands for. It draws nothing and takes no touches.
-private struct GuideWindowReader: UIViewRepresentable {
+/// Puts a view in the window, which tells the menus when the window comes to the front and gives the guide a place to open from.
+private struct MenuWindowReader: UIViewRepresentable {
 
-    /// The window to tell. A plain object that no view observes, so writing to it here redraws nothing.
-    let window: GuideWindow
+    /// What the window has. Its guide is a plain object that no view observes, so writing to it here redraws nothing.
+    let window: MenuWindow
 
     /// The window's identity now.
     let scene: SceneID?
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        window.view = view
-        window.scene = scene
+    /// The menus to tell.
+    let menuBar: MenuBar
+
+    func makeUIView(context: Context) -> MenuWindowView {
+        let view = MenuWindowView { [menuBar, window] in menuBar.cameForward(window) }
+        window.guide.view = view
+        window.guide.scene = scene
         return view
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {
-        window.view = uiView
-        window.scene = scene
+    func updateUIView(_ uiView: MenuWindowView, context: Context) {
+        window.guide.view = uiView
+        window.guide.scene = scene
     }
 }
 
-// MARK: - The menus, made again
+/// A view that draws nothing and takes no touches, and says when the window it's in comes to the front. iPadOS gives the window that has
+/// the keyboard an active appearance, and takes it away while a menu is open.
+final class MenuWindowView: UIView {
 
-/// Has iPadOS make its menus again when what they can act on in this window changes.
-///
-/// iPadOS answers a key from the menus as they were last made. With a keyboard attached that's as the app opens, before any document
-/// is on the screen, so *Add Note…* is dim in them. SwiftUI doesn't ask for them again as a focused value changes, and an item that
-/// was dim takes its key and does nothing. Each of an iPad's windows has this, as it has `OffersResearchGuide`.
-struct RemakesMenus: ViewModifier {
+    /// Called each time the window comes to the front.
+    private let cameForward: @MainActor () -> Void
 
-    /// What the Document and Find menus act on.
-    @FocusedValue(\.documentCommands) private var document
-    /// What the View and Find menus act on.
-    @FocusedValue(\.windowTabs) private var tabs
-    /// What the Help menu acts on.
-    @FocusedValue(\.guideWindow) private var guide
+    /// - Parameter cameForward: Called each time the window comes to the front.
+    init(cameForward: @escaping @MainActor () -> Void) {
+        self.cameForward = cameForward
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        registerForTraitChanges([UITraitActiveAppearance.self]) { (view: MenuWindowView, _: UITraitCollection) in view.look() }
+    }
 
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: document) { UIMenuSystem.main.setNeedsRebuild() }
-            .onChange(of: tabs) { UIMenuSystem.main.setNeedsRebuild() }
-            .onChange(of: guide) { UIMenuSystem.main.setNeedsRebuild() }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        look()
+    }
+
+    /// Asks whether the window is in front now.
+    private func look() {
+        if window != nil, traitCollection.activeAppearance != .inactive { cameForward() }
     }
 }
 
@@ -170,24 +231,12 @@ private struct WindowTabsKey: FocusedValueKey {
     typealias Value = WindowTabs
 }
 
-/// Focused-value key for `GuideWindow` (see `FocusedValues.guideWindow`).
-private struct GuideWindowKey: FocusedValueKey {
-    /// The published value type.
-    typealias Value = GuideWindow
-}
-
 extension FocusedValues {
 
-    /// The tabs of the window in front, read by `TabMenuContent` and `IOSFindMenuContent`.
+    /// The tabs of the window in front, which `OffersMenus` hands to the menus.
     var windowTabs: WindowTabs? {
         get { self[WindowTabsKey.self] }
         set { self[WindowTabsKey.self] = newValue }
-    }
-
-    /// The window in front, for the guide, read by `HelpMenuContent`.
-    var guideWindow: GuideWindow? {
-        get { self[GuideWindowKey.self] }
-        set { self[GuideWindowKey.self] = newValue }
     }
 }
 

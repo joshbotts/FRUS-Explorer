@@ -21,8 +21,8 @@ import XCTest
 ///
 /// `IPadMenuBarTests` and `GuideWindowTests` hold what no key can show: which window a request goes to, and the guide over a sheet.
 ///
-/// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name
-/// (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
+/// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name, on a fresh boot, which the first test
+/// is about (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196): initial implementation
@@ -56,8 +56,11 @@ final class IPadMenuBarUITests: XCTestCase {
 
     // MARK: - View
 
-    func testEachTabOpensByTheKeyOfItsPlace() throws {
-        launch()
+    /// The first of the suite, and so the first launch after a boot, where the simulator has a keyboard from the start, as a reader's
+    /// iPad with one attached has. iPadOS makes the menus then, before the window has any tabs to give them, and the five items stayed
+    /// dim and took their keys until the menus asked which window is in front (`MenuBar`).
+    func testAKeyboardFromTheStartOpensEachTab() throws {
+        launch(keyboardAttached: true)
         // Out of order, and Browse last, so that each press leaves another tab.
         for (key, tab) in [("3", TabDestination.research), ("2", .search), ("5", .settings), ("4", .collections), ("1", .browse)] {
             XCTAssertFalse(navigator.isSelected(tab), "\(tab.label) is open already, so ⌘\(key) would show nothing")
@@ -154,7 +157,11 @@ final class IPadMenuBarUITests: XCTestCase {
 
     /// Launches with nothing seeded, and goes to `tab`. An iPad's window comes back on the tab it was left on, by the test before this
     /// one as well, whatever the launch asks for.
-    private func launch(on tab: TabDestination = .browse) {
+    ///
+    /// - Parameters:
+    ///   - tab: The tab to go to.
+    ///   - keyboardAttached: Whether the simulator has a keyboard already, as it does in the first launch after a boot.
+    private func launch(on tab: TabDestination = .browse, keyboardAttached: Bool = false) {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
@@ -162,7 +169,7 @@ final class IPadMenuBarUITests: XCTestCase {
         app.launch()
         if !waitUntil(timeout: 5, { self.navigator.isSelected(tab) }) { navigator.select(tab, resolveTimeout: BulkActionsScreen.patience) }
         XCTAssertTrue(navigator.isSelected(tab), "The app isn't on \(tab.label).\n\(app.debugDescription)")
-        bringAKeyboard()
+        if !keyboardAttached { bringAKeyboard() }
     }
 
     /// Launches on Search, with thirty documents to find.
