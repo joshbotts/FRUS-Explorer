@@ -90,3 +90,64 @@ struct TopAnchoredOverflow: Layout {
         return min(needed, offered)
     }
 }
+
+// MARK: - SearchRowsRoom
+
+/// Whether the rows over Search's results stay above them or scroll with them, on iPhone and iPad (row L200, #2365).
+///
+/// ## Why
+///
+/// How a search is asked, what narrows it, and what it runs inside stand over the results, pinned there as safe-area insets, so
+/// that a list doesn't lose its first rows under them. They take the height they need whatever is left. On an iPhone SE on its
+/// side, with 375 points from edge to edge, the search field, these rows, the results' count and the tab shell's banner took
+/// all of it: no result showed, and at the largest text size the choice of Keywords or Meaning was behind the field.
+///
+/// So where a result has no room under the rows, they scroll with the results, as the first rows of the list. Nothing is out of
+/// reach, and a scroll gives the results the whole of the page.
+///
+/// ## What it measures
+///
+/// Each part's own height, which is the same wherever the part stands, and never the room the results have at the moment: that
+/// depends on the answer, and the two would chase each other. ``slack`` keeps a height at the very edge from going back and forth.
+///
+/// ``isHeld`` is for the keyboard. The tab shell's banner gives way to it (#1070), so the page grows as the reader begins to type
+/// and shrinks as they finish, and a list drawn anew for that would lose their place in it.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200, #2365): initial implementation
+struct SearchRowsRoom: Equatable {
+
+    /// The height between the search field and what stands at the foot of the screen, a keyboard apart. Zero until it's measured.
+    var page: CGFloat = 0
+    /// How the search is asked and what narrows it: Keywords or Meaning, the buttons, the strip and *Narrowed by*.
+    var asking: CGFloat = 0
+    /// What the search is about: *Working on*, the set it runs inside, and its volumes.
+    var scope: CGFloat = 0
+    /// What stands between those and the first result: the count, and Checklist Mode's strip. Zero where no result shows.
+    var header: CGFloat = 0
+    /// The bar that stays over the results while they're being selected, where the other rows scroll.
+    var pinned: CGFloat = 0
+    /// Whether the answer is held as it is, while the search field has the keyboard.
+    var isHeld = false
+
+    /// Whether the rows scroll with the results.
+    private(set) var scrolls = false
+
+    /// How much more room than a result needs there has to be before rows that scroll are pinned again.
+    static let slack: CGFloat = 12
+
+    /// What the rows leave for the results. Under rows that scroll, it's what shows of them before a scroll, and can be negative.
+    var left: CGFloat { page - asking - scope - header - (scrolls ? pinned : 0) }
+
+    /// Decides again, by what has been measured.
+    ///
+    /// - Parameter least: The height a result needs, at the reader's text size.
+    mutating func settle(least: CGFloat) {
+        guard page > 0, !isHeld else { return }
+        if scrolls {
+            if left >= least + Self.slack { scrolls = false }
+        } else if left < least {
+            scrolls = true
+        }
+    }
+}
