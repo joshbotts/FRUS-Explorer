@@ -98,7 +98,7 @@ import Foundation
 ///          app drops the key and prints the collection without them; the two words before a number are among `labels`,
 ///          whose names an older app keeps
 ///   2.12 — L212 (still formatVersion 2, floor stays 1): `summaryPromptName`, the name of the summary prompt that the
-///          collection, a document or a section uses where it's one of the app's own, *General Summary* and its like, an
+///          collection, a document or a section uses where it's one of the app's own, *Standard Summary* and its like, an
 ///          optional key. Every device has those by name and none by another's ids, so an import finds its own. A prompt that
 ///          the compiler wrote has no name in the file and is left out as before (the owner's answer 935). An older app
 ///          drops the key

@@ -1021,34 +1021,34 @@ struct CollectionValuesTests {
         }
     }
 
-    /// L212: *General Summary* and its like are the app's own. Every device has them by name, and none by another's ids, so a
+    /// L212: *Standard Summary* and its like are the app's own. Every device has them by name, and none by another's ids, so a
     /// colleague's file lost them. The file gives the name of one that the collection, a section or a document uses, and the
     /// host answers with its own. A prompt the compiler wrote has no name in the file, and is left out as before.
     @Test("A file names the summary prompts that are the app's own, and an import finds the host's by it (L212)")
     func theAppsOwnPromptsTravelByName() throws {
-        let theirs = ["General Summary": UUID(), "Crisis Event": UUID()], written = UUID()
-        let ours = ["General Summary": UUID(), "Crisis Event": UUID()]
+        let theirs = ["Standard Summary": UUID(), "Crisis Event": UUID()], written = UUID()
+        let ours = ["Standard Summary": UUID(), "Crisis Event": UUID()]
         func entry(_ order: Int, _ kind: CollectionEntryKind, prompt: UUID?) -> CollectionEntryExport {
             CollectionEntryExport(id: UUID(), documentId: kind == .document ? "d\(order)" : "",
                                   volumeId: kind == .document ? "frus1961-63v11" : "", sortOrder: order, selectedNoteIds: [],
                                   kind: kind.rawValue, text: kind == .heading ? "Part \(order)" : nil, summaryPromptIdOverride: prompt)
         }
         var values = CollectionExport(id: UUID(), name: "Prompts", projectIds: [], entries: [
-            entry(0, .heading, prompt: theirs["Crisis Event"]), entry(1, .document, prompt: theirs["General Summary"]),
+            entry(0, .heading, prompt: theirs["Crisis Event"]), entry(1, .document, prompt: theirs["Standard Summary"]),
             entry(2, .document, prompt: written), entry(3, .document, prompt: nil)])
-        values.summaryPromptId = theirs["General Summary"]
+        values.summaryPromptId = theirs["Standard Summary"]
         let name = { (id: UUID) in theirs.first { $0.value == id }?.key }
         let file = NativeCollectionSerializer.makeFile(from: values, includeNotes: false, resolveNoteTexts: { _ in [] },
                                                        standardPromptName: name)
-        #expect(file.composition.summaryPromptName == "General Summary")
-        #expect(file.entries.map(\.summaryPromptName) == ["Crisis Event", "General Summary", nil, nil])
+        #expect(file.composition.summaryPromptName == "Standard Summary")
+        #expect(file.entries.map(\.summaryPromptName) == ["Crisis Event", "Standard Summary", nil, nil])
         let decoded = try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file))
         #expect(decoded == file && file.minimumReaderVersion == 1, "an older app opens it")
 
         let opened = NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { ours.values.contains($0) },
                                                                standardPrompt: { ours[$0] }).collection
-        #expect(opened.summaryPromptId == ours["General Summary"])
-        #expect(opened.entries.map(\.summaryPromptIdOverride) == [ours["Crisis Event"], ours["General Summary"], nil, nil])
+        #expect(opened.summaryPromptId == ours["Standard Summary"])
+        #expect(opened.entries.map(\.summaryPromptIdOverride) == [ours["Crisis Event"], ours["Standard Summary"], nil, nil])
         // A host with no prompt of the name leaves it out, and the maker's own device finds the one it named.
         let without = NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { _ in false }).collection
         #expect(without.summaryPromptId == nil && without.entries.allSatisfy { $0.summaryPromptIdOverride == nil })
