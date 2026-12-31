@@ -58,10 +58,15 @@ import XCTest
 /// `testASliceKeepsItsWayBackUnderItOnAnIPhone` draws a slice from two documents' cards, as a reader does, and requires
 /// *Back to the map* under it and no card over it.
 ///
+/// ## One kind of source (row L217)
+/// `testOneKindOfSourceIsShownAlone` colors the map by *Provenance*, chooses *Presidential and Other Libraries* in the menu beside it, and
+/// reads the kind in the key's place, by the shape of its count. *Timeline* and *Cross-References* then draw a scope, and *All
+/// Sources* brings the whole key back. No device skips it.
+///
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, where the map is a window of its own (CW-9a) and a window
 /// narrows; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone 17, `OS=27.0`, and the iPhone SE
-/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad five of the seven tests run, each alone on a
+/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad six of the eight tests run, each alone on a
 /// fresh boot, and the iPhone's two, held sideways and with a slice, skip; on an iPhone the narrowed window's case skips.
 /// The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
 ///
@@ -103,6 +108,7 @@ import XCTest
 ///          (`testASliceKeepsItsWayBackUnderItOnAnIPhone`)
 ///   1.14 — 2026-12-29 (row L189): the timeline's strips found where its line is folded away (`timelineStrips`), and
 ///          *Administration*'s menu swiped up where it opens downward; a sheet's line is told from the same words on the page
+///   1.15 — 2026-12-31 (row L217, the owner's answer 1126): one kind of source shown alone (`testOneKindOfSourceIsShownAlone`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -174,6 +180,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let mapCamera = "semanticMap.debug.camera"
     /// `SemanticMapZoomButton.identifier` (row L189).
     private static let zoomButton = "semanticMap.gathering.zoom"
+    /// `SemanticMapSpikeView.lensIdentifier`, and `SemanticMapKindMenu`'s menu and key (row L217).
+    private static let lens = "semanticMap.lens.picker"
+    private static let kinds = "semanticMap.kinds"
+    private static let kindKey = "semanticMap.kinds.key"
     /// The three maps by their names in the picker, with the kind each header's identifier ends with.
     private static let maps = [("Meaning", "map"), ("Timeline", "chronology"), ("Cross-References", "crossReferences")]
     /// *Meaning*'s title in its header (L93; the owner's words since L95's EditableContent review).
@@ -489,6 +499,56 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The map, moved in on most of October 16 to 28, 1962")
         zoom.tap()
         XCTAssertTrue(waitUntil(timeout: Self.patience) { camera.label == whole }, "Fit the Map left the map at \(camera.label), not \(whole)")
+    }
+
+    /// One kind of source shown alone (row L217, the owner's answer 1126). Until then only their colors told the eleven kinds apart. The menu
+    /// beside *Color by* has each by its whole name, the kind and its count stand in the key's place, and the other two maps draw it as a
+    /// scope. *Regions* has no such menu: its regions have their names on the map.
+    func testOneKindOfSourceIsShownAlone() throws {
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
+        try openTheMap()
+        let lens = app.buttons[Self.lens].firstMatch, kinds = app.buttons[Self.kinds].firstMatch, key = element(Self.kindKey)
+        XCTAssertTrue(lens.waitForExistence(timeout: Self.patience), "Nothing says what colors the map. Buttons: \(buttonLabels())")
+        XCTAssertFalse(kinds.exists, "Regions has a menu of kinds: \(kinds.label)")
+        let height = mapFrame("map").height
+        lens.tap()
+        let provenance = app.buttons["Provenance"].firstMatch
+        XCTAssertTrue(provenance.waitForExistence(timeout: 10), "Color by has no Provenance. Buttons: \(buttonLabels())")
+        provenance.tap()
+        XCTAssertTrue(kinds.waitForExistence(timeout: Self.patience), "Provenance has no menu of its kinds. Buttons: \(buttonLabels())")
+        XCTAssertEqual(kinds.value as? String, "All Sources")
+        XCTAssertFalse(key.exists, "A kind stands in the key's place before one is chosen: \(key.label)")
+        XCTAssertTrue(lens.frame.maxX <= kinds.frame.minX && abs(lens.frame.midY - kinds.frame.midY) < 8,
+                      "The menu isn't beside Color by's: \(lens.frame) and \(kinds.frame)")
+        keepScreenshot(named: "The map colored by Provenance, with every kind of source")
+        let whole = mapFrame("map").height
+
+        kinds.tap()
+        let libraries = app.buttons["Presidential and Other Libraries"].firstMatch
+        XCTAssertTrue(libraries.waitForExistence(timeout: 10), "The menu has no libraries. Buttons: \(buttonLabels())")
+        keepScreenshot(named: "The menu of the kinds of source")
+        libraries.tap()
+        XCTAssertTrue(key.waitForExistence(timeout: Self.patience), "The key doesn't name the kind chosen. Texts: \(texts())")
+        XCTAssertTrue(matches(key.label, "^Presidential and Other Libraries, [0-9,]+ documents in [0-9,]+ volumes$"), "The key: \(key.label)")
+        XCTAssertEqual(kinds.value as? String, "Presidential and Other Libraries")
+        XCTAssertEqual(mapFrame("map").height, whole, accuracy: 1, "A choice in the menu changed the map's size, from \(height) with no menu")
+        XCTAssertFalse(app.staticTexts[Self.scopeCaption].firstMatch.exists, "A line under the scope's row says that a scope was chosen")
+        keepScreenshot(named: "The libraries alone on the map")
+
+        for (name, line) in [("Timeline", Self.chronologyCaption), ("Cross-References", Self.graphCaption)] {
+            try choose(name)
+            let caption = app.staticTexts[line].firstMatch
+            XCTAssertTrue(waitUntil(timeout: Self.patience) { caption.exists && caption.label.hasPrefix("In scope: ") },
+                          "\(name) draws more than the libraries: \(caption.exists ? caption.label : texts())")
+            keepScreenshot(named: "The libraries alone on \(name)")
+        }
+
+        kinds.tap()
+        let all = app.buttons["All Sources"].firstMatch
+        XCTAssertTrue(all.waitForExistence(timeout: 10), "The menu has no way back. Buttons: \(buttonLabels())")
+        all.tap()
+        XCTAssertTrue(key.waitForNonExistence(timeout: Self.patience), "All Sources left one alone: \(key.label)")
+        XCTAssertEqual(kinds.value as? String, "All Sources")
     }
 
     /// The half-extent a camera's readout gives, *camera x, y · half-extent*.

@@ -111,6 +111,7 @@ private final class NotificationlessMTKView: MTKView {
 ///         load's map from the held one by its address
 ///   2.4 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates through the model: its mask on the renderer and the
 ///         graph, its markers, a lasso under it, and the camera, which it leaves (`aRangeOfDatesScopesTheMaps`)
+///   2.5 — 2026-12-31: row L217 (the owner's answer 1126) — one kind of source shown alone, through the model (`aKindShownAlone`)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1342,6 +1343,62 @@ struct SemanticMapSurfaceTests {
         #expect(renderer.uploadedFlags(at: first) == 1)
         model.setScope(volumeIDs: nil)
         #expect(model.scope == nil)
+    }
+
+    /// L217 (the owner's answer 1126): one kind of volume shown alone narrows the one mask that the map, its names, a lasso and every
+    /// export go by, and the reader's scope is kept beside it for the scope's own line. A kind is of one lens. In this serialized suite
+    /// because it reads the app's shared loaders.
+    @MainActor
+    @Test("A kind of source shown alone narrows what the map colors, and the reader's scope keeps its own count",
+          .enabled(if: semanticMapHasMetal))
+    func aKindShownAlone() async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let category = SemanticMapVolumes.dominantProvenance(byVolume: try SemanticMapFixture.provenanceByVolume())
+        let mapped = index.volumes.map(\.volumeID)
+        let libraries = mapped.filter { category[$0] == .presidentialLibrary }, files = mapped.filter { category[$0] == .centralDecimalFile }
+        func documents(in volumes: [String]) -> Int { volumes.reduce(0) { $0 + (index.rows(forVolume: $1)?.count ?? 0) } }
+        let kind = SemanticMapKind.source(.presidentialLibrary)
+
+        // Asked for while the map loads, as a window that opens again asks: it's shown once the map has its colors.
+        let model = SemanticMapModel()
+        model.show(kind)
+        #expect(model.shownKind == nil && model.scope == nil && model.kindCounts.isEmpty)
+        await model.prepare(lens: .provenance, eraForVolume: { _ in nil }, isDownloaded: { _ in false },
+                            provenanceForVolume: { category[$0] })
+        #expect(model.shownKind == kind)
+        #expect(model.scope?.volumeCount == libraries.count && model.scope?.documentCount == documents(in: libraries))
+        #expect(model.readersScope == nil, "the reader chose no scope, and the line under the row would say they had")
+
+        // In a scope it's what both hold, on the renderer too, and the scope's own line still counts the scope.
+        let renderer = try #require(model.renderer)
+        let chosen = [libraries[0], libraries[1], files[0]]
+        model.setScope(volumeIDs: Set(chosen))
+        #expect(model.readersScope?.volumeCount == 3 && model.readersScope?.documentCount == documents(in: chosen))
+        #expect(model.scope.map { Set($0.documentsByVolume.keys) } == Set(chosen.prefix(2)))
+        #expect(model.kindCounts[Int(kind.slot)] == model.scope?.documentCount && model.kindCounts.count { $0 > 0 } == 2)
+        let lit = try #require(index.rows(forVolume: libraries[0])).lowerBound, ground = try #require(index.rows(forVolume: files[0])).lowerBound
+        #expect(renderer.uploadedFlags(at: lit) == 0 && renderer.uploadedFlags(at: ground) == 1)
+        model.show(nil)
+        #expect(model.shownKind == nil && model.scope == model.readersScope && renderer.uploadedFlags(at: ground) == 0)
+
+        func color(_ lens: SemanticMapLens, downloaded: [String] = []) {
+            model.apply(lens: lens, eraForVolume: { _ in nil }, isDownloaded: { downloaded.contains($0) }, provenanceForVolume: { category[$0] })
+        }
+        model.show(kind)
+        let changes = model.scopeGeneration
+        color(.provenance)
+        #expect(model.scopeGeneration == changes, "the same colors again took away what was selected")
+        color(.era)
+        #expect(model.shownKind == nil && model.scope == model.readersScope, "a kind of source is shown under another lens")
+
+        // Under *Downloaded* the kind grows as volumes come.
+        model.setScope(volumeIDs: nil)
+        model.show(.downloaded(true))
+        color(.availability, downloaded: Array(libraries.prefix(1)))
+        #expect(model.scope?.volumeCount == 1)
+        color(.availability, downloaded: Array(libraries.prefix(2)))
+        #expect(model.scope?.volumeCount == 2, "a volume that came while its kind was shown alone stays gray")
     }
 
     /// Three documents of one volume, as a reader's tag of them is keyed: the set the frame tests choose.

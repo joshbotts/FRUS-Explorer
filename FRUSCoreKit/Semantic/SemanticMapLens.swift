@@ -42,6 +42,7 @@ import SemanticVectorsKit
 ///         the web edition's are, the lens is "On This Server"
 ///   1.5 — 2026-12-23: row L176 (the owner's answer 831) — `caption(namesRegions:)`, whose sentence on the regions'
 ///         colors goes by where it stands: only Meaning's map has the names it can send a reader to
+///   1.6 — 2026-12-31: row L217 (the owner's answer 1126) — ``kinds``, each of which the maps can show alone (``SemanticMapKind``)
 public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// The regions the layout found. The map's own structure, and the only lens whose data lives in
     /// the map artifact itself.
@@ -265,6 +266,153 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
                 String(localized: "semanticMap.legend.downloaded.server",
                        defaultValue: "On this server")]
     }
+
+    // MARK: - One kind alone (row L217)
+
+    /// The kinds of volume the lens tells apart, in the order of its key, each of which the maps can show alone. None for the regions,
+    /// which have their names on the map; and *Too few source notes* is no kind of source.
+    public var kinds: [SemanticMapKind] {
+        switch self {
+        case .cluster: return []
+        case .era: return CoverageEra.allCases.map(SemanticMapKind.era)
+        case .availability: return [.downloaded(false), .downloaded(true)]
+        case .provenance: return SourceProvenanceCategory.allCases.map(SemanticMapKind.source)
+        }
+    }
+
+    /// What the menu of ``kinds`` chooses among, which VoiceOver says before the one chosen.
+    public var kindsName: String {
+        switch self {
+        case .cluster: return ""
+        case .era: return String(localized: "semanticMap.kinds.era", defaultValue: "Eras")
+        case .availability: return String(localized: "semanticMap.kinds.availability", defaultValue: "Volumes")
+        case .provenance: return String(localized: "semanticMap.kinds.provenance", defaultValue: "Sources")
+        }
+    }
+
+    /// The menu's first item, which shows every kind.
+    public var allKindsName: String {
+        switch self {
+        case .cluster: return ""
+        case .era: return String(localized: "semanticMap.kinds.era.all", defaultValue: "All Eras")
+        case .availability: return String(localized: "semanticMap.kinds.availability.all", defaultValue: "All Volumes")
+        case .provenance: return String(localized: "semanticMap.kinds.provenance.all", defaultValue: "All Sources")
+        }
+    }
+}
+
+// MARK: - SemanticMapKind
+
+/// One kind of volume that a lens gives a color of its own, which the maps can show alone (row L217, the owner's answer 1126): an era,
+/// whether a volume is where the host keeps its volumes, or the archival category that most of a volume's source notes name.
+///
+/// Color is all that tells the archival categories apart on the maps. To a reader who can't tell red from green, presidential libraries
+/// look like named file series, and in gray a third of the pairs of categories look alike. Shown alone, a kind needs no color to be
+/// told: its documents are lit, and all the others are ground, as under a scope.
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+public enum SemanticMapKind: Hashable, Sendable {
+    /// The volumes of one era.
+    case era(CoverageEra)
+    /// The volumes that are on the device, or on the host's server, or the ones that aren't.
+    case downloaded(Bool)
+    /// The volumes whose source notes name one archival category most often.
+    case source(SourceProvenanceCategory)
+
+    /// The lens that gives it a color.
+    public var lens: SemanticMapLens {
+        switch self {
+        case .era: return .era
+        case .downloaded: return .availability
+        case .source: return .provenance
+        }
+    }
+
+    /// Its place in the lens's key and its palette, by which its documents are colored
+    /// (``SemanticMapColouring/indices(for:map:index:eraForVolume:isDownloaded:provenanceForVolume:)``).
+    public var slot: UInt8 {
+        switch self {
+        case .era(let era): return UInt8(era.rawValue % SemanticMapColouring.paletteSize)
+        case .downloaded(let isHere): return isHere ? 1 : 0
+        case .source(let category): return UInt8(1 + (SourceProvenanceCategory.allCases.firstIndex(of: category) ?? 0))
+        }
+    }
+
+    /// Its name, as the lens's key has it.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The name.
+    public func name(for place: LibraryPlace = .device) -> String { lens.legend(for: place)[Int(slot)] }
+
+    /// Its name where there is little room for the whole one, as the map's narrow key draws it (``SemanticMapLens/keyNames``).
+    public var shortName: String { lens.keyNames[Int(slot)] }
+
+    /// Which documents are of the kind, as the words that follow their count: "in volumes whose source notes name presidential and
+    /// other libraries most often", "in volumes of the era 1945 to 1990", "in volumes downloaded on this device".
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The phrase.
+    public func phrase(for place: LibraryPlace = .device) -> String {
+        switch self {
+        case .era(let era):
+            switch era {
+            case .pre1900: return String(localized: "semanticMap.kind.era.pre1900", defaultValue: "in volumes of the era before 1900")
+            case .earlyTwentieth: return String(localized: "semanticMap.kind.era.earlyTwentieth",
+                                                defaultValue: "in volumes of the era 1900 to 1944")
+            case .coldWar: return String(localized: "semanticMap.kind.era.coldWar", defaultValue: "in volumes of the era 1945 to 1990")
+            case .contemporary: return String(localized: "semanticMap.kind.era.contemporary",
+                                              defaultValue: "in volumes of the era from 1991")
+            }
+        case .downloaded(let isHere):
+            switch (isHere, place) {
+            case (true, .device): return String(localized: "semanticMap.kind.downloaded", defaultValue: "in volumes downloaded on this device")
+            case (false, .device): return String(localized: "semanticMap.kind.notDownloaded",
+                                                 defaultValue: "in volumes not downloaded on this device")
+            case (true, .server): return String(localized: "semanticMap.kind.downloaded.server", defaultValue: "in volumes on this server")
+            case (false, .server): return String(localized: "semanticMap.kind.notDownloaded.server",
+                                                 defaultValue: "in volumes not on this server")
+            }
+        case .source(let category):
+            return String(format: String(localized: "semanticMap.kind.source %@",
+                                         defaultValue: "in volumes whose source notes name %@ most often"), category.nameInSentence)
+        }
+    }
+
+    /// What an export's scope line calls the kind: its name after the scope's, "1961–1963, Lot Files", or by itself in the whole series,
+    /// where the line would say *Whole corpus* over a figure that colors one kind.
+    ///
+    /// - Parameters:
+    ///   - scope: The scope's name, or `nil` for the whole series.
+    ///   - place: Where the host's volumes are.
+    /// - Returns: The label.
+    public func label(within scope: String?, for place: LibraryPlace = .device) -> String {
+        guard let scope, !scope.isEmpty else { return name(for: place) }
+        return Self.joined(scope, name(for: place))
+    }
+
+    /// A scope and a kind of it, as one name or one phrase.
+    static func joined(_ scope: String, _ kind: String) -> String {
+        String(format: String(localized: "semanticMap.plate.scope.kind %@ %@", defaultValue: "%1$@, %2$@"), scope, kind)
+    }
+
+    // MARK: In a request
+
+    /// The kind as a request carries it (``SemanticMapRequest/kindRawValue``), by a name that stays its own when a category or an era is
+    /// added beside it, as its ``slot`` does not.
+    public var rawValue: String {
+        switch self {
+        case .era(let era): return "era.\(era.rawValue)"
+        case .downloaded(let isHere): return isHere ? "downloaded" : "notDownloaded"
+        case .source(let category): return "source.\(category.rawValue)"
+        }
+    }
+
+    /// The kind of that name, or `nil` for one that this build doesn't have.
+    public init?(rawValue: String) {
+        guard let kind = SemanticMapLens.allCases.flatMap(\.kinds).first(where: { $0.rawValue == rawValue }) else { return nil }
+        self = kind
+    }
 }
 
 /// Builds the per-document palette indices a lens implies.
@@ -291,6 +439,9 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///   1.6 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates the reader chooses:
 ///          ``scopeMask(range:dates:map:index:eraForVolume:)``, ``ScopeMask/leftOutDocumentCount`` and
 ///          ``scopeSummary(range:mask:locale:)``, over ``SemanticMapDateRange`` and ``SemanticMapDateChoice``
+///   1.7 — 2026-12-31: row L217 (the owner's answer 1126) — one kind of volume alone, of a scope or of the whole series:
+///          ``scopeMask(showing:colours:within:map:index:eraForVolume:)``, ``kindCounts(colours:within:)``,
+///          ``kindCount(_:locale:)`` and ``kindSentence(_:mask:place:locale:)``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -601,6 +752,93 @@ public enum SemanticMapColouring {
         }
         mask.leftOutDocumentCount = leftOut
         return mask
+    }
+
+    /// Builds the mask of one kind of volume shown alone (row L217, the owner's answer 1126): the documents of that color, of a scope's or
+    /// of the whole series'.
+    ///
+    /// **A scope narrowed, and no second mask.** The maps' points, names and markers, a lasso, what a reader saves and every export go by
+    /// one mask, so a kind narrows it there, and none of them can say something the others don't.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind.
+    ///   - colours: Each row's palette slot under the kind's lens (``indices(for:map:index:eraForVolume:isDownloaded:provenanceForVolume:)``).
+    ///   - scope: The reader's scope, or `nil` for the whole series.
+    ///   - map: The mapped placements, for cluster membership.
+    ///   - index: The vector index, for the volumes' rows.
+    ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
+    /// - Returns: The mask, never `nil`: a kind that the scope has nothing of is a scope of none.
+    public static func scopeMask(
+        showing kind: SemanticMapKind,
+        colours: [UInt8],
+        within scope: ScopeMask?,
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
+    ) -> ScopeMask {
+        var flags = [UInt8](repeating: 1, count: map.documentCount)
+        var byVolume: [String: Int] = [:]
+        let slot = kind.slot, colored = min(flags.count, colours.count)
+        for volume in index.volumes {
+            guard let rows = index.rows(forVolume: volume.volumeID) else { continue }
+            var shown = 0
+            for row in rows where row < colored && colours[row] == slot && (scope?.flags[row] ?? 0) == 0 {
+                flags[row] = 0
+                shown += 1
+            }
+            if shown > 0 { byVolume[volume.volumeID, default: 0] += shown }
+        }
+        return ScopeMask(flags: flags, documentCount: byVolume.values.reduce(0, +), volumeCount: byVolume.count,
+                         regionEraCounts: regionEraCounts(inScope: flags, map: map, index: index,
+                                                          eraForVolume: eraForVolume),
+                         unplacedDocumentCount: 0, documentsByVolume: byVolume)
+    }
+
+    /// How many documents each color has, of a scope's or of the whole series', by palette slot: which kinds the maps' menu has to offer.
+    ///
+    /// - Parameters:
+    ///   - colours: Each row's palette slot.
+    ///   - scope: The reader's scope, or `nil` for the whole series.
+    /// - Returns: ``paletteSize`` counts.
+    public static func kindCounts(colours: [UInt8], within scope: ScopeMask?) -> [Int] {
+        var counts = [Int](repeating: 0, count: paletteSize)
+        for (row, slot) in colours.enumerated() where Int(slot) < paletteSize && (scope?.flags[row] ?? 0) == 0 {
+            counts[Int(slot)] += 1
+        }
+        return counts
+    }
+
+    /// How many documents a kind shown alone has, and in how many volumes: "35,737 documents in 109 volumes", for the maps' key.
+    ///
+    /// - Parameters:
+    ///   - mask: The kind's mask (``scopeMask(showing:colours:within:map:index:eraForVolume:)``).
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The words.
+    public static func kindCount(_ mask: ScopeMask, locale: Locale = .autoupdatingCurrent) -> String {
+        guard mask.documentCount > 0 else {
+            return scopeSummary(documents: 0, volumes: 0, ofVolumes: 0, locale: locale)
+        }
+        return String(format: String(localized: "semanticMap.kind.count %@ %@", defaultValue: "%1$@ in %2$@"),
+                      CountCopy.documents(mask.documentCount, locale: locale), CountCopy.volumes(mask.volumeCount, locale: locale))
+    }
+
+    /// What an export's method says of a kind shown alone, after what it says of the scope: "Shown alone: the 35,737 documents in volumes
+    /// whose source notes name presidential and other libraries most often."
+    ///
+    /// - Parameters:
+    ///   - kind: The kind.
+    ///   - mask: Its mask.
+    ///   - place: Where the host's volumes are.
+    ///   - locale: The locale that groups the count.
+    /// - Returns: The sentence.
+    public static func kindSentence(_ kind: SemanticMapKind, mask: ScopeMask, place: LibraryPlace = .device,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        guard mask.documentCount > 0 else {
+            return String(format: String(localized: "semanticMap.kind.alone.none %@",
+                                         defaultValue: "Shown alone: the documents %@, of which there are none."), kind.phrase(for: place))
+        }
+        return String(format: String(localized: "semanticMap.kind.alone %@ %@", defaultValue: "Shown alone: the %1$@ %2$@."),
+                      CountCopy.documents(mask.documentCount, locale: locale), kind.phrase(for: place))
     }
 
     /// The mask of the documents a rule takes by their dates, which a term's scope and a range's share: one pass over the

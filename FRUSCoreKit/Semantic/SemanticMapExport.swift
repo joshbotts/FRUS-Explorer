@@ -963,6 +963,8 @@ public enum SemanticMapExport {
 ///   1.5 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates (`range(_:)`)
 ///   1.6 — 2026-12-26 (#2432): `insideQuotes(_:)` and `quotedList(_:locale:)` public, for the web edition's own sentences
 ///         that quote a name
+///   1.7 — 2026-12-31: row L217 (the owner's answer 1126) — one kind of volume shown alone, of a scope or of the whole series
+///         (`kind(_:within:place:)`)
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -975,6 +977,9 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     /// series' dates cannot be read), by the name the scope bar gives it and its count of volumes, either `nil`
     /// where the host has none.
     case volumes(name: String?, volumeCount: Int?)
+    /// One kind of volume that the maps show alone (row L217), of the scope within, or of the whole series where that is `nil`.
+    /// `place` is where the host's volumes are, which whether a volume is downloaded is a matter of.
+    indirect case kind(SemanticMapKind, within: SemanticMapPlateScope?, place: LibraryPlace = .device)
 
     /// The scope a plate states with the count of its documents, or `nil` for the whole series: a host that gives a
     /// count and no scope of its own is stated as a scope of volumes, by the scope's label.
@@ -1019,7 +1024,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
 
     /// Where the scope's documents are, as the words that follow their count: "in the working corpus “…”", "tagged
     /// “…”", "dated in the Kennedy administration, from …, the day Johnson took office", "dated from October 16 to 28, 1962",
-    /// "in the 26 volumes of “…”".
+    /// "in the 26 volumes of “…”", "in volumes whose source notes name lot files most often".
     ///
     /// - Parameter locale: The locale that writes the days and groups a count of volumes.
     /// - Returns: The phrase.
@@ -1075,6 +1080,9 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
             case (nil, nil):
                 return String(localized: "semanticMap.plate.scope.volumes.unknown", defaultValue: "in its volumes")
             }
+        case let .kind(kind, scope, place):
+            guard let scope else { return kind.phrase(for: place) }
+            return SemanticMapKind.joined(scope.phrase(locale: locale), kind.phrase(for: place))
         }
     }
 

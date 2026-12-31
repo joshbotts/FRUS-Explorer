@@ -549,12 +549,16 @@ public enum SeriesMapsExport {
         let drawn = chronology.placed == 1
             ? String(localized: "seriesMaps.chronology.plate.scope.oneDrawn", defaultValue: "one")
             : placed
-        let followsTheFirstDecade = switch scope {
-        case .term: true
-        case .range(let range): range.firstDay >= SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
-        case .set, .volumes: false
+        /// Whether every day of a scope is in the first decade or later; of a kind shown alone, of the scope it's within (L217).
+        func followsTheFirstDecade(_ scope: SemanticMapPlateScope) -> Bool {
+            switch scope {
+            case .term: return true
+            case .range(let range): return range.firstDay >= SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
+            case .kind(_, let within, _): return within.map(followsTheFirstDecade) ?? false
+            case .set, .volumes: return false
+            }
         }
-        if followsTheFirstDecade {
+        if followsTheFirstDecade(scope) {
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "seriesMaps.chronology.plate.scope.term %@ %@",
                 defaultValue: "Of the %1$@, the figure draws the %2$@ dated to a single day."),

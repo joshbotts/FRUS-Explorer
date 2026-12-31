@@ -675,6 +675,13 @@ struct SeriesMapsRulesTests {
         #expect(try opening(scoping: [1, 3, 4, 5, 6], as: .term(kennedy, successor: "Lyndon B. Johnson"))
             == "Of the 5 documents dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the "
             + "day Johnson took office, the figure draws the 2 dated to a single day.")
+        // Row L217: one kind of volume shown alone, of the whole series and of a term, whose days all follow the first decade.
+        let files = SemanticMapKind.source(.lotFile)
+        #expect(try opening(scoping: [1, 3, 4, 5, 6], as: .kind(files, within: nil))
+            == "Of the 5 documents in volumes whose source notes name lot files most often, the figure draws the 2 dated to a single day from 1860 on.")
+        #expect(try opening(scoping: [1, 3, 4, 5, 6], as: .kind(files, within: .term(kennedy, successor: "Lyndon B. Johnson")))
+            == "Of the 5 documents dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the day Johnson took "
+            + "office, in volumes whose source notes name lot files most often, the figure draws the 2 dated to a single day.")
         // Under a scope the plate's paragraph opens with the scope's sentence, and no paragraph follows it.
         let inScope = try #require(SeriesMapsExport.chronologyProvenance(
             index: index, chronology: try scoped([1, 3, 4, 5, 6]), scopeLabel: "Berlin", scopedDocumentCount: 5,

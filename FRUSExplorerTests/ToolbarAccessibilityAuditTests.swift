@@ -37,7 +37,8 @@ import Foundation
 ///   1.0 — Wave R / R-8: initial implementation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
 ///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
-///   1.3 — 2026-12-31 (row L217): and the one that opens the list beside a document's cross-references
+///   1.3 — 2026-12-31 (row L217): and the one that opens the list beside a document's cross-references; and the menu that shows one kind
+///          of source alone on *Series Maps* (`aKindOfSourceHasAMenu`)
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -76,6 +77,36 @@ struct ToolbarAccessibilityAuditTests {
         let button = code[press.upperBound...].prefix(1_200)
         try #require(button.contains("(\(state) ? Color.accentColor : "), "precondition: the button's color says whether it's on")
         #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
+    }
+
+    /// Only their colors told the kinds of source apart on *Series Maps*, so a menu beside *Color by* shows one of them alone (L217, the
+    /// owner's answer 1126). What is in color then goes by one mask, and what is said of the reader's scope by the scope itself. These are
+    /// read from the source: the lines are the view's own, and one that read the other mask would give a wrong count and break nothing.
+    @Test("A kind of source can be shown alone on Series Maps, by its name, and the scope's own lines still count the scope")
+    func aKindOfSourceHasAMenu() throws {
+        let code = NaturalLanguageReadinessScanTests.code(
+            try String(contentsOf: Self.sourceRoot.appendingPathComponent("Semantic/Map/SemanticMapSpikeView.swift"), encoding: .utf8))
+        func braces(_ header: String) throws -> Substring {
+            let start = try #require(code.range(of: header), "the maps' page has no \(header)")
+            return code[try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound))]
+        }
+        for header in ["private var showsScopeLine: Bool", "private func scopeLine(_ scopable: Set<String>) -> some View",
+                       "private var readerSetCaption: some View", "private var readerSetScopeSentence: String?",
+                       "private var termScopeSentence: String?", "private var dateRangeScopeSentence: String?",
+                       "private var requestedVolumes: (ids: [String]?, name: String?)", "private var readersPlateScope: SemanticMapPlateScope?"] {
+            let body = try braces(header)
+            #expect(body.contains("model.readersScope") && !body.contains(/model\.scope\b/), "\(header) counts what is in color as the scope")
+        }
+        for header in ["private func exportRegionsCSV()", "private func exportMapFigure(_ format: AnalyticsFigureFormat)",
+                       "private func chronologyProvenance(", "private func graphProvenance("] {
+            let body = try braces(header)
+            #expect(body.contains(/model\.scope\b/) && body.contains("scopeLabel: exportScopeLabel") && !body.contains("readersScope"),
+                    "\(header) doesn't count what is in color, or doesn't name it")
+        }
+        #expect(try braces("private var lensRow: some View").split(separator: "kindMenu").count == 3, "the menu stands in the row at every text size")
+        #expect(code.contains("kindRawValue: model.shownKind?.rawValue"), "another device, or the window opened again, shows every kind")
+        let menu = try braces("struct SemanticMapKindMenu: View")
+        #expect(menu.contains(".accessibilityValue(shown?.name() ?? lens.allKindsName)"), "VoiceOver isn't told which kind is shown")
     }
 
     @Test("ToolbarAccessibilityAudit: no toolbar item uses a bare Image(systemName:) as its label")

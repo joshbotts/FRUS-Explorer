@@ -85,6 +85,9 @@ import CryptoKit
 //          opens on the same ones, and its statement is given the set it counts
 //   1.15 — 2026-12-31 (row L209, the owner's answer 985): one fact re-taken. The ranking's call says when its rows have what a
 //          file's number means, which its table has written since
+//   1.16 — 2026-12-31 (row L217, the owner's answer 1126): nine digests re-taken, all the map's. What a scope comes to is read from the
+//          reader's scope by itself, and what an export counts from what is in color, which one kind of volume shown alone narrows. An
+//          export's scope line names the kind, and its sentence follows the scope's. `ExportProofSituations` makes both as the app does
 
 #if canImport(Darwin)
 
@@ -351,34 +354,34 @@ enum ExportProofAppStrings {
                            lines: 3, digest: "f9975fef8486bdd4a24c6283b4134f235b99c03643a7a769a1251e5e2eef8df5"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func payOwedScopeFrame() {",
-                           lines: 7, digest: "72b2c11c2440760a7c66ac5173ff4bea5f24107ce40b42fddf7275434731782e"),
+                           lines: 7, digest: "cb26457c9832acf22fd4bed253b7d7452b022c5c991d3a4e511614cd0f4a4f90"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func applyMarkers() {",
                            lines: 4, digest: "3b339d3c417f05860a70a67fae375e64294bd9c1db46b021f7413562b62847d2"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private var readerSetScopeSentence: String? {",
-                           lines: 5, digest: "165ac020c9fa5529e2517e5ee1c84f04d90ce2ef67ea451e1e01bcd718db210a"),
+                           lines: 5, digest: "287e916d360224e8fe8e66cda98d4e4cebd7a4d9a0fa632e47680f6fd61adf21"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private var termScopeSentence: String? {",
-                           lines: 4, digest: "c4907f37bab0766da7d209df7111b5dfdebe8c22c0b2dbf8051c7e8d3ca91ed3"),
+                           lines: 4, digest: "16bd3e94edf584dfda6031c2ec7e1581f0b951a6ea36fd44d4ed13d02b53cda3"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private var scopeExportSentence: String? {",
-                           lines: 3, digest: "a969504b36dd973cd4024e97c1e8504982451ddaef351f6e1b33174305548f07"),
+                           lines: 8, digest: "f077c290ab15593774c07ad35e4bc3160b35d1a3aa4da7d80be394982eddf2a4"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private var dateRangeScopeSentence: String? {",
-                           lines: 4, digest: "f06efed915dfda5d89d03d97e089280c54b5f5560177d27c255c474131b2dd7a"),
+                           lines: 4, digest: "9dc1572ad6a7203541e212541af7f4e3dca74812387bb1d7294eba85a6b24459"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportRegionsCSV() {",
-                           lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
+                           lines: 14, digest: "89d7100e255d8d5592cd4a45b2f02d36dde920458f36b8717858f2c638d4ed8b"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 53, digest: "8c411f70e44d061a6701d44d0da2c6b55ee31b2c6d4d0034125c4d177a86fd8e"),
+                           lines: 53, digest: "66801d634aabdc0874c665c2a8c6fa688cc4c485a0da81491e006fbc04070226"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
-                           lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
+                           lines: 7, digest: "63cf0d925dea1f3ad46f96b01920e6d08d7f2c2d7e6c7fc4c3e444f1c53fd123"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,",
-                           lines: 9, digest: "e6db34db21f9204f3b1d22d9d79b1bd8903f0ee25a297b3cfcbfb18c227229e4"),
+                           lines: 9, digest: "ce9ac80fcbe04c6de581459d00e566e1b9b50e9da0cb98526270b5cf3c8a83d1"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportChronologyCSV() {",
                            lines: 5, digest: "73e024b4f051614e55ff0bf33ccb1ab133de7a04a76816eb0adac3bb694c3ce1"),
