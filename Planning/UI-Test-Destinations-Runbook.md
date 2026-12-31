@@ -334,6 +334,16 @@ there too: the fixed code passes. **On the code before R6a** it fails at the add
 **Measured on R6a's code, iOS 27.0:** passed on the iPhone 17 (56 s) and on the iPad Pro 13-inch (M5) (55 s, at a second launch: at the first the simulator's `backboardd` aborted in Metal, #1620's frames, and the runner restarted), with
 `NoteEditorUnsavedChangesTests`' three, which guard L19's delete path, passing beside it on each.
 
+**`CollectionFollowsOtherDevicesTests` (L212, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** It opens the seeded parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), then has the app change its
+heading and its note on a Darwin signal (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL=1`;
+`UITestBrowseSeams.Signal.changeCollection`), through a second `ModelContext` on the app's container, as an iCloud import
+writes; and requires the open editor to show both within 10 s. Then it types a letter in the note, and on a second signal
+(`.answerCollection`) the app saves what the screens hold and writes the stored note over the heading, where the test reads
+it: the letter must be in the new note and not in the old one. **It's the one test that fails if the app's launch stops
+starting `OtherWriters`** (`bootDownloadManager`): `AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start
+one themselves. *Not run yet: written on 2026-12-31, before its row's turn on the Mac.*
+
 **`AddToCollectionAnnouncementTests` (#1919, A11Y-3, in `ResearchReadingStaysInTabTests.swift`) runs on an iPhone and an
 iPad under iOS 27, alone, on a simulator shut down before it.** It opens the seeded note's document, `d2`
 (`FRUS_UI_TEST_SEED_NOTE_DOCUMENT=d2`), which the seeded collection does not hold, and the rail's Collections ▸ Add to

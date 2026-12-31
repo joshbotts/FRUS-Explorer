@@ -606,7 +606,7 @@ struct CollectionWebPageRenderTests {
     }
 
     /// L212: printed from Safari, a page could end on a document's citation and address, with its heading and its text on the
-    /// next: 36 of 546 documents that began at random heights of a page. Here each begins one line lower than the one before,
+    /// next: 49 of 936 documents that began at random heights of a page. Here each begins one line lower than the one before,
     /// under a block of text, and is longer than a page, since a shorter one is kept whole and is never at a page's foot.
     @Test("Printed from WebKit, no page ends on a document's number, citation, address or heading, wherever on the page it begins (L212)",
           arguments: Opening.allCases)
@@ -626,7 +626,7 @@ struct CollectionWebPageRenderTests {
     }
 
     /// L212: printed from Safari, the *Source:* line of a document whose text ended near a page's foot had the next page to
-    /// itself: 12 of 104, and 4 of 42 in Chrome. Here each document is one line longer than the one before.
+    /// itself: 25 of 168, and 4 of 42 in Chrome. Here each document is one line longer than the one before.
     @Test("Printed from WebKit, no Source line is cut off from its document, wherever on the page that ends (L212)", arguments: Ending.allCases)
     func theSourceLineStaysWithItsDocument(ending: Ending) async throws {
         var items: [CollectionExportItem] = []

@@ -670,8 +670,13 @@ struct BrowseSeamSignalTests {
             contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/ResearchReadingStaysInTabTests.swift"),
             encoding: .utf8)
 
-        #expect(UITestBrowseSeams.Signal.allCases.count == 6)
-        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote]
+        // L212: the collection signals are those of the suite on another device's changes, in the collection editor's file.
+        let collections = try String(
+            contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/CollectionEditorTitleTests.swift"),
+            encoding: .utf8)
+
+        #expect(UITestBrowseSeams.Signal.allCases.count == 8)
+        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote, .changeCollection, .answerCollection]
         for signal in UITestBrowseSeams.Signal.allCases where !elsewhere.contains(signal) {
             #expect(suite.contains("case \(signal) = \"\(signal.rawValue)\""),
                     "the UI suite has no `\(signal)` signal named \(signal.rawValue)")
@@ -682,6 +687,12 @@ struct BrowseSeamSignalTests {
                 "All Notes' suite does not send the delete-note signal by its name")
         #expect(notes.contains("\"\(UITestResearchSeeder.notesOnSignalKey)\""),
                 "All Notes' suite no longer arms \(UITestResearchSeeder.notesOnSignalKey)")
+        for line in ["changeSignal = \"\(UITestBrowseSeams.Signal.changeCollection.rawValue)\"",
+                     "answerSignal = \"\(UITestBrowseSeams.Signal.answerCollection.rawValue)\"",
+                     "\"\(UITestProjectSeeder.collectionOnSignalKey)\"", "collectionName = \"\(UITestProjectSeeder.partsCollectionName)\"",
+                     "otherHeading = \"\(UITestProjectSeeder.otherDeviceHeading)\"", "otherNote = \"\(UITestProjectSeeder.otherDeviceNote)\""] {
+            #expect(collections.contains(line), "the collection's suite on another device's changes does not have \(line)")
+        }
         #expect(spoken.contains("searchSignal = \"\(UITestBrowseSeams.Signal.search.rawValue)\""),
                 "the VoiceOver suite does not send the search signal by its name")
         #expect(spoken.contains("\"\(UITestBrowseSeams.searchOnSignalKey)\""),

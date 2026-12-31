@@ -454,8 +454,8 @@ struct CollectionPageRuleTests {
         #expect(rules.allSatisfy { ReaderPageTests.isPrintOnly($0.atRule) })
     }
 
-    /// L212: printed, a page could end on a document's citation and address with its heading and text on the next, 36 of 546 in
-    /// WebKit, and a *Source:* line could have a page to itself, 12 of 104, and 4 of 42 in Chrome. These are the rules that both
+    /// L212: printed, a page could end on a document's citation and address with its heading and text on the next, 49 of 936 in
+    /// WebKit, and a *Source:* line could have a page to itself, 25 of 168, and 4 of 42 in Chrome. These are the rules that both
     /// engines read, and WebKit's boxes beside them; what they do is `CollectionWebPageRenderTests`'.
     @Test("Printed, a document's first lines stay with its text, and its Source line and See also with the end of it (L212)")
     func webPageKeepsADocumentTogether() async throws {

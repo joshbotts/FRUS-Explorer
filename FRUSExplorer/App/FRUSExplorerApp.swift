@@ -2839,6 +2839,9 @@ struct FRUSExplorerApp: App {
         // #1457: a fixed-id project and a collection outside it, for ProjectHomePlanVisitGateTests.
         // Beside the scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_PROJECT.
         UITestProjectSeeder.seedIfRequested(context: modelContainer.mainContext)
+        // L212: that seed's parts collection changed from outside its open editor, on a test's signals. Inert without
+        // FRUS_UI_TEST_COLLECTION_ON_SIGNAL.
+        UITestProjectSeeder.changeCollectionOnSignalIfRequested(container: modelContainer)
         // #1704: a saved search, and on request a collection linked to it, for CollectionEditorTitleTests. Beside the
         // scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_SAVED_SEARCH.
         UITestSavedSearchSeeder.seedIfRequested(context: modelContainer.mainContext)

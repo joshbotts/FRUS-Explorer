@@ -216,7 +216,8 @@ enum UITestScopeSeeder {
 /// ## The parts collection
 /// With the value ``partsValue`` the seed also writes ``partsCollectionName`` (L191): a section's heading over a note block
 /// and the fixture volume's `d1`, then a Chronology, with the colophon on, for `CollectionSettingsColumnTests`, which taps
-/// each in the iPad's preview with *Show Parts* on.
+/// each in the iPad's preview with *Show Parts* on. `CollectionFollowsOtherDevicesTests` (L212) has its heading and note changed
+/// from another device while it stands open (``changeCollectionOnSignalIfRequested(container:)``).
 ///
 /// ## The highlights collection
 /// With the value ``highlightsValue`` the seed also writes ``highlightsCollectionName`` (L192): six documents of Kennedy's and
@@ -239,6 +240,7 @@ enum UITestScopeSeeder {
 ///          unless a test asks for one that's gone (``missingPromptEnvironmentKey``)
 ///   1.6 — L191: ``partsValue`` and the parts collection
 ///   1.7 — L192: ``highlightsValue`` and the highlights collection
+///   1.8 — L212: the parts collection changed from another device, on a test's signals (``collectionOnSignalKey``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -339,6 +341,43 @@ enum UITestProjectSeeder {
             if item.kind == .generated { entry.generatedBlockType = CollectionGeneratedBlockType.chronology.rawValue }
             entry.collection = collection
             context.insert(entry)
+        }
+    }
+
+    /// The launch-environment key that listens for the signals that change the parts collection (L212).
+    static let collectionOnSignalKey = "FRUS_UI_TEST_COLLECTION_ON_SIGNAL"
+
+    /// What ``UITestBrowseSeams/Signal/changeCollection`` makes of the parts collection's heading and its note.
+    static let otherDeviceHeading = "The last weeks", otherDeviceNote = "Read this on the way home."
+
+    /// Changes the parts collection's heading and note when the test signals, as another device's changes arrive (L212): through a
+    /// second context on the app's container, never through a screen.
+    ///
+    /// On the other signal it saves what the screens hold, as the app would within seconds, and writes the note over the heading
+    /// as the store has it then, which is how the test reads what's stored. Each signal runs once.
+    @MainActor
+    static func changeCollectionOnSignalIfRequested(container: ModelContainer) {
+        guard ProcessInfo.processInfo.environment[collectionOnSignalKey] == "1" else { return }
+        func change(_ change: (_ heading: CollectionEntry, _ note: CollectionEntry) -> Void) {
+            let context = ModelContext(container), name = partsCollectionName
+            let collection = try? context.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.name == name })).first
+            let entries = collection?.documentEntries ?? []
+            guard let heading = entries.first(where: { $0.entryKind == .heading }),
+                  let note = entries.first(where: { $0.entryKind == .prose }) else { return }
+            change(heading, note)
+            try? context.save()
+            print("[UITestProjectSeeder] Changed the parts collection through a second context")
+        }
+        UITestBrowseSeams.onSignal(.changeCollection) {
+            change { heading, note in
+                heading.text = otherDeviceHeading
+                note.text = otherDeviceNote
+                note.richText = nil
+            }
+        }
+        UITestBrowseSeams.onSignal(.answerCollection) {
+            try? container.mainContext.save()
+            change { heading, note in heading.text = "Stored: " + (note.text ?? "") }
         }
     }
 

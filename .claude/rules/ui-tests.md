@@ -32,6 +32,7 @@ is the index, not the entry.
 | `TopicIndexArrivalTests` | iPad Pro 13-inch (M5), two-pane, and iPhone 17 | 3 passed on each; it never skips, so one device alone is not the guard |
 | `CollectionEditorTitleTests` | iPhone 17 and iPad Pro 13-inch (M5); iPad Air 11-inch (M4), `OS=26.5` | 9 tests: 0, 3 and 3 skipped; allow 600 s a test |
 | `CollectionProseRowRestTests` (in `CollectionEditorTitleTests.swift`) | iPad Air 11-inch (M4) and iPhone Air, both `OS=26.5` | 5 tests, 0 skipped on each; allow 600 s a test |
+| `CollectionFollowsOtherDevicesTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `CollectionListManagementTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 0 skipped on each; never skips; allow 600 s a test |
 | `CollectionRowDeleteTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `CollectionListSwipeDeleteTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17, `OS=27.2` and `OS=27.0`, and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |

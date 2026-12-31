@@ -1770,10 +1770,11 @@ public struct CollectionItemHTMLRenderer {
     /// And with a heading of each kind placed at every tenth pixel of a page, 1,212 places in 12 arrangements, WebKit left
     /// 166 at a page's foot and 72 pages blank, and Chrome 3 at a page's foot. Neither leaves any now.
     ///
-    /// L212's, over documents set at random heights of a page, in WebKit (2026-12-31): of 546, in three forms, 36 left their citation
-    /// and address at a page's foot, and of 936, at margins of half an inch, three quarters and one inch, 2 do now. Of 104 with a
-    /// *Source:* line, 12 left it alone on a page, and none now. Chrome left none of the first, and 4 of 42 of the second, and
-    /// none now. The pages come to 1% more, or 2% where the citation is the heading.
+    /// And L212's, over documents set at random heights of a page, in the three forms their first lines take and at margins of half
+    /// an inch, three quarters and one inch (2026-12-31). In WebKit 49 of 936 left their first lines at a page's foot, and 2 do now,
+    /// both with the citation as the heading and half an inch of margin; and of 168 with a *Source:* line 25 left it on a page by
+    /// itself, and none does. In Chrome none of 156 did the first and 4 of 42 the second, and none does now. In WebKit the pages
+    /// come to 1% more.
     static let printCSS = """
     @media print {
       section[id^="doc-"] + * { page-break-before: always; break-before: page; }

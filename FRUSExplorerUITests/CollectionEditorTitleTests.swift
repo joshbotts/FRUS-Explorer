@@ -8,6 +8,7 @@
 
 import Vision
 import XCTest
+import notify
 
 // MARK: - CollectionEditorTitleTests
 
@@ -3999,6 +4000,121 @@ final class CollectionTemplateActionNamesTests: XCTestCase {
         guard #available(iOS 27.0, *) else { return }
         let voiceOver = XCUIDevice.shared.voiceOverService
         if voiceOver.isEnabled { try? voiceOver.disable() }
+    }
+}
+
+// MARK: - CollectionFollowsOtherDevicesTests
+
+/// An open collection shows what another device changes in it, and what is typed in it afterward goes into the new words (L212).
+///
+/// ## What went wrong
+/// The editor went on showing the note and the heading it had opened with. And SwiftData saves every property of a model that
+/// changed, so one letter typed in the note, or a setting of the same row, put the old note back over the new one, on this
+/// device and then on the other.
+///
+/// ## How the other device is played
+/// The app changes the seeded collection's heading and note through a second context on its container, as an iCloud import writes
+/// (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL`, on a Darwin signal, as `AllNotesFollowsOtherDevicesTests` has it). A second signal saves
+/// what the screens hold and writes the stored note over the heading, where the test reads it. The app is launched whole, so
+/// this also holds that its launch starts `OtherWriters`: nothing else does. `AnOpenCollectionTests`, in the unit target, has the
+/// cases, and `OtherWritersTests` the rules.
+///
+/// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@MainActor
+final class CollectionFollowsOtherDevicesTests: XCTestCase {
+
+    /// `UITestProjectSeeder.partsCollectionName`, and its heading and its note as they are seeded.
+    private static let collectionName = "UI Test Parts Collection"
+    private static let heading = "The first weeks"
+    private static let note = "Read this before the document."
+    /// `UITestProjectSeeder.otherDeviceHeading` and `otherDeviceNote`.
+    private static let otherHeading = "The last weeks"
+    private static let otherNote = "Read this on the way home."
+    /// `UITestBrowseSeams.Signal.changeCollection`'s name, and `answerCollection`'s.
+    private static let changeSignal = "bottsywattsy.FRUS-Explorer.uitest.change-collection"
+    private static let answerSignal = "bottsywattsy.FRUS-Explorer.uitest.answer-collection"
+    /// See `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+    /// How long the open editor has to follow a change. It takes a tenth of a second and a drawing.
+    private static let follow: TimeInterval = 10
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testAnOpenCollectionFollowsAnotherDeviceAndKeepsItsWords() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "parts"
+        app.launchEnvironment["FRUS_UI_TEST_COLLECTION_ON_SIGNAL"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: Self.patience), "Its editor did not open")
+        XCTAssertTrue(block("value == %@", Self.note).waitForExistence(timeout: Self.patience), "The editor has no note block: \(blocks())")
+        XCTAssertTrue(field("value == %@", Self.heading).exists, "The editor has no heading: \(fields())")
+
+        XCTAssertEqual(notify_post(Self.changeSignal), UInt32(NOTIFY_STATUS_OK), "The system refused to post \(Self.changeSignal)")
+        let changed = block("value == %@", Self.otherNote)
+        XCTAssertTrue(changed.waitForExistence(timeout: Self.follow), """
+            The open collection does not show the note that another device changed. The blocks hold \(blocks())
+            """)
+        XCTAssertTrue(field("value == %@", Self.otherHeading).waitForExistence(timeout: Self.follow), """
+            The open collection does not show the heading that another device changed. The fields hold \(fields())
+            """)
+        attachScreenshot("An open collection after another device changed it")
+
+        // A letter, wherever the tap puts the insertion point.
+        changed.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: Self.patience), "The note took no keyboard")
+        app.typeText("!")
+        let typed = block("value CONTAINS %@", "!")
+        XCTAssertTrue(typed.waitForExistence(timeout: Self.patience), "Nothing was typed in the note: \(blocks())")
+
+        XCTAssertEqual(notify_post(Self.answerSignal), UInt32(NOTIFY_STATUS_OK), "The system refused to post \(Self.answerSignal)")
+        let answer = field("value BEGINSWITH %@", "Stored: ")
+        XCTAssertTrue(answer.waitForExistence(timeout: Self.follow), "The heading does not say what is stored: \(fields())")
+        let stored = (answer.value as? String ?? "").dropFirst("Stored: ".count)
+        XCTAssertTrue(stored.contains("!"), "The letter was not saved: “\(stored)”")
+        XCTAssertEqual(stored.replacingOccurrences(of: "!", with: ""), Self.otherNote, "The letter was saved with the note as it had been")
+    }
+
+    // MARK: - Steps
+
+    /// The first note block whose value matches `format`.
+    private func block(_ format: String, _ value: String) -> XCUIElement {
+        app.textViews.matching(NSPredicate(format: format, value)).firstMatch
+    }
+
+    /// The first text field whose value matches `format`.
+    private func field(_ format: String, _ value: String) -> XCUIElement {
+        app.textFields.matching(NSPredicate(format: format, value)).firstMatch
+    }
+
+    /// Failure-message aid: what the note blocks hold, and the fields.
+    private func blocks() -> [String] { app.textViews.allElementsBoundByIndex.prefix(6).map { "\($0.value ?? "")" } }
+    private func fields() -> [String] { app.textFields.allElementsBoundByIndex.prefix(6).map { "\($0.value ?? "")" } }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }
 
