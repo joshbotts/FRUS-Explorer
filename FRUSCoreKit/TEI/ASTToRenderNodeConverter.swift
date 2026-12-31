@@ -139,6 +139,7 @@ import SourceNoteKit
 ///          every later note keeps its key. **`kVersion` is deliberately
 ///          NOT bumped:** `flatText` skips the mark as it skipped the marker, so every document's flat text and
 ///          `body_hash` are byte-identical and no stored highlight goes stale
+///   1.18 — 2026-12-31 (row L201): what's drawn says which volume it's from (`FRUSDocumentRenderModel.volumeId`)
 public struct ASTToRenderNodeConverter {
 
     /// Converter algorithm version. Bump whenever the flat-text output changes

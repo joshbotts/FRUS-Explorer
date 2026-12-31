@@ -204,6 +204,8 @@ import SwiftUI
 ///         Analytics charts the documents that the search looked in
 ///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
 ///         to the whole series no Front matter
+///   1.50 — 2026-12-31 (row L201, #2428): *Facets* says to VoiceOver whether its panel is open, as *Checklist* and *Select*
+///         beside it say
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState

@@ -214,6 +214,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///          corpus, and VoiceOver has the menu's items as the row's actions
 ///   1.16 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the highlight colors by the reader's names for them, with
 ///          *Rename* on each; and in a color's list a document's passages in that color come first
+///   1.17 — 2026-12-31 (row L201, #2428): a document's row is a button, with its menu's other items as VoiceOver's actions. It
+///          was up to a dozen texts with a tap on them
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState

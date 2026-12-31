@@ -77,6 +77,8 @@ import AppKit
 ///   1.11 — L165 (the owner's answer 732): the title and the center name the document as it names itself once it's
 ///          read (`shownEntry`), where a cross-reference left `d34`
 ///   1.12 — 2026-12-30 (row L196, #2423): gives the Document menu's Back and Forward this window's documents (`WindowPages`)
+///   1.13 — 2026-12-31 (row L201, #2428): the Research rail's button says to VoiceOver whether the rail is open, which its
+///          color alone said
 @MainActor
 struct MainWindowView: View {
 

@@ -309,10 +309,10 @@ enum DocumentSheet: Identifiable {
 ///          them. The menu over a selection begins with the two used last and *Highlight*, which lists all seven; and a tap on
 ///          a highlight says its color, moves it to another and takes it off (`HighlightCard`), where it asked only whether to
 ///          remove it
-///   3.39 — 2026-12-31 (row L201; the owner's answers 1090 to 1093): at iOS's five text sizes for accessibility, a narrow page,
+///   3.39 — 2026-12-31 (row L201; the owner's answers 1090 to 1093 and 1095): at iOS's five text sizes for accessibility, a narrow page,
 ///          as on an iPhone held upright, has narrow margins, and the bar under the text turns it in place of its edges; and
 ///          the summary over it is one line, which opens it in the rail. The summary's heading stands on several lines where
-///          one can't hold it
+///          one can't hold it. VoiceOver says that a passage is highlighted, and in what color (#2428)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState

@@ -56,8 +56,9 @@ import UIKit
 ///   1.3 — #1665: `build` takes the column's measure, from the reader's Reading Width
 ///   1.4 — 2026-12-31 (row L207; the owner's answer 1058): `build` adds a line under each highlight color, for a reader who
 ///          turns on *Differentiate Without Color*
-///   1.5 — 2026-12-31 (row L201; the owner's answers 1090 and 1091): `build` takes iOS's text size, as a scale on top of the
-///          reader's own choice (`ReaderTextScale`), and can put each table in a box that scrolls by itself
+///   1.5 — 2026-12-31 (row L201; the owner's answers 1090, 1091, 1094 and 1111): `build` takes iOS's text size, as a scale on top
+///          of the reader's own choice (`ReaderTextScale`), and can put each table in a box that scrolls by itself. A footnote's
+///          card stays on the screen on every page (`ReaderPage.cardsInViewCSS`)
 enum HTMLTemplate {
 
     // MARK: - Public API
@@ -71,9 +72,9 @@ enum HTMLTemplate {
     ///   - measure: The column's greatest width (defaults to `.classic`, 70ch). The reader passes
     ///     its Reading Width's measure on this device (#1665).
     ///   - linesUnderHighlights: Whether each highlight color has a line of its own under the words
-    ///     (`ReaderPage.highlightLinesCSS`). The page without them is the one it always was.
+    ///     (`ReaderPage.highlightLinesCSS`).
     ///   - textScale: What the text size set in iOS's Settings makes of `textSize` (`ReaderTextScale.init(_:)`), or `nil`
-    ///     where it makes nothing of it, as on a Mac. The page without it is the one it always was.
+    ///     where it makes nothing of it, as on a Mac.
     ///   - boxesTables: Whether each table stands in a box that scrolls sideways by itself where it's wider than the page, its
     ///     title staying in view (`ReaderPage.tableBoxCSS`, `ReaderPage.tableTitleInViewCSS`).
     /// - Returns: A `String` suitable for `WKWebView.loadHTMLString(_:baseURL:)`.

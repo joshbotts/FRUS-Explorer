@@ -110,6 +110,8 @@ import WebKit
 ///   2.18 — 2026-12-31 (row L207; the owner's answers 963, 1060 and 1063): seven highlight colors, by the reader's names for
 ///          them, in the bar and in the Document menu; and a click on a highlight says its color, moves it to another and takes
 ///          it off (`HighlightCard`), where an alert asked only whether to remove it
+///   2.19 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says that a passage is highlighted, and in what
+///          color, and the Research rail's button says whether the rail is open
 @MainActor
 struct MacDocumentView: View {
 

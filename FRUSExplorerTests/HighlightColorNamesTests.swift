@@ -25,6 +25,8 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — 2026-12-31 (row L201, #2428): what VoiceOver says when a highlight is made, moved to another color, or taken off,
+///         and that each place that does so says it
 @Suite("The reader's names for the highlight colors (L207)")
 struct HighlightColorNamesTests {
 

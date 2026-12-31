@@ -187,9 +187,10 @@ struct HighlightTap: Equatable {
 ///   1.7 — 2026-12-31 (row L207; the owner's answers 1058 and 1063): each highlight color but gray has a line of its own under
 ///          the words for a reader who turns on *Differentiate Without Color*; and a passage moved to another color is
 ///          painted again
-///   1.8 — 2026-12-31 (row L201; the owner's answers 1090 and 1091): on iPhone and iPad a document's text follows the text
+///   1.8 — 2026-12-31 (row L201; the owner's answers 1090, 1091 and 1094): on iPhone and iPad a document's text follows the text
 ///          size set in iOS's Settings, with *Document Text Size* on top of it; and a document drawn again for any reason, a
-///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did
+///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
+///          wider than the page slides in a box of its own, on the Mac too
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -481,7 +482,8 @@ extension FRUSDocumentRenderModel {
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
-///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again
+///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again, and through several such changes, by the
+///         letter that the page landed by
 enum ReaderPlace {
 
     /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at

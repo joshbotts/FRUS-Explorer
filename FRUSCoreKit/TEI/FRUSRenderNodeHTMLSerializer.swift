@@ -191,6 +191,8 @@ import SourceNoteKit
 ///   1.24 — 2026-12-31 (row L207; the owner's answer 1062): `highlightCSS` paints the seven colors as the reader's page
 ///          does (`HighlightColor.tint`), where it had four of its own, each paler than the reader's, and draws all text
 ///          inside a highlight in the highlight's text colour, where it did so for links alone. The markup is unchanged
+///   1.25 — 2026-12-31 (row L201; the owner's answer 1094): the app's reader has its tables in boxes too
+///          (`readerBoxingTables`). `reader` is what it was
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).

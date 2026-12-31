@@ -49,6 +49,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #1351: initial implementation
+///   1.1 — 2026-12-31 (row L201, #2428): the two small buttons at the rail's head have 44 points each to touch
 @Suite("Research rail info popover")
 struct ResearchRailInfoItemsTests {
 

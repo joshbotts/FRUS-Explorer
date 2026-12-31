@@ -173,6 +173,7 @@ struct HighlightCard: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation, from the reader's page on iPhone and iPad, for the Mac's too
+///   1.1 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says what the card did (`HighlightAnnouncement`)
 struct HighlightCardAnchor: View {
 
     /// The tap, kept once the card has closed, so that the card doesn't move as it does.

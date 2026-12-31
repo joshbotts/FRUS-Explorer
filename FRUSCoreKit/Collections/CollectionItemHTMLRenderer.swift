@@ -181,6 +181,8 @@ import Foundation
 ///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
 ///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
 ///          of its own
+///   1.35 — 2026-12-31 (row L201): the rules of a table's box are the reader's too, so they stand in `ReaderPage.tableBoxCSS`.
+///          No exported byte changes
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,

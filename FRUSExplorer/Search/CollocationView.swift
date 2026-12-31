@@ -52,6 +52,8 @@ import SwiftUI
 ///          and what the score measures; the refusals say what the app compares, in the app's own words
 ///   1.10 — 2026-12-28 (row L185, the owner's answer 945): VoiceOver reads the score a row ends in under *Evidence* (#2372);
 ///          the first of those sentences is gone, since a phrase is read as one; and *No Collocates* says what's left to say
+///   1.11 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver reads a word's place in the list before the word,
+///          and has *Copy* as its action
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
