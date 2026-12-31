@@ -152,7 +152,7 @@ struct HighlightTap: Equatable {
 /// ## Reload strategy
 /// `FRUSDocumentWebView` uses `WebViewSignature` to detect when the underlying HTML
 /// must be rebuilt and reloaded. The signature covers:
-/// - `model.documentId` — the rendered document
+/// - `model.documentId` and `model.volumeId` — the rendered document
 /// - `colorScheme` — system appearance (light / dark)
 /// - `textSize` — user text-size preference
 /// - `measure` — the column's greatest width, from the user's Reading Width (#1665)
@@ -430,6 +430,8 @@ struct WebViewSignature: Equatable {
     var linesUnderHighlights = false
     /// What the text size set in iOS's Settings makes of ``textSize``, or `nil` for nothing (L201).
     var textScale: ReaderTextScale?
+    /// The volume that ``documentId`` is a number in: two volumes each have a `d100` (L201).
+    var volumeId: String?
 
     static let empty = WebViewSignature(
         documentId:  "",
@@ -442,7 +444,7 @@ struct WebViewSignature: Equatable {
     /// Whether `next` is this page's own document, drawn another way, so that the reader is still reading it and keeps their
     /// place: under its corrected type (L173), or at another size, width or appearance (L201).
     func isSameDocument(as next: WebViewSignature) -> Bool {
-        documentId == next.documentId
+        documentId == next.documentId && volumeId == next.volumeId
     }
 }
 
@@ -773,7 +775,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// A reader who moves through several text sizes, as with the slider in Control Center, asks for the next page before the
     /// last has loaded. The page on the screen may then have no text yet and stand at its top, so its place isn't theirs. The
     /// one the last page was given is.
-    @MainActor private var landing: (documentId: String, place: String?)?
+    @MainActor private var landing: (page: WebViewSignature, place: String?)?
 
     /// Loads `html`, the document on the page drawn another way, where the reader is (``ReaderPlace``). The
     /// footnote or index entry they came for keeps its record, so the page isn't brought back to it.
@@ -786,13 +788,13 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     func drawAgain(_ html: String, for signature: WebViewSignature, in webView: WKWebView) {
         Task { @MainActor in
             let place: String?
-            if let landing, landing.documentId == signature.documentId {
+            if let landing, landing.page.isSameDocument(as: signature) {
                 place = landing.place
             } else {
                 place = (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
             }
             guard lastSignature == signature else { return }
-            landing = (signature.documentId, place)
+            landing = (signature, place)
             webView.loadHTMLString(ReaderPlace.page(html, landingOn: place), baseURL: nil)
         }
     }
@@ -934,7 +936,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             textSize:    textSize,
             measure:     measure,
             isEditorialNote: model.isDrawnAsEditorialNote,
-            linesUnderHighlights: linesUnderHighlights
+            linesUnderHighlights: linesUnderHighlights,
+            volumeId:    model.volumeId
         )
         // Always sync selection callbacks (lightweight — just closure assignments)
         context.coordinator.onSelectionChanged = onSelectionChanged
@@ -1264,7 +1267,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             measure:     measure,
             isEditorialNote: model.isDrawnAsEditorialNote,
             linesUnderHighlights: linesUnderHighlights,
-            textScale:   textScale
+            textScale:   textScale,
+            volumeId:    model.volumeId
         )
         context.coordinator.onSelectionChanged = onSelectionChanged
         context.coordinator.onSelectionCleared = onSelectionCleared

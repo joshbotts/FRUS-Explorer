@@ -74,9 +74,14 @@ struct ReadingWidthTests {
         larger.textScale = ReaderTextScale(.accessibility1)
         #expect(larger != usual, "the page stays at its old size")
         #expect(usual.isSameDocument(as: larger), "the reader would be taken to the document's top")
+        // Two volumes can each have a d475, and a reader who goes from the one to the other begins at its top.
+        var elsewhere = larger
+        elsewhere.volumeId = "frus1951v04p2"
+        #expect(elsewhere != larger && !larger.isSameDocument(as: elsewhere), "one volume's d475 is taken for another's")
 
         let model = try await ListShapeFixtures.renderModel(Self.longTelegramProse,
                                                             converter: ASTToRenderNodeConverter(volumeId: "frus1946v06"))
+        #expect(model.volumeId == "frus1946v06", "what's drawn doesn't say which volume it's from")
         let page = HTMLTemplate.build(model: model, colorScheme: .light)
         #expect(HTMLTemplate.build(model: model, colorScheme: .light, textScale: ReaderTextScale(.large)) == page)
         let scale = try #require(ReaderTextScale(.accessibility1))

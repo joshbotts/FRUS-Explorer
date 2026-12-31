@@ -1291,7 +1291,8 @@ struct LargeTextRenderTests {
     }
 
     private func number(_ script: String, in harness: OffsetEngineTestHarness) async throws -> Double {
-        try #require(Double(try #require(try await harness.evaluateString("String(\(script))"))))
+        let said = try #require(try await harness.evaluateString("String(\(script))"), "the page answered nothing: \(script)")
+        return try #require(Double(said), "the page answered \(said)")
     }
 
     @Test("The page never moves sideways, whatever is on it, though the table is wider than the page",

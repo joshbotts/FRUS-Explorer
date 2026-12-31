@@ -362,7 +362,8 @@ public struct ASTToRenderNodeConverter {
             documentId: ast.documentId,
             bodyNodes: bodyNodes,
             footnotes: collectedFootnotes,
-            listedReferences: listedReferences(ast.annotatedReferences)
+            listedReferences: listedReferences(ast.annotatedReferences),
+            volumeId: volumeId
         )
     }
 
