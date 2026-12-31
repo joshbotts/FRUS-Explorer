@@ -337,6 +337,11 @@ struct ResearchRailView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .railStop(.toolsInfo, $focusedStop)
+                #if os(iOS)
+                // Beside the next button, whose middle then stands 44 points from this one's, so that each has as much to touch
+                // (L201, #2428). They stood 8 points apart, and each was as large as its glyph.
+                .padding(.trailing, opensAuxWindows ? 20 : 0)
+                #endif
             #if os(iOS)
             // D8: the rail header is the iPad "Open in New Window" home (Stage Manager). Hidden on
             // every phone, the iPhone Duo included — ``AuxWindowGate`` answers false there (D1).
@@ -350,6 +355,7 @@ struct ResearchRailView: View {
                     Image(systemName: "rectangle.badge.plus")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
+                        .minimumHitTarget()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "researchRail.openInNewWindow.a11y",
