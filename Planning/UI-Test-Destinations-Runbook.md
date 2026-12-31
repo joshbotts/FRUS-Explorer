@@ -258,13 +258,14 @@ xcodebuild test \
 **`SelectionEditMenuTests` (#1540) must run on an iPhone AND an iPad, and it lives in
 `ResearchReadingStaysInTabTests.swift` — so `-only-testing FRUSExplorerUITests/ResearchReadingStaysInTabTests` runs a
 different suite and none of these, while reporting green. Name the type.** It long-presses a word in the reader and reads
-the system edit menu, which leads with the app's four colours, Excerpt, Look Up in NARA and Note. The menu shows what
-fits and puts the rest behind ›, and the two idioms split it differently: at the default text size an iPhone 17's row
-holds the dots and Excerpt, an iPad Pro 13-inch's the dots, Excerpt and Look Up in NARA, so Look Up in NARA is reached
-through › on one and from the row on the other. The suite skips on neither. Expect **4 tests, 4 passed, on each**
-(measured 2026-11-16 on iPhone 17 and iPad Pro 13-inch (M5) under iOS 27.0 and on iPhone 17 under 26.5; #1540 measured
-both under 26.5). Its unit half is `FRUSExplorerTests/SelectionEditMenuItemTests`, which also pins the clear that follows
-a chosen item.
+the system edit menu, which leads with two colours, *Highlight* with all seven in it (L207), Excerpt, Look Up in NARA and
+Note. The menu shows what fits and puts the rest behind ›, and the two idioms split it differently: at the default text
+size an iPhone 17's row held four dots and Excerpt until L207, an iPad Pro 13-inch's those and Look Up in NARA, so Look Up
+in NARA was reached through › on one and from the row on the other. The suite skips on neither. Expect **6 tests, 6
+passed, on each**: L207 added two, a colour from the list with the highlight's card, and a colour's name from Settings to
+the menu and Research. (Four were measured 2026-11-16 on iPhone 17 and iPad Pro 13-inch (M5) under iOS 27.0 and on iPhone
+17 under 26.5; #1540 measured both under 26.5.) Its unit half is `FRUSExplorerTests/SelectionEditMenuItemTests`, which also
+pins the clear that follows a chosen item.
 
 **It holds its press 3 s, taps the word when the press raises no menu, and finds the › under either of UIKit's names
 (2026-11-16).** Under iOS 27.0 the edit menu comes only when WebKit's selection has landed before the press lifts; one

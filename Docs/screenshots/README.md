@@ -660,6 +660,17 @@ answer 979). It takes 48 points at the foot of the reader's column. It looked at
   line 1,920 of the capture's 2,064, and the bar would begin at 1,917.
 - **No capture shows a summary being made,** so the line and its *Stop* change none.
 
+### Stale since L207 (2026-12-31)
+
+Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
+answers 963 and 1061). It looked at every capture that shows Settings' list, a highlight, or a selection.
+
+- **`macos/settings-working-corpora-combine`,** whose list of pages lacks the new one. It's stale since 1.1.1 already, for its menu, so one
+  retake answers both.
+- **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
+  three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
+- **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

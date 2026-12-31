@@ -2946,7 +2946,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4763–4763, 5366–5366| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4759–4759, 5362–5362| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -4402,7 +4402,7 @@ Shows the volumes whose Sources have this heading
 
 #### The Mac’s window of volumes with one heading — with no heading chosen
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp | lines: 1500–1501 | key: browser.sources.crossVolume.window.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp | lines: 1502–1503 | key: browser.sources.crossVolume.window.empty.detail | shared: iOS+macOS (single edit point) -->
 
 To list volumes here, open a volume’s Sources. Under a heading, choose the button that says how many volumes list it.
 
