@@ -60,6 +60,7 @@ import Crypto
 ///          is the one every export paints with (`HighlightColor.tint`); the lines for a reader who can't
 ///          go by color are one of a kind each; and an export draws all text in a highlight in the highlight's
 ///          text colour
+///   1.12 — L216: text inside a highlight is measured on the wash too, where a row of the Research rail lands
 @Suite("FRUSCoreKit — the reader's page")
 struct ReaderPageTests {
 
@@ -491,6 +492,33 @@ struct ReaderPageTests {
         #expect(measured == 32, "two palettes, eight tints, two grounds")
         // The lowest is white on a yellow highlight inside an editorial note, dark palette: 5.08.
         #expect(abs(lowest - 5.08) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
+    }
+
+    /// A row of the Research rail brings the reader to its highlight, and for two seconds the passage stands on the wash that a
+    /// footnote's landing has (`HighlightLanding`, L216). The tint lies over the wash there, and the words over both.
+    @Test("Text inside a highlight keeps 4.5:1 while the passage is washed, as a reader is brought to it")
+    func textInsideAWashedHighlightMeetsAA() throws {
+        var measured = 0
+        var lowest = Double.infinity
+        for appearance in ReaderAppearance.allCases {
+            let variables = Self.variables(appearance)
+            let grounds = try Self.grounds(appearance)
+            let text = try #require(CSSColour(variables["color-highlight-text"] ?? ""))
+            let wash = try #require(CSSColour(variables["color-accent-wash"] ?? ""), "\(appearance): no wash")
+            for rule in Self.highlightRules(in: ReaderPage.documentCSS) {
+                let tint = try #require(CSSColour(rule.declarations["background-color"] ?? ""))
+                for (name, ground) in [("the page", grounds.page), ("an editorial note", grounds.note)] {
+                    let under = tint.over(wash.over(ground))
+                    let ratio = text.over(under).contrast(with: under)
+                    #expect(ratio >= 4.5, "\(appearance): washed text in a \(rule.name) highlight on \(name) is \(String(format: "%.2f", ratio)):1")
+                    lowest = min(lowest, ratio)
+                    measured += 1
+                }
+            }
+        }
+        #expect(measured == 32, "two palettes, eight tints, two grounds")
+        // White on yellow inside an editorial note in the dark again, with less to spare: 4.60.
+        #expect(abs(lowest - 4.60) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
     }
 
     // MARK: - L207: one tint for a colour everywhere, and a line for a reader who can't go by colour

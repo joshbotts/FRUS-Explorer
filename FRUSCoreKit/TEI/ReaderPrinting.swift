@@ -29,6 +29,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — 2026-12-31 (row L216): the copy leaves out the wash over a passage that the reader was just brought to
+///          (`HighlightLanding`), whose place is the screen's
 public enum ReaderPrinting {
 
     /// The class of the copy that prints, the last element of the page's body while there is one.
@@ -57,7 +59,8 @@ public enum ReaderPrinting {
             return nodes;
           };
           // The page and its copy have the same text nodes, in the same order.
-          const parts = Array.from(document.body.children).filter(part => part.tagName !== 'SCRIPT');
+          const parts = Array.from(document.body.children)
+            .filter(part => part.tagName !== 'SCRIPT' && !part.classList.contains('\(HighlightLanding.washClass)'));
           const paper = document.createElement('div');
           paper.className = '\(copyClass)';
           paper.append(...parts.map(part => part.cloneNode(true)));

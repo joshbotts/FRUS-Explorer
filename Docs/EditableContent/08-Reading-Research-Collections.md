@@ -504,119 +504,119 @@ Document tools
 <!-- END SOURCE: researchRail.tools.info.heading -->
 
 #### Cite — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1201–1201 | key: researchRail.tile.cite | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1211–1211 | key: researchRail.tile.cite | shared: iOS+macOS (single edit point) -->
 
 Cite
 
 <!-- END SOURCE: researchRail.tile.cite -->
 
 #### Cite — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1202–1203 | key: researchRail.tile.cite.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1212–1213 | key: researchRail.tile.cite.help | shared: iOS+macOS (single edit point) -->
 
 Cite this document — copy a formatted citation or export BibTeX/RIS
 
 <!-- END SOURCE: researchRail.tile.cite.help -->
 
 #### Word Cloud — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1208–1208 | key: researchRail.tile.wordCloud | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1218–1218 | key: researchRail.tile.wordCloud | shared: iOS+macOS (single edit point) -->
 
 Word Cloud
 
 <!-- END SOURCE: researchRail.tile.wordCloud -->
 
 #### Word Cloud — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1209–1210 | key: researchRail.tile.wordCloud.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1219–1220 | key: researchRail.tile.wordCloud.help | shared: iOS+macOS (single edit point) -->
 
 Show a word cloud of this document’s most frequent terms
 
 <!-- END SOURCE: researchRail.tile.wordCloud.help -->
 
 #### Sources — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1215–1215 | key: researchRail.tile.sources | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1225–1225 | key: researchRail.tile.sources | shared: iOS+macOS (single edit point) -->
 
 Sources
 
 <!-- END SOURCE: researchRail.tile.sources -->
 
 #### Sources — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1216–1217 | key: researchRail.tile.sources.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1226–1227 | key: researchRail.tile.sources.help | shared: iOS+macOS (single edit point) -->
 
 Resolve this document’s source note in the NARA Catalog or RG-59 records
 
 <!-- END SOURCE: researchRail.tile.sources.help -->
 
 #### Graph — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1222–1222 | key: researchRail.tile.graph | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1232–1232 | key: researchRail.tile.graph | shared: iOS+macOS (single edit point) -->
 
 Graph
 
 <!-- END SOURCE: researchRail.tile.graph -->
 
 #### Graph — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1223–1224 | key: researchRail.tile.graph.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1233–1234 | key: researchRail.tile.graph.help | shared: iOS+macOS (single edit point) -->
 
 Show this document’s cross-reference graph
 
 <!-- END SOURCE: researchRail.tile.graph.help -->
 
 #### Related — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1229–1229 | key: researchRail.tile.related | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1239–1239 | key: researchRail.tile.related | shared: iOS+macOS (single edit point) -->
 
 Related
 
 <!-- END SOURCE: researchRail.tile.related -->
 
 #### Related — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1230–1231 | key: researchRail.tile.related.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1240–1241 | key: researchRail.tile.related.help | shared: iOS+macOS (single edit point) -->
 
 Find related documents by archival provenance, cross-references, date, and shared people
 
 <!-- END SOURCE: researchRail.tile.related.help -->
 
 #### Meanwhile — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1236–1236 | key: researchRail.tile.week | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1246–1246 | key: researchRail.tile.week | shared: iOS+macOS (single edit point) -->
 
 Meanwhile
 
 <!-- END SOURCE: researchRail.tile.week -->
 
 #### Meanwhile — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1237–1238 | key: researchRail.tile.week.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1247–1248 | key: researchRail.tile.week.help | shared: iOS+macOS (single edit point) -->
 
 Show the documents dated within a week of this one, in Chronology
 
 <!-- END SOURCE: researchRail.tile.week.help -->
 
 #### Meanwhile — why it's dimmed, for a document with no date
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUndated | lines: 1243–1244 | key: researchRail.tile.week.undated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUndated | lines: 1253–1254 | key: researchRail.tile.week.undated | shared: iOS+macOS (single edit point) -->
 
 This document has no date, so there’s no week to show
 
 <!-- END SOURCE: researchRail.tile.week.undated -->
 
 #### Meanwhile — why it's dimmed, for a volume that isn't indexed
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnindexed | lines: 1249–1250 | key: researchRail.tile.week.unindexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnindexed | lines: 1259–1260 | key: researchRail.tile.week.unindexed | shared: iOS+macOS (single edit point) -->
 
 Index this volume to see what else was happening that week
 
 <!-- END SOURCE: researchRail.tile.week.unindexed -->
 
 #### Meanwhile — why it's dimmed, for a document whose date couldn't be read
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnread | lines: 1256–1257 | key: researchRail.tile.week.unread | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnread | lines: 1266–1267 | key: researchRail.tile.week.unread | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read this document’s date, so there’s no week to show
 
 <!-- END SOURCE: researchRail.tile.week.unread -->
 
 #### Share — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1268–1268 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1278–1278 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
 
 Share
 
 <!-- END SOURCE: researchRail.tile.share -->
 
 #### Share — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1269–1270 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1279–1280 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
 
 Share or export this document
 
@@ -669,7 +669,7 @@ Highlight as %@
 
 #### Highlight — the list of all seven colours
 
-<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1037–1037 | key: selectionBar.highlight | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1102–1102 | key: selectionBar.highlight | shared: iOS only -->
 
 Highlight
 
@@ -741,28 +741,28 @@ mistag the app went on quoting the old reading — and the Undo beside it put th
 into the index. Both now read FRUS's parse as it stands.
 
 #### When FRUS adopts the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1392–1393 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1402–1403 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
 
 FRUS now tags this the same way, so your correction no longer changes anything. You can restore FRUS’s classification.
 
 <!-- END SOURCE: panel.classification.overrideNowRedundant -->
 
 #### FRUS's own tagging, beside the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1395–1396 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1405–1406 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
 
 FRUS tags this as %@ — reclassified by you.
 
 <!-- END SOURCE: panel.classification.overridden %@ -->
 
 #### The inline noun for an editorial note
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1398–1399 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1408–1409 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
 
 an editorial note
 
 <!-- END SOURCE: panel.classification.note.inline -->
 
 #### The inline noun for a document
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1400–1401 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1410–1411 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
 
 a document
 
@@ -5568,7 +5568,7 @@ out would turn a disclosed limit into a silent inconsistency. Restoring FRUS's c
 its own since L174, and an iPhone's leaves out other windows, which it never has.*
 
 #### The question before a correction, on iPad and the Mac
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1308–1309 | key: classification.override.warning.v3 | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1318–1319 | key: classification.override.warning.v3 | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. Other open windows show the change when you reopen them. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5576,7 +5576,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before a correction, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1311–1312 | key: classification.override.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1321–1322 | key: classification.override.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5584,7 +5584,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPad and the Mac
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1314–1315 | key: classification.restore.warning | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1324–1325 | key: classification.restore.warning | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync. Other open windows show the change when you reopen them.
 
@@ -5592,7 +5592,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1317–1318 | key: classification.restore.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1327–1328 | key: classification.restore.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync.
 

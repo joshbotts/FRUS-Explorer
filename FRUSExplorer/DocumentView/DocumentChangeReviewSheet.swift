@@ -125,7 +125,7 @@ struct DocumentChangeReviewSheet: View {
         let key = "\(volumeId)/\(documentId)"
         _highlights = Query(filter: #Predicate<DocumentHighlight> {
             $0.volumeId == volumeId && $0.documentId == documentId
-        }, sort: [SortDescriptor(\DocumentHighlight.startOffset)])
+        }, sort: DocumentHighlight.pageOrder)
         _noteCopies = Query(filter: #Predicate<ResearchNote> {
             $0.volumeId == volumeId && $0.documentId == documentId
         })

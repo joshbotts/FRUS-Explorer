@@ -186,6 +186,7 @@ struct HighlightTap: Equatable {
 ///   1.7 — 2026-12-31 (row L207; the owner's answers 1058 and 1063): each highlight color but gray has a line of its own under
 ///          the words for a reader who turns on *Differentiate Without Color*; and a passage moved to another color is
 ///          painted again
+///   1.9 — 2026-12-31 (row L216): goes to a highlight by its id (`HighlightReveal`)
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -201,6 +202,10 @@ public struct FRUSDocumentWebView: View {
     /// editors' annotations follow-ups plan), or `nil`. Applied without a reload, each tap a new
     /// value, since the entry is always on the page on screen.
     var indexEntry: IndexEntryReveal? = nil
+
+    /// The highlight to go to, the one whose row was chosen in the Research rail, or `nil`. Applied without a reload, each
+    /// choice a new value, since the row and the page are of one document (L216).
+    var highlightReveal: HighlightReveal? = nil
 
     // MARK: Callbacks
 
@@ -285,6 +290,7 @@ public struct FRUSDocumentWebView: View {
             model:              model,
             footnoteAnchor:     footnoteAnchor,
             indexEntry:         indexEntry,
+            highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
             textSize:           textSize,
             measure:            readingWidth.measure,
@@ -306,6 +312,7 @@ public struct FRUSDocumentWebView: View {
             model:              model,
             footnoteAnchor:     footnoteAnchor,
             indexEntry:         indexEntry,
+            highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
             textSize:           textSize,
             measure:            readingWidth.measure,
@@ -401,6 +408,19 @@ struct IndexEntryReveal: Equatable {
     /// The `<item>`'s `xml:id` (`in2`), as the reference names it.
     let anchor: String
     /// Which tap asked for it.
+    let tap: Int
+}
+
+/// A highlight to go to on the page (L216). Each choice of its row is a new value, `tap` counting up, so that a second one,
+/// after the reader has scrolled away, goes there again.
+///
+/// The highlight is named by its id and not by its two places in the text. A reader's view can be handed another document
+/// before it hears that the row is of the last one, and any two places are somewhere in any document. An id that isn't among
+/// the page's highlights is nowhere, and the page stays where it is.
+struct HighlightReveal: Equatable {
+    /// The highlight's `id`.
+    let id: UUID
+    /// Which choice asked for it.
     let tap: Int
 }
 
@@ -578,6 +598,18 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// second tap on the same entry lands again, and a re-render does not.
     var lastRevealedIndexEntry: IndexEntryReveal?
 
+    // MARK: Highlight reveal state (L216)
+
+    /// The highlight to go to, or `nil`.
+    var pendingHighlightReveal: HighlightReveal?
+
+    /// The highlight that the reader was last brought to. A choice of its row is a new value (`HighlightReveal.tap`).
+    ///
+    /// It's kept when a page loads, where the two records above are let go: a footnote or an index entry is what the reader came
+    /// to the page for, and a highlight is what they chose while reading it. Let go, a change of the text's size would bring
+    /// them back to one that they left long ago.
+    var lastHighlightReveal: HighlightReveal?
+
     /// The `renderingVersion` for the currently loaded document; used to compute
     /// `HighlightDTO.isStale`.
     var currentRenderingVersion: String = ""
@@ -750,6 +782,29 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         return found
     }
 
+    /// Goes to the pending highlight's passage and washes it, with the kit's `HighlightLanding` script (L216), by the places
+    /// that the highlight has now: *Move Here* can have changed them since its row was drawn.
+    ///
+    /// Returns `true` when the page has the passage. Recorded either way, as for an index entry; the next choice of the row is
+    /// a new value and is tried again.
+    @discardableResult
+    func revealHighlight(on webView: WKWebView) async -> Bool {
+        guard let reveal = pendingHighlightReveal, reveal != lastHighlightReveal else { return false }
+        let isLoading = webView.isLoading
+        var found = false
+        if let highlight = pendingHighlights.first(where: { $0.id == reveal.id }) {
+            let script = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
+            found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        }
+        // As for a footnote (L173): the page may not have the passage's text yet. `didFinish` asks again.
+        guard found || !isLoading else { return false }
+        lastHighlightReveal = reveal
+        #if DEBUG
+        if !found { print("[FRUSDocumentWebView] revealHighlight: \(reveal.id) has no passage on this page") }
+        #endif
+        return found
+    }
+
     // MARK: A corrected document (L173)
 
     /// Loads `html`, the document on the page under its corrected type, where the reader is (``ReaderPlace``). The
@@ -772,12 +827,13 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     /// After each successful page load, paint any pending highlights and reveal any pending
     /// footnote (#988) — this is the path a reference that crossed into another document takes,
-    /// since crossing one mounts a fresh web view — or index entry.
+    /// since crossing one mounts a fresh web view — or index entry, or highlight.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task { @MainActor in
             await renderHighlights(on: webView)
             await revealFootnote(on: webView)
             await revealIndexEntry(on: webView)
+            await revealHighlight(on: webView)
         }
     }
 
@@ -832,6 +888,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
     let footnoteAnchor: String?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
+    /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
+    let highlightReveal: HighlightReveal?
     let colorScheme:    ColorScheme
     let textSize:       TextSizePreference
     /// The column's greatest width (#1665).
@@ -897,6 +955,10 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
         context.coordinator.pendingIndexEntry        = indexEntry
+        // The highlight whose row was chosen, by the same rule (L216).
+        let highlightRevealChanged = highlightReveal != nil
+            && highlightReveal != context.coordinator.lastHighlightReveal
+        context.coordinator.pendingHighlightReveal   = highlightReveal
 
         let sig = WebViewSignature(
             documentId:  model.documentId,
@@ -933,7 +995,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged {
+        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -946,6 +1008,9 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
                 }
                 if indexEntryChanged {
                     await context.coordinator.revealIndexEntry(on: webView)
+                }
+                if highlightRevealChanged {
+                    await context.coordinator.revealHighlight(on: webView)
                 }
             }
         }
@@ -1148,6 +1213,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     let footnoteAnchor: String?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
+    /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
+    let highlightReveal: HighlightReveal?
     let colorScheme:    ColorScheme
     let textSize:       TextSizePreference
     /// The column's greatest width (#1665).
@@ -1224,6 +1291,10 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
         context.coordinator.pendingIndexEntry        = indexEntry
+        // The highlight whose row was chosen, by the same rule (L216).
+        let highlightRevealChanged = highlightReveal != nil
+            && highlightReveal != context.coordinator.lastHighlightReveal
+        context.coordinator.pendingHighlightReveal   = highlightReveal
 
         let sig = WebViewSignature(
             documentId:  model.documentId,
@@ -1261,7 +1332,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged {
+        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -1274,6 +1345,9 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
                 }
                 if indexEntryChanged {
                     await context.coordinator.revealIndexEntry(on: webView)
+                }
+                if highlightRevealChanged {
+                    await context.coordinator.revealHighlight(on: webView)
                 }
             }
         }

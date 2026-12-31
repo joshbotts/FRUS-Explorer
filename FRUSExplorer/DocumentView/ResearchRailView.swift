@@ -998,7 +998,17 @@ struct ResearchRailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(Self.openState(isExpanded.wrappedValue))
         .railStop(.header(title), $focusedStop)
+    }
+
+    /// What VoiceOver says of a section besides its name and its count (L216): whether it's open, which only the arrow at the
+    /// header's end showed. The words are those of the other screens that have sections to fold.
+    ///
+    /// - Parameter isOpen: Whether what's under the header shows.
+    static func openState(_ isOpen: Bool) -> String {
+        isOpen ? String(localized: "panel.section.expanded", defaultValue: "Expanded")
+               : String(localized: "panel.section.collapsed", defaultValue: "Collapsed")
     }
 
     // MARK: - Tag helpers (donated)
