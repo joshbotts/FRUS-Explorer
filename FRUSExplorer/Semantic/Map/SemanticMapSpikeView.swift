@@ -4998,8 +4998,8 @@ struct SemanticMapSpikeView: View {
     /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.
     private var controlsLine: some View {
         let scope = foldedScopeName
-        let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
-            + (model.shownKind.map { ", " + $0.shortName } ?? "")
+        let kind = model.shownKind.map { ", " + $0.shortName } ?? ""
+        let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName + kind
         return SeriesMapsLine(words: scope, second: colors, spoken: scope + ", " + colors, systemImage: "slider.horizontal.3",
                               more: "chevron.up") { showsControls = true }
             .font(.caption)
