@@ -64,6 +64,8 @@ import SwiftUI
 ///      the focus's block had and its names the lines they need, on every layer
 ///   1.8 — 2026-12-30 (row L208, the owner's answer 1071): a collection's holder is named in full, "Nixon Library" where it was
 ///      "Nixon", and a search finds it by that name
+///   1.9 — 2026-12-31 (row L209, from L208): the list of collections says when a search finds none, where it was blank; and a block
+///      whose label has its holder, as one does that shares its name with another, doesn't say it again on the next line
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -565,7 +567,7 @@ struct ArchivalFlowsView: View {
             if crosses { FlowHolderDot(color: endpoint.category.color) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(endpoint.label).font(.callout)
-                if let under = endpoint.file?.name ?? (crosses ? endpoint.repository : nil) {
+                if let under = endpoint.file?.name ?? (crosses ? endpoint.holderUnderLabel : nil) {
                     Text(under).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -785,7 +787,7 @@ struct ArchivalFlowsView: View {
                     if let name = endpoint.file?.name {
                         Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(lines)
                     }
-                    if let repository = endpoint.repository {
+                    if let repository = endpoint.holderUnderLabel {
                         Text(repository).font(inDiagram ? .system(size: holderSize) : .caption2).foregroundStyle(.secondary)
                             .lineLimit(lines)
                     }

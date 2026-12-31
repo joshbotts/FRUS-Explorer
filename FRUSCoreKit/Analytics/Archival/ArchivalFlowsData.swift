@@ -362,6 +362,10 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 
     /// Whether this is the folded remainder rather than one collection.
     public var isRemainder: Bool { foldedCount > 0 }
+
+    /// Who holds the collection, for the line under its label; `nil` where the label ends in it already: "NSC Institutional Files · Nixon
+    /// Library", where another of the diagram's collections has the first name too (row L209, from L208).
+    public var holderUnderLabel: String? { repository.flatMap { label.hasSuffix($0) ? nil : $0 } }
 }
 
 // MARK: - ArchivalFlowsData
@@ -424,6 +428,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///          ``focusedCrossing(onFile:direction:index:authority:names:)``), and the block that folds the rest is named by what it folds
 ///   1.9 — 2026-12-30 (row L208, the owner's answer 1071): a block has its repository's name, where two of them had the keyword
 ///          the authority is built on ("Nixon", "Naval Historical")
+///   1.10 — 2026-12-31 (row L209, from L208): a block whose label has the holder doesn't say it again
+///          (``ArchivalFlowEndpoint/holderUnderLabel``)
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
