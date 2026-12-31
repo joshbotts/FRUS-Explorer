@@ -112,8 +112,12 @@ struct HighlightLandingRenderTests {
                 "the wash isn't where the passage is: \(after)")
         #expect(after.fade == "fn-arrived-flash")
         #expect(after.letters == before.letters && after.pageHeight == before.pageHeight, "the page changed: \(before) then \(after)")
-        for _ in 0..<40 where try await Self.place(of: made[0], in: harness).washes > 0 { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(try await Self.place(of: made[0], in: harness).washes == 0, "the wash is still there after four seconds")
+        var washes = after.washes
+        for _ in 0..<40 where washes > 0 {
+            try await Task.sleep(for: .milliseconds(100))
+            washes = try await Self.place(of: made[0], in: harness).washes
+        }
+        #expect(washes == 0, "the wash is still there after four seconds")
     }
 
     /// The reader scrolls away and chooses the row again; *Move Here* gives a highlight other places; and a view that's handed
