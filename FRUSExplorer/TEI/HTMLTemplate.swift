@@ -86,13 +86,12 @@ enum HTMLTemplate {
         textScale: ReaderTextScale? = nil,
         boxesTables: Bool = false
     ) -> String {
-        // What this page has besides the stylesheet that every host's has, each in a style of its own at the head's end.
-        var styles: [String] = []
+        // What this page has besides the stylesheet that every host's has, each in a style of its own at the head's end. A
+        // footnote's card that stays on the screen is every page's (L201).
+        var styles = [ReaderPage.cardsInViewCSS]
         if linesUnderHighlights { styles.append(ReaderPage.highlightLinesCSS) }
         if boxesTables { styles += [ReaderPage.tableBoxCSS, ReaderPage.tableTitleInViewCSS] }
-        if let textScale {
-            styles += [ReaderPage.cardsInViewCSS, ReaderPage.largeTextCSS(for: textSize, at: textScale)]
-        }
+        if let textScale { styles.append(ReaderPage.largeTextCSS(for: textSize, at: textScale)) }
         // FRUSCoreKit's `ReaderPage.build`, with the reader's serializer: classification chips on
         // source footnotes (Source Explorer Phase 5), which exports leave off, and figure images
         // named by `frusexplorer://figure/` URLs (#1516), which `FRUSURLSchemeHandler` answers from

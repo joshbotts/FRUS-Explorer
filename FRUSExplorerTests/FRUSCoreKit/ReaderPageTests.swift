@@ -606,7 +606,9 @@ struct ReaderPageTests {
         for added in ["position-try-fallbacks", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type"] {
             #expect(!ReaderPage.documentCSS.contains(added), "\(added): every host's page has it")
         }
-        #expect(Self.declarations(of: "aside.footnote", in: ReaderPage.cardsInViewCSS) == ["position-try-fallbacks": "flip-block"])
+        let cards = Self.rules(in: ReaderPage.cardsInViewCSS)
+        #expect(cards.map(\.atRule) == [nil, "@media screen and (max-width: \(ReaderPage.narrowPage)px)"])
+        #expect(cards.first?.declarations == ["position-try-fallbacks": "flip-block"], "a card turns upward at every width")
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS)["overflow-x"] == "auto")
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS, onPaper: true)["overflow"] == "visible")
         #expect(Self.rules(in: ReaderPage.tableTitleInViewCSS).allSatisfy { $0.atRule == "@media screen" })
@@ -829,8 +831,10 @@ struct ReaderPageTests {
         let model = try await model()
         for (scheme, appearance) in [(ColorScheme.light, ReaderAppearance.light), (.dark, .dark)] {
             for size in TextSizePreference.allCases {
+                // The app's page has a footnote's card that stays on the screen besides (L201).
                 #expect(HTMLTemplate.build(model: model, colorScheme: scheme, textSize: size)
-                        == ReaderPage.build(model: model, appearance: appearance, textSize: size))
+                        == ReaderPage.build(model: model, appearance: appearance, textSize: size,
+                                            head: "<style>\n\(ReaderPage.cardsInViewCSS)\n</style>\n"))
                 #expect(FRUSTheme.cssVariables(colorScheme: scheme, textSize: size)
                         == ReaderPage.cssVariables(appearance: appearance, textSize: size))
             }
@@ -1363,25 +1367,32 @@ struct LargeTextRenderTests {
         return cards
     }
 
+    /// At the usual text size too: the first fault was seen there, on an iPhone 17 (L201).
     @Test("A footnote's card stays on the screen and off its own number, wherever the number stands",
-          arguments: Screen.allCases, ["xLarge", "xxxLarge", "accessibility1", "accessibility5"])
-    func theCardsStayInView(_ screen: Screen, _ name: String) async throws {
+          arguments: Screen.allCases, [nil, "xLarge", "xxxLarge", "accessibility1", "accessibility5"] as [String?])
+    func theCardsStayInView(_ screen: Screen, _ name: String?) async throws {
         let harness = try await open(at: name, on: screen)
         for place in ["start", "center", "end"] {
             for card in try await cards(with: place, in: harness) {
                 #expect(card.top > -1 && card.bottom < screen.size.height + 1 && card.left > -1 && card.right < screen.size.width + 1,
-                        "\(screen.rawValue), \(name), its number at the \(place) of the view: \(card)")
+                        "\(screen.rawValue), \(name ?? "the usual size"), its number at the \(place) of the view: \(card)")
                 #expect(card.top >= card.numberBottom - 1 || card.bottom <= card.numberTop + 1, "the card is over its number: \(card)")
             }
         }
     }
 
-    /// Why a page needs ``ReaderPage/cardsInViewCSS``: a reader who touches a number on the last line sees nothing happen.
-    @Test("Without it a card whose number stands on the view's last line opens below the view")
+    /// Why a page needs ``ReaderPage/cardsInViewCSS``: a reader who touches a number on the last line sees nothing happen, and a
+    /// number near its line's end leaves its card a column of a few words.
+    @Test("Without it a card whose number stands on the view's last line opens below the view, and others are narrow and tall")
     func aCardWithNowhereToGo() async throws {
-        let harness = try await open(at: nil, on: .iPhone17)
+        let harness = OffsetEngineTestHarness()
+        harness.webView.frame = CGRect(origin: .zero, size: Screen.iPhone17.size)
+        try await harness.load(ReaderPage.build(model: try await ListShapeFixtures.renderModel(Self.document)))
         let below = try await cards(with: "end", in: harness).filter { $0.bottom > 762 + 1 }
         #expect(below.count > 7, "\(below.count) of 15 cards open below the view")
+        #expect(try await cards(with: "center", in: harness).contains { $0.right - $0.left < 160 && $0.bottom - $0.top > 90 })
+        let mended = try await cards(with: "center", in: try await open(at: nil, on: .iPhone17))
+        #expect(mended.allSatisfy { $0.right - $0.left > 370 }, "a card isn't as wide as the page")
     }
 
     @Test("Neither the sizes nor a table's box changes a letter of the page, so no highlight moves")

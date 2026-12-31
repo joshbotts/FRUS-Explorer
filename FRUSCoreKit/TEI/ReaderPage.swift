@@ -123,7 +123,7 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          gray too, and `highlightLinesCSS` gives each color but gray a line of its own under the words, for a reader
 ///          who turns on Differentiate Without Color. It is no part of `documentCSS`: a host adds it to the page's head
 ///   1.11 — 2026-12-31 (row L201): three more styles that a host may add: the page's sizes for a reader who has asked their
-///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card above its number where there's no room below
+///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card that stays on the screen
 ///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export), under a
 ///          title that stays (`tableTitleInViewCSS`). A page whose host adds none is the page it was
 public enum ReaderPage {
@@ -932,13 +932,23 @@ public enum ReaderPage {
 
     // MARK: - What a host may add for large text (L201)
 
-    /// A footnote's card above its number where there's no room for it below. A page without it opens a card below the foot
-    /// of the view when its number stands there, and nothing on the screen says so.
+    /// A footnote's card that stays on the screen, at every text size: above its number where there's no room for it below, and on
+    /// a narrow page as wide as the page.
+    ///
+    /// A page without it opens a card below the foot of the view when its number stands on the last line, and nothing on the
+    /// screen says so. And a card begins at its number, so on an iPhone held upright a number near the end of its line leaves it
+    /// what's left of the line: the first note of a telegram of 1961 stood 808 points tall there, in a view of 606.
     ///
     /// No part of ``documentCSS``, as ``highlightLinesCSS`` isn't, and added by a host in the same way.
     public static let cardsInViewCSS = """
     aside.footnote { position-try-fallbacks: flip-block; }
+    @media screen and (max-width: \(narrowPage)px) {
+      aside.footnote { \(wideCard) width: calc(100vw - 24px); }
+    }
     """
+
+    /// Where a card as wide as the page stands: under the line its number is on, or over it, with the number in sight.
+    private static let wideCard = "position-area: block-end span-all; justify-self: center; margin: 1.1em 0 0.3em; max-width: none;"
 
     /// The box that a table stands in where the serializer writes one (`FRUSRenderNodeHTMLSerializer`'s `boxesTables`): it
     /// scrolls sideways by itself where the table is wider than the page, so that the text beside it stays where it is. The
@@ -974,9 +984,7 @@ public enum ReaderPage {
     /// The style for a reader who has asked their device for larger text: the page's four sizes at `scale`, and what large
     /// text needs besides.
     ///
-    /// - **At every size,** a word wider than its line is broken, where it would push the page sideways; and on a narrow page
-    ///   a footnote's card is as wide as the page. A card begins at its number, so near the right edge a long note at 16
-    ///   points stood 442 points tall in what was left of the line, on a page 402 wide. As wide as the page it's 130.
+    /// - **At every size,** a word wider than its line is broken, where it would push the page sideways.
     /// - **At the sizes for accessibility,** lines stand closer, since a tall line needs less of its own height between it
     ///   and the next. A card is as wide as the page at any width, no taller than two fifths of the view, and scrolls. On a
     ///   narrow page the margins are ``narrowMargin``, and a list, a footnote and an editorial note give up most of their
@@ -991,26 +999,18 @@ public enum ReaderPage {
     ///   - scale: What the device's text size makes of it.
     public static func largeTextCSS(for choice: TextSizePreference, at scale: ReaderTextScale) -> String {
         let sizes = scale.sizes(for: choice)
-        let card = "position-area: block-end span-all; justify-self: center; margin: 1.1em 0 0.3em; max-width: none;"
         let everySize = """
         @media screen {
           :root { --font-size-body: \(sizes.body)px; --font-size-heading: \(sizes.heading)px; --font-size-dateline: \(sizes.dateline)px; --font-size-footnote: \(sizes.footnote)px; }
           body { overflow-wrap: break-word; }
         }
         """
-        guard scale.isForAccessibility else {
-            return everySize + """
-
-            @media screen and (max-width: \(narrowPage)px) {
-              aside.footnote { \(card) width: calc(100vw - 24px); }
-            }
-            """
-        }
+        guard scale.isForAccessibility else { return everySize }
         return everySize + """
 
         @media screen {
           html, body, .fn-list-item { line-height: \(sizes.body < 30 ? "1.5" : "1.38"); }
-          aside.footnote { \(card) width: min(34em, calc(100vw - 24px)); max-height: 40vh; overflow-y: auto; }
+          aside.footnote { \(wideCard) width: min(34em, calc(100vw - 24px)); max-height: 40vh; overflow-y: auto; }
         }
         @media screen and (max-width: \(narrowPage)px) {
           .frus-document { padding: 20px \(narrowMargin)px 40px; }

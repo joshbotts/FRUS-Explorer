@@ -86,8 +86,8 @@ struct ReadingWidthTests {
         #expect(HTMLTemplate.build(model: model, colorScheme: .light, textScale: ReaderTextScale(.large)) == page)
         let scale = try #require(ReaderTextScale(.accessibility1))
         #expect(HTMLTemplate.build(model: model, colorScheme: .light, textScale: scale)
-                == page.replacingOccurrences(of: "</head>", with: "<style>\n\(ReaderPage.cardsInViewCSS)\n</style>\n<style>\n"
-                                             + "\(ReaderPage.largeTextCSS(for: .medium, at: scale))\n</style>\n</head>"))
+                == page.replacingOccurrences(of: "</head>", with: "<style>\n\(ReaderPage.largeTextCSS(for: .medium, at: scale))\n"
+                                             + "</style>\n</head>"))
     }
 
     /// The footer's figures are measured, and this measures them again: the mean characters a
