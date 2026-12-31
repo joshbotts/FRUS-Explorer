@@ -531,10 +531,18 @@ struct SearchBesideWritesTests {
         await pipeline.setStatementTraceForTesting(nil)
     }
 
+    /// What empties the write-ahead log.
+    enum Emptying: String, CaseIterable, CustomTestStringConvertible {
+        case pass = "a pass that has left it long"
+        case reset = "a reset, which promises that what it deleted leaves the file"
+
+        var testDescription: String { rawValue }
+    }
+
     /// SQLite can't empty the log while something reads what is in it, and behind one search after another nothing would ever let
-    /// it. So the pass has the next search wait, for as long as the one being answered takes.
-    @Test("A pass empties a log that has grown long though a search is reading, and the next search waits until it has")
-    func aPassKeepsTheLogShort() async throws {
+    /// it. So the next search waits, for as long as the one being answered takes.
+    @Test("The log is emptied though a search is reading, and the next search waits until it is", arguments: Emptying.allCases)
+    func theLogIsEmptiedThoughASearchReads(_ emptying: Emptying) async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, reading = Hold()
         func log() throws -> Int {
@@ -548,15 +556,19 @@ struct SearchBesideWritesTests {
         await library.reader.setSearchStatementTestHook { if $0 == .prepared { reading.hold() } }
         let search = Task { try await beside.search(parameters: Self.words, limit: 50).count }
         await reading.untilHeld()
-        let pass = Task { try await pipeline.indexVolume(Self.volume) }
-        try await until("the pass comes to empty the log") { pipeline.awaitedWrites.underWayForTesting == 1 }
+        let work = Task { () async throws -> Bool in
+            guard emptying == .pass else { return try await pipeline.vacuumIndex() }
+            try await pipeline.indexVolume(Self.volume)
+            return true
+        }
+        try await until("it comes to empty the log") { pipeline.awaitedWrites.underWayForTesting == 1 }
         let next = Task { try await beside.searchCount(parameters: Self.words) }
         try await until("the next search waits") { pipeline.awaitedWrites.waitingForTesting == 1 }
         let during = try log()
         #expect(reading.isHolding && during > 0, "the log was emptied under the search that reads it")
         reading.letGo()
         #expect(try await search.value == Self.documents)
-        try await pass.value
+        #expect(try await work.value, "what was deleted is still in the file")
         #expect(try log() == 0, "the log is as long as it was")
         #expect(try await next.value == Self.documents)
         #expect(pipeline.awaitedWrites.underWayForTesting == 0 && pipeline.awaitedWrites.waitingForTesting == 0)

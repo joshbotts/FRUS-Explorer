@@ -772,8 +772,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         is then one read (`beginReading()`). What someone has just written is waited for, and so is a text index being made
 ///         again (`AwaitedWrites`). And no such search finds a volume half taken out: a pass puts a table's new rows in the place
 ///         of its old ones in one transaction (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects
-///         of a new vocabulary come as the old ones go. A pass keeps its log short though searches read beside it
-///         (`keepTheLogShort()`). No statement of a search changes, nor anything stored, so no index version
+///         of a new vocabulary come as the old ones go. A pass keeps its log short though searches read beside it, and
+///         `vacuumIndex()` empties it though one is reading (`emptyTheLog(patience:)`). No statement of a search changes, nor
+///         anything stored, so no index version
 ///  5.22 — 2026-12-31 (row L199, from L186's record): a volume whose file is a link is known by the length of the file it leads
 ///         to, and is no longer indexed again at every launch. No index version
 public actor IndexingPipeline {
@@ -3475,7 +3476,7 @@ public actor IndexingPipeline {
         // Full optimize() still runs once at the end of indexAllVolumes.
         let optStart = Date()
         try incrementalMergeFTS()
-        keepTheLogShort()
+        emptyALongLog()
         let optElapsed = Date().timeIntervalSince(optStart)
         logger.info("indexVolume: \(volumeId, privacy: .public) incremental merge in \(String(format: "%.1f", optElapsed), privacy: .public)s")
 
@@ -3612,10 +3613,12 @@ public actor IndexingPipeline {
                         logger.info("indexAllVolumes: [\(progressNow, privacy: .public)/\(total, privacy: .public)] stored \(data.volumeId, privacy: .public) — \(data.documentCache.count, privacy: .public) docs in \(String(format: "%.1f", storeElapsed), privacy: .public)s")
                         // Checkpoint the WAL after each volume to prevent it growing
                         // unboundedly during a large batch (e.g. 553-volume full corpus).
-                        // Keeps frus.db's WAL file bounded (~50 MB peak instead of potential
-                        // 1+ GB), reducing both peak disk usage and the cost of the final
-                        // checkpoint at batch end, with searches going beside it too (L199).
-                        keepTheLogShort()
+                        // PASSIVE mode: flushes WAL pages to the main DB file without
+                        // blocking active readers. Keeps frus.db's WAL file bounded
+                        // (~50 MB peak instead of potential 1+ GB), reducing both peak
+                        // disk usage and the cost of the final checkpoint at batch end.
+                        // With searches beside the pass it can grow all the same (L199).
+                        if !emptyALongLog() { try? auxExec("PRAGMA wal_checkpoint(PASSIVE)") }
                     } catch {
                         volumeIndexingStartTime = nil
                         volumeDocumentsProcessed = 0
@@ -3670,7 +3673,7 @@ public actor IndexingPipeline {
             let optElapsed = Date().timeIntervalSince(optStart)
             logger.info("indexAllVolumes: optimize() complete in \(String(format: "%.1f", optElapsed), privacy: .public)s")
             // The merge is one transaction, so the log holds all that it wrote.
-            keepTheLogShort()
+            emptyALongLog()
         } catch {
             logger.error("indexAllVolumes: optimize() failed — \(FailureCause.trace(of: error), privacy: .public)")
         }
@@ -3890,32 +3893,41 @@ public actor IndexingPipeline {
     /// Test hook: sets ``logLimit``.
     func setLogLimitForTesting(bytes: Int, patience: Int) { logLimit = (bytes, patience) }
 
-    /// Writes what the log holds back into the index's file once a volume has been stored, and empties the log where it has grown
-    /// long (row L199).
+    /// Empties the write-ahead log where a pass has left it long (row L199).
     ///
     /// SQLite begins the log again from its start only when all of it has been written back and nothing is reading it. While
     /// searches stood in this actor's line that was so after each volume. One that reads beside a pass often keeps it from being
     /// so. The log then grows with each volume, and keeps its length: over six volumes it had stayed under 4 MB, and with one
-    /// search after another it came to 97.
+    /// search after another it came to 97 (on the M5 Mac, 2026-12-31).
     ///
-    /// It can be emptied once what is in it is no longer read. But SQLite looks only every so often whether that's so, and behind
-    /// one search after another it waited five seconds and gave up, each time it was asked. So no new question begins meanwhile
-    /// (``AwaitedWrites``), and there's only the one that is being answered to wait for. Tried with four connections reading all
-    /// the time, that took a tenth of a second at the most, and held a question for less. (Measured on the M5 Mac, 2026-12-31.)
+    /// Where a question takes longer than ``logLimit`` allows, the pass goes on, and the next volume tries again.
     ///
-    /// Where a question takes longer than ``logLimit`` allows, the pass goes on and the next volume tries again.
-    private func keepTheLogShort() {
+    /// - Returns: Whether it was long.
+    @discardableResult
+    private func emptyALongLog() -> Bool {
         let log = (try? FileManager.default.attributesOfItem(atPath: databaseURL.path + "-wal"))?[.size] as? Int ?? 0
-        guard log > logLimit.bytes else {
-            // Writes back what it can without waiting for anyone.
-            try? auxExec("PRAGMA wal_checkpoint(PASSIVE)")
-            return
-        }
+        guard log > logLimit.bytes else { return false }
+        _ = try? emptyTheLog(patience: logLimit.patience)
+        return true
+    }
+
+    /// Writes all that the write-ahead log holds back into the index's file, and empties it, with no new question begun
+    /// meanwhile (row L199).
+    ///
+    /// The log can be emptied once nothing reads what is in it. SQLite looks only every so often whether that's so, and behind
+    /// one search after another it waited five seconds and gave up, each time it was asked. So new questions wait
+    /// (``AwaitedWrites``), and there's only the one that is being answered to wait for. Tried with four connections reading all
+    /// the time, that took a tenth of a second at the most, and held a question for less.
+    ///
+    /// - Parameter patience: How long to wait for what is being read, in milliseconds.
+    /// - Returns: Whether the log is empty. It isn't where something went on reading for longer.
+    private func emptyTheLog(patience: Int = 5_000) throws -> Bool {
         let hold = awaitedWrites.begin()
         defer { awaitedWrites.end(hold) }
-        try? auxExec("PRAGMA busy_timeout = \(logLimit.patience)")
-        try? auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
-        try? auxExec("PRAGMA busy_timeout = 5000")
+        try auxExec("PRAGMA busy_timeout = \(patience)")
+        defer { try? auxExec("PRAGMA busy_timeout = 5000") }
+        // Its answer opens with 1 where a reader kept it from finishing, which is no error to SQLite.
+        return try auxScalarInt("PRAGMA wal_checkpoint(TRUNCATE)") == 0
     }
 
     /// Rebuilds both FTS5 tables from the populated `document_cache` content table.
@@ -4011,7 +4023,9 @@ public actor IndexingPipeline {
     /// VACUUM writes the smaller index to the write-ahead log, and SQLite copies it into the file by itself only from a log
     /// of a thousand pages. So a small index kept its size, with all that was deleted still in the file, and a large one
     /// was left with a log as big as itself (L173). The log is written back and emptied here. If another connection is
-    /// still reading after five seconds, that is left for the next time it is written back.
+    /// still reading after five seconds, that is left for the next time it is written back. No search begins meanwhile, one that
+    /// reads beside this pipeline included (``emptyTheLog(patience:)``, row L199), or a reset would leave what it deleted in
+    /// the file for as long as someone went on searching.
     ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
@@ -4020,8 +4034,7 @@ public actor IndexingPipeline {
     @discardableResult
     public func vacuumIndex() async throws -> Bool {
         try auxExec("VACUUM")
-        // Its answer opens with 1 where a reader kept it from finishing, which is no error to SQLite.
-        let isWrittenBack = try auxScalarInt("PRAGMA wal_checkpoint(TRUNCATE)") == 0
+        let isWrittenBack = try emptyTheLog()
         logger.info("vacuumIndex: complete, and the log \(isWrittenBack ? "written back" : "left for later", privacy: .public)")
         return isWrittenBack
     }
@@ -17263,7 +17276,7 @@ enum SearchStatementStop {
 /// it's sent, and for none that comes later, so a long run of them never holds it for more than one.
 ///
 /// So is a text index being made again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. And
-/// so is a long log being emptied (`keepTheLogShort()`), which takes a moment, and would wait for ever behind one search after
+/// so is the log being emptied (`emptyTheLog(patience:)`), which takes a moment, and would wait for ever behind one search after
 /// another.
 ///
 /// Nothing else is. A search during a pass finds the volumes' documents as they are stored, as it always could between two of a
