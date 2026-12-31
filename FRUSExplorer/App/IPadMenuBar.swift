@@ -49,16 +49,48 @@ final class MenuWindow {
 final class MenuBar {
 
     /// The app's.
-    static let shared = MenuBar()
+    static let shared = MenuBar { (UIApplication.shared as any KnowsTheKeyWindow).keyWindow }
 
-    /// The window in front, or the last one that was. A menu that is open takes the keyboard from its window, and still acts on it.
+    /// The window in front, or the last one that was: a menu that is open can take the keyboard from its window, and still acts on it.
     private(set) var front: MenuWindow?
 
-    /// Has the menus act on `window` from here on.
-    func cameForward(_ window: MenuWindow) {
-        if front !== window { front = window }
+    /// The app's windows.
+    @ObservationIgnored private let windows = NSHashTable<MenuWindow>.weakObjects()
+
+    /// Answers which of the app's windows has the keyboard now, or `nil` where none has.
+    @ObservationIgnored private let withTheKeyboard: @MainActor () -> UIWindow?
+
+    /// - Parameter withTheKeyboard: Answers which of the app's windows has the keyboard now, or `nil` where none has.
+    init(withTheKeyboard: @escaping @MainActor () -> UIWindow?) {
+        self.withTheKeyboard = withTheKeyboard
+    }
+
+    /// Lets the menus act on `window` while it's in front. The app's first is, until iPadOS names another.
+    func add(_ window: MenuWindow) {
+        windows.add(window)
+        if front == nil { front = window }
+        look()
+    }
+
+    /// Has the menus act on the window that has the keyboard now. Where that's none, they stay with the one they have.
+    func look() {
+        guard let key = withTheKeyboard() else { return }
+        let all = windows.allObjects
+        // Or on the one it stands over, where it's a window of its own, as an alert's can be.
+        let now = all.first { $0.guide.view?.window === key } ?? all.first { $0.guide.view?.window?.windowScene === key.windowScene }
+        if let now, now !== front { front = now }
     }
 }
+
+/// Which window has the keyboard, of all the app's: `UIApplication.keyWindow`. UIKit deprecates it because it answers for every scene at
+/// once, which is what the menus ask, and has nothing in its place: each scene has a key window of its own, in front or not. Asked for
+/// through a protocol it's the same property, checked by the compiler, and no warning.
+@MainActor
+private protocol KnowsTheKeyWindow {
+    var keyWindow: UIWindow? { get }
+}
+
+extension UIApplication: KnowsTheKeyWindow {}
 
 // MARK: - The tabs
 
@@ -164,12 +196,17 @@ struct OffersMenus: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(MenuWindowReader(window: window, scene: sceneID, menuBar: menuBar))
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
+                // A turn later, when the keyboard has gone where the reader went.
+                Task { menuBar.look() }
+            }
             .onChange(of: tabs, initial: true) { _, now in window.tabs = now }
             .onChange(of: document, initial: true) { _, now in window.document = now }
     }
 }
 
-/// Puts a view in the window, which tells the menus when the window comes to the front and gives the guide a place to open from.
+/// Puts a view in the window, which has the menus look when another window can have come to the front, and gives the guide a place to
+/// open from.
 private struct MenuWindowReader: UIViewRepresentable {
 
     /// What the window has. Its guide is a plain object that no view observes, so writing to it here redraws nothing.
@@ -182,9 +219,10 @@ private struct MenuWindowReader: UIViewRepresentable {
     let menuBar: MenuBar
 
     func makeUIView(context: Context) -> MenuWindowView {
-        let view = MenuWindowView { [menuBar, window] in menuBar.cameForward(window) }
+        let view = MenuWindowView { [menuBar] in menuBar.look() }
         window.guide.view = view
         window.guide.scene = scene
+        menuBar.add(window)
         return view
     }
 
@@ -194,16 +232,20 @@ private struct MenuWindowReader: UIViewRepresentable {
     }
 }
 
-/// A view that draws nothing and takes no touches, and says when the window it's in comes to the front. iPadOS gives the window that has
-/// the keyboard an active appearance, and takes it away while a menu is open.
+/// A view that draws nothing and takes no touches, and says when another window can have come to the front: as its own window's look
+/// changes between active and inactive, and as it's put in a window.
+///
+/// It says when to look, and not which window to name. The look follows the keyboard only while windows stand side by side. That of a
+/// window that fills the screen follows whether the app is in front (UIKit's page on `activeAppearance`), and as a second window opened
+/// over the first, it was the first whose look changed (read in the app's own log, iPadOS 27.2).
 final class MenuWindowView: UIView {
 
-    /// Called each time the window comes to the front.
-    private let cameForward: @MainActor () -> Void
+    /// Called where the keyboard can have gone to another window.
+    private let look: @MainActor () -> Void
 
-    /// - Parameter cameForward: Called each time the window comes to the front.
-    init(cameForward: @escaping @MainActor () -> Void) {
-        self.cameForward = cameForward
+    /// - Parameter look: Called where the keyboard can have gone to another window.
+    init(look: @escaping @MainActor () -> Void) {
+        self.look = look
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         registerForTraitChanges([UITraitActiveAppearance.self]) { (view: MenuWindowView, _: UITraitCollection) in view.look() }
@@ -215,11 +257,6 @@ final class MenuWindowView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         look()
-    }
-
-    /// Asks whether the window is in front now.
-    private func look() {
-        if window != nil, traitCollection.activeAppearance != .inactive { cameForward() }
     }
 }
 

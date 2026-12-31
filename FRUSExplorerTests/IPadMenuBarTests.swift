@@ -10,6 +10,7 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 import UIKit
 import os
@@ -114,27 +115,45 @@ struct MenuBarTests {
 
     /// The main window, with tabs, and a document's, which has a document and no tabs, side by side in the test host's scene.
     @MainActor
-    private struct SideBySide {
-        let menuBar = MenuBar()
+    struct SideBySide {
+        /// Which window has the keyboard, as iPadOS would answer.
+        final class Keyboard { var window: UIWindow? }
+
+        /// How the windows' looks change as the keyboard goes from one to the other.
+        enum Looks: CaseIterable {
+            /// Each window's is active while it has the keyboard, as for windows that stand side by side.
+            case followTheKeyboard
+            /// Only that of the one that is left changes, and it doesn't end as inactive, as was read of two windows that each fill the
+            /// screen. The menus' first form went with the window whose look had changed, and so with the wrong one.
+            case followTheApp
+        }
+
+        let keyboard = Keyboard()
+        let menuBar: MenuBar
         let main = MenuWindow(), document = MenuWindow()
         let mainWindow: UIWindow, documentWindow: UIWindow
 
         init() throws {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                      "the test host has no window scene")
+            let keyboard = keyboard, menuBar = MenuBar(withTheKeyboard: { keyboard.window })
+            self.menuBar = menuBar
             mainWindow = Self.window(in: scene, for: main, of: menuBar)
             documentWindow = Self.window(in: scene, for: document, of: menuBar)
             main.tabs = Self.tabs(on: .browse)
             document.document = Self.actions(of: "frus1961-63v05/d42")
         }
 
-        /// A window behind the others, with the view that `OffersMenus` puts in each.
+        /// A window without the keyboard, with the view that `OffersMenus` puts in each.
         private static func window(in scene: UIWindowScene, for menus: MenuWindow, of menuBar: MenuBar) -> UIWindow {
             let window = UIWindow(windowScene: scene)
             window.traitOverrides.activeAppearance = .inactive
             window.rootViewController = UIViewController()
             window.isHidden = false
-            window.rootViewController?.view.addSubview(MenuWindowView { menuBar.cameForward(menus) })
+            let view = MenuWindowView { menuBar.look() }
+            menus.guide.view = view
+            menuBar.add(menus)
+            window.rootViewController?.view.addSubview(view)
             return window
         }
 
@@ -147,12 +166,23 @@ struct MenuBarTests {
                                    findNext: {}, findPrevious: {}, printDocument: {})
         }
 
-        /// Gives the keyboard to `window`, or to neither, which is how it is while a menu is open.
-        func bringForward(_ window: UIWindow?) {
-            for each in [mainWindow, documentWindow] {
-                each.traitOverrides.activeAppearance = each === window ? .active : .inactive
-                each.rootViewController?.view.subviews.forEach { $0.updateTraitsIfNeeded() }
+        /// Gives the keyboard to `window`, or to neither, which is how it can be while a menu is open, and changes the look of the
+        /// windows as iPadOS does.
+        func bringForward(_ window: UIWindow?, looks: Looks = .followTheKeyboard) {
+            let left = keyboard.window
+            keyboard.window = window
+            switch looks {
+            case .followTheKeyboard:
+                for each in [mainWindow, documentWindow] { give(each, each === window ? .active : .inactive) }
+            case .followTheApp:
+                if let left, left !== window { give(left, .inactive); give(left, .active) }
             }
+        }
+
+        /// Gives a window a look, and lets its views hear of it.
+        private func give(_ window: UIWindow, _ look: UIUserInterfaceActiveAppearance) {
+            window.traitOverrides.activeAppearance = look
+            window.rootViewController?.view.subviews.forEach { $0.updateTraitsIfNeeded() }
         }
 
         /// Whether `change` changes anything that the menus have read, which is what has them written again.
@@ -175,20 +205,45 @@ struct MenuBarTests {
         }
     }
 
-    @Test("With the main window in front the menus have its tabs, and with a document's in front they have its document and no tabs")
-    func theOneInFront() throws {
+    @Test("With the main window in front the menus have its tabs, and with a document's in front they have its document and no tabs",
+          arguments: SideBySide.Looks.allCases)
+    func theOneInFront(looks: SideBySide.Looks) throws {
         let both = try SideBySide()
-        #expect(both.menuBar.front == nil, "a window that isn't in front took the menus")
-        both.bringForward(both.mainWindow)
+        #expect(both.menuBar.front === both.main, "the app's first window is in front until iPadOS names another")
+        both.bringForward(both.mainWindow, looks: looks)
         #expect(both.menuBar.front === both.main)
         #expect(both.menuBar.front?.tabs?.selected == .browse && both.menuBar.front?.document == nil)
-        both.bringForward(both.documentWindow)
+        both.bringForward(both.documentWindow, looks: looks)
         #expect(both.menuBar.front === both.document)
         #expect(both.menuBar.front?.tabs == nil, "the View menu's five items aren't dimmed over a document's window")
         #expect(both.menuBar.front?.document?.documentKey == "frus1961-63v05/d42")
-        both.bringForward(both.mainWindow)
+        both.bringForward(both.mainWindow, looks: looks)
         #expect(both.menuBar.front === both.main)
         both.close()
+    }
+
+    /// Of two windows that each fill the screen, the one behind is in the background, and no look need change as it comes back.
+    @Test("A window that comes back from the background has the menus act on it, though no window's look changes")
+    func aWindowComesBack() async throws {
+        let both = try SideBySide()
+        both.bringForward(both.documentWindow)
+        let window = UIWindow(windowScene: try #require(both.mainWindow.windowScene))
+        window.rootViewController = UIHostingController(rootView: Color.clear.modifier(OffersMenus(menuBar: both.menuBar)))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            both.close()
+        }
+        func isThere(_ view: UIView) -> Bool { view is MenuWindowView || view.subviews.contains(where: isThere) }
+        for _ in 0..<250 where !isThere(window) { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(isThere(window), "precondition: the window has given itself to the menus")
+
+        both.keyboard.window = window
+        try #require(both.menuBar.front === both.document, "precondition: nothing has told the menus yet")
+        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: nil)
+        for _ in 0..<250 where both.menuBar.front === both.document { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(both.menuBar.front?.guide.view?.window === window)
     }
 
     @Test("A menu that is open takes the keyboard from its window, and still acts on it")
