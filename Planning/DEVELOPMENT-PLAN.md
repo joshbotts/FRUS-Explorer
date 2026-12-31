@@ -11191,3 +11191,18 @@ Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-ow
 **Records.** The plan: L193's record, and its decisions. L210's Merged line. Both manuals, the agentic guide, and the kit's and the UI tests' runbooks. EditableContent: six new blocks, 23 with new words, and 346 ranges moved.
 
 **Not done:** a device, Microsoft Word, and VoiceOver by ear. The iCloud field waits for the owner's deploy.
+
+## Session 2026-12-31 — a reader's own archival documents beside FRUS: a feasibility assessment
+
+On `claude/trusting-cray-1usckx`, from `v2` at `70d8742`, in a cloud session. One new document, `Planning/Own-Archival-Documents-Feasibility-2026-12-31.md`, and this entry. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** Whether a later version, or a companion app, could let readers work with the documents they collect in archives alongside the volumes, given PDFs with or without text, Apple Intelligence, and a stronger model that the reader connects.
+
+**What it says.** It is feasible. Build it in the app as a package target of its own, give the reader's documents an index of their own, and build the connections to FRUS before the cloud models. Three spikes come first: reading archival pages, matching them to what FRUS printed, and a prototype in the Mac check copy.
+
+**Found.**
+
+- **`SummarizationProvider` says a new provider changes no call site, and nine name `AppleIntelligenceProvider.shared`.** `GeneratedSummary` has no field for the model that wrote it, and exports credit Apple Intelligence in fixed words.
+- **Apple offers its larger model, on Private Cloud Compute, to small developers at no API cost** from iOS and macOS 27, with an entitlement to request. The app doesn't use it.
+
+**Not done:** nothing was built or run. How well any engine reads archival pages, and whether a scan finds its printed twin, are unmeasured. The memo's §10 has the owner's five decisions.
