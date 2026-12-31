@@ -159,7 +159,8 @@ extension WorkingCorpus: TellsObservers {
 /// ## What it costs
 /// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and that's what a save
 /// of the app's pays. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows that they
-/// hold take a third of a second. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms (an M5
+/// hold take a third of a second. Rows added to a collection with something unsaved take 30 ms where it has a thousand, and most of a
+/// second where it has 20,000. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms (an M5
 /// MacBook Air, L212).
 ///
 /// Version history:
