@@ -108,7 +108,8 @@ import SwiftData
 ///   1.23 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a section of their own, which
 ///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
 ///   1.24 — 2026-12-31 (row L200): what runs the derivation again is a view behind the editor (`DerivationWatch`), so a volume
-///         finishing indexing no longer draws the editor and the sheet over it again
+///         finishing indexing no longer draws the editor and the sheet over it again. On iPhone and iPad the packet is the next
+///         page of the sheet the visit is in, and no longer a sheet over it (#2420)
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan

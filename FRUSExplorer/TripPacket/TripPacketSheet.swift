@@ -25,8 +25,8 @@ import AppKit
 
 /// Presents a generated research-trip packet (#830 T-2).
 ///
-/// ## One sheet, one way in
-/// The Archives Visit editor's Export packet presents it, over the plan it is editing, and
+/// ## One packet, one way in
+/// The Archives Visit editor's Export packet opens it, over the plan it is editing, and
 /// nothing else does (`TripPacketEntryPointParityTests`). Project Home makes or opens the
 /// project's plan, and a collection's menus add its documents to one; neither opens a packet of
 /// its own — a second presenter would be a second place for the packet's honesty rules to be
@@ -35,14 +35,17 @@ import AppKit
 /// ## Scoping is a render filter, never a rebuild
 /// The repository scope and the citation-appendix toggle re-run the exporter over the model
 /// already in hand (the export-scoping amendment: "a scoped export is a render filter, not a
-/// second pipeline"). The packet is built when the sheet opens, and again when an indexing pass over
+/// second pipeline"). The packet is built when it opens, and again when an indexing pass over
 /// one of its plan's volumes ends, as after an update (#2368).
 ///
 /// ## Platform-split chrome
-/// iOS keeps the `NavigationStack` and its toolbar. macOS is a plain `VStack` that lays its buttons
-/// out itself — a header row with the title and the Options menu, the content, and a bottom bar with
-/// Share, Share as PDF and a default-button Done, the shape of `ResearchNoteEditorView`'s Mac body
-/// (#1377). A macOS sheet has no toolbar of its own: given this sheet's one `NavigationStack`, it
+/// On iPhone and iPad the packet is the next page of the sheet the visit is in, in that sheet's own
+/// `NavigationStack`: Back closes it, both Shares and Options are in its bar, and it commits the
+/// topic as it leaves (row L200, #2420). It was a sheet of its own until then, and from a project's
+/// home, a sheet too, three stood on one another. macOS keeps the sheet, since a visit has a window
+/// there. It is a plain `VStack` that lays its buttons out itself — a header row with the title and
+/// the Options menu, the content, and a bottom bar with Share, Share as PDF and a default-button Done,
+/// the shape of `ResearchNoteEditorView`'s Mac body (#1377). A macOS sheet has no toolbar of its own: given this sheet's one `NavigationStack`, it
 /// drew Done (`.confirmationAction`) and nothing at `.primaryAction` or `.secondaryAction`, so a Mac
 /// reader never saw Options, Share or Share as PDF. The content, the Options menu and the two
 /// `ShareLink`s are one declaration each; only their container differs by platform.
@@ -98,6 +101,9 @@ import AppKit
 ///   2.2 — 2026-12-28 (row L186, #2368): the packet is built again when a pass over one of the plan's volumes ends, with the
 ///          one on screen left there until the new one takes its place. It kept the old index's records until the sheet was
 ///          opened again
+///   2.3 — 2026-12-31 (row L200, #2420): on iPhone and iPad the packet is the next page of the visit's own sheet, called
+///          **Packet**, which Back closes. A topic edit the debounce has not yet taken is committed as the page leaves, where
+///          Done committed it (`commitTopic()`)
 
 /// The app's half of ``TripPacketSeed``, declared in FRUSCoreKit with the static collection's rule
 /// (`TripPacketSheetRules.swift`): a collection as the app stores it, smart or static.
@@ -275,7 +281,7 @@ struct TripPacketSheet: View {
                 }
             }
         }
-        // As the sheet opens, and again when a pass over one of the plan's volumes ends (#2368): the plan editor behind it
+        // As the packet opens, and again when a pass over one of the plan's volumes ends (#2368): the plan editor behind it
         // keys its own derivation on the same passes.
         .task(id: ArchiveVisitDerivation.inputSignature(plan: plan, indexedVolumeIds: appState.indexedVolumeIds)
             .indexPasses(in: appState.finishedIndexingPasses)) {
