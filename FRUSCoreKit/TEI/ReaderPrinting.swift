@@ -10,8 +10,8 @@ import Foundation
 
 // MARK: - ReaderPrinting
 
-/// How the reader's page prints: as it is on the screen, in the light palette, with each highlight in its color (row L207; the
-/// owner's answer 1084).
+/// How the reader's page prints: as it is on the screen, but always in the light palette (row L207; the owner's answer 1098), and
+/// with each highlight in its color (the owner's answer 1084).
 ///
 /// WebKit leaves what the CSS Custom Highlight API draws off the paper, and `kHighlightsJS` draws the highlights by it, so a
 /// printed page had none. It leaves out a page's background too, and darkens light text only a little for it, so a page in the

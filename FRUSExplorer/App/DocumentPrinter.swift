@@ -25,8 +25,8 @@ import WebKit
 /// tells two telegrams with one heading apart.
 ///
 /// Version history:
-///   1.0 — 2026-12-31 (row L207; the owner's answer 1084): from `MacDocumentView.printCurrentDocument()` (M-14), with the
-///          highlights and the light page
+///   1.0 — 2026-12-31 (row L207; the owner's answers 1084 and 1098): from `MacDocumentView.printCurrentDocument()` (M-14), with
+///          the highlights in their colors, and always in light mode
 @MainActor
 final class DocumentPrinter: NSObject {
 
