@@ -458,7 +458,7 @@ struct SearchTipsWiringTests {
     @Test("iPadOS: Find ▸ Search raises the Search tab and asks it for the cursor, both in the window in front (#2418)")
     func iPadFindMenuPutsTheCursorInSearch() throws {
         let menu = try Self.declaration("struct IOSFindMenuContent: View {", in: try Self.source(Self.app))
-        #expect(menu.contains("@FocusedValue(\\.windowTabs) private var tabs"))
+        #expect(menu.contains("private var tabs: WindowTabs? { MenuBar.shared.front?.tabs }"))
         let span = try Self.span(from: "\"menu.find.search\"", to: ".keyboardShortcut(", in: menu)
         #expect(span.contains("appState.openTab(.search, from: tabs?.scene)"))
         #expect(span.contains("appState.openSearchField(from: tabs?.scene)"))

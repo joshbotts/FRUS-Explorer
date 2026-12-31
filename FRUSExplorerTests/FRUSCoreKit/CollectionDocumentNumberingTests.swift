@@ -271,9 +271,10 @@ struct CollectionNumberedPlanTests {
         #expect(leading.contains("<p class=\"doc-number\" aria-hidden=\"true\" data-part=\"number\" data-part-name=\"Number\">Item 1</p>"))
         for (item, leads) in [(items[0], false), (items[2], false), (items[2], true)] {
             let options = Self.options(volumeHeadingLeads: leads)
-            let roles = CollectionExportPlan(items: [item], options: options).items[0].document?.lines.map(\.role.rawValue)
+            let document = try #require(CollectionExportPlan(items: [item], options: options).items[0].document)
             let page = CollectionPartMarkTests.page([item], options: options, marks: true)
-            #expect(CollectionPartMarkTests.parts(in: page) == roles)
+            // The collection's own name is a part of the page too, above its documents.
+            #expect(CollectionPartMarkTests.parts(in: page) == ["collectionName"] + document.lines.map(\.role.rawValue))
         }
     }
 

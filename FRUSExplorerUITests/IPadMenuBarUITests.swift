@@ -10,7 +10,8 @@ import XCTest
 
 /// An iPad's menu bar, worked from its keyboard and by a finger (row L196, #2418; the owner's answer 1030).
 ///
-/// - **View**'s five tabs by ⌘1 to ⌘5. The View menu had none of them until then, and ⌘1 did nothing.
+/// - **View**'s five tabs by ⌘1 to ⌘5. The View menu had none of them until then, and ⌘1 did nothing. With a tool's window in front
+///   they do nothing, and they work again once it's closed.
 /// - **Find ▸ Search**, ⌥⌘F: until then it opened the tab and left the cursor out of the field, so a reader with a keyboard had to
 ///   touch the screen before typing. Each test types with no touch between the key and the words, which fails where no field has the
 ///   keyboard.
@@ -21,8 +22,9 @@ import XCTest
 ///
 /// `IPadMenuBarTests` and `GuideWindowTests` hold what no key can show: which window a request goes to, and the guide over a sheet.
 ///
-/// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name
-/// (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
+/// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name, on a fresh boot, which the first test
+/// is about. That test and the one of a tool's window are run in Full Screen Apps too, where iPadOS tells the app of its windows in
+/// another way (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196): initial implementation
@@ -56,43 +58,65 @@ final class IPadMenuBarUITests: XCTestCase {
 
     // MARK: - View
 
-    func testEachTabOpensByTheKeyOfItsPlace() throws {
-        launch()
+    /// The first of the suite, and so the first launch after a boot, where the simulator has a keyboard from the start, as a reader's
+    /// iPad with one attached has. iPadOS makes the menus then, before the window has any tabs to give them, and the five items stayed
+    /// dim and took their keys until the menus asked which window is in front (`MenuBar`).
+    func testAKeyboardFromTheStartOpensEachTab() throws {
+        launch(keyboardAttached: true)
         // Out of order, and Browse last, so that each press leaves another tab.
         for (key, tab) in [("3", TabDestination.research), ("2", .search), ("5", .settings), ("4", .collections), ("1", .browse)] {
             XCTAssertFalse(navigator.isSelected(tab), "\(tab.label) is open already, so ⌘\(key) would show nothing")
-            app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(waitUntil { self.navigator.isSelected(tab) }, "⌘\(key) didn't open \(tab.label).\n\(app.debugDescription)")
+            XCTAssertTrue(press(key, .command) { self.navigator.isSelected(tab) }, "⌘\(key) didn't open \(tab.label).\n\(app.debugDescription)")
         }
+    }
+
+    /// A tool's window has no tabs. While it's in front the keys do nothing, and once it's closed they work in the main window again, and
+    /// so does the guide in Help, which opens over the window in front. In the menus' first forms they stayed with the window that was
+    /// gone: in Windowed Apps, and once that was mended, in Full Screen Apps.
+    func testTheMenusComeBackAsAToolsWindowCloses() throws {
+        launch(on: .browse)
+        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
+        let done = app.navigationBars.buttons["Done"].firstMatch
+        XCTAssertTrue(waitUntil(timeout: 40) { done.exists && done.isHittable }, "Chronology's window isn't in front.\n\(app.debugDescription)")
+        app.typeKey("4", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(done.exists && done.isHittable, "⌘4 took Chronology's window from the screen.\n\(app.debugDescription)")
+        done.tap()
+        XCTAssertTrue(waitUntil(timeout: 30) { !done.exists || !done.isHittable }, "Done didn't close Chronology's window.")
+        XCTAssertTrue(waitUntil(timeout: 10) { self.navigator.isSelected(.browse) },
+                      "⌘4 in Chronology's window changed the tab of the window behind it.\n\(app.debugDescription)")
+        XCTAssertTrue(press("3", .command) { self.navigator.isSelected(.research) },
+                      "⌘3 did nothing once Chronology's window was closed.\n\(app.debugDescription)")
+        guard appsName.exists else { return print("[IPadMenuBarUITests] Full Screen Apps has no app's name to tap, so Help isn't tried there") }
+        try XCTUnwrap(menuBarItem("Help"), "The menu bar has no Help.\n\(trees)").tap()
+        try chooseTheGuide(over: "Research, once Chronology's window was closed")
     }
 
     // MARK: - Find
 
     func testFindSearchOpensTheTabReadyToType() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         XCTAssertTrue(navigator.select(.settings).tapped, "Couldn't leave Search, so ⌥⌘F would have nothing to do.")
-        app.typeKey("f", modifierFlags: [.command, .option])
-        XCTAssertTrue(waitUntil { self.navigator.isSelected(.search) }, "⌥⌘F didn't open Search.\n\(app.debugDescription)")
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(waitUntil { self.holdsTheKeyboard(field) }, "⌥⌘F opened Search and left the cursor out of its field.")
+        XCTAssertFalse(field.exists, "Settings has a search field, so the one below could be that.")
+        // Not by the tab bar, which an iPad hides while the field is in use.
+        XCTAssertTrue(press("f", [.command, .option]) { self.holdsTheKeyboard(field) },
+                      "⌥⌘F didn't open Search with the cursor in its field.\n\(app.debugDescription)")
         app.typeText("quillwort")
         XCTAssertEqual(field.value as? String, "quillwort")
         keepScreenshot(named: "Search, after ⌥⌘F and nine letters")
     }
 
     func testFindSearchLeavesADocumentForItsResults() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         screen.runTheSearch()
         let row = screen.rows.firstMatch
-        row.tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: BulkActionsScreen.patience), "The result didn't open.")
+        openTheFirstResult()
         XCTAssertTrue(waitUntil { !row.isHittable }, "The results are still on the screen, so nothing is over them.")
 
-        app.typeKey("f", modifierFlags: [.command, .option])
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(waitUntil { row.exists && row.isHittable }, "⌥⌘F didn't go back to the results.\n\(app.debugDescription)")
+        XCTAssertTrue(press("f", [.command, .option]) { row.exists && row.isHittable },
+                      "⌥⌘F didn't go back to the results.\n\(app.debugDescription)")
         XCTAssertTrue(waitUntil { self.holdsTheKeyboard(field) }, "⌥⌘F went back to the results and left the cursor out of the field.")
         // After what the field holds, so that a reader can go on with the words they had.
         app.typeText("s")
@@ -103,14 +127,12 @@ final class IPadMenuBarUITests: XCTestCase {
     // MARK: - Under a sheet
 
     func testANoteBeingWrittenStaysUnderTheKeys() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         screen.runTheSearch()
-        screen.rows.firstMatch.tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: BulkActionsScreen.patience), "The result didn't open.")
-        app.typeKey("n", modifierFlags: [.command, .shift])
+        openTheFirstResult()
+        // Dim in the menus until the document came, which is after iPadOS first made them.
         let editor = app.navigationBars["New Research Note"].firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 20), "⌘⇧N opened no note over the document.\n\(app.debugDescription)")
+        XCTAssertTrue(press("n", [.command, .shift]) { editor.exists }, "⌘⇧N opened no note over the document.\n\(app.debugDescription)")
         let named = app.textViews["Research note body"].firstMatch
         let body = named.waitForExistence(timeout: 10) ? named : app.textViews.firstMatch
         body.tap()
@@ -120,9 +142,12 @@ final class IPadMenuBarUITests: XCTestCase {
         app.typeKey("1", modifierFlags: .command)
         // For longer than Search goes on asking for its cursor, which is two seconds.
         Thread.sleep(forTimeInterval: 4)
+        // A plain letter by the same keyboard, which shows that the two keys before it had come to the app.
+        app.typeKey("z", modifierFlags: [])
         keepScreenshot(named: "A note, after ⌥⌘F and ⌘1")
         XCTAssertTrue(editor.exists, "The document went from under the note, and the note with it.\n\(app.debugDescription)")
-        XCTAssertTrue((body.value as? String ?? "").contains("Half a thought"), "The note lost its words: \(body.value ?? "nothing")")
+        XCTAssertTrue(waitUntil(timeout: 5) { (body.value as? String ?? "").contains("Half a thoughtz") },
+                      "The note lost its words, or the keys never came to the app: \(body.value ?? "nothing")")
 
         editor.buttons["Discard"].firstMatch.tap()
         let discard = app.buttons["Discard Changes"].firstMatch
@@ -137,31 +162,82 @@ final class IPadMenuBarUITests: XCTestCase {
 
     func testHelpOpensTheGuideOverTheScreen() throws {
         launch(on: .settings)
-        let help = try XCTUnwrap(menuBarItem("Help"), "The menu bar has no Help.\n\(app.debugDescription)")
+        let help = try XCTUnwrap(menuBarItem("Help"), "The menu bar has no Help.\n\(trees)")
         help.tap()
         for item in ["FRUS Explorer Quick Start", "FRUS Explorer User Manual", "Privacy Policy", "FRUS Explorer Support"] {
-            XCTAssertNotNil(menuItem(item), "Help has no \(item).\n\(app.debugDescription)")
+            XCTAssertNotNil(menuItem(item), "Help has no \(item).\n\(trees)")
         }
         keepScreenshot(named: "The Help menu")
+        try chooseTheGuide(over: "Settings")
+        XCTAssertTrue(navigator.isSelected(.settings), "The guide closed onto another screen than the one it opened over.")
+    }
+
+    /// Chooses the guide in the Help menu, which is open, and closes it again.
+    private func chooseTheGuide(over screen: String) throws {
         try XCTUnwrap(menuItem("FRUS Research Guide"), "Help has no FRUS Research Guide.").tap()
         let guide = app.navigationBars["Research Guide"].firstMatch
-        XCTAssertTrue(guide.waitForExistence(timeout: 20), "The guide didn't open.\n\(app.debugDescription)")
-        keepScreenshot(named: "The guide over Settings")
+        XCTAssertTrue(guide.waitForExistence(timeout: 20), "The guide didn't open over \(screen).\n\(app.debugDescription)")
+        keepScreenshot(named: "The guide over \(screen)")
         guide.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(guide.waitForNonExistence(timeout: 10), "Close didn't close the guide.")
-        XCTAssertTrue(navigator.isSelected(.settings), "The guide closed onto another screen than the one it opened over.")
     }
 
     // MARK: - Helpers
 
-    /// Launches on `tab`, with nothing seeded.
-    private func launch(on tab: TabDestination = .browse) {
+    /// Launches with nothing seeded, and goes to `tab`. An iPad's window comes back on the tab it was left on, by the test before this
+    /// one as well, whatever the launch asks for.
+    ///
+    /// - Parameters:
+    ///   - tab: The tab to go to.
+    ///   - keyboardAttached: Whether the simulator has a keyboard already, as it does in the first launch after a boot.
+    private func launch(on tab: TabDestination = .browse, keyboardAttached: Bool = false) {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchArguments = UITestLaunch.arguments(startingOn: tab)
         app.launch()
-        XCTAssertTrue(waitUntil { self.navigator.isSelected(tab) }, "The app didn't open on \(tab.label).\n\(app.debugDescription)")
+        if !waitUntil(timeout: 5, { self.navigator.isSelected(tab) }) { navigator.select(tab, resolveTimeout: BulkActionsScreen.patience) }
+        XCTAssertTrue(navigator.isSelected(tab), "The app isn't on \(tab.label).\n\(app.debugDescription)")
+        if !keyboardAttached { bringAKeyboard() }
+    }
+
+    /// Launches on Search, with thirty documents to find.
+    private func launchOnSearch() {
+        app = BulkActionsScreen.launch()
+        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        // On the tab that the test before this one left, whatever the launch asked for.
+        if !navigator.isSelected(.search) { navigator.select(.search, resolveTimeout: BulkActionsScreen.patience) }
+        XCTAssertTrue(waitUntil { self.navigator.isSelected(.search) }, "The app isn't on Search.\n\(app.debugDescription)")
+        bringAKeyboard()
+    }
+
+    /// Opens the search's first result and waits for its words. A web view is in the tree before a page is in it, and until the
+    /// document is there the Document menu has nothing to act on.
+    private func openTheFirstResult() {
+        screen.rows.firstMatch.tap()
+        XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: BulkActionsScreen.patience), "The result didn't open.")
+    }
+
+    /// Presses a key that no menu has, as the app opens, so that iPadOS makes the app's menus then. It does so for a reader whose
+    /// keyboard is attached all along; XCTest plugs one in for each press and unplugs it a quarter of a second later.
+    private func bringAKeyboard() {
+        app.typeKey("9", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// Presses a key until `done`, three times at most, six seconds apart, and says in the log which press did it.
+    ///
+    /// A busy app can miss XCTest's keyboard, and then the press stays with the system (read in the simulator's log, iPadOS 27.2:
+    /// `KCMD: match in` SpringBoard). None of the keys pressed here undoes what it did.
+    private func press(_ key: String, _ flags: XCUIElement.KeyModifierFlags, until done: () -> Bool) -> Bool {
+        for count in 1...3 {
+            app.typeKey(key, modifierFlags: flags)
+            if waitUntil(timeout: 6, done) {
+                print("[IPadMenuBarUITests] \(key), press \(count)")
+                return true
+            }
+        }
+        return false
     }
 
     /// Whether `field` has the keyboard.
@@ -176,16 +252,26 @@ final class IPadMenuBarUITests: XCTestCase {
     /// drawn then.
     private func menuBarItem(_ name: String) -> XCUIElement? {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let title = system.statusBars.descendants(matching: .any).matching(NSPredicate(format: "label == 'FRUS Explorer'")).firstMatch
         for _ in 0..<3 {
-            if title.exists {
-                title.tap()
+            if appsName.exists {
+                appsName.tap()
             } else {
                 system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 225, dy: 16)).tap()
             }
             if let found = menuElement(name, timeout: 4) { return found }
         }
         return nil
+    }
+
+    /// The app's name in the status bar, which Windowed Apps has and Full Screen Apps doesn't.
+    private var appsName: XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'FRUS Explorer'")).firstMatch
+    }
+
+    /// The app's tree and the system's, for a menu that isn't found: either can be the one that draws it.
+    private var trees: String {
+        "\(app.debugDescription)\n\(XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)"
     }
 
     /// An item of the menu that is open.

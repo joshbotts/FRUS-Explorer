@@ -80,9 +80,10 @@ public struct RecordedSearch: Identifiable, Sendable, Equatable {
     /// row for the words and one for the question. The words are the ones Search's own header has
     /// (``ResultSetScope/headerDescription``), by the same keys, so the log and the header can't come to differ.
     ///
-    /// The three lists that give a count read it from here: Research ▸ History, which is Complete History on the Mac;
-    /// Project Home's Recent Searches; and a session in Session Log. The row's own signature decides, so the rows an earlier
-    /// build wrote are worded by it too. One written before builds recorded a signature was a search for words.
+    /// The lists that give a count read it from here: Research ▸ History, which is Complete History on the Mac; the ten
+    /// searches in the Mac's History menu; Project Home's Recent Searches; and a session in Session Log. The row's own
+    /// signature decides, so the rows an earlier build wrote are worded by it too. One written before builds recorded a
+    /// signature was a search for words.
     ///
     /// - Parameters:
     ///   - count: The row's headline number.
