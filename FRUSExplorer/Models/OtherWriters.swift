@@ -30,12 +30,79 @@ protocol TellsObservers: PersistentModel {
     static var together: [Set<PartialKeyPath<Self>>] { get }
 }
 
+extension TellsObservers {
+    /// Each property by itself.
+    static var together: [Set<PartialKeyPath<Self>>] { [] }
+}
+
+// Every kind that the app stores (`ModelContainer.frusModelTypes`), as `OtherWritersTests` holds.
+
+extension AnnotationReview: TellsObservers {
+    static var together: [Set<PartialKeyPath<AnnotationReview>>] { [[\.contentHash, \.changeKind, \.reviewedAt]] }
+}
+extension ArchiveVisitPlan: TellsObservers {}
+extension ArchiveVisitDocument: TellsObservers {}
+extension ArchiveVisitTarget: TellsObservers {}
 extension Collection: TellsObservers {
     static var together: [Set<PartialKeyPath<Collection>>] { [[\.introductionText, \.introductionRichText]] }
 }
-
 extension CollectionEntry: TellsObservers {
-    static var together: [Set<PartialKeyPath<CollectionEntry>>] { [[\.text, \.richText]] }
+    // A note's words, or an excerpt's with where they stand.
+    static var together: [Set<PartialKeyPath<CollectionEntry>>] {
+        [[\.text, \.richText, \.excerptStart, \.excerptEnd, \.excerptRenderingVersion]]
+    }
+}
+extension CollectionTemplate: TellsObservers {
+    static var together: [Set<PartialKeyPath<CollectionTemplate>>] {
+        [[\.opening, \.bodyDepth, \.includeFootnotes, \.includeSourceNote, \.includeNotes, \.applyHighlights, \.includeHeadnotes]]
+    }
+}
+extension CustomVolumeScope: TellsObservers {}
+extension DocumentClassificationOverride: TellsObservers {
+    static var together: [Set<PartialKeyPath<DocumentClassificationOverride>>] { [[\.isEditorialNote, \.parsedIsEditorialNote]] }
+}
+extension DocumentHighlight: TellsObservers {
+    // The words, and where they stand in the text of one version of the volume.
+    static var together: [Set<PartialKeyPath<DocumentHighlight>>] {
+        [[\.startOffset, \.endOffset, \.selectedText, \.renderingVersion]]
+    }
+}
+extension DocumentTagAssignment: TellsObservers {}
+extension ExportHistoryEntry: TellsObservers {}
+extension GeneratedSummary: TellsObservers {
+    // A summary's words, with who wrote them and what they were made from.
+    static var together: [Set<PartialKeyPath<GeneratedSummary>>] {
+        [[\.responseText, \.responseFormat, \.wasChunked, \.authorship, \.writerName, \.sourceContentHash]]
+    }
+}
+extension PersonClusterOverride: TellsObservers {}
+extension Project: TellsObservers {
+    static var together: [Set<PartialKeyPath<Project>>] { [[\.defaultDateRangeStart, \.defaultDateRangeEnd]] }
+}
+extension ProjectLeadEntry: TellsObservers {}
+extension ReadingHistoryEntry: TellsObservers {}
+extension ResearchNote: TellsObservers {
+    static var together: [Set<PartialKeyPath<ResearchNote>>] { [[\.bodyText, \.richText]] }
+}
+extension SavedSearch: TellsObservers {
+    // What is searched for, which an older version of the app reads from the columns and this one from the data.
+    static var together: [Set<PartialKeyPath<SavedSearch>>] {
+        [[\.queryText, \.phraseText, \.prefixWildcard, \.booleanModeRaw, \.excludedTermsCSV, \.scopeFlags, \.dateRangeStart,
+          \.dateRangeEnd, \.subjectTagIdsCSV, \.documentTypeFilterRaw, \.personRef, \.sortOrder, \.parametersData]]
+    }
+}
+extension SearchHistoryEntry: TellsObservers {}
+extension SummarizationPrompt: TellsObservers {
+    static var together: [Set<PartialKeyPath<SummarizationPrompt>>] { [[\.promptText, \.responseFormat, \.schema]] }
+}
+extension SyncedPreferences: TellsObservers {}
+extension UserTag: TellsObservers {}
+extension WorkingCorpus: TellsObservers {
+    // The documents, and how they were captured.
+    static var together: [Set<PartialKeyPath<WorkingCorpus>>] {
+        [[\.documentKeys, \.capturedAt, \.sourceQuery, \.sourceDescription, \.indexedVolumeCountAtCapture, \.wasTruncatedAtCapture,
+          \.totalMatchCountAtCapture]]
+    }
 }
 
 // MARK: - OtherWriters
@@ -77,13 +144,21 @@ extension CollectionEntry: TellsObservers {
 /// iCloud, whose import writes to the store by a way of its own, and the app itself: an import of a research file, a summary and
 /// the passes over tags each save from a context of their own.
 ///
+/// ## What an erase meets
+/// Nothing here makes a row. What's erased here or elsewhere stays erased, with a row of it still changed on the screen (measured).
+///
+/// ## Where the history can't be read
+/// The app saves as it did before, and the log says so. Where it has been cut short since the last look, that look's place in it is
+/// gone, and the next goes by date.
+///
 /// ## What it costs
-/// About a millisecond for one of an import's saves, of 400 rows, and less with nothing new. For 20,000 rows that come in at once,
-/// 30 ms, and 70 where they're changes and 300 of them are held here. The pass that first changes a model takes 1.5 ms more, one
-/// that changes a thousand 20 ms, and one with nothing unsaved a hundredth of a millisecond (an M5 MacBook Air, L212).
+/// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and that's what a save
+/// of the app's pays. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows that they
+/// hold take a third of a second. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms (an M5
+/// MacBook Air, L212).
 ///
 /// Version history:
-///   1.0 — L212: initial implementation, for collections and their entries
+///   1.0 — L212: initial implementation
 @MainActor
 final class OtherWriters {
 
@@ -93,19 +168,38 @@ final class OtherWriters {
     /// Names the screens' own saves in the store's history, so that they aren't taken for another's.
     static let author = "FRUS Explorer's screens"
 
-    /// The kinds of model it looks after.
-    static let models: [any TellsObservers.Type] = [Collection.self, CollectionEntry.self]
+    /// The kinds of model it looks after: all that the app stores.
+    static let models: [any TellsObservers.Type] = [
+        AnnotationReview.self, ArchiveVisitPlan.self, ArchiveVisitDocument.self, ArchiveVisitTarget.self, Collection.self,
+        CollectionEntry.self, CollectionTemplate.self, CustomVolumeScope.self, DocumentClassificationOverride.self,
+        DocumentHighlight.self, DocumentTagAssignment.self, ExportHistoryEntry.self, GeneratedSummary.self,
+        PersonClusterOverride.self, Project.self, ProjectLeadEntry.self, ReadingHistoryEntry.self, ResearchNote.self,
+        SavedSearch.self, SearchHistoryEntry.self, SummarizationPrompt.self, SyncedPreferences.self, UserTag.self,
+        WorkingCorpus.self,
+    ]
+
+    /// A question to the store's history.
+    typealias Saves = HistoryDescriptor<DefaultHistoryTransaction>
 
     /// How long it waits after another's save, so that an import's many saves are read together.
     private static let pause: Duration = .milliseconds(100)
+
+    /// How much further back a look by date goes than the last one. A save is dated when it starts and can be read when it ends, so
+    /// a long one may be dated before a look that couldn't see it.
+    private static let longestSave: TimeInterval = 10
+
+    /// Reads the history.
+    private let read: (ModelContext, Saves) throws -> [DefaultHistoryTransaction]
+    /// Says in the log what couldn't be read.
+    private let say: (any Error, StaticString) -> Void
 
     /// The screens' context, while it looks after one.
     private var context: ModelContext?
     /// The notifications it follows.
     private var observers: [NSObjectProtocol] = []
-    /// The last entry of the history it has read, or `nil` before the first.
+    /// The last of others' saves it has read, or `nil` before the first.
     private var token: DefaultHistoryToken?
-    /// Where a look begins that can't go by ``token``: before the last one.
+    /// When the last look was, for one that can't go by ``token``.
     private var since = Date.now
     /// The look that waits after another's save.
     private var waiting: Task<Void, Never>?
@@ -121,8 +215,13 @@ final class OtherWriters {
     /// Whether it's reading now. A fetch of its own must not start it again.
     private var isTakingIn = false
 
-    /// Creates one that looks after nothing yet. A test makes its own; the app has ``shared``.
-    init() {}
+    /// Creates one that looks after nothing yet. The app has ``shared``. A test makes its own, and can give it a `read` that counts
+    /// or fails, and a `say` that listens.
+    init(reading read: @escaping (ModelContext, Saves) throws -> [DefaultHistoryTransaction] = { try $0.fetchHistory($1) },
+         saying say: @escaping (any Error, StaticString) -> Void = { FailureWords.note($0, $1) }) {
+        self.read = read
+        self.say = say
+    }
 
     /// Starts looking after `context`: once, at launch, for the screens' own.
     ///
@@ -188,16 +287,24 @@ final class OtherWriters {
         takeIn()
         noted.formUnion(changed.map(\.persistentModelID))
         let reader = Self.reader(of: context)
-        for model in Self.models { keepCopies(of: model, among: changed, reader: reader) }
+        let ids = Dictionary(grouping: changed.map(\.persistentModelID), by: \.entityName)
+        for model in Self.models { if let ids = ids[Schema.entityName(for: model)] { keepCopies(of: model, ids, reader: reader) } }
     }
 
-    /// Keeps the store's copy of each model of one kind among `changed`.
-    private func keepCopies<Model: TellsObservers>(of type: Model.Type, among changed: [any PersistentModel], reader: ModelContext) {
-        let ids = Set(changed.lazy.compactMap { ($0 as? Model)?.persistentModelID })
-        guard !ids.isEmpty,
-              let copies = try? reader.fetch(FetchDescriptor<Model>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
-        else { return }
-        for copy in copies { stored[copy.persistentModelID] = copy }
+    /// Keeps the store's copy of each model of one kind among `ids`.
+    private func keepCopies<Model: TellsObservers>(of type: Model.Type, _ ids: [PersistentIdentifier], reader: ModelContext) {
+        for copy in fetched(type, Set(ids), in: reader) { stored[copy.persistentModelID] = copy }
+    }
+
+    /// The models of one kind among `ids` as the store has them, read into `context`.
+    private func fetched<Model: PersistentModel>(_ type: Model.Type, _ ids: Set<PersistentIdentifier>,
+                                                 in context: ModelContext) -> [Model] {
+        do {
+            return try context.fetch(FetchDescriptor<Model>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
+        } catch {
+            say(error, "Reading what another device changed")
+            return []
+        }
     }
 
     /// A context of its own over the store that `context` is of.
@@ -225,64 +332,71 @@ final class OtherWriters {
         defer { isTakingIn = false }
         let reader = Self.reader(of: context)
         let now = Date.now
-        let found = history(reader)
+        let others = othersSaves(reader)
         since = now
-        guard let last = found.last else { return }
+        guard let last = others.last else { return }
         token = last.token
-        let others = found.filter { $0.author != Self.author }
-        guard !others.isEmpty else { return }
-        for model in Self.models { take(model, from: others, reader: reader) }
+        // Sorted once by kind: an import's save has hundreds of changes, and there are two dozen kinds.
+        var updates: [String: [any HistoryUpdate]] = [:]
+        for change in others.lazy.flatMap(\.changes) {
+            if case .update(let update) = change { updates[update.changedPersistentIdentifier.entityName, default: []].append(update) }
+        }
+        for model in Self.models { if let updates = updates[Schema.entityName(for: model)] { take(model, updates, reader: reader) } }
     }
 
-    /// Every save since the last look, whoever made it. By date for the first look, and where the store has cut its history short
-    /// since the last one and no longer has the entry that look ended on.
-    private func history(_ reader: ModelContext) -> [DefaultHistoryTransaction] {
-        typealias Saves = HistoryDescriptor<DefaultHistoryTransaction>
-        if let token, let found = try? reader.fetchHistory(Saves(predicate: #Predicate { $0.token > token })) { return found }
-        let start = since
+    /// What others have saved since the last look, in the order they saved it. The screens' own saves aren't read: after one of
+    /// 20,000 rows that took 45 ms. By date until the first of others' saves, and where the store has cut its history short since
+    /// the last look and no longer has the save that look ended on.
+    private func othersSaves(_ reader: ModelContext) -> [DefaultHistoryTransaction] {
+        // A save that nobody signed is another's too: the store leaves those out of what "isn't ours" unless they're asked for.
+        let ours: String? = Self.author
+        if let token {
+            do {
+                return try read(reader, Saves(predicate: #Predicate { $0.token > token && ($0.author == nil || $0.author != ours) }))
+            } catch {
+                self.token = nil
+                say(error, "Reading what others have saved since the last look")
+            }
+        }
+        let start = since.addingTimeInterval(-Self.longestSave)
         do {
-            return try reader.fetchHistory(Saves(predicate: #Predicate { $0.timestamp > start }))
+            return try read(reader, Saves(predicate: #Predicate { $0.timestamp > start && ($0.author == nil || $0.author != ours) }))
         } catch {
-            #if DEBUG
-            print("[OtherWriters] The store's history couldn't be read: \(error)")
-            #endif
+            say(error, "Reading what others have saved lately")
             return []
         }
     }
 
-    /// Takes in what `others` changed in the models of one kind that the context holds.
-    private func take<Model: TellsObservers>(_ type: Model.Type, from others: [DefaultHistoryTransaction], reader: ModelContext) {
+    /// Takes in what `updates` changed in the models of one kind that the context holds.
+    private func take<Model: TellsObservers>(_ type: Model.Type, _ updates: [any HistoryUpdate], reader: ModelContext) {
         guard let context else { return }
         var changed: [PersistentIdentifier: Set<PartialKeyPath<Model>>] = [:]
-        for change in others.lazy.flatMap(\.changes) {
-            guard case .update(let update) = change, let update = update as? DefaultHistoryUpdate<Model> else { continue }
+        for update in updates.lazy.compactMap({ $0 as? DefaultHistoryUpdate<Model> }) {
             changed[update.changedPersistentIdentifier, default: []].formUnion(update.updatedAttributes)
         }
-        var unchangedHere: [PersistentIdentifier] = []
+        var unchangedHere: Set<PersistentIdentifier> = []
         for (id, fields) in changed {
             guard let held: Model = context.registeredModel(for: id), !held.isDeleted else { continue }
             if held.hasChanges {
                 merge(fields, into: held, reader: reader)
             } else {
-                unchangedHere.append(id)
+                unchangedHere.insert(id)
                 // A copy from before a change that was taken back and never saved.
                 stored[id] = nil
                 noted.remove(id)
             }
         }
         guard !unchangedHere.isEmpty else { return }
-        _ = try? context.fetch(FetchDescriptor<Model>(predicate: #Predicate { unchangedHere.contains($0.persistentModelID) }))
-        for id in unchangedHere {
-            guard let held: Model = context.registeredModel(for: id), let fields = changed[id] else { continue }
-            for field in fields { tellObservers(of: field, in: held) }
+        // A model that has been erased since isn't among them, and nobody is told to read it again.
+        for held in fetched(type, unchangedHere, in: context) {
+            for field in changed[held.persistentModelID] ?? [] { tellObservers(of: field, in: held) }
         }
     }
 
     /// Copies `fields`, as another writer left them, into `held`, which has something unsaved. What the reader has changed here stays.
     private func merge<Model: TellsObservers>(_ fields: Set<PartialKeyPath<Model>>, into held: Model, reader: ModelContext) {
         let id = held.persistentModelID
-        guard let theirs = try? reader.fetch(FetchDescriptor<Model>(predicate: #Predicate { $0.persistentModelID == id })).first
-        else { return }
+        guard let theirs = fetched(Model.self, [id], in: reader).first else { return }
         for field in fields.subtracting(changedHere(among: fields, of: held)) { copy(field, from: theirs, to: held) }
         stored[id] = theirs
         // The two together are later than either, and an import keeps whichever copy has the later date.

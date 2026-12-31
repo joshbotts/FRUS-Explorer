@@ -101,6 +101,12 @@ struct TwoWriters {
         return entries.compactMap { mine in all.first { $0.id == mine.id } }
     }
 
+    /// How many collections and entries the file has now.
+    func rowsLeft() throws -> Int {
+        let context = ModelContext(try Self.open(url))
+        return try context.fetchCount(FetchDescriptor<Collection>()) + context.fetchCount(FetchDescriptor<CollectionEntry>())
+    }
+
     /// The documents of the collection as the screens hold it, in order.
     var documents: [String] { CollectionEntryOrdering.modelOrder(of: collection).map(\.documentId) }
 
@@ -395,6 +401,125 @@ struct OtherWritersTests {
         #expect(stored.map(\.text) == ["older 0", "older 2"] && stored[0].includeFootnotesOverride == true)
     }
 
+    // MARK: It stands before every save in the app
+
+    @Test("It looks after every kind of model that the app stores")
+    func everyKind() {
+        #expect(Set(OtherWriters.models.map { ObjectIdentifier($0) }) == Set(ModelContainer.frusModelTypes.map { ObjectIdentifier($0) }), """
+            A model that OtherWriters doesn't know goes back to what a screen held at the next save here, whatever another device \
+            has made of it since. Add it to `OtherWriters.models`, and what is one thing to the reader to its `together`.
+            """)
+    }
+
+    @Test("With nothing changed elsewhere, a save here reads none of the app's own saves, and takes no time that anyone could feel")
+    func aSaveCostsNothing() async throws {
+        let two = try TwoWriters(Array(repeating: .document, count: 400)), looks = Looks(), others = OtherWriters(reading: looks.read)
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        // The first look reads the save that made the store, before the screens' saves had a name.
+        others.takeIn()
+        looks.saves = 0
+        // A save of every row, whose changes the next look would have to read to know that they're the app's own.
+        for entry in two.entries { entry.sortOrder += 1 }
+        try two.screens.save()
+        var took: [Duration] = []
+        for turn in 0..<21 {
+            two.entries[7].titleOverride = "The meeting, \(turn)"
+            await TwoWriters.endOfPass()
+            took.append(ContinuousClock().measure { others.takeIn() })
+            try two.screens.save()
+        }
+        #expect(looks.times > 21 && looks.saves == 0, "\(looks.times) looks read \(looks.saves) saves")
+        // One picture of a screen that draws sixty a second. The middle one of 21, since the Mac may be busy with something else.
+        let middle = took.sorted()[took.count / 2]
+        #expect(middle < .milliseconds(16), "the look before a save takes \(middle)")
+    }
+
+    /// How everything goes.
+    enum Erase: String, CaseIterable, Sendable {
+        /// Each row by itself, as iCloud's import deletes it.
+        case rowByRow
+        /// Each kind at once, as *Erase Everything* deletes it.
+        case byKind
+    }
+
+    @Test("What is erased elsewhere stays erased, with a row and its collection still changed here",
+          arguments: TwoWriters.Writer.allCases, Erase.allCases)
+    func erasedElsewhere(writer: TwoWriters.Writer, erase: Erase) async throws {
+        let two = try TwoWriters([.document, .prose]), log = Log(), others = OtherWriters(saying: log.say)
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].text = "typed here"
+        two.collection.name = "Vienna, June 1961"
+        await TwoWriters.endOfPass()
+        try two.elsewhere(writer) { context, collection, theirs in
+            switch erase {
+            case .rowByRow:
+                for entry in theirs { context.delete(entry) }
+                context.delete(collection)
+            case .byKind:
+                for kind in ResetInventory.erased { try context.delete(model: kind) }
+            }
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        two.entries[0].includeFootnotesOverride = true
+        await TwoWriters.endOfPass()
+        try two.screens.save()
+        #expect(try two.rowsLeft() == 0, "a save here brought back what was erased")
+        #expect(log.lines.isEmpty, "\(log.lines)")
+    }
+
+    @Test("Erase Everything stays, though a row that a screen still holds is changed after it")
+    func erasedHere() async throws {
+        let two = try TwoWriters([.document, .prose]), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].text = "typed here"
+        await TwoWriters.endOfPass()
+        // As Settings erases (`EraseEverythingView`).
+        ResetInventory.settle(two.screens)
+        for kind in ResetInventory.erased {
+            try two.screens.delete(model: kind)
+            #expect(try ResetInventory.isGone(kind, from: two.screens))
+        }
+        two.entries[0].includeFootnotesOverride = true
+        two.collection.name = "Vienna, June 1961"
+        await TwoWriters.endOfPass()
+        try two.screens.save()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(try two.rowsLeft() == 0, "a save here brought back what was erased")
+    }
+
+    @Test("Where the history was cut short since the last look, what another device changed comes in all the same, and the log says so once")
+    func aHistoryCutShort() async throws {
+        let two = try TwoWriters(), log = Log(), others = OtherWriters(saying: log.say)
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[0].text = "newer 0" }
+        #expect(await TwoWriters.settle { two.entries[0].text == "newer 0" })
+        try ModelContext(TwoWriters.open(two.url)).deleteHistory(OtherWriters.Saves())
+        for place in 1...2 {
+            try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[place].text = "newer \(place)" }
+            #expect(await TwoWriters.settle { two.entries[place].text == "newer \(place)" }, "the entry holds \(two.entries[place].text ?? "nothing")")
+        }
+        #expect(log.lines == ["Reading what others have saved since the last look"])
+    }
+
+    @Test("Where the history can't be read, a save here is as it was before, and the log says why")
+    func aHistoryThatCannotBeRead() async throws {
+        struct Unreadable: Error {}
+        let two = try TwoWriters(), log = Log(), others = OtherWriters(reading: { _, _ in throw Unreadable() }, saying: log.say)
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].includeFootnotesOverride = true
+        await TwoWriters.endOfPass()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[0].text = "newer 0" }
+        try two.screens.save()
+        let stored = try two.stored()
+        #expect(stored[1].includeFootnotesOverride == true && stored[0].text == "newer 0")
+        #expect(!log.lines.isEmpty && log.lines.allSatisfy { $0 == "Reading what others have saved lately" }, "\(log.lines)")
+    }
+
     @Test("Numbering the rows changes only those that move")
     func numberingChangesWhatMoves() throws {
         let two = try TwoWriters([.document, .document, .document, .document])
@@ -403,6 +528,27 @@ struct OtherWritersTests {
         #expect(!two.screens.hasChanges, "an outline in its own order was written again")
         CollectionEntryOrdering.renumber([rows[0], rows[2], rows[1], rows[3]], in: two.collection)
         #expect(Set(two.screens.changedModelsArray.compactMap { ($0 as? CollectionEntry)?.documentId }) == ["d2", "d3"])
+    }
+
+    /// Reads the history as the app does, and counts.
+    private final class Looks {
+        /// How often it was read, and how many saves that gave in all.
+        var times = 0, saves = 0
+
+        func read(_ context: ModelContext, _ question: OtherWriters.Saves) throws -> [DefaultHistoryTransaction] {
+            let found = try context.fetchHistory(question)
+            times += 1
+            saves += found.count
+            return found
+        }
+    }
+
+    /// Listens to what goes in the log.
+    private final class Log {
+        /// What was said to have failed, in order.
+        var lines: [String] = []
+
+        func say(_ error: any Error, _ what: StaticString) { lines.append(String(describing: what)) }
     }
 
     /// Counts what an observer was told.

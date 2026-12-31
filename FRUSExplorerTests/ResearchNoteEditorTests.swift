@@ -255,6 +255,89 @@ struct ResearchNoteEditorTests {
         #expect(!empty.hasChanges, "an empty new note asks before closing")
     }
 
+    // MARK: - What another device changed meanwhile (L212)
+
+    /// A stored note and an editor open on it, whose note another device then changes. The app brings
+    /// such a change into the note that the editor holds (`OtherWriters`), so here it's made on the note.
+    ///
+    /// The container comes with them: a store whose container is gone ends the run.
+    private static func editorOnAChangedNote() throws -> (editor: ResearchNoteEditorViewModel, note: ResearchNote, tags: [UUID],
+                                                          container: ModelContainer) {
+        let container = try ModelContainer.makeTestContainer(), context = container.mainContext, tags = [UUID(), UUID(), UUID()]
+        let note = ResearchNote(documentId: "d1", volumeId: "frus1961-63v06", bodyText: "older", projectIds: [UUID()],
+                                userTagIds: [tags[0]])
+        note.richText = Data("older, formatted".utf8)
+        context.insert(note)
+        try context.save()
+        let editor = ResearchNoteEditorViewModel(documentId: "d1", volumeId: "frus1961-63v06", activeProjectId: nil, noteToEdit: note)
+        note.bodyText = "newer"
+        note.richText = Data("newer, formatted".utf8)
+        note.userTagIds = [tags[0], tags[1]]
+        try context.save()
+        return (editor, note, tags, container)
+    }
+
+    @Test("A tag added in the editor joins one that another device has given the note, and the words it changed stay (L212)")
+    func saveKeepsWhatWasNotChangedHere() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.userTagIds.append(tags[2])
+        editor.save(context: container.mainContext)
+        #expect(note.userTagIds == tags, "a tag given on another device was taken off")
+        #expect(note.bodyText == "newer" && note.richText == Data("newer, formatted".utf8), "the note reads \(note.bodyText)")
+    }
+
+    @Test("A tag taken off in the editor goes, and the one from another device stays (L212)")
+    func saveTakesOffOneTag() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.userTagIds = []
+        editor.save(context: container.mainContext)
+        #expect(note.userTagIds == [tags[1]])
+    }
+
+    @Test("Words changed in the editor are the later ones, and the note keeps the tags another device gave it (L212)")
+    func wordsChangedHereAreSaved() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.bodyText = "typed here"
+        editor.richText = nil
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "typed here" && note.richText == nil && note.userTagIds == [tags[0], tags[1]])
+    }
+
+    @Test("Save with nothing changed in the editor changes nothing, and every copy of the note is made one (L212)")
+    func saveWithNothingChanged() throws {
+        let (editor, note, _, container) = try Self.editorOnAChangedNote(), context = container.mainContext
+        editor.save(context: context)
+        #expect(!context.hasChanges, "a note that nobody changed here is written again")
+
+        let copy = ResearchNote(documentId: "d1", volumeId: "frus1961-63v06", bodyText: "older")
+        copy.id = note.id
+        context.insert(copy)
+        editor.save(context: context)
+        #expect(copy.bodyText == "newer" && copy.richText == note.richText && copy.userTagIds == note.userTagIds
+                && copy.projectIds == note.projectIds)
+    }
+
+    @Test("A project's form saves the text that was changed in it, and leaves the other as another device has it (L212)")
+    func aProjectsFormSavesWhatWasChanged() {
+        let project = Project(name: "Berlin", researchQuestion: "Why then?")
+        var name = FormText(project.name), question = FormText(project.researchQuestion ?? "")
+        project.name = "Berlin and Vienna"
+        question.text = " Why in August? \n"
+        ProjectEditorView.write(name: name, researchQuestion: question, to: project)
+        #expect(project.name == "Berlin and Vienna", "a name changed on another device went back")
+        #expect(project.researchQuestion == "Why in August?")
+
+        name.text = "Vienna"
+        question = FormText("Why in August?")
+        question.text = " "
+        ProjectEditorView.write(name: name, researchQuestion: question, to: project)
+        #expect(project.name == "Vienna" && project.researchQuestion == nil)
+        // A space at the end is no change: the text is stored without it.
+        name = FormText("Vienna")
+        name.text = "Vienna "
+        #expect(!name.isChanged)
+    }
+
     /// Inserting a summary changes the body and links the summary, and both are what Save writes.
     @Test("Inserting a summary into a new note is a change")
     func insertingASummaryIsAChange() throws {

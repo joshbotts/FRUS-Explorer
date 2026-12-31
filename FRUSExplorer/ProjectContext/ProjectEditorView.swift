@@ -40,6 +40,7 @@ import SwiftData
 ///          ellipsis-menu-only on macOS. The host still presents the merge picker.
 ///   1.3 — L174 (the owner's answers 788, 794 and 813): Delete Project's question names the project, says what goes with
 ///          it and what stays, and hangs on the button, so its arrow points there
+///   1.4 — L212: Save writes only what the reader changed in the form (``FormText``)
 struct ProjectEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -68,8 +69,8 @@ struct ProjectEditorView: View {
     /// How many projects exist, so Merge can disable itself when there is nothing to merge into.
     let peerProjectCount: Int
 
-    @State private var name: String
-    @State private var researchQuestion: String
+    @State private var name: FormText
+    @State private var researchQuestion: FormText
     /// The question Delete Project asks (`DeleteQuestion`, L174), written as it is asked.
     @State private var deleteQuestion: DeleteQuestion?
     @State private var showDeleteConfirmation = false
@@ -86,8 +87,8 @@ struct ProjectEditorView: View {
         self.onMergeRequested = onMergeRequested
         self.onDeleted = onDeleted
         self.peerProjectCount = peerProjectCount
-        _name = State(initialValue: projectToEdit?.name ?? "")
-        _researchQuestion = State(initialValue: projectToEdit?.researchQuestion ?? "")
+        _name = State(initialValue: FormText(projectToEdit?.name ?? ""))
+        _researchQuestion = State(initialValue: FormText(projectToEdit?.researchQuestion ?? ""))
     }
 
     /// Localized sheet title — "New Project" or "Edit Project".
@@ -101,7 +102,7 @@ struct ProjectEditorView: View {
 
     /// Whether Save is disabled (empty project name).
     private var saveDisabled: Bool {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        name.trimmed.isEmpty
     }
 
     var body: some View {
@@ -197,7 +198,7 @@ struct ProjectEditorView: View {
                 TextField(
                     String(localized: "project.editor.name.placeholder",
                            defaultValue: "Project name"),
-                    text: $name
+                    text: $name.text
                 )
                 .accessibilityLabel(
                     String(localized: "project.editor.name.a11y",
@@ -207,7 +208,7 @@ struct ProjectEditorView: View {
 
             Section(String(localized: "project.editor.question.header",
                            defaultValue: "Research Question")) {
-                TextEditor(text: $researchQuestion)
+                TextEditor(text: $researchQuestion.text)
                     .frame(minHeight: 100)
                     .accessibilityLabel(
                         String(localized: "project.editor.question.a11y",
@@ -271,12 +272,17 @@ struct ProjectEditorView: View {
 
     // MARK: - Save
 
+    /// Writes onto `project` what the reader changed in the form, and nothing else (L212).
+    static func write(name: FormText, researchQuestion: FormText, to project: Project) {
+        if name.isChanged { project.name = name.trimmed }
+        if researchQuestion.isChanged { project.researchQuestion = researchQuestion.trimmed.isEmpty ? nil : researchQuestion.trimmed }
+    }
+
     private func saveProject() {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedQ = researchQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmed
+        let trimmedQ = researchQuestion.trimmed
         if let project = projectToEdit {
-            project.name = trimmedName
-            project.researchQuestion = trimmedQ.isEmpty ? nil : trimmedQ
+            Self.write(name: name, researchQuestion: researchQuestion, to: project)
         } else {
             let project = Project(
                 name: trimmedName,
@@ -308,4 +314,33 @@ struct ProjectEditorView: View {
         print("[ProjectContext] Saved project '\(trimmedName)'")
         #endif
     }
+}
+
+// MARK: - FormText
+
+/// A text that a form holds until Save, with what it was when the form took it (L212).
+///
+/// Save writes it only where the reader has changed it. A form that wrote all its texts put back a project's name that another
+/// device had changed while the form stood open, when only the question was edited here.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+struct FormText: Equatable {
+
+    /// The text as it is in the form.
+    var text: String
+    /// What it was when the form took it.
+    private(set) var opening: String
+
+    /// Takes `text` from what is stored.
+    init(_ text: String) {
+        self.text = text
+        opening = text
+    }
+
+    /// Whether the reader has changed it here.
+    var isChanged: Bool { trimmed != opening.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The text as it's stored: without spaces or empty lines at either end.
+    var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

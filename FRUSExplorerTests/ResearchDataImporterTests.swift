@@ -33,6 +33,7 @@ import SwiftData
 ///   1.1 — L47: version 8's saved template, written as a `CollectionTemplate`
 ///   1.2 — L193: version 9's file, the report's sentence over a file of version 8, and the progress line
 ///   1.3 — L207: the names of the highlight colors, in both
+///   1.4 — L212: a save on the screens after an import leaves what it brought
 @MainActor
 @Suite("Import from JSON: the plan written into the app's store")
 struct ResearchDataImporterTests {
@@ -303,6 +304,30 @@ struct ResearchDataImporterTests {
 
     /// A note stored as two copies under one id takes the file's newer copy in both, as an edit is
     /// written to each, so the copies keep one text.
+    @Test("What an import brought stays, though the screens held the older note and save it again (L212)")
+    func aSaveAfterAnImportLeavesWhatItBrought() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let screens = container.mainContext, others = OtherWriters()
+        others.start(observing: screens)
+        defer { others.stop() }
+        let file = try Self.file(version: ResearchDataEnvelope.currentFormatVersion)
+        let fileNote = try #require(file.envelope.notes.first)
+        // The note as the screens hold it, older than the file's.
+        let note = ResearchNote(documentId: fileNote.documentId, volumeId: fileNote.volumeId, bodyText: "older")
+        note.id = fileNote.id
+        note.lastModified = try Self.date("2001-01-01T00:00:00Z")
+        screens.insert(note)
+        try screens.save()
+
+        try await Self.importFile(file, into: container)
+        #expect(await TwoWriters.settle { note.bodyText == fileNote.bodyText }, "the note on the screen reads \(note.bodyText)")
+        note.projectIds.append(UUID())
+        try screens.save()
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<ResearchNote>()).first { $0.id == fileNote.id })
+        #expect(stored.bodyText == fileNote.bodyText, "a save here put the older words back")
+        #expect(stored.projectIds == note.projectIds)
+    }
+
     @Test("A replacement is written to every stored copy")
     func aReplacementReachesEveryCopy() async throws {
         let container = try ModelContainer.makeTestContainer()
