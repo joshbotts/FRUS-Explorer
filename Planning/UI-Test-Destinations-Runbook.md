@@ -3019,7 +3019,8 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
 - **Three put the phone on its side,** at L, AX3 and AX5. The choice of Keywords or Meaning can be tapped, and shares a line with the buttons. The banner is one line. After a finger has moved the page, a result has 80 points or more between the field and the banner, and a pull brings the choice back.
 - **Two hold it upright,** at AX3 and AX5, where the rows over the results leave one no room either.
 - **One brings a result from further down to the top** and turns the phone, turns it back, and turns it over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another result's.
-- **One does that for the Concordance,** moved to the side first, and for the Timeline as a list. A turn makes those anew.
+- **One does that for the Concordance,** moved to the side first, and for the Timeline's list, moved down. A turn makes those anew, and the Timeline reads its dates again before it has a list to put back.
+- **One turns it under the Meaning strip's sheet,** at XXXL, where the strip is one row with an ⓘ. The row is made anew, and the sheet stays up.
 - **One reads where the title stands.** On its side the field takes the title's place and the title goes to the left. Upright again, it's in the middle.
 
 **What it found.** On an iPhone SE on its side, at the standard size, 15 points were left for the list, which didn't scroll the rows away, and from XXXL up the choice was behind the field as well. An iPhone 17 showed the first heading's first line at L and nothing at AX3.

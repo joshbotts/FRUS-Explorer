@@ -110,7 +110,7 @@ is the index, not the entry.
 | `ResultSelectionBarFitTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; on a simulator just booted, run one test first |
 | `SearchWithinResultsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; needs no search model; allow 600 s a test; on a simulator just booted, run one test first |
 | `SearchLayerBaseRowFitTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 5 tests, 5 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
-| `SearchOnItsSideTests` (in `SearchWithinResultsTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 8 tests, 8 passed on each; iPhone-only, self-skips at iPad width; turns the phone; allow 300 s a test |
+| `SearchOnItsSideTests` (in `SearchWithinResultsTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 9 tests, 9 passed on each; iPhone-only, self-skips at iPad width; turns the phone; allow 300 s a test |
 | `SaveSearchSheetTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the launch's first Save this search; allow 600 s a test |
 | `SearchWithinTheWholeMatchTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `MeaningStripFitTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; needs no search model |

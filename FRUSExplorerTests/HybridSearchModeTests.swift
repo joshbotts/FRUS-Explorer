@@ -2246,10 +2246,65 @@ struct SemanticFallbackRunTests {
         let squeezed = code.filter { !$0.isWhitespace }
         #expect(!squeezed.contains("Task{") && !squeezed.contains("Task.detached"),
                 "the view starts a task SwiftUI does not own")
-        #expect(squeezed.contains("SemanticModelOfferCard{offerRequests+=1}"),
+        #expect(squeezed.contains("SemanticModelOfferCard{search.modelIsReady()}") && squeezed.contains("funcmodelIsReady(){offerRequests+=1}"),
                 "the offer card asks for its search by moving the task's key")
         #expect(squeezed.components(separatedBy: ".task(id:").count - 1 == 1, "the view has one task")
-        #expect(squeezed.contains(".task(id:RunKey(searchVersion:searchVersion,offerRequests:offerRequests)){"
-                                  + "awaitsearch.enter(query:query,engine:engine)}"))
+        // The key is the search's own since row L200, which has a host hold it.
+        #expect(squeezed.contains(".task(id:runKey){awaitsearch.enter(query:query,engine:engine,for:runKey)}"))
+        #expect(squeezed.contains("RunKey(searchVersion:searchVersion,offerRequests:search.offerRequests)"))
+    }
+
+    /// Turning a phone makes the view anew, and so does a document opened over it. Search holds the machine, and the search it ran
+    /// isn't run again (row L200).
+    @Test("A view made anew over the same search keeps what was found, and shows nothing of another search's")
+    func aViewMadeAnewKeepsWhatWasFound() async {
+        let model = SemanticFallbackSearch()
+        let stand = HeldFallbackEngine()
+        let first = SemanticFallbackSearch.RunKey(searchVersion: 3, offerRequests: 0)
+        #expect(model.phase(for: first) == .hidden)
+        await model.enter(query: "first", engine: stand.engine, for: first)
+        #expect(listed(model.phase(for: first)) == ["first"])
+
+        // Anything that ran now would wait, and be seen searching.
+        stand.held = ["first"]
+        await model.enter(query: "first", engine: stand.engine, for: first)
+        #expect(!stand.isWaiting("first"), "the search ran again")
+        #expect(listed(model.phase(for: first)) == ["first"])
+
+        // The next search that finds nothing is another: the first one's matches aren't shown under it, before its run or after.
+        let second = SemanticFallbackSearch.RunKey(searchVersion: 4, offerRequests: 0)
+        #expect(model.phase(for: second) == .hidden)
+        await model.enter(query: "second", engine: nil, for: second)
+        #expect(model.phase(for: second) == .hidden)
+        await model.enter(query: "second", engine: stand.engine, for: second)
+        #expect(listed(model.phase(for: second)) == ["second"], "a run that ended with nothing to ask is run again")
+        #expect(model.phase(for: first) == .hidden)
+    }
+
+    @Test("A run that was cut short by the phone's turning is run again, and so is one that ended in the offer")
+    func aRunCutShortIsRunAgain() async {
+        let model = SemanticFallbackSearch()
+        let stand = HeldFallbackEngine()
+        stand.held = ["first"]
+        let engine = stand.engine, key = SemanticFallbackSearch.RunKey(searchVersion: 3, offerRequests: 0)
+        let cut = Task { await model.enter(query: "first", engine: engine, for: key) }
+        while !stand.isWaiting("first") { await Task.yield() }
+        cut.cancel()
+        stand.letGo("first")
+        await cut.value
+        stand.held = []
+        await model.enter(query: "first", engine: engine, for: key)
+        #expect(listed(model.phase(for: key)) == ["first"])
+
+        let absent = SemanticFallbackSearch.Engine(
+            modelStatus: { AppState.SemanticModelStatus(isAvailable: true, verifiedURL: nil, bytesOnDisk: 0, failure: nil) },
+            search: engine.search, resolve: engine.resolve)
+        let later = SemanticFallbackSearch.RunKey(searchVersion: 4, offerRequests: 0)
+        await model.enter(query: "later", engine: absent, for: later)
+        #expect(model.phase(for: later) == .offer)
+        model.modelIsReady()
+        #expect(model.offerRequests == 1)
+        await model.enter(query: "later", engine: engine, for: later)
+        #expect(listed(model.phase(for: later)) == ["later"], "the model came down meanwhile")
     }
 }

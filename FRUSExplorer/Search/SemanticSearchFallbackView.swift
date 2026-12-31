@@ -32,6 +32,8 @@ import SwiftUI
 ///         the card's requests, where it ran in a `Task` nothing cancelled
 ///   1.5 — 2026-11-24: FRUS Explorer Light's S27a — the caption's sentences are FRUSCoreKit's (``SemanticFallbackCopy``)
 ///   1.6 — 2026-12-31 (row L199, #2410): the documents it lists are looked up through the search service
+///   1.7 — 2026-12-31 (row L200): a host can hold the search (`held`), as Search does for a phone that is turned, which makes this
+///         view anew: what it found stays
 struct SemanticSearchFallbackView: View {
 
     /// The executed query, verbatim (the submitted one, never the live field).
@@ -42,23 +44,19 @@ struct SemanticSearchFallbackView: View {
     let hasActiveFilters: Bool
     /// Opens a document the reader holds — each platform routes its own way.
     let openEntry: (DocumentBrowserEntry) -> Void
+    /// The search, where the host holds it for a view made in this one's place. It's this view's own otherwise.
+    var held: SemanticFallbackSearch? = nil
 
     @Environment(AppState.self) private var appState
 
-    /// What the surface shows, and the runs that decide it (#1685).
-    @State private var search = SemanticFallbackSearch()
+    @State private var own = SemanticFallbackSearch()
 
-    /// How many times the offer card has asked for the search since the model came down: part of the key of the
-    /// view's one task, so the card's search runs in that task, and is cancelled with it when the host's search
-    /// changes or the view goes away.
-    @State private var offerRequests = 0
+    /// What the surface shows, and the runs that decide it (#1685).
+    private var search: SemanticFallbackSearch { held ?? own }
 
     /// What the view's one task is keyed on.
-    private struct RunKey: Equatable {
-        /// The host's executed-search version.
-        let searchVersion: Int
-        /// The offer card's requests.
-        let offerRequests: Int
+    private var runKey: SemanticFallbackSearch.RunKey {
+        SemanticFallbackSearch.RunKey(searchVersion: searchVersion, offerRequests: search.offerRequests)
     }
 
     var body: some View {
@@ -67,13 +65,11 @@ struct SemanticSearchFallbackView: View {
         // would attach to that EmptyView and never fire — the phase machine would be stuck
         // at `.hidden` forever. The VStack is a real container; its task always runs.
         VStack(spacing: 0) {
-            switch search.phase {
+            switch search.phase(for: runKey) {
             case .hidden:
                 EmptyView()
             case .offer:
-                SemanticModelOfferCard {
-                    offerRequests += 1
-                }
+                SemanticModelOfferCard { search.modelIsReady() }
             case .searching:
                 searchingRow
             case .results(let hits, let unscored, let unscoredVolumes, let downloadingVolumes):
@@ -85,9 +81,7 @@ struct SemanticSearchFallbackView: View {
                 failedRow(message)
             }
         }
-        .task(id: RunKey(searchVersion: searchVersion, offerRequests: offerRequests)) {
-            await search.enter(query: query, engine: engine)
-        }
+        .task(id: runKey) { await search.enter(query: query, engine: engine, for: runKey) }
     }
 
     // MARK: - What a run asks of the app
@@ -263,9 +257,18 @@ struct SemanticSearchFallbackView: View {
 ///
 /// Version history:
 ///   1.0 — #1685: the phase machine of `SemanticSearchFallbackView` 1.3, with the runs' check
+///   1.1 — 2026-12-31 (row L200): what a search found stands for a view made anew over the same search (``RunKey``)
 @MainActor
 @Observable
 final class SemanticFallbackSearch {
+
+    /// What a run is for: a view's task is keyed on it.
+    struct RunKey: Equatable {
+        /// The host's executed-search version.
+        let searchVersion: Int
+        /// The offer card's requests.
+        let offerRequests: Int
+    }
 
     /// What the surface is currently showing.
     enum Phase: Equatable {
@@ -317,6 +320,24 @@ final class SemanticFallbackSearch {
     /// What the surface shows.
     private(set) var phase: Phase = .hidden
 
+    /// How many times the offer card has asked for the search since the model came down: part of the key of the
+    /// view's one task, so the card's search runs in that task, and is cancelled with it when the host's search
+    /// changes or the view goes away.
+    private(set) var offerRequests = 0
+
+    /// What the run that ``phase`` belongs to is for.
+    private var current: RunKey?
+
+    /// What the last search to end was for, or `nil` once another run has begun.
+    @ObservationIgnored private var finished: RunKey?
+
+    /// What the surface shows for a search: ``phase``, and nothing where that is of another search, which a host that holds this
+    /// has kept.
+    func phase(for key: RunKey) -> Phase { current?.searchVersion == key.searchVersion ? phase : .hidden }
+
+    /// The offer card's model is here, and its search can run.
+    func modelIsReady() { offerRequests += 1 }
+
     /// The runs started, numbered, so that a run another one replaced writes nothing.
     @ObservationIgnored private var runs = SearchRunLedger()
 
@@ -326,7 +347,15 @@ final class SemanticFallbackSearch {
     /// - Parameters:
     ///   - query: The executed query, verbatim.
     ///   - engine: What the run asks of the app, or `nil` while the semantic stack is absent.
-    func enter(query: String, engine: Engine?) async {
+    ///   - key: What the run is for. Where that search has ended already, what it found stands and nothing runs: the view
+    ///     that asks was made in another's place.
+    func enter(query: String, engine: Engine?, for key: RunKey? = nil) async {
+        if let key {
+            if key == finished { return }
+            if key.searchVersion != current?.searchVersion { phase = .hidden }
+            current = key
+        }
+        finished = nil
         let run = runs.startRun()
         guard let engine, !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             phase = .hidden
@@ -343,6 +372,7 @@ final class SemanticFallbackSearch {
             return
         }
         await runSearch(query: query, engine: engine, run: run)
+        if isCurrent(run), phase != .offer { finished = key }
     }
 
     /// Runs the search for `run`, and writes its outcome only while `run` is still the latest.

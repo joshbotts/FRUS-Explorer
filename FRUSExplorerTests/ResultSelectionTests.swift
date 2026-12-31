@@ -1303,8 +1303,11 @@ struct ResultSelectionWiringTests {
                 AccessibilityNotification.Announcement(TransientToast.announcement(outcomeMessage)).post()
             }
             """)), "each outcome once: the rule is asked, and the count spoken is kept before the post")
-        #expect(barView.contains(Self.squeezed("@State private var announcedSerial = 0")),
-                "kept in the bar's own state, which outlives its time off screen")
+        // Until row L200 it was the bar's own state, which outlived its time off screen. A phone that is turned puts another
+        // bar in its place, so the screen holds it, and the count it's compared with never starts again while Search is open.
+        #expect(barView.contains(Self.squeezed("@Binding var announcedSerial: Int")), "a bar made anew would speak the last outcome again")
+        #expect(bar.contains(Self.squeezed("announcedSerial: $announcedOutcome,")))
+        #expect(Self.squeezedCode(view).contains(Self.squeezed("@State private var announcedOutcome = 0")))
         // The outcome's Undo says what it takes back: the strip's Undo is a few rows below it.
         #expect(Self.squeezedCode(try Self.declaration("struct ResultSelectionStatus: View {", in: views))
             .contains(Self.squeezed("""

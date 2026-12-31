@@ -36,7 +36,8 @@ import Charts
 ///   1.2 — 2026-12-30 (row L210, the owner's answer 1069): dates that can't be read are said, with *Retry*, where none of the
 ///         documents was said to have one
 ///   1.3 — 2026-12-31 (row L199, #2410): the dates come through the search service, as the list did
-///   1.4 — 2026-12-31 (row L200): a host can keep whether it's a chart or a list (`mode`), as Search does for a phone that is turned
+///   1.4 — 2026-12-31 (row L200): a host can keep whether it's a chart or a list (`mode`), as Search does for a phone that is
+///         turned, and the list says when it comes up, to be put back where the reader had it (`ComesUpInReading`)
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -275,6 +276,7 @@ struct DocumentTimelineView: View {
                 }
             }
         }.measuresLastRows()
+        .modifier(ComesUpInReading())
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
