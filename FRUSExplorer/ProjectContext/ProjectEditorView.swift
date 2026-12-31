@@ -101,11 +101,9 @@ struct ProjectEditorView: View {
                      defaultValue: "Edit Project")
     }
 
-    /// The project's two texts as they're stored now, or `nil` for a new project, or for one that's gone: a deleted record's values
-    /// may no longer be read, and the form is drawn once more while its sheet closes.
+    /// The project's two texts as they're stored now, or `nil` for a new project, or for one that's gone.
     private var stored: [String]? {
-        guard let project = projectToEdit, !project.isDeleted, project.modelContext != nil else { return nil }
-        return [project.name, project.researchQuestion ?? ""]
+        projectToEdit?.whileReadable.map { [$0.name, $0.researchQuestion ?? ""] }
     }
 
     /// Whether Save is disabled (empty project name).
@@ -328,39 +326,4 @@ struct ProjectEditorView: View {
         print("[ProjectContext] Saved project '\(trimmedName)'")
         #endif
     }
-}
-
-// MARK: - FormText
-
-/// A text that a form holds until Save, with what it was when the form took it (L212).
-///
-/// Save writes it only where the reader has changed it. A form that wrote all its texts put back a project's name that another
-/// device had changed while the form stood open, when only the question was edited here.
-///
-/// Version history:
-///   1.0 — L212: initial implementation
-struct FormText: Equatable {
-
-    /// The text as it is in the form.
-    var text: String
-    /// What it was when the form took it.
-    private(set) var opening: String
-
-    /// Takes `text` from what is stored.
-    init(_ text: String) {
-        self.text = text
-        opening = text
-    }
-
-    /// Takes what another device has made of it since, where the reader hasn't changed it here.
-    mutating func follow(_ stored: String) {
-        if !isChanged { text = stored }
-        opening = stored
-    }
-
-    /// Whether the reader has changed it here.
-    var isChanged: Bool { trimmed != opening.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    /// The text as it's stored: without spaces or empty lines at either end.
-    var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

@@ -40,7 +40,7 @@ import SwiftData
 ///   1.3 — L19 (#1919, IPA-2): ``opening`` and ``hasChanges``; the formatted body is read in `init`,
 ///          where it is recorded, not in `load(context:)`
 ///   1.4 — L212: Save writes only what the reader changed here (``save(context:)``), and the rest follows the note while the
-///          editor stands open (``follow()``)
+///          editor stands open (``follow()``). A note deleted meanwhile is kept, where something was written here
 @Observable
 @MainActor
 final class ResearchNoteEditorViewModel {
@@ -123,6 +123,9 @@ final class ResearchNoteEditorViewModel {
     let documentId: String
     let volumeId: String
     let noteToEdit: ResearchNote?
+    /// The id of the note being edited and the day it was made, read while they may be: a note deleted in another window since has
+    /// values that may not.
+    private let edited: (id: UUID, createdAt: Date?)?
 
     // MARK: - Init
 
@@ -143,6 +146,7 @@ final class ResearchNoteEditorViewModel {
         // (L19, IPA-2).
         let note = noteToEdit.flatMap(Self.readable)
         self.noteToEdit = note
+        self.edited = note.map { ($0.id, $0.createdAt) }
         let startingProjects = note?.projectIds ?? activeProjectId.map { [$0] } ?? []
         self.opening = Snapshot(bodyText: note?.bodyText ?? "",
                                 richText: note?.richText,
@@ -174,9 +178,9 @@ final class ResearchNoteEditorViewModel {
             bodyText = stored.bodyText
             richText = stored.richText
         }
-        projectIds = Self.applying(projectIds, since: opening.projectIds, to: note.projectIds)
-        userTagIds = Self.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
-        selectedSummaryIds = Self.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
+        projectIds = FormList.applying(projectIds, since: opening.projectIds, to: note.projectIds)
+        userTagIds = FormList.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
+        selectedSummaryIds = FormList.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
         opening = stored
     }
 
@@ -186,7 +190,7 @@ final class ResearchNoteEditorViewModel {
     /// - Parameter note: The note an editor was asked to open.
     /// - Returns: The note, if it can be read.
     static func readable(_ note: ResearchNote) -> ResearchNote? {
-        note.isDeleted || note.modelContext == nil ? nil : note
+        note.whileReadable
     }
 
     // MARK: - Loading
@@ -236,21 +240,34 @@ final class ResearchNoteEditorViewModel {
     /// had given the note while the editor stood open was taken off again, and words that it had
     /// changed went back.
     ///
+    /// **A note that was deleted meanwhile,** on another device or in another window here, is kept
+    /// where the reader changed something in the editor (L212): a note of the same id and day, with
+    /// what the editor holds, so that a highlight or a collection that still names it finds it. Save
+    /// stored nothing then, and said nothing. Where nothing was changed here it stays deleted.
+    ///
     /// - Returns: The `id` of the saved note — used by callers to log a `noteSave` event.
     @discardableResult
     func save(context: ModelContext) -> UUID? {
-        if let note = noteToEdit {
-            let otherCopies = ResearchNote.copies(of: note.id, in: context)
+        if let note = noteToEdit, let edited {
+            guard Self.readable(note) != nil, ResearchNote.isStored(edited.id, in: context) else {
+                guard hasChanges else { return nil }
+                let kept = newNote()
+                kept.id = edited.id
+                kept.createdAt = edited.createdAt
+                context.insert(kept)
+                return kept.id
+            }
+            let otherCopies = ResearchNote.copies(of: edited.id, in: context)
                 .filter { $0.persistentModelID != note.persistentModelID }
             if isBodyChanged {
                 note.bodyText = bodyText
                 note.richText = richText
             }
-            let projects = Self.applying(projectIds, since: opening.projectIds, to: note.projectIds)
+            let projects = FormList.applying(projectIds, since: opening.projectIds, to: note.projectIds)
             if projects != note.projectIds { note.projectIds = projects }
-            let tags = Self.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
+            let tags = FormList.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
             if tags != note.userTagIds { note.userTagIds = tags }
-            let summaries = Self.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
+            let summaries = FormList.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
             if summaries != note.selectedSummaryIds { note.selectedSummaryIds = summaries }
             for copy in otherCopies {
                 copy.bodyText = note.bodyText
@@ -264,15 +281,7 @@ final class ResearchNoteEditorViewModel {
             #endif
             return note.id
         } else {
-            let note = ResearchNote(
-                documentId: documentId,
-                volumeId: volumeId,
-                bodyText: bodyText,
-                projectIds: projectIds,
-                userTagIds: userTagIds,
-                selectedSummaryIds: selectedSummaryIds
-            )
-            note.richText = richText
+            let note = newNote()
             context.insert(note)
             #if DEBUG
             print("[ResearchNoteEditor] Saved note for \(volumeId)/\(documentId)")
@@ -281,21 +290,19 @@ final class ResearchNoteEditorViewModel {
         }
     }
 
-    /// `stored`, a list of the note's as it is now, with what the reader has added to it since
-    /// `opening` and without what they've taken away.
-    ///
-    /// - Parameters:
-    ///   - list: The list as the editor holds it.
-    ///   - opening: What it was when the editor took it from the note.
-    ///   - stored: The note's own list, which another device may have changed since.
-    static func applying(_ list: [UUID], since opening: Set<UUID>, to stored: [UUID]) -> [UUID] {
-        stored.filter { !opening.contains($0) || list.contains($0) } + list.filter { !opening.contains($0) && !stored.contains($0) }
+    /// A note of what the editor holds, in no context yet.
+    private func newNote() -> ResearchNote {
+        let note = ResearchNote(documentId: documentId, volumeId: volumeId, bodyText: bodyText, projectIds: projectIds,
+                                userTagIds: userTagIds, selectedSummaryIds: selectedSummaryIds)
+        note.richText = richText
+        return note
     }
 
     /// Deletes the note being edited from the SwiftData context, with every copy stored under its
-    /// id (#1791), so it does not come back from one that remains. No-op for new notes.
+    /// id (#1791), so it does not come back from one that remains. No-op for new notes, and for one
+    /// that another window has deleted already.
     func delete(context: ModelContext) {
-        guard let note = noteToEdit else { return }
+        guard let note = noteToEdit.flatMap(Self.readable) else { return }
         ResearchNote.deleteEveryCopy(of: note, in: context)
         #if DEBUG
         print("[ResearchNoteEditor] Deleted note \(note.id)")

@@ -30,6 +30,8 @@ import SwiftData
 ///          exact stuck-TextField shape the bar was written for
 ///   1.2 — L162 (#2314): the picker's Downloaded and Indexed marks ask `AppState`, so they follow a volume
 ///          downloaded, indexed or removed while it is open
+///   1.3 — L212: the picker's Done adds what was chosen in it and takes away what was cleared, where it wrote its whole
+///          list and took away a volume that another device had added meanwhile
 struct ScopeEditorView: View {
 
     /// The scope under edit, resolved live.
@@ -44,6 +46,8 @@ struct ScopeEditorView: View {
 
     /// The Add Volumes picker's working selection, seeded from membership on present.
     @State private var pickerSelection: Set<String> = []
+    /// The membership it was seeded from.
+    @State private var pickerOpening: Set<String> = []
     @State private var showingPicker = false
 
     init(scopeId: UUID, onDone: @escaping @MainActor () -> Void) {
@@ -134,7 +138,9 @@ struct ScopeEditorView: View {
                     memberRow(volumeId, in: scope)
                 }
                 Button {
-                    pickerSelection = Set(scope.volumeIds)
+                    let members = Set(scope.volumeIds)
+                    pickerSelection = members
+                    pickerOpening = members
                     showingPicker = true
                 } label: {
                     Label {
@@ -236,7 +242,7 @@ struct ScopeEditorView: View {
                     Button(String(localized: "browser.scopeEditor.picker.done",
                                   defaultValue: "Done")) {
                         // Apply as one sorted reassignment (the @Model array rule).
-                        scope.volumeIds = pickerSelection.sorted()
+                        scope.volumeIds = FormList.applying(pickerSelection, since: pickerOpening, to: scope.volumeIds).sorted()
                         scope.lastModified = Date()
                         try? modelContext.save()
                         showingPicker = false

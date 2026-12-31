@@ -721,6 +721,30 @@ struct AnOpenFormTests {
         #expect(await TwoWriters.settle { host.fields.contains("Berlin and Vienna") }, "the form's fields hold \(host.fields)")
     }
 
+    @Test("An open summary prompt and an open scope show the names that another device gave them")
+    func aPromptAndAScope() async throws {
+        let two = try TwoWriters([]), prompt = SummarizationPrompt(name: "Trade", promptText: "Name the topic.")
+        let scope = CustomVolumeScope(name: "Berlin", volumeIds: ["frus1961-63v14"])
+        two.screens.insert(prompt)
+        two.screens.insert(scope)
+        try two.screens.save()
+        var host = try HostedScreen(over: two, PromptEditorView(promptToEdit: prompt))
+        #expect(await TwoWriters.settle { host.fields.contains("Trade") }, "the form opened without its name: \(host.fields)")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<SummarizationPrompt>()).first).name = "Trade and aid"
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Trade and aid") }, "the prompt's fields hold \(host.fields)")
+        host.close()
+
+        host = try HostedScreen(over: two, CustomScopeEditorView(scope: scope, isDraft: false))
+        defer { host.close() }
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin") }, "the form opened without its name: \(host.fields)")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<CustomVolumeScope>()).first).name = "Berlin and Vienna"
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin and Vienna") }, "the scope's fields hold \(host.fields)")
+    }
+
     @Test("Project Home shows the question that another device gave the project, and a letter typed then joins it")
     func aProjectsPage() async throws {
         let two = try TwoWriters([]), project = Project(name: "Berlin", researchQuestion: "Why in August?")

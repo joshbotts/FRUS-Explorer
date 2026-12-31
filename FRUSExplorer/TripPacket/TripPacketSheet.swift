@@ -100,6 +100,7 @@ import AppKit
 ///          opened again
 ///   2.3 — 2026-12-30 (row L210, the owner's answer 1069): where the index can't be read no packet is made, and the sheet
 ///          says so, with *Retry*. It made one without what wasn't read
+///   2.4 — L212: the topic field follows what another device makes of the plan's topic, where nobody has changed it here
 
 /// The app's half of ``TripPacketSeed``, declared in FRUSCoreKit with the static collection's rule
 /// (`TripPacketSheetRules.swift`): a collection as the app stores it, smart or static.
@@ -433,6 +434,15 @@ struct TripPacketSheet: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
+        .onChange(of: plan.inquiryText) { _, stored in followTopic(stored) }
+    }
+
+    /// Takes into the field what another device has made of the plan's topic while the sheet stands open, unless the field holds
+    /// something that hasn't been committed yet (L212). The field went on showing the older words, and a letter typed there saved
+    /// them over the newer.
+    private func followTopic(_ stored: String?) {
+        guard !TripPacketTopicSentence.isUncommitted(draft: topicDraft, edited: model?.topicSentence.edited) else { return }
+        topicDraft = stored ?? ""
     }
 
     /// Debounce the re-render while typing: the export is a cheap string build, the PDF is not.
@@ -448,14 +458,18 @@ struct TripPacketSheet: View {
     /// Writes the draft into the model's `edited` slot and re-renders — no rebuild, the model
     /// is already assembled; only the export string and its PDF change. The edit also PERSISTS
     /// to `plan.inquiryText` — the whole reason the plan carries the field: the draft survives
-    /// the sheet, and re-opens identically on another device.
+    /// the sheet, and re-opens identically on another device. A topic that the plan has already,
+    /// as when the sheet opens or another device wrote it, isn't written again.
     private func applyTopicEdit() {
         guard var model else { return }
         let trimmed = topicDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        model.topicSentence.edited = trimmed.isEmpty ? nil : topicDraft
+        let topic = trimmed.isEmpty ? nil : topicDraft
+        model.topicSentence.edited = topic
         self.model = model
-        plan.inquiryText = trimmed.isEmpty ? nil : topicDraft
-        try? modelContext.save()
+        if plan.inquiryText != topic {
+            plan.inquiryText = topic
+            try? modelContext.save()
+        }
         render(model)
     }
 

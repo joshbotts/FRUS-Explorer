@@ -346,32 +346,36 @@ struct ResearchNoteEditorTests {
         #expect(editor.stored == nil && editor.bodyText == "typed here")
     }
 
-    @Test("A project's form saves the text that was changed in it, and leaves the other as another device has it (L212)")
-    func aProjectsFormSavesWhatWasChanged() {
-        let project = Project(name: "Berlin", researchQuestion: "Why then?")
-        var name = FormText(project.name), question = FormText(project.researchQuestion ?? "")
-        project.name = "Berlin and Vienna"
-        question.text = " Why in August? \n"
-        ProjectEditorView.write(name: name, researchQuestion: question, to: project)
-        #expect(project.name == "Berlin and Vienna", "a name changed on another device went back")
-        #expect(project.researchQuestion == "Why in August?")
+    @Test("A note deleted on another device while its editor was open is kept at Save, where something was written here (L212)",
+          arguments: [true, false])
+    func aNoteDeletedElsewhere(written: Bool) throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote(), id = note.id, made = note.createdAt
+        if written { editor.bodyText = "typed here" }
+        let other = ModelContext(container)
+        for theirs in try other.fetch(FetchDescriptor<ResearchNote>()) { other.delete(theirs) }
+        try other.save()
 
-        name.text = "Vienna"
-        question = FormText("Why in August?")
-        question.text = " "
-        ProjectEditorView.write(name: name, researchQuestion: question, to: project)
-        #expect(project.name == "Vienna" && project.researchQuestion == nil)
-        // A space at the end is no change: the text is stored without it.
-        name = FormText("Vienna")
-        name.text = "Vienna "
-        #expect(!name.isChanged)
+        #expect(editor.save(context: container.mainContext) == (written ? id : nil))
+        try container.mainContext.save()
+        let stored = try ModelContext(container).fetch(FetchDescriptor<ResearchNote>())
+        #expect(stored.map(\.bodyText) == (written ? ["typed here"] : []), "what was typed is lost, or a deleted note came back")
+        if written {
+            #expect(stored.first?.id == id && stored.first?.createdAt == made && stored.first?.userTagIds == [tags[0]])
+        }
+    }
 
-        // While the form stands open, a text that nobody changed in it follows the project, and one that somebody did stays.
-        name.follow("Vienna, 1961")
-        #expect(name.text == "Vienna, 1961" && !name.isChanged)
-        name.text = "Geneva"
-        name.follow("Vienna, June 1961")
-        #expect(name.text == "Geneva" && name.isChanged)
+    /// The Mac's editor is a window, beside All Notes in another. SwiftData ends the app that reads such a note's values.
+    @Test("A note deleted in another window here is kept at Save, and Delete finds nothing to do (L212)")
+    func aNoteDeletedInAnotherWindow() throws {
+        let (editor, note, _, container) = try Self.editorOnAChangedNote(), id = note.id
+        editor.bodyText = "typed here"
+        container.mainContext.delete(note)
+        try container.mainContext.save()
+        editor.follow()
+        editor.delete(context: container.mainContext)
+        #expect(editor.save(context: container.mainContext) == id)
+        try container.mainContext.save()
+        #expect(try ModelContext(container).fetch(FetchDescriptor<ResearchNote>()).map(\.bodyText) == ["typed here"])
     }
 
     /// Inserting a summary changes the body and links the summary, and both are what Save writes.

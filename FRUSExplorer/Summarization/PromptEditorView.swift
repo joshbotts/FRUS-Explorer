@@ -52,8 +52,14 @@ struct NewPromptRequest: Identifiable {
 /// When Output Format is set to Structured, a `SchemaBuilderSection` appears
 /// allowing the user to add, remove, and rename fields.
 ///
+/// ## Another device (L212)
+/// Save writes only what was changed here: the name, or the instructions, which are the text with its format and fields. It wrote
+/// all four, so a name that another device had given the prompt while the sheet stood open went back when only the text was
+/// edited. What nobody has changed here follows the prompt.
+///
 /// Version history:
 ///   1.0 — Session 20: initial implementation
+///   1.1 — L212: what is saved is what was changed, and the rest follows the prompt
 struct PromptEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -66,10 +72,26 @@ struct PromptEditorView: View {
 
     // MARK: - Editor State
 
-    @State private var name: String = ""
+    @State private var name = FormText("")
     @State private var promptText: String = ""
     @State private var isStructured: Bool = false
     @State private var schemaFields: [EditableField] = []
+
+    /// What a prompt asks for and in what form, which are one thing: its text speaks of its fields by name.
+    struct Instructions: Equatable {
+        /// The prompt's text.
+        var text: String
+        /// Prose, or a set of fields.
+        var format: ResponseFormat
+
+        /// The fields, or `nil` for prose.
+        var schema: StructuredSummarySchema? {
+            if case .structured(let schema) = format { schema } else { nil }
+        }
+    }
+
+    /// The prompt's instructions when the form took them, beside which what was changed here is told.
+    @State private var opening: Instructions?
 
     @State private var showTemplatePicker: Bool = false
 
@@ -134,7 +156,7 @@ struct PromptEditorView: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                .disabled(name.trimmed.isEmpty
                           || promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(.horizontal, 20)
@@ -146,20 +168,16 @@ struct PromptEditorView: View {
         }
         .onAppear {
             if let p = promptToEdit {
-                name = p.name
-                promptText = p.promptText
-                if case .structured(let schema) = p.responseFormat {
-                    isStructured = true
-                    schemaFields = schema.fields.map {
-                        EditableField(name: $0.name, description: $0.description)
-                    }
-                }
+                name = FormText(p.name)
+                take(Instructions(text: p.promptText, format: p.responseFormat))
             } else if let template = initialTemplate {
                 applyTemplate(template)
             } else {
                 showTemplatePicker = true
             }
         }
+        .onChange(of: storedName) { _, stored in follow(name: stored) }
+        .onChange(of: storedInstructions) { _, stored in follow(stored) }
     }
     #endif
 
@@ -194,20 +212,71 @@ struct PromptEditorView: View {
         }
         .onAppear {
             if let p = promptToEdit {
-                name = p.name
-                promptText = p.promptText
-                if case .structured(let schema) = p.responseFormat {
-                    isStructured = true
-                    schemaFields = schema.fields.map {
-                        EditableField(name: $0.name, description: $0.description)
-                    }
-                }
+                name = FormText(p.name)
+                take(Instructions(text: p.promptText, format: p.responseFormat))
             } else if let template = initialTemplate {
                 applyTemplate(template)
             } else {
                 showTemplatePicker = true
             }
         }
+        .onChange(of: storedName) { _, stored in follow(name: stored) }
+        .onChange(of: storedInstructions) { _, stored in follow(stored) }
+    }
+
+    // MARK: - Another device (L212)
+
+    /// The prompt's name as it's stored now, or `nil` for a new prompt, or for one that's gone.
+    private var storedName: String? { promptToEdit?.whileReadable?.name }
+
+    /// Its instructions, likewise.
+    private var storedInstructions: Instructions? {
+        promptToEdit?.whileReadable.map { Instructions(text: $0.promptText, format: $0.responseFormat) }
+    }
+
+    /// Takes the name that another device gave the prompt, unless it was changed here.
+    private func follow(name stored: String?) {
+        if let stored { name.follow(stored) }
+    }
+
+    /// Takes the instructions that another device gave the prompt, unless they were changed here.
+    private func follow(_ stored: Instructions?) {
+        guard let stored else { return }
+        if instructions == opening { take(stored) } else { opening = stored }
+    }
+
+    /// Puts `stored`, the prompt's own instructions, into the form.
+    private func take(_ stored: Instructions) {
+        let fields = (stored.schema?.fields ?? []).map { EditableField(name: $0.name, description: $0.description) }
+        promptText = stored.text
+        isStructured = stored.schema != nil
+        schemaFields = fields
+        // Worked out, and not read back from the form, whose own values may be the old ones until it's drawn again.
+        opening = Self.instructions(text: stored.text, fields: stored.schema == nil ? nil : fields)
+    }
+
+    /// The instructions as the form has them, and as Save stores them.
+    private var instructions: Instructions { Self.instructions(text: promptText, fields: isStructured ? schemaFields : nil) }
+
+    /// What the form stores of `text` and `fields`, or of the text alone where it asks for prose: no space at either end of a text,
+    /// and no field without a name.
+    static func instructions(text: String, fields: [EditableField]?) -> Instructions {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let fields else { return Instructions(text: text, format: .general) }
+        let named = fields
+            .filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { StructuredSummarySchema.Field(name: $0.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                                                 description: $0.description.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        return Instructions(text: text, format: .structured(schema: StructuredSummarySchema(fields: named)))
+    }
+
+    /// Writes onto `prompt` what the reader changed in the form, and nothing else.
+    static func write(name: FormText, instructions: Instructions, since opening: Instructions?, to prompt: SummarizationPrompt) {
+        if name.isChanged { prompt.name = name.trimmed }
+        guard instructions != opening else { return }
+        prompt.promptText = instructions.text
+        prompt.responseFormat = instructions.format
+        prompt.schema = instructions.schema
     }
 
     // MARK: - Sections
@@ -218,7 +287,7 @@ struct PromptEditorView: View {
             TextField(
                 String(localized: "prompt.editor.name.placeholder",
                        defaultValue: "Prompt name"),
-                text: $name
+                text: $name.text
             )
             .accessibilityLabel(
                 String(localized: "prompt.editor.name.a11y", defaultValue: "Prompt name")
@@ -304,7 +373,7 @@ struct PromptEditorView: View {
                 save()
                 dismiss()
             }
-            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            .disabled(name.trimmed.isEmpty
                       || promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
@@ -317,44 +386,26 @@ struct PromptEditorView: View {
         schemaFields = template.fields.map {
             EditableField(name: $0.name, description: $0.description)
         }
-        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            name = template.name
+        if name.trimmed.isEmpty {
+            name.text = template.name
         }
     }
 
     private func save() {
-        let format: ResponseFormat
-        let schema: StructuredSummarySchema?
-        if isStructured {
-            let validFields = schemaFields
-                .filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                .map { StructuredSummarySchema.Field(name: $0.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                                                     description: $0.description.trimmingCharacters(in: .whitespacesAndNewlines)) }
-            let s = StructuredSummarySchema(fields: validFields)
-            format = .structured(schema: s)
-            schema = s
-        } else {
-            format = .general
-            schema = nil
-        }
-
         if let p = promptToEdit {
-            p.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            p.promptText = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
-            p.responseFormat = format
-            p.schema = schema
+            Self.write(name: name, instructions: instructions, since: opening, to: p)
         } else {
             let prompt = SummarizationPrompt(
-                name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                promptText: promptText.trimmingCharacters(in: .whitespacesAndNewlines),
-                responseFormat: format,
+                name: name.trimmed,
+                promptText: instructions.text,
+                responseFormat: instructions.format,
                 isStandard: false,
-                schema: schema
+                schema: instructions.schema
             )
             modelContext.insert(prompt)
         }
         #if DEBUG
-        print("[SummarizationUI] Saved prompt '\(name)'")
+        print("[SummarizationUI] Saved prompt '\(name.trimmed)'")
         #endif
     }
 }
