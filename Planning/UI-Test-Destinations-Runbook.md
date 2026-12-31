@@ -2409,8 +2409,8 @@ navigation bar of its own, so a test that presses the first bar's first button p
 another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
 button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
 wider than an iPhone, and its words ran off both sides. The fourth chooses a file and then a collection from the one list
-that has both, the second in place of the first's search, and reads the card of each: a collection's opens the collection,
-and a file's its page in Browse.
+that has both, and reads the card of each: a collection's opens the collection, and a file's its page in Browse. The list opens
+whole the second time, whatever was searched for the first (row L214), and the suite's `search(_:)` fails if it doesn't.
 
 **The suite taps *Mode* until *Flows* is there** (L208). The button exists while its sheet is still coming up, and a tap then
 can be lost: it was once in L187's run on an iPhone, in the test at the largest text size.
