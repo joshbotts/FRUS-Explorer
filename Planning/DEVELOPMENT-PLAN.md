@@ -11311,3 +11311,27 @@ Row L195 of the plan of record from 2026-12-26, on `claude/l195-working-corpora`
 **Records.** The plan: L195's record, and its decisions. L196's Merged line, and four changes to L204, L215 and L217. The kit's runbook. The UI suites' index and runbook. EditableContent: 23 blocks new, 13 with other words, and 213 ranges moved. Both manuals. The captures' ledger.
 
 **Not done:** a device, iOS 26, and EndNote, LaTeX, Excel, R and pandas, none of which is on this Mac.
+
+## Session 2026-12-31 — the analysis guide: what an overview says first, and three models of it
+
+On `claude/agentic-guide-reader-facing`, from `v2` at `5b3e01ee9`, by the session that made the corrections before it. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.69. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The review of the guide proposed a new wording for the part of §12's block on writing for readers, finished examples for agents to follow, and three decisions. The owner said "draft all three", and of the drafts: "yes to all three decisions, and the questions can appear".
+
+**The three decisions:**
+
+- **Every overview says that no historian has checked it,** until one has. Of the 41 overviews reviewed, 38 never said that an AI model had done the work.
+- **An overview may say that an agent *read* a document,** once it has said that this means it was given the whole text.
+- **The bottom line is one page, 500 words at most.** The full lists of series come after the findings. None of the 41 fit on a page.
+
+**What changed.** The block's part on writing for readers has 53 lines where it had 33, and the block 242 where it had 222. Six of its eight rules stand as they were. §14.16 follows it, and §14.16a is new: three finished bottom lines, on narcotics control, on ending other countries' wars, and on the industrial revolution. An agent that is given only the block never sees them, so §12 says to paste one with it. The glossary has *read*.
+
+**Found.**
+
+- **A model has to be written from the documents, and not from a run's account of them.** Reading each one cited caught a quotation without its qualifier, the wrong main source for a subject, and the wrong dates for a series.
+- **The guide's own trap caught its author.** A search for `immigra*` found nothing, because the index keeps *immigration* as `immigr` (§7.1).
+- **All three first drafts broke the limit they were to show,** at 544, 600 and 519 words. Cutting them took out what the answer didn't use.
+- **An example teaches more than a rule.** §15.1a's, which agents are given, still had the old three headings in its introduction.
+- **The bottom line is printed on a collection's title page,** so the models take no contractions, as the app's exports take none (D2).
+
+**Not done.** No run has tested the new wording, and no historian has checked the models. `CollectionTests` wasn't run: it opens §15.1a's example, where one string changed, the introduction's, and checks only that there is one.
