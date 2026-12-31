@@ -110,6 +110,10 @@ struct TwoWriters {
         while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
         return condition()
     }
+
+    /// Waits until the pass of the main run loop that changed something here is over, as it is before another device's save
+    /// follows a key or a tap.
+    static func endOfPass() async { try? await Task.sleep(for: .milliseconds(20)) }
 }
 
 // MARK: - OtherWritersTests
@@ -155,17 +159,28 @@ struct OtherWritersTests {
         #expect(!two.screens.hasChanges, "bringing it in left something to save")
     }
 
-    @Test("A setting saved here leaves the note that another writer changed, a moment later or in the same one",
-          arguments: TwoWriters.Writer.allCases, [true, false])
-    func aSettingLeavesTheNote(writer: TwoWriters.Writer, inTheSameMoment: Bool) async throws {
+    /// When a setting is changed here, beside another writer's save.
+    enum Moment: String, CaseIterable, Sendable {
+        /// Just before it, in the same pass.
+        case before
+        /// Just after it, before the look that waits a moment.
+        case rightAfter
+        /// Once it has come in.
+        case later
+    }
+
+    @Test("A setting saved here leaves the note that another writer changed, just before it, just after it or later",
+          arguments: TwoWriters.Writer.allCases, Moment.allCases)
+    func aSettingLeavesTheNote(writer: TwoWriters.Writer, moment: Moment) async throws {
         let two = try TwoWriters(), others = OtherWriters()
         others.start(observing: two.screens)
         defer { others.stop() }
-        if inTheSameMoment { two.entries[1].includeFootnotesOverride = true }
+        if moment == .before { two.entries[1].includeFootnotesOverride = true }
         try two.elsewhere(writer) { _, _, theirs in theirs[1].text = "newer" }
-        if !inTheSameMoment {
-            #expect(await TwoWriters.settle { two.entries[1].text == "newer" })
+        if moment == .later { #expect(await TwoWriters.settle { two.entries[1].text == "newer" }) }
+        if moment != .before {
             two.entries[1].includeFootnotesOverride = true
+            await TwoWriters.endOfPass()
         }
         try two.screens.save()
         let stored = try two.stored()[1]
@@ -254,7 +269,7 @@ struct OtherWritersTests {
         others.start(observing: two.screens)
         defer { others.stop() }
         two.entries[1].text = "typed here"
-        others.typed(\CollectionEntry.text, in: two.entries[1])
+        await TwoWriters.endOfPass()
         try two.elsewhere(.anotherContainer) { _, _, theirs in
             theirs[1].text = "newer"
             theirs[1].titleOverride = "The meeting"
@@ -270,6 +285,72 @@ struct OtherWritersTests {
             try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = words }
             #expect(await TwoWriters.settle { two.entries[1].text == words }, "the entry holds \(two.entries[1].text ?? "nothing")")
         }
+    }
+
+    @Test("A setting chosen here and not yet saved stays, though another device changed the same one, and the rest comes in")
+    func aChoiceStays() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].includeFootnotesOverride = false
+        await TwoWriters.endOfPass()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].includeFootnotesOverride = true
+            theirs[1].text = "newer"
+        }
+        #expect(await TwoWriters.settle { two.entries[1].text == "newer" })
+        #expect(two.entries[1].includeFootnotesOverride == false, "the reader's choice was turned back")
+        try two.screens.save()
+        #expect(try two.stored()[1].includeFootnotesOverride == false)
+    }
+
+    @Test("Bold given to a note here keeps the note's words too, since the two are one thing")
+    func wordsAndTheirFormattingGoTogether() async throws {
+        let two = try TwoWriters([.document, .prose]), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        let bold = Data("the same words, in bold".utf8)
+        two.entries[1].richText = bold
+        await TwoWriters.endOfPass()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer"
+            theirs[1].richText = TwoWriters.rtf("newer")
+            theirs[1].titleOverride = "The meeting"
+        }
+        #expect(await TwoWriters.settle { two.entries[1].titleOverride == "The meeting" })
+        #expect(two.entries[1].richText == bold && two.entries[1].text == "older 1", """
+            an export would print one note, and Contents show another: \(two.entries[1].text ?? "nothing")
+            """)
+    }
+
+    @Test("With a setting unsaved here, a note that another device changes twice is the second one")
+    func changedTwiceElsewhere() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].includeFootnotesOverride = true
+        await TwoWriters.endOfPass()
+        for words in ["newer", "newer still"] {
+            try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = words }
+            #expect(await TwoWriters.settle { two.entries[1].text == words }, "the entry holds \(two.entries[1].text ?? "nothing")")
+        }
+        #expect(two.entries[1].includeFootnotesOverride == true)
+    }
+
+    @Test("A change taken back here before it was saved keeps nothing back later")
+    func aChangeTakenBack() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].text = "typed here"
+        await TwoWriters.endOfPass()
+        two.screens.rollback()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = "newer" }
+        #expect(await TwoWriters.settle { two.entries[1].text == "newer" }, "the entry holds \(two.entries[1].text ?? "nothing")")
+        two.entries[1].includeFootnotesOverride = true
+        await TwoWriters.endOfPass()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = "newer still" }
+        #expect(await TwoWriters.settle { two.entries[1].text == "newer still" }, "the entry holds \(two.entries[1].text ?? "nothing")")
     }
 
     @Test("A setting changed again right after a save stays as the reader left it")
@@ -484,6 +565,7 @@ struct AnOpenCollectionTests {
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
         try #require(host.type(", typed"), "the note took no focus")
+        await TwoWriters.endOfPass()
         try host.two.elsewhere(.anotherContainer) { _, _, theirs in
             theirs[0].text = "After Vienna"
             theirs[1].text = "newer"

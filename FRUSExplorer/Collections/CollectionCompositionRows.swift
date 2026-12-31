@@ -1781,10 +1781,7 @@ struct CollectionWordingFields: View {
     /// stored map keeps every other pair, a later build's among them.
     private func wording(_ label: CollectionWording.Label) -> Binding<String> {
         Binding(get: { CollectionWording(json: collection.labelsJSON).ownWord(for: label) ?? "" },
-                set: {
-                    collection.labelsJSON = CollectionWording.updating(collection.labelsJSON, label: label, with: $0)
-                    OtherWriters.shared.typed(\Collection.labelsJSON, in: collection)
-                })
+                set: { collection.labelsJSON = CollectionWording.updating(collection.labelsJSON, label: label, with: $0) })
     }
 }
 

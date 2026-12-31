@@ -25,10 +25,18 @@ protocol TellsObservers: PersistentModel {
     /// Runs `mutation`, telling whoever watches the property at `keyPath`.
     func withMutation<Member, MutationResult>(keyPath: KeyPath<Self, Member>,
                                               _ mutation: () throws -> MutationResult) rethrows -> MutationResult
+    /// The properties that are one thing to the reader, and so are taken from another writer together or not at all: a note's
+    /// words with their formatting, and the same words without it.
+    static var together: [Set<PartialKeyPath<Self>>] { get }
 }
 
-extension Collection: TellsObservers {}
-extension CollectionEntry: TellsObservers {}
+extension Collection: TellsObservers {
+    static var together: [Set<PartialKeyPath<Collection>>] { [[\.introductionText, \.introductionRichText]] }
+}
+
+extension CollectionEntry: TellsObservers {
+    static var together: [Set<PartialKeyPath<CollectionEntry>>] { [[\.text, \.richText]] }
+}
 
 // MARK: - OtherWriters
 
@@ -47,9 +55,15 @@ extension CollectionEntry: TellsObservers {}
 /// It reads the store's history for what others changed since it last looked: just before each save of the screens' context, and a
 /// moment after any other save. Then, for each model that the context holds:
 /// - **with nothing unsaved,** the model is fetched again, and whoever watches the properties that changed is told;
-/// - **with something unsaved,** each property that the other writer changed is copied in, and the rest is left as it is here.
+/// - **with something unsaved,** each property that the other writer changed is copied in, unless the reader has changed it here
+///   too.
 ///
-/// **Words the reader has typed and not saved stay** (``typed(_:in:)``). Theirs is then the later save, as it would be in iCloud.
+/// **What the reader has typed or chosen and not saved stays.** Theirs is then the later save, as it would be in iCloud. SwiftData
+/// doesn't say which properties of a model changed here. So at the end of each pass of the main run loop, what the store has of
+/// every model that the pass was the first to change is read into a context of its own, where a copy keeps its values whatever the
+/// store takes later (measured). What differs from that copy was changed here. No screen has to say what its controls change, and
+/// a field that a later screen adds is covered. Where another's save lands in the very pass that changes the same property here,
+/// before there's a copy, theirs is taken.
 ///
 /// **A row added or deleted elsewhere comes in too,** by the collection it belongs to: the history says that the collection's list
 /// of entries changed. A save here never put such a list back, since a relation is written only where it changed here (measured).
@@ -65,7 +79,8 @@ extension CollectionEntry: TellsObservers {}
 ///
 /// ## What it costs
 /// About a millisecond for one of an import's saves, of 400 rows, and less with nothing new. For 20,000 rows that come in at once,
-/// 30 ms, and 70 where they're changes and 300 of them are held here (an M5 MacBook Air, L212).
+/// 30 ms, and 70 where they're changes and 300 of them are held here. The pass that first changes a model takes 1.5 ms more, one
+/// that changes a thousand 20 ms, and one with nothing unsaved a hundredth of a millisecond (an M5 MacBook Air, L212).
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation, for collections and their entries
@@ -94,8 +109,13 @@ final class OtherWriters {
     private var since = Date.now
     /// The look that waits after another's save.
     private var waiting: Task<Void, Never>?
-    /// What the reader has typed since the last save, by model.
-    private var typed: [PersistentIdentifier: Set<AnyKeyPath>] = [:]
+    /// What the store had of each model with something unsaved here, read when it was first changed, and again as another's change
+    /// to it came in.
+    private var stored: [PersistentIdentifier: any PersistentModel] = [:]
+    /// The models whose copies have been asked for since the last save, whether or not the store still had them.
+    private var noted: Set<PersistentIdentifier> = []
+    /// Calls ``noteChanges()`` at the end of each pass of the main run loop.
+    private var endOfPass: CFRunLoopObserver?
     /// What it tells once the save now due is done: a list that another writer changed in a model with something unsaved.
     private var afterSave: [() -> Void] = []
     /// Whether it's reading now. A fetch of its own must not start it again.
@@ -127,34 +147,64 @@ final class OtherWriters {
                 MainActor.assumeIsolated { self?.takeInSoon() }
             },
         ]
+        endOfPass = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.noteChanges() }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), endOfPass, .commonModes)
     }
 
     /// Stops. A test calls it, so that its context is let go.
     func stop() {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
+        if let endOfPass { CFRunLoopObserverInvalidate(endOfPass) }
+        endOfPass = nil
         waiting?.cancel()
         waiting = nil
         context = nil
         token = nil
-        typed = [:]
+        stored = [:]
+        noted = []
         afterSave = []
     }
 
-    /// After a save of the screens' context: nothing the reader has typed is unsaved now, and a list left alone until now is the
+    /// After a save of the screens' context: nothing the reader has changed is unsaved now, and a list left alone until now is the
     /// store's.
     private func saved() {
-        typed = [:]
+        stored = [:]
+        noted = []
         let due = afterSave
         afterSave = []
         for tell in due { tell() }
     }
 
-    /// Says that the reader has just typed in `fields` of `model`. Until the next save they're the reader's own, and a change to
-    /// them from elsewhere isn't taken.
-    func typed<Model: PersistentModel>(_ fields: PartialKeyPath<Model>..., in model: Model) {
-        guard context != nil else { return }
-        typed[model.persistentModelID, default: []].formUnion(fields.map { $0 as AnyKeyPath })
+    /// At the end of a pass, reads what the store has of each model that the pass was the first to change.
+    private func noteChanges() {
+        guard let context, context.hasChanges else { return }
+        let changed = context.changedModelsArray.filter { !noted.contains($0.persistentModelID) }
+        guard !changed.isEmpty else { return }
+        // What others have just saved comes first. Read with it, a copy would have it already, and what's only old here would look
+        // like the reader's own.
+        takeIn()
+        noted.formUnion(changed.map(\.persistentModelID))
+        let reader = Self.reader(of: context)
+        for model in Self.models { keepCopies(of: model, among: changed, reader: reader) }
+    }
+
+    /// Keeps the store's copy of each model of one kind among `changed`.
+    private func keepCopies<Model: TellsObservers>(of type: Model.Type, among changed: [any PersistentModel], reader: ModelContext) {
+        let ids = Set(changed.lazy.compactMap { ($0 as? Model)?.persistentModelID })
+        guard !ids.isEmpty,
+              let copies = try? reader.fetch(FetchDescriptor<Model>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
+        else { return }
+        for copy in copies { stored[copy.persistentModelID] = copy }
+    }
+
+    /// A context of its own over the store that `context` is of.
+    private static func reader(of context: ModelContext) -> ModelContext {
+        let reader = ModelContext(context.container)
+        reader.autosaveEnabled = false
+        return reader
     }
 
     /// Looks a moment after a save, once for all that come in that moment.
@@ -173,8 +223,7 @@ final class OtherWriters {
         guard let context, !isTakingIn else { return }
         isTakingIn = true
         defer { isTakingIn = false }
-        let reader = ModelContext(context.container)
-        reader.autosaveEnabled = false
+        let reader = Self.reader(of: context)
         let now = Date.now
         let found = history(reader)
         since = now
@@ -216,6 +265,9 @@ final class OtherWriters {
                 merge(fields, into: held, reader: reader)
             } else {
                 unchangedHere.append(id)
+                // A copy from before a change that was taken back and never saved.
+                stored[id] = nil
+                noted.remove(id)
             }
         }
         guard !unchangedHere.isEmpty else { return }
@@ -226,15 +278,28 @@ final class OtherWriters {
         }
     }
 
-    /// Copies `fields`, as another writer left them, into `held`, which has something unsaved. What the reader has typed stays.
+    /// Copies `fields`, as another writer left them, into `held`, which has something unsaved. What the reader has changed here stays.
     private func merge<Model: TellsObservers>(_ fields: Set<PartialKeyPath<Model>>, into held: Model, reader: ModelContext) {
         let id = held.persistentModelID
         guard let theirs = try? reader.fetch(FetchDescriptor<Model>(predicate: #Predicate { $0.persistentModelID == id })).first
         else { return }
-        let mine = typed[id] ?? []
-        for field in fields where !mine.contains(field) { copy(field, from: theirs, to: held) }
+        for field in fields.subtracting(changedHere(among: fields, of: held)) { copy(field, from: theirs, to: held) }
+        stored[id] = theirs
         // The two together are later than either, and an import keeps whichever copy has the later date.
         (held as? any LastModifiedStamping)?.lastModified = .now
+    }
+
+    /// Those of `fields` that the reader has changed in `held` since the last save, with what goes together with them.
+    private func changedHere<Model: TellsObservers>(among fields: Set<PartialKeyPath<Model>>,
+                                                    of held: Model) -> Set<PartialKeyPath<Model>> {
+        guard let before = stored[held.persistentModelID] as? Model else { return [] }
+        /// Whether `held` and the store's copy have different values. A relation is never copied, and so never kept back.
+        func differs(_ field: PartialKeyPath<Model>) -> Bool {
+            guard Swift.type(of: field).valueType is any Encodable.Type, let ours = held[keyPath: field] as? any Equatable
+            else { return false }
+            return !ours.isSame(as: before[keyPath: field])
+        }
+        return Model.together.filter { $0.contains(where: differs) }.reduce(into: fields.filter(differs)) { $0.formUnion($1) }
     }
 
     /// Copies one property. A relation is left as it is, since a model of another context can't be put into this one, and whoever
@@ -258,4 +323,9 @@ final class OtherWriters {
         }
         _openExistential(Swift.type(of: field).valueType, do: tell)
     }
+}
+
+private extension Equatable {
+    /// Whether `other` is of this type and equal.
+    func isSame(as other: Any) -> Bool { (other as? Self).map { $0 == self } ?? false }
 }

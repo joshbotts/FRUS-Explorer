@@ -172,11 +172,7 @@ struct CollectionHeadingRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 TextField(String(localized: "collection.heading.placeholder", defaultValue: "Section heading"),
-                          text: Binding(get: { entry.text ?? "" },
-                                        set: {
-                                            entry.text = $0
-                                            OtherWriters.shared.typed(\CollectionEntry.text, in: entry)
-                                        }),
+                          text: Binding(get: { entry.text ?? "" }, set: { entry.text = $0 }),
                           prompt: CollectionChipStyle.prompt(
                               String(localized: "collection.heading.placeholder", defaultValue: "Section heading"),
                               on: backgroundProminence))
@@ -781,7 +777,6 @@ extension View {
 ///          the END of a block typed in place, its top line cut through the letters.
 ///   1.3 — L191 (#2426): `focusRequest`, by which a click on the note in the preview opens it for editing
 ///   1.4 — L192: on the Mac, in a chosen row, the words stand on a text field's own ground
-///   1.5 — L212: what the reader types stays theirs until it's saved (``OtherWriters/typed(_:in:)``)
 struct CollectionProseRow: View {
     @Binding var entry: CollectionEntry
     var onDelete: (() -> Void)? = nil
@@ -805,7 +800,6 @@ struct CollectionProseRow: View {
                            restingCap: .proseBlock, focusRequest: focusRequest) { rtf, plain in
                 entry.richText = rtf
                 entry.text = plain
-                OtherWriters.shared.typed(\CollectionEntry.richText, \CollectionEntry.text, in: entry)
             }
             #if os(macOS)
             // The words keep the colors the reader gave them, and the text's own where none was given. On the blue of a chosen

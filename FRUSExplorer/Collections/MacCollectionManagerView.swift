@@ -2018,7 +2018,6 @@ private struct CollectionDetailPane<Banner: View>: View {
             collection.introductionText = plain
             collection.introductionRichText = rtf
         }
-        OtherWriters.shared.typed(\Collection.introductionText, \Collection.introductionRichText, in: collection)
         typing.save(modelContext)
     }
 
