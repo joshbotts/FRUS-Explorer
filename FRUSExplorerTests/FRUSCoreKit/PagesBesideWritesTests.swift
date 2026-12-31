@@ -504,9 +504,11 @@ struct PagesBesideWritesTests {
         ])
         let questions = ["SELECT COUNT(*) FROM volume_sources", "SELECT COUNT(DISTINCT document_id) FROM external_citations",
                          "SELECT SUM(is_editorial_note) FROM document_cache", "SELECT COUNT(*) FROM document_cache"]
+        let before = try questions.map { try #require(Int(try DamagedIndexFile.rows($0, in: index).first ?? "")) }
+        #expect(before == [VolumeWithSources.sources, VolumeWithSources.documents, 2, VolumeWithSources.documents], "the fixture")
         let seen = try await Onlooker.watching(pipeline, of: index, questions) { try await $0.indexVolume(volume) }
         #expect(seen.count > 100, "it looked \(seen.count) times")
-        #expect(Set(seen) == [[VolumeWithSources.sources, VolumeWithSources.documents, 2, VolumeWithSources.documents]],
+        #expect(Set(seen) == [before],
                 "sources, documents that cite a file, corrected types and documents: \(Set(seen).map(\.description).sorted())")
     }
 

@@ -3392,7 +3392,7 @@ public actor IndexingPipeline {
 
     deinit {
         // Row L213: the pages' connections first. SQLite writes the log back into the index's file as the last connection to it
-        // closes, and one that can only read writes nothing.
+        // closes, and leaves it as it is where that one can only read.
         pagesReaders.open(forQuestions: nil, forSmallQuestions: nil)
         progressContinuation.finish()
         progressUpdateContinuation.finish()
