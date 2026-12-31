@@ -733,7 +733,7 @@ struct SearchFilterView: View {
             guard let tagCountScope else { return }
             await vm.loadUserTagCounts(
                 scope: tagCountScope, tags: vm.availableUserTags,
-                service: appState.searchService, pipeline: appState.indexingPipeline)
+                service: appState.searchService)
         }
     }
 

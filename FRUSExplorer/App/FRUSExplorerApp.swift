@@ -3036,11 +3036,11 @@ struct FRUSExplorerApp: App {
             appState.crossReferenceStore = try? CrossReferenceStore(databaseURL: dbURL,
                                                                     volumes: appState.manifestStore.citableEntries)
             appState.personMentionStore = try? PersonMentionStore(databaseURL: dbURL)
-            appState.searchService = SearchService(
-                fts5Store: store,
-                pipeline: pipeline,
-                personMentionStore: appState.personMentionStore
-            )
+            // Its searches read beside the pipeline, on a connection of their own (row L199, #2410). The work
+            // started below can group the index's people, which holds the pipeline for seconds, and a search
+            // stood still for as long as it did. What else is made here asks the pipeline: Corpus Analytics,
+            // word clouds and Browse can still wait for it.
+            appState.searchService = index.searchService(people: appState.personMentionStore)
             // A page with no date counts in the first year its volume covers, by the catalogue of the moment, side-loaded
             // volumes included (L176, the owner's answer 836).
             let manifestStore = appState.manifestStore
@@ -3310,7 +3310,7 @@ struct FRUSExplorerApp: App {
                 let overrides = await MainActor.run {
                     DocumentClassificationOverrideStore.snapshot(context: container.mainContext)
                 }
-                try? await pipeline.applyClassificationOverrides(overrides)
+                try? await pipeline.applyClassificationOverrides(overrides, isReplay: true)
 
                 // R-5 P3b-2: carry review dispositions between devices. Down — a review made on
                 // another device stamps this one, where the text and the change still match; up —

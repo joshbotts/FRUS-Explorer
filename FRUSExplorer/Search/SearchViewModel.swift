@@ -152,6 +152,8 @@ import Observation
 ///          chosen since (#2351). A question on a device with no search model is no row of the log
 ///          (`SearchHistoryWriter.Ending`, #2348), and one whose words were just searched is a row of its own (the owner's answer
 ///          938). `listCanHoldFrontMatter(in:)` says where *Include front matter* counts (#2371)
+///   2.28 — 2026-12-31 (row L199, #2410): `loadUserTagCounts(scope:tags:service:)` has the search service count, as the panel's
+///          other numbers are counted, so that the tags' don't wait for a grouping of the index's people. The counts are the same
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2673,10 +2675,9 @@ final class SearchViewModel {
     func loadUserTagCounts(
         scope: UserTagCountScope,
         tags: [UserTag],
-        service: SearchService?,
-        pipeline: IndexingPipeline?
+        service: SearchService?
     ) async {
-        guard let pipeline, !tags.isEmpty else { return }
+        guard let service, !tags.isEmpty else { return }
         isCountingUserTags = true
         defer { isCountingUserTags = false }
         do {
@@ -2684,20 +2685,13 @@ final class SearchViewModel {
             switch scope {
             case .match(let matchParameters):
                 // The keyword route, unchanged: rebuild the executed match and count over it.
-                // `service` is needed only here — a key-set count consults no expression, which
-                // is exactly how the Meaning leak happened (#1310).
-                guard let service else { return }
-                let expressions = try await service.matchExpressions(for: matchParameters)
-                let filters = await service.filtersForTesting(matchParameters)
-                counts = try await pipeline.userTagCounts(
-                    corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
-                    filters: filters, tagIds: tags.map(\.id.uuidString))
+                counts = try await service.userTagCounts(parameters: matchParameters, tagIds: tags.map(\.id.uuidString))
             case .resultKeys(let keys):
                 // The keys are already filtered by the backend, so no filters are applied and no
-                // expression is asked for.
-                counts = try await pipeline.userTagCounts(
-                    corpusMatch: nil, userContentMatch: nil, filters: SearchSQLFilters(),
-                    tagIds: tags.map(\.id.uuidString),
+                // expression is asked for. No parameters are given either: a count that asked for an
+                // expression, which is how the Meaning leak happened (#1310), would fail for want of words.
+                counts = try await service.userTagCounts(
+                    parameters: SearchParameters(), tagIds: tags.map(\.id.uuidString),
                     documentKeys: keys.map { (volumeId: $0.volumeId, documentId: $0.documentId) })
             }
             guard !Task.isCancelled else { return }

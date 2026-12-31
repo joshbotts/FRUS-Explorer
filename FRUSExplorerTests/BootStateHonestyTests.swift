@@ -756,6 +756,30 @@ struct SearchIndexFileTests {
         #expect(try index.pipeline.allIndexedVolumeIds() == [IndexFolder.volumeId])
     }
 
+    /// Row L199 (#2410): a search that asked the pipeline stood still for as long as it was grouping the index's people.
+    @Test("The app's search service reads beside the pipeline, and the launch makes no other")
+    func itsSearchesReadBesideThePipeline() async throws {
+        let folder = try await IndexFolder()
+        defer { folder.remove() }
+        let service = try await folder.file.open().searchService(people: nil)
+        #expect(service.readsBesideThePipeline)
+        #expect(try await service.search(parameters: SearchParameters(keywords: "quixotic"), limit: 5).map(\.documentId) == ["d1"])
+
+        // Read from the source, since no test runs the launch.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var makers: [String] = []
+        for file in AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer"]) {
+            let code = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+                .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+            if code.contains(where: { $0.contains(" SearchService(") }) { makers.append(file.lastPathComponent) }
+            if file.lastPathComponent == "FRUSExplorerApp.swift" {
+                #expect(code.contains { $0.contains("appState.searchService = index.searchService(people:") },
+                        "the launch gives the app a search service that isn't the opened index's own")
+            }
+        }
+        #expect(makers == ["IndexingPipeline+App.swift"], "a search service made elsewhere has no reader unless it's given one: \(makers)")
+    }
+
     /// What asks for it: a whole index on a full disk. The reader removes volumes to make room, and the index then opens,
     /// by Rebuild From Scratch in the same session or at the next launch, and is kept.
     @Test("A volume removed while there was no index is out of it as soon as it opens, and no other is",

@@ -241,11 +241,11 @@ extension DocumentTagAssignment {
                                  sweepingStaleRows: sweepingStaleRows)
         for row in plan.clears {
             try? await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
-                                                 userTagIds: nil)
+                                                 userTagIds: nil, isReplay: true)
         }
         for row in plan.writes {
             try? await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
-                                                 userTagIds: row.userTagIds)
+                                                 userTagIds: row.userTagIds, isReplay: true)
         }
         return (written: plan.writes.count, cleared: plan.clears.count)
     }

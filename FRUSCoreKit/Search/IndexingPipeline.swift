@@ -767,6 +767,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         more statements, of the passes, dropped a write that failed. A pass that can't read back what it stored throws, and so
 ///         leaves the volume without the record that its last pass finished, for the reader to index again. And opening an
 ///         index no longer drops a table whose columns couldn't be read. Nothing the indexer stores changes, so no index version
+///  5.21 — 2026-12-31 (plan of record row L199, #2410): `openReader()`, a second pipeline over the same file for a host's
+///         searches to read by, so that none waits while this one groups the index's people. A question of several statements
+///         is then one read (`beginReading()`). What someone has just written is waited for, and so is a text index being made
+///         again (`AwaitedWrites`). And no such search finds a volume half taken out: a pass puts a table's new rows in the place
+///         of its old ones in one transaction (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects
+///         of a new vocabulary come as the old ones go. No statement of a search changes, nor anything stored, so no index
+///         version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -793,6 +800,14 @@ public actor IndexingPipeline {
     /// or not (`init(readingLiveIndexAt:fts5Store:resources:volumesDirectory:userStore:)`), where every
     /// write fails with `SQLITE_READONLY`.
     nonisolated public let isReadOnly: Bool
+
+    /// Whether another connection may write the index while this one reads it: opened read-only and not immutable, as
+    /// ``openReader()`` and `init(readingLiveIndexAt:fts5Store:resources:volumesDirectory:userStore:)` open it. A question of
+    /// several statements is then one read (``beginReading()``).
+    private let readsBesideAWriter: Bool
+
+    /// What a search that reads beside this pipeline waits for, of what the pipeline was asked to write (``AwaitedWrites``).
+    nonisolated let awaitedWrites = AwaitedWrites()
 
     /// The name a store of users' notes, summaries and tags is attached under, read-only, by
     /// `init(readingIndexAt:fts5Store:resources:volumesDirectory:userStore:)`, and which a search whose
@@ -3191,6 +3206,48 @@ public actor IndexingPipeline {
                       userStore: userStore)
     }
 
+    /// Opens a second pipeline over this one's file, for a host's searches to read by while this one writes (row L199, #2410):
+    /// the app gives it to its `SearchService`.
+    ///
+    /// ## Why a search needs one
+    /// An actor does one thing at a time, and some of what this one does is long. Grouping the index's people
+    /// (``consolidatePersonRollup(overrides:forceReload:)``) holds it for about five seconds over the whole series, from its
+    /// first line to its last. A search was another call of the same actor, so one sent meanwhile began when the grouping
+    /// ended, whatever connection it read by. The reader is an actor of its own, with a connection of its own, and SQLite lets
+    /// one connection read while another writes.
+    ///
+    /// ## What it reads
+    /// The index as this pipeline last committed it, each question at its first statement (``beginReading()``). What someone
+    /// using the app has just written is waited for (``AwaitedWrites``).
+    ///
+    /// A volume that's new to the index is found as its documents come in, a batch at a time, which a search could always see
+    /// between two batches. One that's indexed again keeps its dates, its people, its sources and its subjects until the new
+    /// ones take their place (`replacingRows(of:inVolume:with:)`), and one that's removed goes whole. While searches went through
+    /// this actor they could see none of those half done, so this pipeline had no need to see to it.
+    ///
+    /// ## It is never opened again
+    /// Nothing puts another file in this one's place while a pipeline is open: a wipe, a new index over a damaged one
+    /// (`overwriteWithEmptyIndex()`) and ``vacuumIndex()`` all write into it. And no read of its is left open between two
+    /// questions, so it never goes on reading an old state, and never keeps the log from being written back into the file.
+    ///
+    /// ## What it costs
+    /// A page cache of its own, of 2 MB at most, as this connection's is. It has its own stop for a search that is cancelled
+    /// (`SearchStatementStop`), since that is one for each connection.
+    ///
+    /// - Returns: The reader, which refuses every write; or `nil` where it can't be opened, and then the host's searches read by
+    ///   this pipeline, as they did before there was one.
+    public nonisolated func openReader() -> IndexingPipeline? {
+        do {
+            return try IndexingPipeline(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
+                                        resources: resources, stateTracker: stateTracker, concurrencyLimit: 1,
+                                        defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                                        readOnly: true, immutable: false, userStore: nil)
+        } catch {
+            FailureCause.note(error, "Opening the index a second time, for searches")
+            return nil
+        }
+    }
+
     /// The initialisers' shared body. Read-write, it opens or creates the file and sets up the schema;
     /// read-only, it opens the file immutable or not, as `immutable` says, changes nothing in it, and
     /// attaches `userStore`, if any. `immutable` is read only for a read-only open.
@@ -3209,6 +3266,7 @@ public actor IndexingPipeline {
         userStore: URL?
     ) throws {
         self.isReadOnly = readOnly
+        self.readsBesideAWriter = readOnly && !immutable
         self.fts5Store = fts5Store
         self.databaseURL = databaseURL
         self.volumesDirectory = volumesDirectory
@@ -3642,7 +3700,9 @@ public actor IndexingPipeline {
     /// marked as cut short would otherwise be marked again at every launch.
     public func removeVolume(_ volumeId: String) async throws {
         cachedClusterInputs = nil   // persons/mentions about to change — drop the rollup input cache
-        try auxDeleteVolume(volumeId)
+        // In one transaction since row L199, or a search that reads beside this pipeline could find the volume's documents after
+        // their dates had gone. And one that can't be finished, on a full disk, leaves the volume as it was.
+        try inTransaction { try auxDeleteVolume(volumeId) }
         // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
         // while the list they point into is indexed — what a fresh index of the library would hold.
         try resolveBorrowedPersonLists(touching: volumeId)
@@ -3830,7 +3890,12 @@ public actor IndexingPipeline {
     ///
     /// A rebuild that throws sends `.failed` on `progressStream` before it rethrows (#1695), as
     /// `indexVolume(_:)` does.
+    ///
+    /// The text index is empty until this ends, so a search that reads beside this pipeline waits for it (``AwaitedWrites``),
+    /// where it would have found nothing.
     public func rebuildSearchIndexFromCache() async throws {
+        let rebuild = awaitedWrites.begin()
+        defer { awaitedWrites.end(rebuild) }
         emitUpdate(IndexingProgressUpdate(
             volumeId: "", stage: .optimizing,
             completedDocuments: 0, totalDocuments: 0, docsPerSecond: 0
@@ -3959,17 +4024,41 @@ public actor IndexingPipeline {
         return problems
     }
 
+    // MARK: - What the reader writes, put into the index
+
+    /// Runs `write`, which puts into the index something the reader has just written, so that a search sent from here on, which
+    /// reads beside this pipeline, waits for it (row L199, ``AwaitedWrites``).
+    ///
+    /// `nonisolated`, as each function that calls it is: the write is counted before it stands in the actor's line, where the
+    /// grouping of the index's people can hold it for seconds.
+    ///
+    /// - Parameters:
+    ///   - isReplay: Whether the write brings the index level with a store that has held the words for longer, as a launch does.
+    ///     No search waits for that.
+    ///   - write: The write.
+    private nonisolated func writingOwnWords(isReplay: Bool, _ write: () async throws -> Void) async throws {
+        guard !isReplay else { return try await write() }
+        let asked = awaitedWrites.begin()
+        defer { awaitedWrites.end(asked) }
+        try await write()
+    }
+
     /// Updates the summary text for a document in `document_cache`.
     ///
     /// The `user_content` FTS5 sync trigger re-indexes the row's user text in the
     /// same statement; the corpus index is untouched. Use this overload when the
     /// `GeneratedSummary` SwiftData model cannot safely cross actor boundaries
     /// (e.g. boot-time sync from a background `ModelContext`).
-    func updateSummaryText(volumeId: String, documentId: String, responseText: String) async throws {
-        try updateCacheColumns(
-            volumeId: volumeId, documentId: documentId, label: "updateSummaryText",
-            assignments: [("summary_text", responseText)]
-        )
+    ///
+    /// A search sent once this is called waits for it, and not where `isReplay` says that the summary isn't a new one.
+    nonisolated func updateSummaryText(volumeId: String, documentId: String, responseText: String,
+                                       isReplay: Bool = false) async throws {
+        try await writingOwnWords(isReplay: isReplay) {
+            try await updateCacheColumns(
+                volumeId: volumeId, documentId: documentId, label: "updateSummaryText",
+                assignments: [("summary_text", responseText)]
+            )
+        }
     }
 
     /// Clears the one-per-document `summary_text` column (R-5 P3b-1, design Q-8 g).
@@ -3978,11 +4067,13 @@ public actor IndexingPipeline {
     /// a document whose only summaries are drafts would otherwise leave the draft's words in the
     /// search column forever. `updateCacheColumns` binds `nil` as SQL NULL and is value-guarded,
     /// so a column already NULL costs a zero-row UPDATE.
-    func clearSummaryText(volumeId: String, documentId: String) async throws {
-        try updateCacheColumns(
-            volumeId: volumeId, documentId: documentId, label: "clearSummaryText",
-            assignments: [("summary_text", nil)]
-        )
+    nonisolated func clearSummaryText(volumeId: String, documentId: String, isReplay: Bool = false) async throws {
+        try await writingOwnWords(isReplay: isReplay) {
+            try await updateCacheColumns(
+                volumeId: volumeId, documentId: documentId, label: "clearSummaryText",
+                assignments: [("summary_text", nil)]
+            )
+        }
     }
 
     /// Updates a document's note text and **nothing else**.
@@ -3994,15 +4085,20 @@ public actor IndexingPipeline {
     /// note that carried no tags of its own wiped tags contributed by another note on the same
     /// document (#1275's defect). No app code had called it since #1280; it was deleted rather
     /// than left for the next caller to pick by mistake. ``updateUserTagIds`` writes that column.
-    func updateNoteText(
+    ///
+    /// A search sent once this is called waits for it, and not where `isReplay` says that the note isn't a new one.
+    nonisolated func updateNoteText(
         volumeId: String,
         documentId: String,
-        bodyText: String
+        bodyText: String,
+        isReplay: Bool = false
     ) async throws {
-        try updateCacheColumns(
-            volumeId: volumeId, documentId: documentId, label: "updateNoteText(textOnly)",
-            assignments: [("note_text", bodyText)]
-        )
+        try await writingOwnWords(isReplay: isReplay) {
+            try await updateCacheColumns(
+                volumeId: volumeId, documentId: documentId, label: "updateNoteText(textOnly)",
+                assignments: [("note_text", bodyText)]
+            )
+        }
     }
 
     /// Updates user-tag assignments for a document without touching the note or
@@ -4015,15 +4111,20 @@ public actor IndexingPipeline {
     ///   - volumeId:   Volume identifier (e.g. `"frus1969-76v10"`).
     ///   - documentId: Document identifier within the volume.
     ///   - userTagIds: Space-separated UUID strings, or `nil` to clear all tags.
-    public func updateUserTagIds(
+    ///   - isReplay: Whether these are tags the store has held for longer, which no search waits for. A search sent once this is
+    ///     called for a tag the reader has just given or taken away waits for it (row L199).
+    public nonisolated func updateUserTagIds(
         volumeId: String,
         documentId: String,
-        userTagIds: String?
+        userTagIds: String?,
+        isReplay: Bool = false
     ) async throws {
-        try updateCacheColumns(
-            volumeId: volumeId, documentId: documentId, label: "updateUserTagIds",
-            assignments: [("user_tag_ids", userTagIds)]
-        )
+        try await writingOwnWords(isReplay: isReplay) {
+            try await updateCacheColumns(
+                volumeId: volumeId, documentId: documentId, label: "updateUserTagIds",
+                assignments: [("user_tag_ids", userTagIds)]
+            )
+        }
     }
 
     /// Replaces the whole `user_tags` name mirror in one transaction.
@@ -4102,11 +4203,13 @@ public actor IndexingPipeline {
     /// a writer that only ever pushes the notes that exist can never empty the column for a document
     /// whose last note was deleted, and nothing else clears it. Until this existed, deleting a note
     /// left its words searchable indefinitely.
-    func clearNoteText(volumeId: String, documentId: String) async throws {
-        try updateCacheColumns(
-            volumeId: volumeId, documentId: documentId, label: "clearNoteText",
-            assignments: [("note_text", nil)]
-        )
+    nonisolated func clearNoteText(volumeId: String, documentId: String, isReplay: Bool = false) async throws {
+        try await writingOwnWords(isReplay: isReplay) {
+            try await updateCacheColumns(
+                volumeId: volumeId, documentId: documentId, label: "clearNoteText",
+                assignments: [("note_text", nil)]
+            )
+        }
     }
 
     /// Every document whose `note_text` is not NULL.
@@ -5214,6 +5317,8 @@ public actor IndexingPipeline {
         gateByKeyForParity: Bool = false,
         weighsNotesForTesting: Bool? = nil
     ) throws -> [IndexedSearchRow] {
+        try beginReading()
+        defer { endReading() }
         let corpus = try stoppingWhenCancelled { try corpusHalf(corpusMatch) }
         let weighsNotes = try weighsNotesForTesting ?? stoppingWhenCancelled {
             try hasNotesToWeigh(against: corpus, userContentMatch: userContentMatch, userSource: filters.userSource)
@@ -5514,6 +5619,8 @@ public actor IndexingPipeline {
         filters: SearchSQLFilters,
         gateByKeyForParity: Bool = false
     ) throws -> Int {
+        try beginReading()
+        defer { endReading() }
         guard let (sql, binds) = try Self.searchDocumentsCountStatement(
             corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
             userContentMatch: userContentMatch, filters: filters,
@@ -5658,6 +5765,8 @@ public actor IndexingPipeline {
         among documents: [(volumeId: String, documentId: String)], userContentMatch: String, corpusMatch: String?,
         exactTerms: [String], corpusColumns: [String]
     ) throws -> [String: OwnTexts] {
+        try beginReading()
+        defer { endReading() }
         var matched = Set<Int64>()
         let user = try auxPrepare("SELECT rowid FROM user_content WHERE user_content MATCH ?")
         defer { sqlite3_finalize(user) }
@@ -5766,6 +5875,8 @@ public actor IndexingPipeline {
     func documentKeysMatching(
         corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters
     ) throws -> [String] {
+        try beginReading()
+        defer { endReading() }
         guard let (sql, binds) = try Self.documentKeysMatchingStatement(
             corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
             userContentMatch: userContentMatch, filters: filters)
@@ -6192,6 +6303,8 @@ public actor IndexingPipeline {
         joinedMaterializationForParity: Bool = false,
         documentKeys: [(volumeId: String, documentId: String)]? = nil
     ) throws -> ResultSetFacets {
+        try beginReading()
+        defer { endReading() }
         // **The whole semantic-facet feature is this one branch** (#1193 follow-up). Every section
         // below aggregates `temp.facet_mset`, a table of document rowids — nothing downstream knows
         // or cares how those rowids were chosen. So a meaning search, which has no FTS match to
@@ -6442,6 +6555,8 @@ public actor IndexingPipeline {
         documentKeys: [(volumeId: String, documentId: String)]? = nil
     ) throws -> [String: Int] {
         guard !tagIds.isEmpty else { return [:] }
+        try beginReading()
+        defer { endReading() }
         // #1310, the same one branch `resultSetFacets` took at #1193: the counting below reads
         // `temp.facet_mset`, a table of rowids, and does not care how they were chosen. A meaning
         // search has no FTS match to materialise, so it supplies its ranked result keys and is
@@ -8792,7 +8907,6 @@ public actor IndexingPipeline {
         // operations — just don't use them here.
 
         try auxDeleteCrossReferences(forVolumeId: data.volumeId)
-        try auxDeletePersonMentions(forVolumeId: data.volumeId)
         try auxDeleteTermMentions(forVolumeId: data.volumeId)
         try auxDeletePageRanges(forVolumeId: data.volumeId)
 
@@ -8806,7 +8920,8 @@ public actor IndexingPipeline {
         }
 
         // R-1a: scrub before inserting, for the four per-volume tables whose inserts are plain
-        // `INSERT OR REPLACE`.
+        // `INSERT OR REPLACE`: the dates here, and the persons, the terms and the sources below, each with its own insert
+        // (`replacingRows(of:inVolume:with:)`).
         //
         // **A corrected volume is the case this exists for, and without it "Update" and
         // "delete then re-download" leave different index states.** `REPLACE` overwrites a row
@@ -8822,8 +8937,14 @@ public actor IndexingPipeline {
         //
         // Not folded into `auxDeleteVanishedCacheRows`: that deletes from `document_cache` alone
         // and is about documents, where this is about four independently-keyed tables.
-        try auxDeletePerVolumeRows(forVolumeId: data.volumeId)
-        try auxInsertDocumentDates(data.documentDates)
+        //
+        // Row L199: one table at a time, its old rows out and its new ones in as one commit. All four were emptied here and
+        // filled one after another as the pass went on, and the mentions of people were emptied earlier still. While searches
+        // read through this actor none could see that. One that reads beside it could, and would have missed the volume under
+        // a date or a person, or listed it with no dates.
+        try replacingRows(of: "document_dates", inVolume: data.volumeId) {
+            try auxInsertDocumentDates(data.documentDates, inExternalTransaction: true)
+        }
 
         // Wrap the page-reference UPDATE loop in its own transaction (#2 fix retained).
         // The original code fired each UPDATE as an implicit autocommit — this keeps
@@ -8842,17 +8963,25 @@ public actor IndexingPipeline {
                                                  citing: insertedReferences.citing)
             try settleCrossReferenceTargets(insertedReferences.settled)
         }
-        try auxInsertPersonMentions(data.personMentions)
-        try auxInsertPersons(data.persons)
+        try replacingRows(of: "person_mentions", inVolume: data.volumeId) {
+            try auxInsertPersonMentions(data.personMentions, inExternalTransaction: true)
+        }
+        try replacingRows(of: "persons", inVolume: data.volumeId) {
+            try auxInsertPersons(data.persons, inExternalTransaction: true)
+        }
         // After BOTH this volume's mentions and its persons rows exist: a borrower needs its own
         // mentions, and a source's dependents need its fresh rows.
         try auxReplacePersonListSources(volumeId: data.volumeId, sources: data.personListSources)
         try resolveBorrowedPersonLists(touching: data.volumeId)
-        try auxInsertTerms(data.terms)
+        try replacingRows(of: "terms", inVolume: data.volumeId) {
+            try auxInsertTerms(data.terms, inExternalTransaction: true)
+        }
         try auxInsertTermMentions(data.termMentions)
         try auxReplaceDivisionStartPages(volumeId: data.volumeId, rows: data.divisionStartPages)
         try auxReplacePageBreakHolders(volumeId: data.volumeId, rows: data.pageBreakHolders)
-        try auxInsertDocumentSources(data.documentSources)
+        try replacingRows(of: "document_sources", inVolume: data.volumeId) {
+            try auxInsertDocumentSources(data.documentSources, inExternalTransaction: true)
+        }
         // #784: same delete-then-insert shape as `volume_sources` below, and for the same reason —
         // the key includes the note ordinal, so a re-index yielding fewer citations would strand
         // the surplus as phantom rows.
@@ -12711,14 +12840,6 @@ public actor IndexingPipeline {
         try auxStep(stmt)
     }
 
-    /// Deletes all `person_mentions` rows for a volume before re-inserting.
-    private func auxDeletePersonMentions(forVolumeId volumeId: String) throws {
-        let stmt = try auxPrepare("DELETE FROM person_mentions WHERE volume_id = ?")
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
-        try auxStep(stmt)
-    }
-
     /// Deletes all `term_mentions` rows for a volume before re-inserting (decision 172), so a
     /// correction that drops a term's last link leaves no row behind.
     private func auxDeleteTermMentions(forVolumeId volumeId: String) throws {
@@ -13367,15 +13488,9 @@ public actor IndexingPipeline {
                 staleDigest = String(cString: raw) != digest
             }
         }
-        if staleDigest {
-            // BOTH tables, or the surviving one describes a vocabulary the markers no longer match.
-            try auxExec("DELETE FROM document_subjects")
-            try auxExec("DELETE FROM document_subject_refs")
-            try auxExec("DELETE FROM document_subject_volumes")
-        }
 
         var done = Set<String>()
-        do {
+        if !staleDigest {
             let marked = try auxPrepare("SELECT volume_id FROM document_subject_volumes")
             defer { sqlite3_finalize(marked) }
             while try auxStep(marked) {
@@ -13387,7 +13502,7 @@ public actor IndexingPipeline {
         // for a volume the reader has never downloaded would put documents in the facet that no
         // search can return.
         let wanted = volumeIds.subtracting(done).sorted()
-        guard !wanted.isEmpty else { return 0 }
+        guard staleDigest || !wanted.isEmpty else { return 0 }
 
         let insert = try auxPrepare("""
             INSERT OR IGNORE INTO document_subjects (volume_id, document_id, bucket) VALUES (?, ?, ?)
@@ -13408,6 +13523,14 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(purgeRef) }
 
         try inTransaction {
+            if staleDigest {
+                // BOTH tables, or the surviving one describes a vocabulary the markers no longer match. In this transaction
+                // since row L199: cleared before it, they left a search under a subject nothing to find for the second or two
+                // that the rows below take over a whole library, where that search now reads beside this pipeline.
+                try auxExec("DELETE FROM document_subjects")
+                try auxExec("DELETE FROM document_subject_refs")
+                try auxExec("DELETE FROM document_subject_volumes")
+            }
             for volumeId in wanted {
                 // Purge first: a volume re-indexed after a partial run would otherwise keep rows
                 // for documents the new index no longer has.
@@ -13501,25 +13624,30 @@ public actor IndexingPipeline {
         return marked
     }
 
-    /// Clears the per-volume tables whose re-index inserts are plain `INSERT OR REPLACE`.
+    /// Puts a volume's new rows in `table` in the place of its old ones, in one transaction, so that whatever reads the index on
+    /// another connection finds the old rows or the new, and never neither (row L199).
     ///
-    /// These four are keyed on `(volume_id, …)` and are rewritten wholesale by every re-index, so
-    /// a row the new parse does not produce has nothing to overwrite it. Every other per-volume
-    /// table in ``auxDeleteVolume`` already has its own delete-then-insert in `storeIndexData`
-    /// (`cross_references`, `person_mentions`, `page_ranges`, `external_citations`,
-    /// `volume_sources`) or is handled per document (`document_cache`, via
-    /// ``auxDeleteVanishedCacheRows``) — these were the residue.
+    /// For the five tables that hold a volume's rows by `(volume_id, …)`, that a pass writes again whole, and that a search, a
+    /// list of people or a glossary reads: `document_dates`, `person_mentions`, `persons`, `terms` and `document_sources`. A
+    /// row that the new parse doesn't give has nothing to overwrite it, so the old ones have to go (R-1a).
+    /// `cross_references`, `page_ranges`, `external_citations` and `volume_sources` have a delete and an insert of their own in
+    /// `storeIndexData`, and `document_cache` is seen to a document at a time (``auxDeleteVanishedCacheRows``).
     ///
-    /// - Parameter volumeId: the volume being re-indexed.
-    private func auxDeletePerVolumeRows(forVolumeId volumeId: String) throws {
-        for table in ["document_dates", "persons", "terms", "document_sources"] {
+    /// - Parameters:
+    ///   - table: The table's name, a literal of this file's.
+    ///   - volumeId: The volume.
+    ///   - insert: Writes the new rows, within this transaction. Where there are none, the old ones go all the same.
+    private func replacingRows(of table: String, inVolume volumeId: String, with insert: () throws -> Void) throws {
+        try inTransaction {
             let stmt = try auxPrepare("DELETE FROM \(table) WHERE volume_id = ?")
             defer { sqlite3_finalize(stmt) }
             sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
             try auxStep(stmt)
+            try insert()
         }
     }
 
+    /// Takes a volume's rows out of every table, for ``removeVolume(_:)``, which does it in one transaction.
     private func auxDeleteVolume(_ volumeId: String) throws {
         for (table, col) in [
             ("cross_references",  "source_volume_id"),
@@ -16566,10 +16694,18 @@ public actor IndexingPipeline {
     ///   - volumeId: `nil` for the whole set, which the pipeline keeps for ``restoreUserContent(inVolume:)`` and lists in
     ///     ``writtenCorrections``. With a volume, the call takes corrections back: it writes the type FRUS gives each
     ///     document, keeps nothing, and takes the document off that list (L197).
-    public func applyClassificationOverrides(
+    ///   - isReplay: Whether the reader's store has held these for longer, as at a launch. A search sent once this is called for
+    ///     a type they have just corrected waits for it (row L199).
+    public nonisolated func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
-        volumeId: String? = nil
-    ) throws {
+        volumeId: String? = nil,
+        isReplay: Bool = false
+    ) async throws {
+        try await writingOwnWords(isReplay: isReplay) { try await writeOverrides(overrides, volumeId: volumeId) }
+    }
+
+    /// Writes what ``applyClassificationOverrides(_:volumeId:isReplay:)`` was given, on the actor.
+    private func writeOverrides(_ overrides: [DocumentClassificationOverrideData], volumeId: String?) throws {
         if let volumeId {
             let restored = overrides.filter { $0.volumeId == volumeId }
             try writeTypes(restored)
@@ -16743,6 +16879,27 @@ public actor IndexingPipeline {
     }
 
     // MARK: - Raw SQLite Helpers
+
+    /// Begins one read of the index for a question of several statements, where another connection may be writing it (row L199):
+    /// each statement then reads the index as it stood at the first. End it with ``endReading()``.
+    ///
+    /// The statements of a question belong together. Each of a facet panel's reads the rowids that the first of them gathered,
+    /// and a volume removed or added between two of them could have left a rowid to no document, or to another. While the app
+    /// had one connection its actor saw to that, since nothing else wrote while a question ran. So a pipeline that writes
+    /// begins none.
+    private func beginReading() throws {
+        if readsBesideAWriter { try auxExec("BEGIN") }
+    }
+
+    /// Ends the read that ``beginReading()`` began. Nothing is written by it but a question's own temporary table. A statement
+    /// that failed can have ended it already, so an error here says nothing new.
+    private func endReading() {
+        guard readsBesideAWriter else { return }
+        if (try? auxExec("COMMIT")) == nil { try? auxExec("ROLLBACK") }
+    }
+
+    /// Test hook: whether this connection is in the middle of a read or a write, which it never is between two questions.
+    func isInTransactionForTesting() -> Bool { sqlite3_txn_state(auxDb, nil) != SQLITE_TXN_NONE }
 
     private func inTransaction(_ body: () throws -> Void) throws {
         try auxExec("BEGIN")
@@ -17053,6 +17210,126 @@ enum SearchStatementStop {
     }
 }
 
+// MARK: - AwaitedWrites
+
+/// The writes of an index that a search sent after them waits for, where it reads by another pipeline than the one that makes
+/// them (`IndexingPipeline.openReader()`, row L199, #2410).
+///
+/// ## Which, and why
+/// A search that reads beside the pipeline doesn't wait for what the pipeline is doing. But someone who saves a note and then
+/// searches for a word of it is owed the note, and its write can stand behind the grouping of the index's people. While both
+/// went through one actor they stood in one line. So the writes of what a reader has just written are counted from the moment
+/// they're asked for: a note, a summary, a tag, the corrected type of a document. A search waits for those that are under way when
+/// it's sent, and for none that comes later, so a long run of them never holds it for more than one.
+///
+/// So is a text index being made again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done.
+///
+/// Nothing else is. A search during a pass finds the volumes' documents as they are stored, as it always could between two of a
+/// pass's batches; one during a grouping reads the people as they were grouped before.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L199): initial implementation
+final class AwaitedWrites: @unchecked Sendable {
+
+    /// A search that waits: the writes it still waits for, and how it goes on.
+    private struct Waiter {
+        var writes: Set<Int>
+        let goOn: CheckedContinuation<Void, Never>
+    }
+
+    /// Guards what follows: a write is begun off the pipeline's actor, and a search waits on its own.
+    private let lock = NSLock()
+    /// The last number given, to a write or to a search that waits.
+    private var last = 0
+    /// The writes under way.
+    private var underWay: Set<Int> = []
+    /// The searches that wait, by number.
+    private var waiting: [Int: Waiter] = [:]
+
+    /// Counts a write as under way until ``end(_:)``.
+    ///
+    /// - Returns: Its number.
+    func begin() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        last += 1
+        underWay.insert(last)
+        return last
+    }
+
+    /// Ends a write, whether it was made or failed, and lets the searches go on that waited for it alone.
+    func end(_ write: Int) {
+        lock.lock()
+        underWay.remove(write)
+        var goingOn: [CheckedContinuation<Void, Never>] = []
+        for (number, waiter) in waiting where waiter.writes.contains(write) {
+            waiting[number]?.writes.remove(write)
+            if waiter.writes.count == 1 {
+                waiting[number] = nil
+                goingOn.append(waiter.goOn)
+            }
+        }
+        lock.unlock()
+        goingOn.forEach { $0.resume() }
+    }
+
+    /// Returns once each write that is under way now has ended.
+    ///
+    /// - Throws: `CancellationError` as soon as the calling task is cancelled, so that a search a later one replaced waits for
+    ///   nothing (#1680).
+    func wait() async throws {
+        try Task.checkCancellation()
+        guard let number = numberToWaitBy() else { return }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { goOn in wait(number, goOn) }
+        } onCancel: {
+            giveUp(number)
+        }
+        try Task.checkCancellation()
+    }
+
+    /// A number for a search to wait by, or `nil` where nothing is under way.
+    private func numberToWaitBy() -> Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !underWay.isEmpty else { return nil }
+        last += 1
+        return last
+    }
+
+    /// Has a search wait for the writes under way, or go on where the last has just ended, or where its task has been cancelled
+    /// already, which ``giveUp(_:)`` came too early to hear.
+    private func wait(_ number: Int, _ goOn: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        let waits = !underWay.isEmpty && !Task.isCancelled
+        if waits { waiting[number] = Waiter(writes: underWay, goOn: goOn) }
+        lock.unlock()
+        if !waits { goOn.resume() }
+    }
+
+    /// Lets a search go on whose task has been cancelled.
+    private func giveUp(_ number: Int) {
+        lock.lock()
+        let waiter = waiting.removeValue(forKey: number)
+        lock.unlock()
+        waiter?.goOn.resume()
+    }
+
+    /// How many writes are under way, for a test that has to see one before it sends a search.
+    var underWayForTesting: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return underWay.count
+    }
+
+    /// How many searches wait, for a test that has to see one wait before it lets a write end.
+    var waitingForTesting: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return waiting.count
+    }
+}
+
 /// The statements a pipeline prepared and ran while a test traced it
 /// (`IndexingPipeline.setStatementTraceForTesting(_:)`, S17a): each as SQLite expanded it with its bound
 /// values, in the order they began. A statement SQLite runs inside another, as FTS5 runs its own, was not
@@ -17061,6 +17338,16 @@ final class StatementTraceForTesting: @unchecked Sendable {
     private let lock = NSLock()
     private var preparedText: Set<String> = []
     private var ran: [String] = []
+
+    /// Called with the text of each statement that begins, one the pipeline runs without preparing it included, on the thread
+    /// that runs it and before it does anything (row L199). What another connection reads then is what every statement before
+    /// it had committed; and a statement waits for as long as this does.
+    private let atEachStatement: (@Sendable (String) -> Void)?
+
+    /// - Parameter atEachStatement: What to do as each statement begins, or `nil` for a trace that only keeps their text.
+    init(atEachStatement: (@Sendable (String) -> Void)? = nil) {
+        self.atEachStatement = atEachStatement
+    }
 
     /// The statements, as they ran.
     var statements: [String] {
@@ -17078,6 +17365,7 @@ final class StatementTraceForTesting: @unchecked Sendable {
 
     /// Records a statement that began, if the pipeline prepared one of its text.
     func began(_ sql: String, expanded: String) {
+        atEachStatement?(sql)
         lock.lock()
         defer { lock.unlock() }
         if preparedText.contains(sql) { ran.append(expanded) }
