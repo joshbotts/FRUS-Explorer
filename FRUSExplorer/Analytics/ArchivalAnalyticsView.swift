@@ -94,6 +94,8 @@ import Charts
 ///         chart, in the picture saved from it and in its table: over the bars on an iPhone, under the number elsewhere, and in a list of
 ///         rows at the largest text sizes. At those sizes Your Library's two charts have their keys under them, where long names ran
 ///         off the page
+///   1.23 — 2026-12-31 (row L214, the owner's answers 1102 and 1104): the ranking's controls are two rows of three where one row doesn't
+///          fit, as on an iPad held upright; and VoiceOver says what else a file's number names
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -550,7 +552,7 @@ struct ArchivalAnalyticsView: View {
         if let data = collectionsData {
             let ranking = data.ranking(band: band, lens: unitLens, weight: weight,
                                        hidingUmbrella: hidesUmbrella)
-            filterRow(data: data)
+            filterRow
             denominatorLine(ranking, data: data)
             rankingCard(ranking, data: data)
             drillInHint(ranking)
@@ -734,7 +736,7 @@ struct ArchivalAnalyticsView: View {
     /// `Documents | Volumes | Unprinted pointers` as a three-segment control at iPad width and
     /// asked for the iPhone fallback to be decided once rather than per session. It is decided
     /// here, and the implementation already embodies it: every filter is a `Menu` chip showing
-    /// caption + current value, and `ViewThatFits` drops them from a row to a stack when the width
+    /// caption + current value, and `ViewThatFits` drops them from a row to two rows, and then to a stack, when the width
     /// runs out. So the third segment's long label never has to fit a segment — it is a menu row,
     /// where it can be as long as it needs to be.
     ///
@@ -752,17 +754,23 @@ struct ArchivalAnalyticsView: View {
     ///
     /// Pinned by `ArchivalCopyRulesTests.countByIsAMenuChipNotASegmentedControl`, which permits
     /// the mode picker's segmented style by name and forbids any other.
-    private func filterRow(data: ArchivalCollectionsData) -> some View {
+    ///
+    /// The two rows came with row L214 (the owner's answer 1104): which volumes, and then how they're ranked. On an iPad held upright the
+    /// six took a row each, and the chart began a third of the way down.
+    private var filterRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { scopeControls; filterChips(data: data); Spacer(minLength: 0) }
-            VStack(alignment: .leading, spacing: 8) { scopeControls; filterChips(data: data) }
+            HStack(spacing: 8) { scopeControls; eraChip; rankingChips; Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { scopeControls; eraChip }
+                HStack(spacing: 8) { rankingChips }
+            }
+            VStack(alignment: .leading, spacing: 8) { scopeControls; eraChip; rankingChips }
         }
     }
 
-    /// Each chip's label draws its arrow, so the Mac's own is hidden, and each picker is inline, without which the Mac puts its
-    /// choices in a menu one level down (row L188).
-    @ViewBuilder
-    private func filterChips(data: ArchivalCollectionsData) -> some View {
+    /// The filing period the ranking is of. Each chip's label draws its arrow, so the Mac's own is hidden, and each picker is inline,
+    /// without which the Mac puts its choices in a menu one level down (row L188).
+    private var eraChip: some View {
         Menu {
             Picker(String(localized: "archival.filter.era", defaultValue: "Era"),
                    selection: $band) {
@@ -778,7 +786,11 @@ struct ArchivalAnalyticsView: View {
         .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
+    }
 
+    /// What the ranking is of, what it counts, and whether it has the central files that are cited without years.
+    @ViewBuilder
+    private var rankingChips: some View {
         Menu {
             Picker(String(localized: "archival.filter.units", defaultValue: "Show"),
                    selection: $unitLensRaw) {
@@ -1194,8 +1206,8 @@ struct ArchivalAnalyticsView: View {
                 // #828: the axis keeps the bare key — it is the disambiguation key, and a chart
                 // silently merges two bars sharing a label — but VoiceOver reads the gloss, which
                 // is the one place a reader cannot glance at the row beneath for it.
-                // #1257: VoiceOver hears the alternates count too, since the popover that
-                // carries it on screen is not reachable from the chart.
+                // #1257: VoiceOver hears of the number's other places too, since the line that
+                // says so on screen is in the full list and not on the chart.
                 .accessibilityLabel(Text(spokenName(of: row)))
                 .accessibilityValue(Text(accessibilityValue(for: row)))
             }
@@ -1247,10 +1259,9 @@ struct ArchivalAnalyticsView: View {
         }
     }
 
-    /// What VoiceOver calls a bar: its name, or its number, what that means, and how many other places the number names.
+    /// What VoiceOver calls a bar: its name, or its number, what that means, and what else its country's number names.
     private func spokenName(of row: ArchivalRankingRow) -> String {
-        [row.label, row.gloss, row.glossAlternates.isEmpty ? nil : ArchivalCounts.andOthers(row.glossAlternates.count)]
-            .compactMap { $0 }.joined(separator: ", ")
+        [row.label, row.gloss, ArchivalCounts.alsoNames(row)].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The ranking card's title, which follows the unit lens — the two lenses rank different

@@ -1630,15 +1630,16 @@ struct ArchivalCollectionsDataTests {
         let shared = try #require(rows.first { $0.id == "811f.00" })
         #expect(shared.gloss?.hasPrefix("Panama Canal Zone") == true)
         #expect(shared.glossAlternates.contains("Naos Island"), """
-            The row carries the OTHER claimants, or the `and N others` link has nothing to open \
+            The row carries the OTHER claimants, or the line under its name has nothing to open \
             and the disclosure exists only in the artifact.
             """)
         #expect(shared.glossAlternates.contains("Panama Canal Zone") == false)
+        #expect(shared.countryNumber == "11F" && ArchivalCounts.alsoNames(shared) == "11F also names 4 other places", "the number is the country's, as a key prints it")
 
         // A code naming one place has nothing to disclose — the link must be absent, not empty.
         let sole = try #require(rows.first { $0.id == "893.00" })
         #expect(sole.gloss != nil, "the control: this row IS glossed, it simply has no others")
-        #expect(sole.glossAlternates.isEmpty)
+        #expect(sole.glossAlternates.isEmpty && sole.countryNumber == nil && ArchivalCounts.alsoNames(sole) == nil)
 
         // And the subject-numeric half of the vocabulary is refused outright rather than run
         // through the decimal table, where `POL 27 VIET S` has no country number to look up.
@@ -1646,6 +1647,36 @@ struct ArchivalCollectionsDataTests {
         // country lives on its leaves.
         let subjectNumeric = try #require(rows.first { $0.id == "POL 27" })
         #expect(subjectNumeric.glossAlternates.isEmpty)
+    }
+
+    /// Nine footnotes of `frus1955-57v21` cite `792.54`, and no document of 1948–1960 is from it. Counted by *Unprinted pointers* it ranked as
+    /// a bare number, as 1,518 decimal files did in one era or another: a file was named by the years of its documents' volumes alone, which
+    /// such a file has none of. The figure is another program's too, which read the same table by the same volumes' years.
+    @Test("A file that only footnotes cite is named by the years of the volumes that do (L214)")
+    func aPointersOwnFileHasAName() throws {
+        let data = try #require(Self.shipped)
+        var named = 0, pointers = 0
+        for band in ArchivalEraBand.all {
+            func ids(_ weight: ArchivalWeight) -> [ArchivalRankingRow] {
+                data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows
+            }
+            let printed = Set(ids(.documents).map(\.id))
+            for row in ids(.unprintedPointers) where row.gloss != nil && !printed.contains(row.id) && row.id.first?.isNumber == true {
+                named += 1
+                pointers += row.value
+            }
+        }
+        #expect(named == 1_518 && pointers == 2_036, "\(named) files with \(pointers) pointers")
+        // Its documents decide where a file has any in the era, so that it has one name whatever is counted.
+        for (key, name) in [("792.54", "Thailand"), ("793.94", "China and Japan")] {
+            for band in ArchivalEraBand.all {
+                let names = ArchivalWeight.allCases.compactMap { weight in
+                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }?.gloss
+                }
+                #expect(Set(names).count <= 1, "\(key), \(band.title): \(names)")
+                if band == ArchivalEraBand.all[1] || key == "793.94" && band == ArchivalEraBand.all[0] { #expect(names.contains(name), "\(key), \(band.title): \(names)") }
+            }
+        }
     }
 
     @Test("A key's span reaches back to its earliest citing volume, not just its latest")

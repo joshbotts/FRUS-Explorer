@@ -43,6 +43,7 @@ import SwiftUI
 ///         ranking was read from (`ArchivalRanking.seriesCount`)
 ///   1.5 — 2026-12-23 (row L176, the owner's answer 834): named *All Collections* or *All Classes*, for what it lists, where
 ///         it was *Every Unit*; and it says that it leaves the Central Files out only where the chart does
+///   1.6 — 2026-12-31 (row L214, the owner's answer 1102): what else a file's number names has a line of its own under the name
 struct ArchivalAllUnitsSheet: View {
 
     /// The era the rows describe.
@@ -169,14 +170,12 @@ struct ArchivalAllUnitsSheet: View {
                     // #828: the key stays, because the key is what a pull slip needs; the gloss
                     // sits under it so a reader who does not already know `793.94` can read it.
                     if let gloss = row.gloss {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(gloss)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                            // #1257: the code names other places too, and the name alone would
-                            // assert otherwise.
-                            GlossAlternatesLink(alternates: row.glossAlternates, key: row.label)
-                        }
+                        Text(gloss)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        // #1257: the number names other places too, and the name alone would
+                        // assert otherwise.
+                        GlossAlternatesLink(alternates: row.glossAlternates, number: row.countryNumber ?? row.label)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,10 +229,10 @@ struct ArchivalAllUnitsSheet: View {
                 // The gloss travels into the CSV too: a spreadsheet of bare decimal numbers is
                 // the same problem one layer out.
                 //
-                // #1257: a spreadsheet cannot pop over, and a bare name would assert the code
-                // means one place. The COUNT travels instead of the list — twenty-one cay names
-                // in one cell is not a readable export, and the reader who needs them has the
-                // key and the app.
+                // #1257: a spreadsheet can't open a list, and a bare name would assert the number
+                // means one place. Another place is named where there is one, and counted where there
+                // are more: twenty-one cays in one cell is not a readable export, and the reader who
+                // needs them has the number and the app.
                 [ArchivalCounts.tableLabel(of: row), row.category.displayName, "\(row.value)"]
             })
     }

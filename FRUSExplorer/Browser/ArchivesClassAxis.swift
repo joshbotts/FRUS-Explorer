@@ -42,6 +42,7 @@ import Foundation
 ///          Archival Analytics' Flows opens for a central file
 ///   1.6 — 2026-12-31 (row L209, from L187's find 17): a row's identity has its era, so that the Mac's list no longer takes a class of two
 ///          eras for one row
+///   1.7 — 2026-12-31 (row L214, the owner's answer 1102): a row has the number that its other places are filed under
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -94,6 +95,8 @@ enum ArchivesClassAxis {
         let gloss: String?
         /// The other places this key's country code also names under THIS era's schedule (#1257).
         let glossAlternates: [String]
+        /// The country's number that they are filed under, or `nil` where there are none (row L214).
+        var countryNumber: String? = nil
         /// Documents this class supplies from volumes in the era.
         let documents: Int
         /// The citing volumes, heaviest first — the drill's members.
@@ -262,7 +265,7 @@ enum ArchivesClassAxis {
         guard documents > 0 else { return nil }
         let ordered = byVolume.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
         return ClassRow(eraId: era.id, key: key, gloss: gloss(for: key, era: era), glossAlternates: alternates(for: key, era: era),
-                        documents: documents, volumeIds: ordered.map(\.key))
+                        countryNumber: countryNumber(for: key, era: era), documents: documents, volumeIds: ordered.map(\.key))
     }
 
     /// The pages a class has on this axis, one for each era with a volume that cites it, earliest first: `893.00` has one
@@ -354,6 +357,11 @@ enum ArchivesClassAxis {
     static func alternates(for key: String, era: FilingEra) -> [String] {
         guard era.system == .decimal else { return [] }
         return DecimalClassLabelStore.shared?.alternates(for: key, coveringYears: era.span) ?? []
+    }
+
+    /// The country's number that ``alternates(for:era:)`` are filed under, or `nil` where there are none.
+    static func countryNumber(for key: String, era: FilingEra) -> String? {
+        alternates(for: key, era: era).isEmpty ? nil : DecimalClassLabelStore.shared?.countryNumber(for: key, coveringYears: era.span)
     }
 
     // MARK: Drill

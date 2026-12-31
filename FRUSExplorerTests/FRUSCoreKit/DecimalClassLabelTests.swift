@@ -760,29 +760,29 @@ struct DecimalClassLabelTests {
             """)
 
         // The chart is the named exception, and it is not an omission: a popover cannot hang off a
-        // chart mark, nor off the name beside it (row L209). So the count goes into the spoken label
-        // and the chart's own table instead.
+        // chart mark, nor off the name beside it (row L209). So what else the number names goes into the
+        // spoken label and the chart's own table instead.
         let chart = try String(
             contentsOf: root.appendingPathComponent("Analytics/ArchivalAnalyticsView.swift"),
             encoding: .utf8)
-        // The phrase itself lives in `ArchivalCounts` since #1374's review, round 1, which is
-        // what makes it "and 1 other" at one; the chart must still hand it the row's OWN count.
-        #expect(chart.contains("ArchivalCounts.andOthers(row.glossAlternates.count)"))
+        // The phrase itself lives in `ArchivalCounts`; the chart must still hand it the row.
+        #expect(chart.contains("ArchivalCounts.alsoNames(row)"))
     }
     #endif
 
-    @Test("A table names a file by its number and what it means, with how many other places the number names")
+    @Test("A table names a file by its number and what it means, with what else its country's number names")
     func theTableCell() {
         func cell(_ gloss: String?, others: [String] = []) -> String {
             ArchivalCounts.tableLabel(of: ArchivalRankingRow(
-                id: "k", label: "811g.00", name: "811g.00", category: .stateDepartment, value: 9, glossAlternates: others, gloss: gloss))
+                id: "k", label: "811g.00", name: "811g.00", category: .stateDepartment, value: 9, glossAlternates: others,
+                countryNumber: others.isEmpty ? nil : "11G", gloss: gloss))
         }
         #expect(cell(nil) == "811g.00")
         #expect(cell("Virgin Islands (U.S.)") == "811g.00 — Virgin Islands (U.S.)")
         // A spreadsheet can't open a popover, so the count is written out: without it `11g` is one island.
         #expect(cell("Virgin Islands (U.S.)", others: ["St. Croix Island", "St. John Island", "St. Thomas Island"])
-                == "811g.00 — Virgin Islands (U.S.) (and 3 others)")
-        #expect(cell("Cuba", others: ["Isle of Pines"]) == "811g.00 — Cuba (and 1 other)")
+                == "811g.00 — Virgin Islands (U.S.) (11G also names 3 other places)")
+        #expect(cell("Virgin Islands (U.S.)", others: ["St. John Island"]) == "811g.00 — Virgin Islands (U.S.) (11G also names St. John Island)")
     }
 
     #if !SWIFT_PACKAGE // reads the app's views' source

@@ -134,6 +134,7 @@ import SourceNoteKit
 ///          Records Center go by their shipment's number, and into the National Archives' target of that number where the visit has
 ///          one (`SourceNoteParser.shipment(of:parsed:)`). They shared a target by their files' name, whichever shipments they were from
 ///   1.28 — 2026-12-28 (row L182): a document's own line says its box where the file it gives leaves it out (`boxLeftOut(of:printed:)`)
+///   1.29 — 2026-12-31 (row L214): a series that one volume names in two ways under one number is one entry (`ArchivalPlace.namedTwoWays(_:)`)
 @MainActor
 public enum TripPacketBuilder {
 
@@ -284,7 +285,7 @@ public enum TripPacketBuilder {
         // The key each such target is listed under: a series, or a job, that its notes print two ways is one target, and so is a
         // shipment, whether a note gives its record group or not.
         let entryKeys = ArchiveVisitTargetKeys.entryKeys(placedRows.compactMap { row in
-            row.place.map { (key: row.keyed.key, place: $0) }
+            row.place.map { (key: row.keyed.key, place: $0, lot: row.record.lotFile) }
         })
         var places: [String: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]] = [:]
         var printedBoxes: [String: [NoteBoxes]] = [:], atRecordsCenter: [String: Int] = [:]

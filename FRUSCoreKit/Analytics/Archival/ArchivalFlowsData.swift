@@ -104,6 +104,7 @@ public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
 ///   1.1 — 2026-12-31 (row L209, the owner's answer 976): the names a search finds it by, ``searchNames``
+///   1.2 — 2026-12-31 (row L214, the owner's answer 1102): the number its other places are filed under, ``countryNumber``
 public struct CentralFile: Identifiable, Hashable, Sendable {
     /// The number, as a source note writes it and a pull slip needs it.
     public let key: String
@@ -111,6 +112,8 @@ public struct CentralFile: Identifiable, Hashable, Sendable {
     public let name: String?
     /// The other places the number's country code also names, alphabetically (#1257): Thailand, for `892.00`'s Siam.
     public let otherNames: [String]
+    /// The country's number that ``otherNames`` are filed under (`92`), or `nil` where there are none (row L214).
+    public var countryNumber: String? = nil
     /// The other names a search finds the file by, which aren't other places: what *FRUS* prints for a World War's file, "European War
     /// 1939" for `740.0011-EW`, and the two countries of a number whose name has them in other words (row L209).
     public var searchNames: [String] = []
@@ -182,13 +185,13 @@ public struct CentralFileNames: Sendable {
                 ?? subjectNumericLabels?.gloss(for: key, coveringYears: span)
             return CentralFile(key: key, name: name, otherNames: [])
         }
+        let own = labels?.gloss(for: key, coveringYears: span)
+        let name = own ?? labels?.agreedGloss(for: key, coveringYears: span)
+        let others = own == nil ? labels?.agreedAlternates(for: key, coveringYears: span) : labels?.alternates(for: key, coveringYears: span)
         let searched = labels?.searchNames(for: key, coveringYears: span) ?? []
-        if let name = labels?.gloss(for: key, coveringYears: span) {
-            return CentralFile(key: key, name: name, otherNames: labels?.alternates(for: key, coveringYears: span) ?? [],
-                               searchNames: searched)
-        }
-        return CentralFile(key: key, name: labels?.agreedGloss(for: key, coveringYears: span),
-                           otherNames: labels?.agreedAlternates(for: key, coveringYears: span) ?? [], searchNames: searched)
+        return CentralFile(key: key, name: name, otherNames: others ?? [],
+                           countryNumber: others?.isEmpty ?? true ? nil : labels?.countryNumber(for: key, coveringYears: span),
+                           searchNames: searched)
     }
 }
 
@@ -202,6 +205,7 @@ public struct CentralFileNames: Sendable {
 ///   1.1 — 2026-12-30 (row L208, the owner's answer 1012): a collection too, found by its name, by who holds it, or by its lot's
 ///          number, in the one list for Flows between collections and central files
 ///   1.2 — 2026-12-31 (row L209): a file is found by its ``CentralFile/searchNames`` too
+///   1.3 — 2026-12-31 (row L214, the owner's answer 1103): and by a country's other spelling
 public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
 
     /// What a line is of.
@@ -222,7 +226,8 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
     /// The number, the name and each other name, as a search compares them. A collection's number is its lot's, and its name has
     /// who holds it beside it.
     private let number: String, name: SearchText, others: [SearchText]
-    /// The other names as they are written, in ``others``' order: what *FRUS* prints for a file, then the other places of its number.
+    /// The other names as they are written, in ``others``' order: what *FRUS* prints for a file, its country's other spellings, then the
+    /// other places of its number.
     private let otherNames: [String]
 
     /// The file's number, or the collection's id.
@@ -249,8 +254,10 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
         self.references = references
         number = SearchText(file.key).together
         name = SearchText(file.name ?? "")
-        otherNames = file.searchNames + file.otherNames
-        others = otherNames.map(SearchText.init)
+        // A country's other spelling finds the file with its subject too, and is all that the list says: "(also Roumania)".
+        let spelled = ([file.name].compactMap(\.self) + file.searchNames).flatMap(DecimalClassLabelTable.inOtherSpellings)
+        otherNames = file.searchNames + spelled.map(\.spelling) + file.otherNames
+        others = (file.searchNames + spelled.map(\.name) + file.otherNames).map(SearchText.init)
     }
 
     /// A collection in the list, the same way.

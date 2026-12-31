@@ -860,6 +860,9 @@ public enum DecimalClassLabelRunner {
         /// What in the source establishes the pairing. Not decoration: D-2 requires every row to
         /// carry its source, and these rows did not come from the parser.
         let evidence: String
+        /// Names the combined table has under the number that no file cited by it is about, so they aren't listed as other places of
+        /// its files (row L214).
+        var notOfItsFiles: Set<String> = []
     }
 
     /// The OTHER places a code files, for every code that files more than one.
@@ -917,7 +920,40 @@ public enum DecimalClassLabelRunner {
     /// name shown was a part of what that manual says, or one it doesn't have, with the same place's numbers in the other
     /// periods. It isn't here where both names are the place's own (*Korea* for `95 Chosen (Korea)`), nor where the corpus
     /// cites none of its numbers. West Germany's, 62a, is in ``corrections``.
+    ///
+    /// **Seven places have two spellings in one row of the combined table** (`Roumania/ Rumania`), and a file's name had both. Each has
+    /// the one that the volumes' own headings of 1910 to 1963 print (row L214, the owner's answer 1103). A search in Flows finds the
+    /// file by the other as well (`DecimalClassLabelTable.inOtherSpellings(_:)`).
     static let mainNames: [MainName] = [
+        MainName(name: "Argentina", numbers: ["1910-1949": "35", "1950-1959": "35", "1960-1963": "35"],
+                 evidence: "`35 Argentine Republic.` (p. 74); `35 Argentina` (p. 1; p. 63). The volumes' headings have Argentina "
+                    + "2,394 times and Argentine Republic twice.",
+                 alreadySaid: ["Argentine Republic/ Argentina"]),
+        MainName(name: "Rumania", numbers: ["1910-1949": "71", "1950-1959": "66", "1960-1963": "66"],
+                 evidence: "`71 Rumania (Roumania).` (p. 80); `66 Rumania (Roumania)` (p. 5; p. 67). The volumes' headings have "
+                    + "Rumania 612 times, Roumania 77 and Romania 52.",
+                 alreadySaid: ["Roumania/ Rumania"]),
+        MainName(name: "Tunisia", numbers: ["1910-1949": "51s", "1950-1959": "72", "1960-1963": "72"],
+                 evidence: "`51s Tunis.` (p. 77); `72 Tunis` (p. 5); `72 Tunisia` (p. 67). The volumes' headings have Tunisia 57 times, "
+                    + "and Tunis for the city.",
+                 alreadySaid: ["Tunis/Tunisia"]),
+        MainName(name: "Baltic Provinces", numbers: ["1910-1949": "60n"],
+                 evidence: "`60n Baltic Providences.` (p. 78, so spelled). The volumes' headings have Baltic Provinces 15 times, all by "
+                    + "1922.",
+                 alreadySaid: ["Baltic Provinces/States"]),
+        MainName(name: "Baltic States", numbers: ["1950-1959": "60a", "1960-1963": "60a"],
+                 evidence: "`60a Baltic States` (p. 5; p. 66), as the volumes from the 1930s on print it.",
+                 alreadySaid: ["Baltic Provinces/States"]),
+        MainName(name: "Kwantung Leased Territory", numbers: ["1910-1949": "94c"],
+                 evidence: "`94c Kwantung Leased Territory.` (p. 81).",
+                 alreadySaid: ["Kwan-tung/ Kwantung Leased Territory"]),
+        MainName(name: "Macao", numbers: ["1910-1949": "53e", "1950-1959": "53e", "1960-1963": "53e"],
+                 evidence: "`53e Macao (Macau).` (p. 77); `53e Macao (Macau)` (p. 4; p. 66).",
+                 alreadySaid: ["Macao/Macau"]),
+        MainName(name: "Tuamotu", numbers: ["1910-1949": "51n", "1950-1959": "51p", "1960-1963": "51p"],
+                 evidence: "`51n Lesser groups. Tuamotu (Tumotu) or Low Archipelago, …` (p. 76), and 51p in the later two (p. 3; p. 65). The "
+                    + "one file cited is on the Tuamotu Islands (851N.014, frus1939v02).",
+                 alreadySaid: ["Tuamotu/Tumoto"]),
         MainName(name: "Palestine", numbers: ["1910-1949": "67n"],
                  evidence: "`67n Palestine.` (p. 80). The combined table adds `Israel 67n 84a 84a Beginning in 1948.`"),
         MainName(name: "Netherlands Indies", numbers: ["1910-1949": "56d"],
@@ -1061,9 +1097,9 @@ public enum DecimalClassLabelRunner {
     /// The names of one schedule's numbers that the shown name says already (``MainName/alreadySaid``).
     ///
     /// - Parameter schedule: The schedule's id.
-    /// - Returns: The names, by lower-cased number.
+    /// - Returns: The names, by lower-cased number, with those that are ``Correction/notOfItsFiles``.
     static func namesAlreadySaid(for schedule: String) -> [String: Set<String>] {
-        mainNames.reduce(into: [:]) { out, place in
+        mainNames.reduce(into: (corrections[schedule] ?? [:]).mapValues(\.notOfItsFiles).filter { !$0.value.isEmpty }) { out, place in
             guard let number = place.numbers[schedule], !place.alreadySaid.isEmpty else { return }
             out[number] = place.alreadySaid
         }
@@ -1214,7 +1250,8 @@ public enum DecimalClassLabelRunner {
                     + "under 51k is Vietnam's from 1960 alone. FRUS cites 312 documents under a number with 51k, each in a chapter on "
                     + "Vietnam or Cambodia, and all but one of 1960 or later (frus1955-57v01 d150, of April 29, 1955). Ten of those files, "
                     + "277 documents, are in volumes that begin before 1960, so this table is asked about them too, and 751K.00, 172 of "
-                    + "them, had no name (counted 2026-12-31; row L209)."),
+                    + "them, had no name (counted 2026-12-31; row L209).",
+                notOfItsFiles: ["Australasia and Oceania"]),
             "91": Correction(
                 name: "India",
                 evidence: "A PART STANDING FOR THE WHOLE. The table files several places under one number and "

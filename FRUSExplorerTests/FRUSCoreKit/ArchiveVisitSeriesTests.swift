@@ -203,6 +203,22 @@ private let agency = [
 ]
 private let agencyKeys = ["Job 79T00937A", "Job 79–01228A", "No job number"].map { "coll|Central Intelligence Agency|" + $0 }
 
+/// One series under two names (row L214): Entry 5176 of `frus1969-76v38p2`, which two notes of the three call *Records of the Deputy
+/// Secretary …*, and one leaves the first "the" out.
+private let robinson = [
+    Note("frus1969-76v38p2", "d186", rg: "59", series: "Records of the Deputy Secretary of State Charles W. Robinson", "Source: National Archives, RG 59, Records of the Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 2, D—Chron August 1976."),
+    Note("frus1969-76v38p2", "d191", rg: "59", series: "Records of the Deputy Secretary of State Charles W. Robinson", "Source: National Archives, RG 59, Records of the Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 4, D—Chron, December 1976 and January 1977."),
+    Note("frus1969-76v38p2", "d192", rg: "59", series: "Records of Deputy Secretary of State Charles W. Robinson", "Source: National Archives, RG 59, Records of Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 4, D—Chron, December 1976 and January 1977."),
+]
+private let robinsonKeys = (most: robinson[0].formerKey, one: robinson[2].formerKey)
+
+/// One lot that a note names by its papers and two by their office, in `frus1977-80v22`: nothing in the names says that they're one.
+private let muskie = [
+    Note("frus1977-80v22", "d185", rg: "59", lot: "83D66", series: "Muskie Papers", "Source: National Archives, RG 59, Muskie Papers, Lot 83D66, Box 2, Memoranda 1980–1981."),
+    Note("frus1977-80v22", "d221", rg: "59", lot: "83D66", series: "Office of the Secretariat Staff", "Source: National Archives, RG 59, Office of the Secretariat Staff, Records of Edmund Muskie, 1980–1981, Lot 83D66, Box 2, Memoranda 1980–1981."),
+    Note("frus1977-80v22", "d222", rg: "59", lot: "83D66", series: "Office of the Secretariat Staff", "Source: National Archives, RG 59, Office of the Secretariat Staff, Records of Edmund Muskie, 1980–1981, Lot 83D66, Box 2, Memoranda 1980–1981."),
+]
+
 @MainActor
 private struct Stub: TripPacketReferenceDataSource {
     var sources: [CollectionGeneratedBlocks.SourceRecord]
@@ -240,6 +256,7 @@ private func model(_ notes: [Note]) async -> TripPacketModel {
 ///   1.2 — 2026-12-28 (row L182): and so do a lot cited through the Department of State and an agency's own files
 ///   1.3 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records go by job
 ///   1.4 — 2026-12-28 (row L182, the owner's answer 965): and an agency's own files at the records center, by their shipment
+///   1.5 — 2026-12-31 (row L214): one series that its notes name two ways under one number
 @Suite("An Archives Visit by series")
 @MainActor
 struct ArchiveVisitSeriesTests {
@@ -320,6 +337,34 @@ struct ArchiveVisitSeriesTests {
         #expect(visit.targets.map(\.key) == ["coll|National Archives|Central Files 1970–73"])
         #expect(visit.targets.first?.label == "Central Files 1970–73, RG 59, National Archives")
         #expect(visit.targets.first?.category == .subjectNumericFile)
+    }
+
+    @Test("A series its notes name two ways under one number is one target, by the name most of them print (L214)")
+    func oneSeriesTwoNames() async throws {
+        let visit = await model(robinson)
+        try #require(visit.targets.map(\.key) == [robinsonKeys.most], "\(visit.targets.map(\.key))")
+        let target = visit.targets[0]
+        #expect(target.label == "Records of the Deputy Secretary of State Charles W. Robinson, RG 59, National Archives")
+        #expect(target.drawnFrom.count == 3 && target.boxes.flatMap(\.boxes) == ["2", "4"], "\(target.boxes)")
+        #expect(target.formerKeys == [robinsonKeys.most, robinsonKeys.one], "each name was a target of its own")
+        // The number alone doesn't make two names one.
+        #expect(await model(muskie).targets.map(\.key).sorted() == [muskie[0].formerKey, muskie[1].formerKey].sorted())
+    }
+
+    /// 1.1.1 kept a choice on each name, since each was an entry.
+    @Test("A choice saved in 1.1.1 on either name of a series is the one entry's (L214)")
+    func aChoiceOnEitherName() async {
+        for saved in [robinsonKeys.most, robinsonKeys.one] {
+            let visit = await Self.derive(robinson, [Self.stored(saved, tier: Self.dayOne, note: "Ask first")])
+            #expect(visit.overlay.tier(for: robinsonKeys.most) == Self.dayOne && visit.overlay.notes[robinsonKeys.most] == "Ask first", "\(saved)")
+            #expect(visit.overlay.orphanKeys.isEmpty && visit.overlay.divided.isEmpty && visit.overlay.superseded.isEmpty, "\(saved)")
+        }
+        // With one on each, the entry shows its own name's, and keeps the other.
+        let both = await Self.derive(robinson, [Self.stored(robinsonKeys.one, tier: Self.dayTwo, note: "Second", minute: 1),
+                                                Self.stored(robinsonKeys.most, tier: Self.dayOne, note: "First", minute: 2)])
+        #expect(both.overlay.tier(for: robinsonKeys.most) == Self.dayOne && both.overlay.notes[robinsonKeys.most] == "First")
+        #expect(both.overlay.superseded == [robinsonKeys.one: .init(targetKey: robinsonKeys.most, excluded: false)])
+        #expect(both.overlay.notes[robinsonKeys.one] == "Second" && both.overlay.orphanKeys.isEmpty)
     }
 
     @Test("One name in two record groups is two series, and each key names its own")

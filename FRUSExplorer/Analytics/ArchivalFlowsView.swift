@@ -66,6 +66,9 @@ import SwiftUI
 ///      "Nixon", and a search finds it by that name
 ///   1.9 — 2026-12-31 (row L209, from L208): the list of collections says when a search finds none, where it was blank; and a block
 ///      whose label has its holder, as one does that shares its name with another, doesn't say it again on the next line
+///   1.10 — 2026-12-31 (row L214, the owner's answers 1102 and 1104): the pairs on the two layers between collections are as they are on
+///      the newer ones, each name whole over who holds it; the list for the focus opens whole; and what else a file's number names has a
+///      line of its own
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -331,7 +334,6 @@ struct ArchivalFlowsView: View {
             // may appear nowhere in another. Clearing the focus is what stops the
             // switch landing on an empty diagram with no explanation.
             clearFocus()
-            searchText = ""
         }
 
         // One row, so that on a narrow screen the button that clears the focus stands beside it. In one column it goes under it,
@@ -339,6 +341,7 @@ struct ArchivalFlowsView: View {
         let focusRow = isOneColumn ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         focusRow {
             Button {
+                searchText = ""   // the list opens whole, whatever was searched for last
                 isChoosingFocus = true
             } label: {
                 chipLabel(systemImage: "scope",
@@ -504,23 +507,31 @@ struct ArchivalFlowsView: View {
     @ViewBuilder
     private func corpusWideCard(_ data: ArchivalFlowsData) -> some View {
         switch data.layer {
+        case .betweenPrinted:
+            pairsCard(data, title: String(localized: "archival.flows.top.title",
+                                          defaultValue: "The pairs with the most references"),
+                      caption: String(localized: "archival.flows.top.caption",
+                                      defaultValue: "Choose a focus collection above to see everywhere its documents point."))
+        case .toUnprinted:
+            pairsCard(data, title: String(localized: "archival.flows.top.title.unprinted",
+                                          defaultValue: "The pairs with the most citations to unprinted material"),
+                      caption: String(localized: "archival.flows.top.caption.unprinted",
+                                      defaultValue: "Choose a focus collection above to see everywhere its footnotes send you."))
         case .betweenCentralFiles:
-            namedPairsCard(data, title: String(localized: "archival.flows.top.title.files",
-                                               defaultValue: "The pairs of central files with the most references"),
-                           caption: String(localized: "archival.flows.top.caption.files",
-                                           defaultValue: "Choose a focus file above to see everywhere its documents point."))
+            pairsCard(data, title: String(localized: "archival.flows.top.title.files",
+                                          defaultValue: "The pairs of central files with the most references"),
+                      caption: String(localized: "archival.flows.top.caption.files",
+                                      defaultValue: "Choose a focus file above to see everywhere its documents point."))
         case .betweenCollectionsAndFiles:
-            namedPairsCard(data, title: String(localized: "archival.flows.top.title",
-                                               defaultValue: "The pairs with the most references"),
-                           caption: String(localized: "archival.flows.top.caption.crossing",
-                                           defaultValue: "Choose a collection above to see the files its documents point to, or a file to see the collections."))
-        case .betweenPrinted, .toUnprinted:
-            collectionPairsCard(data)
+            pairsCard(data, title: String(localized: "archival.flows.top.title",
+                                          defaultValue: "The pairs with the most references"),
+                      caption: String(localized: "archival.flows.top.caption.crossing",
+                                      defaultValue: "Choose a collection above to see the files its documents point to, or a file to see the collections."))
         }
     }
 
-    /// The pairs with the most references on a layer that has central files, each end over what it is (``pairEnd(_:in:)``).
-    private func namedPairsCard(_ data: ArchivalFlowsData, title: String, caption: String) -> some View {
+    /// The pairs with the most references, each end over what it is (``pairEnd(_:in:)``).
+    private func pairsCard(_ data: ArchivalFlowsData, title: String, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.headline)
@@ -559,15 +570,15 @@ struct ArchivalFlowsView: View {
         }
     }
 
-    /// One end of a pair: a file's number over its meaning, or a collection's name. Where the pair has one of each, the end has
-    /// its custodian's color, and a collection has who holds it under its name.
+    /// One end of a pair: a file's number over its meaning, or a collection's name over who holds it. Each has its custodian's color,
+    /// but where both are central files, which are all the Department's.
     private func pairEnd(_ endpoint: ArchivalFlowEndpoint, in layer: ArchivalFlowLayer) -> some View {
-        let crosses = layer == .betweenCollectionsAndFiles
+        let areFiles = layer == .betweenCentralFiles
         return HStack(alignment: .firstTextBaseline, spacing: 7) {
-            if crosses { FlowHolderDot(color: endpoint.category.color) }
+            if !areFiles { FlowHolderDot(color: endpoint.category.color) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(endpoint.label).font(.callout)
-                if let under = endpoint.file?.name ?? (crosses ? endpoint.holderUnderLabel : nil) {
+                if let under = endpoint.file?.name ?? (areFiles ? nil : endpoint.holderUnderLabel) {
                     Text(under).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -587,50 +598,6 @@ struct ArchivalFlowsView: View {
             Text(pair.source.count, format: .number).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func collectionPairsCard(_ data: ArchivalFlowsData) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(data.layer == .toUnprinted
-                 ? String(localized: "archival.flows.top.title.unprinted",
-                          defaultValue: "The pairs with the most citations to unprinted material")
-                 : String(localized: "archival.flows.top.title",
-                          defaultValue: "The pairs with the most references"))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text(data.layer == .toUnprinted
-                 ? String(localized: "archival.flows.top.caption.unprinted",
-                          defaultValue: "Choose a focus collection above to see everywhere its footnotes send you.")
-                 : String(localized: "archival.flows.top.caption",
-                          defaultValue: "Choose a focus collection above to see everywhere its documents point."))
-                .font(.caption).foregroundStyle(.secondary)
-            ForEach(Array(data.topPairs.enumerated()), id: \.offset) { _, pair in
-                Group {
-                    if isOneColumn {
-                        stackedPair(pair, in: data.layer)
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Circle().fill(pair.source.category.color).frame(width: 7, height: 7)
-                            Text(pair.source.label).font(.callout).lineLimit(1)
-                            Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
-                            Circle().fill(pair.target.category.color).frame(width: 7, height: 7)
-                            Text(pair.target.label).font(.callout).lineLimit(1)
-                            Spacer(minLength: 8)
-                            Text(pair.source.count, format: .number)
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(CountCopy.phrase(pair.source.count,
-                                                     one: String(localized: "archival.flows.top.a11y.one",
-                                                                 defaultValue: "%2$@ to %3$@, %1$@ reference"),
-                                                     many: String(localized: "archival.flows.top.a11y.many",
-                                                                  defaultValue: "%2$@ to %3$@, %1$@ references"),
-                                                     then: [pair.source.label, pair.target.label]))
-                Divider()
-            }
-        }
     }
 
     // MARK: - The focused diagram
@@ -865,10 +832,10 @@ struct ArchivalFlowsView: View {
                         direction == .outgoing ? endpoint.label : focusName))
                 .font(.headline)
             if let file = endpoint.file, let name = file.name {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(file.title).font(.callout).fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(name)
-                    GlossAlternatesLink(alternates: file.otherNames, key: file.key)
+                    GlossAlternatesLink(alternates: file.otherNames, number: file.countryNumber ?? file.key)
                 }
             }
             Text(ArchivalFlowsCopy.card(endpoint.count, of: data.totalReferences, layer: data.layer,

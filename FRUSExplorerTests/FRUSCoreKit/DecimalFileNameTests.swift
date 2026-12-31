@@ -131,6 +131,9 @@ struct DecimalFileNameTests {
         #expect(table.agreedGloss(for: "611.56D", coveringYears: 1955...1963) == "United States")
         // Vietnam's number was 51k from 1960, and the tables of both decades say so for the files that cross that year.
         #expect(table.agreedGloss(for: "751K.00", coveringYears: 1955...1962) == "Vietnam")
+        // The 1950s' manual has the number for France's Pacific islands, which no file cited by it is about. So it isn't said to name them (row L214).
+        #expect(table.agreedAlternates(for: "751K.00", coveringYears: 1955...1962).isEmpty)
+        #expect(table.gloss(for: "751K.13", coveringYears: 1958...1958) == "Vietnam" && table.alternates(for: "751K.13", coveringYears: 1958...1958).isEmpty)
         #expect(table.agreedGloss(for: "611.51K", coveringYears: 1958...1962) == "United States and Vietnam")
         // Claims to 1949, and trade after: the first country is the one it was against, and then the one that imports.
         #expect(table.agreedGloss(for: "493.94", coveringYears: 1945...1955) == "China")
@@ -277,7 +280,36 @@ struct DecimalFileNameTests {
         #expect(found("spain", "312.52") == "Mexico and Spain", "its name has Spanish interests")
         #expect(found("mexico", "312.52") == "by its name")
         #expect(found("paraguay", "724.3415") == "by its name")
-        // The card's "and 1 other" is for places alone.
+        // "Also names" is for places alone.
         #expect(names.file("763.72").otherNames.isEmpty && names.file("312.52").otherNames.isEmpty)
+        #expect(names.file("312.52").countryNumber == nil && names.file("861.77").countryNumber == "61")
+    }
+
+    /// The filing manuals print *Roumania* and *Rumania*, and a name had both until row L214 (the owner's answer 1103). It has the one that the
+    /// volumes' headings of those years print, and a reader may type the other, or today's.
+    @Test("Seven countries go by the spelling FRUS prints, and a search takes the other (L214)")
+    func otherSpellings() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared), labels = try #require(DecimalClassLabelStore.shared)
+        let index = try #require(ProvenanceFlowIndexStore.shared)
+        let names = CentralFileNames(usage: usage, coverage: ArchivalVolumeCoverage.map(from: try testManifestEntries()),
+                                     labels: labels, subjectNumericLabels: nil)
+        #expect(names.file("871.6363").name == "Rumania — Petroleum" && names.file("835.51").name == "Argentina — Financial conditions")
+        #expect(names.file("772.00").name == "Tunisia" && names.file("753E.00").name == "Macao" && names.file("851N.014").name?.hasPrefix("Tuamotu") == true)
+        #expect(names.file("894C.77").name == "Kwantung Leased Territory — Railway")
+        #expect(names.file("860N.01").name == "Baltic Provinces — Government" && names.file("611.60A").name == "United States and Baltic States",
+                "the volumes print Baltic Provinces to 1922, and Baltic States from the 1930s")
+        #expect(names.file("235.11B76").name == "Extradition from Argentina to the United States", "it took an article as the Argentine Republic")
+        #expect(try Self.everyFile().allSatisfy { $0.name?.contains("/") != true }, "a name has one spelling")
+
+        let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
+        func found(_ query: String, _ key: String) -> String? {
+            ArchivalFlowChoice.matching(query, among: choices).first { $0.file?.key == key }.map { $0.foundBy ?? "by its name" }
+        }
+        #expect(found("rumania", "871.00") == "by its name")
+        #expect(found("roumania", "871.00") == "Roumania" && found("romania", "871.00") == "Romania")
+        #expect(found("argentine republic", "835.00") == "Argentine Republic" && found("tunis", "772.00") != nil)
+        // With the file's subject beside it, as its own name is found.
+        #expect(found("argentina financial", "835.51") == "by its name" && found("argentine republic financial", "835.51") == "Argentine Republic")
+        #expect(found("roumania petroleum", "871.6363") == "Roumania")
     }
 }

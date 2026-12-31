@@ -81,7 +81,7 @@ struct ArchivalCopyRulesTests {
         "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift",
         "../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift",
         // 1.4, #1374: the ranking caption, the umbrella caveat, the denominator's source-note count
-        // and the gloss's "and N others" moved here out of the view, the export and the link.
+        // and what else a file's number names moved here out of the view, the export and the link.
         "../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift",
         // The scans header lives here, not in the archival family — and the copy rule is about
         // artboard-derived strings wherever they ship.
@@ -435,6 +435,40 @@ struct ArchivalCopyRulesTests {
             #expect(source.components(separatedBy: ".searchable(text: $searchText,").count - 1 == lists, "\(file)")
             #expect(source.components(separatedBy: "ContentUnavailableView.search(text: searchText)").count - 1 == lists, "\(file)")
         }
+    }
+
+    /// A list to choose a focus from kept what was searched for last, so it opened on a few lines of itself (row L214, the owner's answer
+    /// 1104). Each button that opens one clears it first.
+    @Test("The lists to choose a focus from open whole, whatever was searched for last")
+    func aFocusListOpensWhole() throws {
+        for file in ["Analytics/ArchivalNetworkView.swift", "Analytics/ArchivalFlowsView.swift"] {
+            let lines = try Self.source(file).components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            let opened = lines.indices.filter { lines[$0] == "isChoosingFocus = true" }
+            #expect(opened.count == 1, "\(file)")
+            for at in opened { #expect(lines[at - 1].hasPrefix(#"searchText = """#), "\(file):\(at + 1) opens the list on the last search") }
+        }
+    }
+
+    /// The pairs between collections had each name on one line, cut where it was long, with nothing to say who holds it: *National Security
+    /// Files* is the Kennedy Library's, and *National Security File* the Johnson Library's (row L214, the owner's answer 1104).
+    @Test("Flows' pairs are drawn one way on every layer, with who holds a collection")
+    func pairsAreDrawnOneWay() throws {
+        let view = try Self.source("Analytics/ArchivalFlowsView.swift")
+        let card = try #require(view.range(of: "private func corpusWideCard("))
+        let body = view[card.lowerBound...].components(separatedBy: "\n    }\n")[0]
+        #expect(body.components(separatedBy: "pairsCard(data, title:").count - 1 == ArchivalFlowLayer.allCases.count, "\(body)")
+        #expect(view.components(separatedBy: "data.topPairs.enumerated()").count - 1 == 1, "one list draws them")
+        #expect(view.contains("(areFiles ? nil : endpoint.holderUnderLabel)") && view.contains("if !areFiles { FlowHolderDot("))
+    }
+
+    /// Six controls took a row each on an iPad held upright, and the chart began a third of the way down (row L214, the owner's answer 1104).
+    @Test("The ranking's six controls have a row, then two rows of three, then a column")
+    func theControlsHaveTwoRows() throws {
+        let view = try Self.source("Analytics/ArchivalAnalyticsView.swift")
+        let row = try #require(view.range(of: "private var filterRow: some View {"))
+        let body = view[row.lowerBound...].components(separatedBy: "\n    }\n")[0]
+        #expect(body.components(separatedBy: "scopeControls; eraChip").count - 1 == 3 && body.components(separatedBy: "rankingChips").count - 1 == 3)
+        #expect(body.contains("HStack(spacing: 8) { scopeControls; eraChip }\n                HStack(spacing: 8) { rankingChips }"))
     }
 
     /// The `defaultValue:` of a `String(localized:)` whose key is `key`, or `nil`.

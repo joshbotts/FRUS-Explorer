@@ -150,6 +150,8 @@ enum BundledArtifactProvenance {
             readsOnlyFRUSFields: "Edges between archival units named in FRUS's own cross-references; the units are authority clusters read by identity, never by NARA identifier."),
 
         // ── Tier 2: NARA's catalogue ────────────────────────────────────────────────────────
+        // Twelve of its rolls have no title in the Catalog, and their days are from the University of Colorado's list of the film
+        // (`CountryRoll.datesFrom`, row L214). The roll's own line in Source Explorer says so, which is where a reader meets them.
         "central-files-index.json": .init(
             generator: "CentralFilesIndex",
             inputs: ["HARVEST_DIR", "CATALOG_API_KEY", "CURATED_LOTS", "CITATIONS_CSV",

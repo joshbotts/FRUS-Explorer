@@ -39,6 +39,7 @@ import SourceNoteKit
 ///          both, with the subject that follows them (`724.3415`, "Bolivia and Paraguay — Boundary questions. Composition of
 ///          differences"); the files of the two World Wars go by the war; and files on claims, extradition and the protection of
 ///          citizens have names. The rule is in `DecimalFileNames.swift`, over three lists that a table made before it hasn't
+///   1.7 — 2026-12-31 (row L214, the owner's answer 1102): `countryNumber(for:coveringYears:)`, the number of a file's country
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// Artifact schema version.
@@ -390,6 +391,19 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         return schedule.otherNames(of: key)
     }
 
+    /// The number of a key's country as the key has it, which ``alternates(for:coveringYears:)`` and
+    /// ``agreedAlternates(for:coveringYears:)`` list the other places of: `61` of `861.77`, `11F` of `711F.1914`, and the exporter's
+    /// in `400.379`. `nil` where the years' schedules read no country in it (row L214, the owner's answer 1102).
+    func countryNumber(for key: String, coveringYears span: ClosedRange<Int>) -> String? {
+        reached(by: span).first?.countryCode(of: key)?.uppercased()
+    }
+
+    /// The schedules that `span` is read by: the one that governs it, or those it reaches together (``schedulesSharing(_:)``).
+    private func reached(by span: ClosedRange<Int>) -> [Schedule] {
+        let shared = schedulesSharing(span)
+        return shared.isEmpty ? schedules.filter { $0.governs(span, floor: schedules.map(\.startYear).min() ?? $0.startYear) } : shared
+    }
+
     /// The names a search finds a file by, beside the one it reads and the other places of its number: what *FRUS* prints for a
     /// World War's (`European War 1939`), and the two countries where its name has neither in those words (row L209).
     ///
@@ -398,9 +412,7 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     ///   - span: The coverage years the surface's figures describe.
     /// - Returns: The names, the closest first; empty where its name says them, and where the years' schedules don't read the key alike.
     func searchNames(for key: String, coveringYears span: ClosedRange<Int>) -> [String] {
-        let shared = schedulesSharing(span)
-        let reached = shared.isEmpty
-            ? schedules.filter { $0.governs(span, floor: schedules.map(\.startYear).min() ?? $0.startYear) } : shared
+        let reached = reached(by: span)
         guard let first = reached.first, Set(reached.map { Self.reading(of: key, under: $0) }).count == 1 else { return [] }
         return first.searchNames(of: key)
     }

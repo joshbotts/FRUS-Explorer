@@ -95,6 +95,7 @@ struct CountryAlternatesTests {
             // The Federation of Mali's number is later than the last manual, and the combined table alone has it.
             #expect(place.evidence.contains("(p. ") || place.numbers == ["1960-1963": "70e"], "\(place.name) names no page")
             #expect(!place.alreadySaid.contains(place.name), "\(place.name) is its own other name")
+            #expect(!place.name.contains("/"), "\(place.name) has two spellings")
             for (schedule, number) in place.numbers {
                 #expect(["1910-1949", "1950-1959", "1960-1963"].contains(schedule), "\(place.name): \(schedule)")
                 #expect(number == number.lowercased(), "\(place.name): the table's numbers are lower-case")
@@ -104,13 +105,44 @@ struct CountryAlternatesTests {
                 #expect(other == nil, "\(schedule) \(number) is \(other ?? "") and \(place.name)")
             }
         }
-        #expect(named.count == 77)
+        #expect(named.count == 96)
         // Each schedule's own list has them, beside the ones curated for other reasons.
         #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["67n"]?.name == "Palestine")
         #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["62"]?.name == "Germany")
         #expect(DecimalClassLabelRunner.corrections(for: "1950-1959")["67n"] == nil,
                 "Palestine's number is the first schedule's")
         #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1950-1959")["73"] == ["Libia", "Libya", "Tripoli"])
+    }
+
+    /// The combined table has both spellings of seven countries in one row, which a file's name had whole: "Roumania/ Rumania — Petroleum" (row
+    /// L214, the owner's answer 1103). The row is that country's alone, so it isn't another place of its number either.
+    @Test("A country with two spellings in one row has the one FRUS prints, under each manual's number for it", arguments: [
+        ("35", "35", "Argentina", "Argentine Republic/ Argentina"), ("71", "66", "Rumania", "Roumania/ Rumania"),
+        ("51s", "72", "Tunisia", "Tunis/Tunisia"), ("53e", "53e", "Macao", "Macao/Macau"), ("51n", "51p", "Tuamotu", "Tuamotu/Tumoto"),
+    ])
+    func oneSpelling(_ first: String, _ later: String, _ name: String, _ row: String) {
+        for (schedule, number) in [("1910-1949", first), ("1950-1959", later), ("1960-1963", later)] {
+            #expect(DecimalClassLabelRunner.corrections(for: schedule)[number]?.name == name, "\(schedule) \(number)")
+            #expect(DecimalClassLabelRunner.alternates(claimants: [number: [row]], vended: [number: name],
+                                                       alreadySaid: DecimalClassLabelRunner.namesAlreadySaid(for: schedule)).isEmpty)
+        }
+    }
+
+    @Test("The Baltic goes by the name of its years")
+    func theBaltic() {
+        #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["60n"]?.name == "Baltic Provinces")
+        #expect(DecimalClassLabelRunner.corrections(for: "1950-1959")["60a"]?.name == "Baltic States")
+        #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["94c"]?.name == "Kwantung Leased Territory")
+    }
+
+    /// `51k` is Vietnam's from 1960, and FRUS cites it for nothing else (row L209). The 1950s' own manual has it for France's Pacific islands, so
+    /// *Vietnam* had a link to *Australasia and Oceania* (row L214).
+    @Test("A place that no file of a number is about isn't listed beside its name")
+    func notOfItsFiles() {
+        let claimants = ["51k": Set(["Australasia and Oceania"])], vended = ["51k": "Vietnam"]
+        #expect(DecimalClassLabelRunner.alternates(claimants: claimants, vended: vended,
+                                                   alreadySaid: DecimalClassLabelRunner.namesAlreadySaid(for: "1950-1959")).isEmpty)
+        #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1910-1949")["51k"] == nil, "it was those islands' then")
     }
 
     @Test("The list is sorted, so a rebuild that changed nothing is a no-op")

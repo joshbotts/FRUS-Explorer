@@ -201,6 +201,9 @@ public struct CountryRoll: Codable, Sendable, Equatable {
     /// `true` where the title misprints a year, and absent for any other roll, so that a page can say which days the
     /// roll covers (`CountrySeriesIndexBuilder.titleMisprintsYear(_:)`, L187).
     public var titleMisprintsYear: Bool?
+    /// Whose list of the film gives the dates, for a roll that the Catalog gives no title, and absent for any other
+    /// (`CountrySeriesIndexBuilder.daysByAnotherList`, L214).
+    public var datesFrom: String?
 
     public init(
         naId: String, title: String, geoKeys: [String],

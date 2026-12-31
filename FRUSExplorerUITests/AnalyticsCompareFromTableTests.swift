@@ -154,6 +154,7 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
 ///   1.0 — 2026-12-29 (row L188): initial implementation
 ///   1.1 — 2026-12-30 (row L208, the owner's answers 1011 and 1012): what runs between collections and central files; and *Mode* is
 ///          tapped again where a tap was lost
+///   1.2 — 2026-12-31 (row L214, the owner's answer 1104): the list for a second focus opens whole, not on the first's search
 @MainActor
 final class ArchivalFlowsFilesTests: XCTestCase {
 
@@ -242,7 +243,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20), "\(title) never appeared: \(buttonsOnScreen)")
     }
 
-    /// Opens the list a focus is chosen from and types `query`, in place of an earlier search.
+    /// Opens the list a focus is chosen from, which opens whole whatever was searched for last (row L214), and types `query`.
     private func search(_ query: String) {
         let focus = app.buttons["archival.flows.focus"].firstMatch
         for _ in 0..<6 where !focus.isHittable { app.swipeDown(velocity: .fast) }
@@ -250,12 +251,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the list has no search field: \(buttonsOnScreen)")
         field.tap()
-        let clear = field.buttons["Clear text"].firstMatch
-        if clear.exists {
-            clear.tap()
-            // An iPad puts the keyboard away with the text (iOS 27.2), and an iPhone keeps it.
-            field.tap()
-        }
+        XCTAssertFalse(field.buttons["Clear text"].firstMatch.exists, "the list opened on the last search")
         field.typeText(query)
     }
 

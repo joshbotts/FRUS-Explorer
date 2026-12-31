@@ -35,6 +35,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L209, the owner's answers 971, 976, 1051 and 1053 to 1055)
+///   1.1 — 2026-12-31 (row L214, the owner's answer 1103): the other spellings that a search takes, ``inOtherSpellings(_:)``
 extension DecimalClassLabelTable {
 
     /// What a number's two countries are to each other, in a class that a schedule arranges by two that don't stand alike
@@ -91,20 +92,33 @@ extension DecimalClassLabelTable {
     /// form of the volumes' own chapters, "Protection of Chinese interests in Mexico" (1916). A country that isn't here is named: "interests
     /// of British Africa" (the owner's answer 1053).
     static let adjectives = [
-        "Argentine Republic/ Argentina": "Argentine", "Austria": "Austrian", "Belgium": "Belgian", "Bolivia": "Bolivian",
+        "Argentina": "Argentine", "Austria": "Austrian", "Belgium": "Belgian", "Bolivia": "Bolivian",
         "Bulgaria": "Bulgarian", "Canada": "Canadian", "China": "Chinese", "Colombia": "Colombian", "Costa Rica": "Costa Rican",
         "Cuba": "Cuban", "Denmark": "Danish", "Dominican Republic": "Dominican", "Ecuador": "Ecuadoran", "El Salvador": "Salvadoran",
         "Europe": "European", "France": "French", "Germany": "German", "Great Britain": "British", "Honduras": "Honduran",
         "Israel": "Israeli", "Italy": "Italian", "Japan": "Japanese", "Latvia": "Latvian", "Mexico": "Mexican", "Morocco": "Moroccan",
         "Netherlands": "Dutch", "Nicaragua": "Nicaraguan", "Norway": "Norwegian", "Panama": "Panamanian", "Peru": "Peruvian",
-        "Philippines": "Philippine", "Roumania/ Rumania": "Rumanian", "Spain": "Spanish", "Sweden": "Swedish",
+        "Philippines": "Philippine", "Rumania": "Rumanian", "Spain": "Spanish", "Sweden": "Swedish",
         "Switzerland": "Swiss", "Turkey": "Turkish", "Union of Soviet Socialist Republics": "Soviet", "United States": "American",
         "Uruguay": "Uruguayan",
     ]
 
+    /// The other spellings of the countries that a file's name has, each with the name so spelled, which a search finds the file by too:
+    /// "Roumania", and "Roumania — Petroleum" (row L214, the owner's answer 1103).
+    ///
+    /// The filing manuals print both spellings of these countries, and a name has the one that the volumes' headings do. *Romania* is
+    /// today's, which 52 of those headings have.
+    static func inOtherSpellings(_ name: String) -> [(spelling: String, name: String)] {
+        [("Argentina", ["Argentine Republic"]), ("Rumania", ["Roumania", "Romania"]), ("Tunisia", ["Tunis"]), ("Macao", ["Macau"]),
+         ("Baltic Provinces", ["Baltic States"]), ("Baltic States", ["Baltic Provinces"]), ("Kwantung", ["Kwan-tung"]),
+         ("Tuamotu", ["Tumotu"])].flatMap { country, others in
+            name.contains(country) ? others.map { ($0, name.replacingOccurrences(of: country, with: $0)) } : []
+        }
+    }
+
     /// A country's name inside a phrase, with the article it takes: "the United States", "the Ryukyu Islands", "Mexico".
     static func inPhrase(_ name: String) -> String {
-        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Dominican Rep", "Argentine Rep",
+        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Dominican Rep",
                         "Free ", "Netherlands", "Philippines", "Panama Canal", "Belgian Congo", "Gold Coast", "Bahamas", "Straits Settlements",
                         "Near East", "Baltic Provinces", "Virgin Islands", "Pacific Islands", "West Indian Republics", "Western Hemisphere",
                         "British West Indies", "Danish West Indies"]

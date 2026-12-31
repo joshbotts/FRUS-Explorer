@@ -48,6 +48,8 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
 ///   1.4 — 2026-12-28 (L187): a roll whose title misprints a year is marked, for its page to say which days it covers; and titles
 ///         that run backwards are read with a 6 for an 8, or an 8 for a 6, where the rolls beside them leave one way: 30 rolls
 ///   1.5 — 2026-12-29 (L187): `69, Part 2` of the despatches from Central America ends on the one day its title gives
+///   1.6 — 2026-12-31 (L214, the owner's answer 1106): twelve of those despatches' rolls, which the Catalog gives no title, have their
+///         days from the University of Colorado's list of the film
 public enum CountrySeriesIndexBuilder {
 
     public static func build(
@@ -100,6 +102,9 @@ public enum CountrySeriesIndexBuilder {
             rolls: bounded.rolls.map { roll in
                 var roll = roll
                 if roll.endISO == nil, Self.oneDespatch.contains(roll.naId) { roll.endISO = roll.startISO }
+                if roll.title == Self.noTitle, let days = Self.daysByAnotherList[roll.naId] {
+                    (roll.startISO, roll.endISO, roll.datesFrom) = (days.first, days.last, "University of Colorado")
+                }
                 roll.titleMisprintsYear = Self.titleMisprintsYear(roll) ? true : nil
                 return roll
             })
@@ -123,6 +128,43 @@ public enum CountrySeriesIndexBuilder {
     /// closes such a roll on its day where the day lies in a neighbour's span, but this one's neighbours are two of the twelve that the
     /// Catalog calls `No Title`. With no last day it was offered to every later letter from the three states, 79 of them in *FRUS*.
     private static let oneDespatch: Set = ["188501086"]
+
+    /// What the Catalog calls a roll it gives no title.
+    static let noTitle = "No Title"
+
+    /// The first and the last day of each roll that the Catalog calls ``noTitle``, by NAID: twelve of the 93 of M219, our despatches
+    /// from Central America (L214).
+    ///
+    /// They are the University of Colorado Libraries' (`m219.xlsx`, from libguides.colorado.edu/naramicro/m219, downloaded on
+    /// 2026-12-31 with the owner's yes, answer 1106), which the Catalog's titles bear out. The Catalog has the film's rolls in order,
+    /// and the list's numbers run one ahead of them, with its first `(missing)` and its last without one. Paired so, of the 81
+    /// rolls that have titles:
+    ///
+    /// - 35 have the title's own days in the list, and 38 have days that fall inside the title's by a month or less, since the list
+    ///   gives the first and last letters and most titles whole months;
+    /// - seven differ at one end or both: by a day (`188479118`), five days (`188461345`, whose title opens on August 29, 1861), two
+    ///   weeks (`188463066`), a month (`188453378`, `188457778`), four months (`188491625`, whose last day the list gives to two
+    ///   rolls), and a year (`188454862`, two volumes on one roll);
+    /// - and `69/Part 2`, one claim's papers, has no days in the list.
+    ///
+    /// Each of the twelve lies between the titled rolls on either side of it. The roll before `69/Part 2` holds papers of the same
+    /// day, December 8, 1900. The National Archives' own roll lists are in print alone (*Diplomatic Records*, 1986).
+    static let daysByAnotherList: [String: (first: String, last: String)] = [
+        // Guatemala and Honduras.
+        "188489737": ("1904-10-05", "1905-07-26"),
+        "188490639": ("1905-08-12", "1906-04-09"),
+        "188491111": ("1906-04-09", "1906-08-14"),
+        // Nicaragua, Costa Rica, and El Salvador.
+        "188496204": ("1896-01-04", "1896-10-26"),
+        "188496757": ("1896-11-02", "1897-09-30"),
+        "188497271": ("1897-10-01", "1898-05-28"),
+        "188497917": ("1898-06-05", "1899-03-31"),
+        "188498593": ("1899-04-01", "1899-12-29"),
+        "188499267": ("1900-01-04", "1900-11-24"),
+        "188499873": ("1900-12-01", "1901-11-30"),
+        "188500518": ("1900-12-08", "1900-12-08"),
+        "188501478": ("1901-12-01", "1902-07-30"),
+    ]
 
     /// Dates by the rolls beside it a roll whose title the grammar cannot date in full: one date, or two that run
     /// backwards (L105, #2070). Either matched a lookup far outside the roll's span (`CountryRoll.matchesDates`). So
