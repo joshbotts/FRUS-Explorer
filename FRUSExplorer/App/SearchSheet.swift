@@ -651,6 +651,9 @@ struct MacSearchWindowView: View {
             searchVM.settledTagIds = ids
         }
         .task(id: searchVM.searchTrigger) {
+            // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
+            inspectorController.searchSent(parameters: searchVM.liveSearchParameters, service: appState.searchService,
+                                           indexedVolumeCount: appState.indexedVolumeIds.count)
             searchVM.semanticBackend = makeSemanticBackend()
             searchVM.personMentionStore = appState.personMentionStore
             searchVM.readsAsAList = activeReading == .list

@@ -156,6 +156,7 @@ import Observation
 ///          working corpus's four fields. A chart or a word cloud hands over a collection or a saved search to search inside
 ///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record.
 ///          `chartOfTheSearch(tagName:volumesName:)` took the place of `dateRangeYears`
+///   2.29 — 2026-12-31 (row L200): front matter left out has a chip in *Narrowed by* (`activeNarrowings`)
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -3090,6 +3091,13 @@ final class SearchViewModel {
         if documentTypeFilter != .all {
             out.append(ActiveNarrowing(id: "type", label: documentTypeFilter.searchName))
         }
+        // Only where the list could hold it, by the filter glyph's own rule (``hasActiveFilters(in:)``). Until row L200 the glyph
+        // alone said so once Filters was closed. The Mac has a filter of its own for it beside the field.
+        if !includeFrontMatter, listCanHoldFrontMatter(in: searchMode) {
+            out.append(ActiveNarrowing(
+                id: "frontMatter",
+                label: String(localized: "search.narrowing.frontMatter", defaultValue: "No front matter")))
+        }
         if let bucket = subjectBucketKey
             .flatMap({ DocumentSubjectStore.shared?.bucketVocabulary.id(forKey: $0) }) ?? subjectBucket {
             // Named from the vocabulary, not from the tap: this list is derived from live fields
@@ -3126,6 +3134,7 @@ final class SearchViewModel {
         case "subseries": selectedSubseriesIds = []
         case "person": clearPersonFilter()
         case "type": documentTypeFilter = .all
+        case "frontMatter": includeFrontMatter = true
         case "tag": selectedUserTagIds = []
         case "subject": subjectBucket = nil; subjectBucketKey = nil
         case "subjectRef": subjectRef = nil; subjectName = nil

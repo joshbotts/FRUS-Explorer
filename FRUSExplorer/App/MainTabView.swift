@@ -1045,7 +1045,11 @@ struct IndexingGuideSheetModifier: ViewModifier {
     /// Whether this window should count down to opening the Guide: a queue of two or more volumes
     /// is in flight, the Guide has not been on screen this session, and the keyboard is down.
     private var isDue: Bool {
-        appState.indexingQueuePosition != nil && !appState.hasShownIndexingEducationThisSession
+        #if DEBUG
+        // Over a UI test it would take the test's next touch (row L200).
+        if UITestBrowseSeams.keepsTheGuideClosed() { return false }
+        #endif
+        return appState.indexingQueuePosition != nil && !appState.hasShownIndexingEducationThisSession
             && !keyboardIsVisible
     }
 

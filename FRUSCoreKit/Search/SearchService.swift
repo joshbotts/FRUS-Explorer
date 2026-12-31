@@ -632,6 +632,16 @@ public actor SearchService {
     func makeMatchExpressions(
         from parameters: SearchParameters
     ) throws -> (corpus: String?, userContent: String?) {
+        try Self.expressions(from: parameters)
+    }
+
+    /// The expressions ``makeMatchExpressions(from:)`` gives a search, from its parameters alone.
+    ///
+    /// Static, since nothing in it asks the index or this actor, so the Query Inspector can draw its first line in the turn that
+    /// sends the search (row L200, #2388; ``QueryInspector/firstLine(of:indexedVolumeCount:)``).
+    static func expressions(
+        from parameters: SearchParameters
+    ) throws -> (corpus: String?, userContent: String?) {
         var corpus: String? = nil
         if parameters.includeDocumentText {
             corpus = renderExpression(from: parameters, columns: nil)
@@ -641,7 +651,7 @@ public actor SearchService {
         // refuses runs in no scope. A single-column parse can still render one: a typed phrase spans every column,
         // so a scoped exclusion of the same word cannot be shown to remove it, and the search would run without the
         // exact terms it marked (#1297).
-        let unscopedRenders = Self.parsedQuery(for: parameters).expression != nil
+        let unscopedRenders = parsedQuery(for: parameters).expression != nil
         var userContent: String? = nil
         if unscopedRenders, parameters.includeSummaries || parameters.includeNotes {
             var columns: [FTS5Column]? = nil
@@ -692,7 +702,7 @@ public actor SearchService {
     /// typed text already rendered, so it could not see a typed exclusion the typed text left out on
     /// its own, and a restored search for the phrase "cold war" with `-korea` typed beside it ran as
     /// `"cold war"` alone.
-    private func renderExpression(
+    private static func renderExpression(
         from parameters: SearchParameters,
         columns: [FTS5Column]?
     ) -> String? {
@@ -702,7 +712,7 @@ public actor SearchService {
         } else {
             columnPrefix = ""
         }
-        return Self.parsedQuery(for: parameters, columnPrefix: columnPrefix).expression
+        return parsedQuery(for: parameters, columnPrefix: columnPrefix).expression
     }
 
     /// Maps `SearchParameters` to the SQL-side filter set.

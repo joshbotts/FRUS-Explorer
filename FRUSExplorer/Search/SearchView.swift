@@ -1090,6 +1090,9 @@ struct SearchView: View {
     /// A search that a later one replaced is not recorded at all, since nothing it found reached
     /// the screen (#1648).
     private func runSearch() async {
+        // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
+        inspectorController.searchSent(parameters: vm.searchParameters, service: appState.searchService,
+                                       indexedVolumeCount: appState.indexedVolumeIds.count)
         vm.semanticBackend = makeSemanticBackend()
         vm.personMentionStore = appState.personMentionStore
         vm.readsAsAList = activeReading == .list
