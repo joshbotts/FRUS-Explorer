@@ -954,6 +954,9 @@ struct WholeSeriesDayTests {
 ///         series, with their boxes
 ///   1.12 — 2026-12-29 (row L189, #2380): the map's figure measures its regions' names, as the app's does, so a president's
 ///         term, a scope of volumes and a range of dates each name one region fewer
+///   1.13 — 2026-12-31 (row L193, the owner's answers 1044 to 1049): a ninth situation of the generated blocks, a collection
+///         across volumes, without numbers of its own and with them; and the Note's four telegrams have the contents list's
+///         numbers, 1 to 4, as the app gives them, where they had their volume's
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -2090,6 +2093,8 @@ struct ExportProofTests {
     /// The kit's files the generated blocks' strings come from.
     private static let collectionBlockFiles = ["FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift",
                                                "FRUSCoreKit/Collections/CollectionGeneratedBlockType.swift",
+                                               "FRUSCoreKit/Collections/CollectionDocumentPlan.swift",
+                                               "FRUSCoreKit/Collections/CollectionExporter.swift",
                                                "FRUSCoreKit/Models/CountCopy.swift"]
 
     /// A generated block as an export prints it: its title, its line, and its rows, each indented by its level and
@@ -2122,8 +2127,8 @@ struct ExportProofTests {
             title: "a collection's generated blocks",
             intro: [
                 "What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.",
-                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI.",
-                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.",
+                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI. The last situation's collection is laid out as one of 24 documents was, and its tag is made up.",
+                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives, which list what the source notes give. The Persons Index's rows are in the last situation.",
             ],
             strings: ExportProofStrings.kit(in: Self.collectionBlockFiles))
         let telegrams = CollectionCoverageGapTests.telegrams
@@ -2203,15 +2208,17 @@ struct ExportProofTests {
             type: .chronology, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: chronology,
             locale: ExportProof.locale)))
 
-        // 7. The Note on the Text, over four of the telegrams as their author set them.
+        // 7. The Note on the Text, over four of the telegrams as their author set them. A document's number here is the
+        // contents list's, 1 to 4. Until L193 the proof gave the Note the volume's (470, 473…), which the app never does.
         typealias Note = CollectionNoteOnTheText
-        let note = Note(documents: [
-            Note.Document(number: 470, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
-            Note.Document(number: 473, bodyDepth: .summaryOnly),
-            Note.Document(number: 474, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
-            Note.Document(number: 475, bodyDepth: .index, includesSourceNote: false),
-        ], quotedPassageCount: 2,
-           wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
+        let four = [
+            Note.Document(number: 1, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
+            Note.Document(number: 2, bodyDepth: .summaryOnly),
+            Note.Document(number: 3, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
+            Note.Document(number: 4, bodyDepth: .index, includesSourceNote: false),
+        ]
+        let note = Note(documents: four, quotedPassageCount: 2,
+                        wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
         document.situation("7. The Note on the Text",
                            ["Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded."])
         document.export("The block")
@@ -2226,6 +2233,24 @@ struct ExportProofTests {
             dataSource: CoverageBlockSource(volumeAnnotations: shipped,
                                             mentions: CollectionBlocksPrintAndLinkGapTests.documentNineteenMentions),
             locale: ExportProof.locale)))
+
+        // 9. A collection across volumes, without numbers of its own and with them (L193; the owner's answers 1044 to 1049).
+        typealias Lists = CollectionNumberedListTests
+        var lists = try NumberedListSource.shipped()
+        lists.mentions = Lists.carter.map { NumberedListSource.mention("Carter, Jimmy", $0.volumeId, $0.documentId, "President") }
+        lists.tags = [.init(name: "Summits", documents: Array(Lists.carter.prefix(2)))]
+        document.situation("9. A collection across volumes, without numbers of its own and with them",
+                           ["A collection of 24 documents, in five of which the editors tagged Jimmy Carter: the collection's 10th to 12th, its 23rd and its 24th. Two of them carry a tag of its author's. First the lists name each document by its volume's number; then the collection numbers its documents itself, and its Note on the Text is the four telegrams' again."])
+        for numbered in [false, true] {
+            lists.documentNumbering = numbered ? CollectionDocumentNumbering(documents: Lists.collection) : nil
+            for (type, name) in [(CollectionGeneratedBlockType.personsIndex, "The Persons Index"), (.thematicIndex, "The Thematic Index")] {
+                document.export(numbered ? "\(name), the documents numbered" : name)
+                document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+                    type: type, documents: Lists.collection, dataSource: lists, locale: ExportProof.locale)))
+            }
+        }
+        document.export("The Note on the Text, the documents numbered")
+        document.blocks(Self.blockText(try #require(Note(documents: four, numbersDocuments: true).block())))
         ExportProof.check(document.text, file: "collection-blocks.md")
     }
 

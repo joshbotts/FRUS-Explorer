@@ -718,6 +718,42 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1808. **Where the index can't say whether a volume, or a list of its, is in it, what the app last knew stands, and the page goes on to ask for what it shows.** Only that read says what is wrong. *Rejected:* the sentence at the question too, which would stand over a chapter that can be read.
 
+### L193's, 2026-12-31
+
+*The owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075 are what this row was made on. These are its own. The owner can change any of them.*
+
+1809. **A document's number is counted in one place,** `CollectionDocumentNumbering`, over the collection's entries before its repeats are dropped. So a document added twice has two numbers, and a preview that shows part of a collection gives the whole collection's.
+
+1810. **The number is said once.** Where a title or the citation leads, it's inside that heading. Where the volume's heading leads, it's in the name of the document's region, and the printed line is hidden from VoiceOver.
+
+1811. ***Items* prints the word given to *Item* until it has one of its own,** and the Note lists that word once.
+
+1812. **A click or a tap on a number, with *Show Parts* on, opens the collection's settings at the switch,** and never the document's, since the number is the collection's to change.
+
+1813. **In a list across volumes, a volume's documents share its name,** at the place of the first of them, and semicolons part the volumes.
+
+1814. **Every source note's dot goes to the heading's end,** one under the heading too, and so does a numbered note's mark that stands over it (83 documents). A space parts it from a mark that ends the heading already. A number goes before that mark and a dot after it: in each of the 46 headings that have a number at their end too, the one over the heading is the lower. This goes further than answer 1050's words, by the same rule.
+
+1815. **A PDF's marks are raised by 0.28 of the text's size,** the most that makes no line taller at any size the exporter uses. *Rejected:* the third in the owner's picture, at which a heading's line grows by a point and pages move.
+
+1816. **An opening and a closing are the volume's lines in the PDF as in Word,** by one rule, `CollectionPageText.letterParts`.
+
+1817. **A table's box is the outermost table's alone.** It takes the keyboard's focus, so that it can be scrolled without a pointer, and does nothing on paper. The word cloud's tables stand in it too.
+
+1818. **The setting is no template's, and isn't in *Same Settings for Others*.** A template holds how documents are presented, and this is how the collection names them.
+
+1819. ***Opening, as it prints* draws the number too.**
+
+1820. **The research export's version 9 is the version after 1.1.1's,** and a later row of that version adds its fields there.
+
+1821. **Both manuals take the words of answers 1074 and 1075 where they describe the import,** though they don't quote a whole text. They had repeated the old ones, and said *record* where the screen now says *items*.
+
+1822. **A headnote's draft is kept under the collection's entry,** and not under the document, which may be summarized in its own page meanwhile.
+
+1823. **A headnote is drafted from the volume's file where the index can't be read,** since the file has the same text. Only where neither can be read does the card say so.
+
+1824. **On paper a number asks for the room that a section's heading asks for,** 16rem, in Safari's engine, so that it goes to the next page with the document's heading where that doesn't fit. *Rejected:* 24rem, at which none of 182 heads was left alone at a page's foot, where 16 leaves 2: it's two fifths of a page, and a short document would leave all of that blank.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1782,6 +1818,53 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - It also changes both editors, every export, `.fruscollection`, the research export, templates and *Duplicate*.
 - **Asks the owner:** how the number looks, from pictures, since nobody should mistake it for the volume's own; and, with the setting off, whether an index that spans volumes names them by the short form and not by their ids.
 
+**L193's record, 2026-12-31.** Built on `claude/l193-a-collections-own-numbers` from L192's head, `254fb5cf4`, with L210's `3ea20a42b` merged on December 31, which holds L190, L208 and L194 too. No issue. The owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075. Shared code. **One new stored property and one new iCloud field, `CD_Collection.CD_numbersDocuments`, a Boolean,** which waits for the owner's deploy with L207's. The research export goes to version 9. No index version and no bundled file changes.
+
+- **What it adds.** *Number the documents*, under *Citations & wording*, off until someone turns it on. An export then prints *Item 1*, *Item 2* and so on over each document, in the collection's own word where it has one, and every list names a document by the same number. They are the contents list's numbers, which it has printed since #1993.
+- **With it off, an export is what it was, to the byte,** but for the owner's answers 1048 to 1050 and the mends below. Two of the seven pins moved, for the box a table stands in: 322 bytes of style on a page that has a table, and 45 for each box. The everything page grew by 502 and the plain page by 367. The preview's page, the Word files, BibTeX and RIS hold.
+- **Lists that cross volumes named each one by its file's name,** *Document 330 (frus1964-68v29p1)*. They name it as a citation does, *(1964–1968, vol. XXIX, pt. 1)*, with or without the setting (1048).
+- **The Note on the Text says which numbers it uses** (1047, 1049). It called documents by the contents list's numbers and didn't say so, and its proof had the volumes' numbers in it, which the app never gives.
+- **A dot no longer stands alone over a heading** in a PDF and in Word (1050). It goes to the heading's end, where the volumes from 1955 on have theirs. 188,958 documents of 267 volumes have such a mark over the heading. 1,411 have one under the heading, the opening or the dateline, 305 of them both, and that one moves too.
+- **A PDF's note marks are raised.** They never were: Helvetica ignores the request that the exporter made. They're raised by 0.28 of the text's size and not by the third in the owner's picture, because at a third a heading's line grows by a point, and pages would move.
+- **A signature prints as the volume's lines,** in Word and in the PDF. This was wider than L191's finding, an empty line in Word. Each piece of an opening or a closing was a paragraph, so *J. W. G[erard]* stood on three lines, and a title stood apart from the name over it. 53,910 of the volumes' 279,852 closings are in more than one piece, and 13,443 of their 386,670 openings.
+- **A wide table scrolls in a box of its own** on a web page, a document's and the word cloud's alike, so a phone's page stays put. The owner's own export *R12 L112* was 302 points wider than a phone's 393. With its documents' nine tables boxed it was still 104 too wide, because of the word cloud's, and with those two boxed as well it's 0, at 320 points too. The second kind was found by measuring the whole page, after my own test had asked about documents' tables alone. On the finished code a page of thirteen real documents is no wider than its window at 320, 393 or 1,000 points, with the numbers off and on.
+- **The export sheet's warning mark is part of its words** at the accessibility text sizes, so it no longer runs into the line under it.
+- **A headnote's draft says which part it's on, and can be stopped** (981). The line is the reader's own, from L197, and stands in the place of the card's three buttons. The draft goes on if the settings close, and they find it again.
+- **And it says when the document's text couldn't be read.** Over an index that couldn't be read, with the volume's file not on the device, or over a damaged file, the card said *This document has no text available to summarize*. It says what couldn't be read now, in sentences the owner had approved for the same things. Found by looking for L210's fault, a failed read taken for nothing, in this row's own files (decision 1823). The row's new code asks the index nothing: a collection's numbers come from its entries.
+- **An import's report says what an older file lacks in the owner's words** (1074). Version 9 has one field more, so every file made with 1.1 or 1.1.1 now meets the sentence: “This file is from an earlier version of the export, which doesn’t include whether a collection numbers its documents. Anything the import replaces keeps what it has here, and anything new takes the app’s defaults.” It said *cannot carry*, *a record* and *keeps them as they are here*. Its own commit, `8629d61d7`. The owner asked what *record* meant, so the screen's four other texts lost it too (1075, `05292c824`): *This library already has everything in the file*, *Anything already here is replaced only by a newer copy*, *Importing 5 of 20 items…* and *What you imported reaches your other devices*.
+- **A blank line isn't lost between two runs** (L192's finding 9). A bold title, a Return, Bold turned off and another Return made one paragraph of the title and the text under it. Its own commit, `b3915b830`.
+- **Three things differ from the approved page,** and the orchestrator found each right (20:24 UTC on 2026-12-30): a PDF's marks are raised by 0.28 of the text's size, not a third (decision 1815); a dot under a heading moves to its end too (decision 1814); and a signature is mended in the PDF as well as in Word (decision 1816).
+- **Shown first** (decision 183): over a copy of the kit with this row's seven mends undone, 14 of the 72 tests that hold them fail, at least one for each.
+- **Checked before the landing set:** the kit's suites, whole, on the Mac (4,728 tests in 565 suites), with the text scans. The first run found one test's own mistake, two pins to take again and one proof to write again. Then 434 of the app's suites on an iPhone 17 (3,597 tests), which are those that name something this row changed and the 81 that search the sources, and five UI tests on an iPhone and an iPad. Four of this row's own new tests failed there, each because it asked the wrong thing: for a date before the save that sets it, for a source note's dot with the notes left out, through a selector that its own quotes broke, and for *Item 1* where WebKit names the element as it's drawn, *ITEM 1*. The app was right in each, and mended they pass. Last, eight UI suites whole, those that drive the screens this row changed: 20 tests on an iPhone 17, 13 on an iPad and 3 on an iPhone SE, all passing.
+- **Read whole:** one collection of thirteen real documents from nine volumes, made by the app's own resolver with the setting off and on: the PDF (28 pages, and 33 with the word cloud in it), the Word file's paragraphs, and the web page, at a phone's width and printed from Safari's engine at three margins. Every list has the approved forms, but for the *Thematic Index*, which was empty, since these documents have no tags: its form is in the proof of the generated blocks. No dot stands alone, and each signature is on its line. **Reading them found two faults in this row's own code,** both mended. 1947, vol. I, document 36 ended its heading with the marks 2 and 1: the volume's note 1 stands over the heading, and it had been put after the heading's own (decision 1814). And a printed page could end on a number, its citation and its address, with the document's heading on the next (decision 1824).
+- **Looked at:** the settings, *Wording*, a document's drawn opening and the export sheet, on an iPhone SE, an iPhone 17 and an iPad, at text sizes from L to AX5. The Mac, hidden: the switch and the two fields in the popover; a click on the number in the preview, which opens it with the switch in view, twice over; a document's drawn opening, from a click on its citation; and the settings and the opening in dark.
+- **The landing set,** on `44ed6c5fb` over `3ea20a42b`, all passing: `swift test`, 7,141 tests in 836 suites; the unit target on an iPhone 17 under iOS 27.0, 11,376 tests in 1,450 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8.
+- **Not run:** a physical device, VoiceOver by ear, and Microsoft Word, which isn't on this Mac.
+- **For testers:** "A collection can number its documents in an export: turn on **Number the documents** in its settings, and *Item 1*, *Item 2*, and so on appear over each document and in the indexes."
+- **For the owner's device pass:** on an iPhone, open a collection, turn on **Number the documents**, and share its PDF. Then, on the iPad with **Show Parts** on, tap a number: *Collection settings* opens with the switch in view.
+- **Pictures it makes stale:** none. No picture in the manuals shows *Collection settings*, and the two that show a preview have the setting off.
+
+**The owner's iCloud step, once L207 is in too** (`CLAUDE.md`, *CloudKit schema-deploy gate*):
+
+1. Run a Development build of `v2` on a device that is signed in to iCloud, and turn on **Number the documents** in any collection. That creates `CD_numbersDocuments` in the Development schema. L207's step creates its own.
+2. In the CloudKit Dashboard, choose the container, then **Schema** ▸ **Deploy Schema Changes to Production**, and check that the list is those two fields and nothing else.
+3. Tell the orchestrator. `identifiersAwaitingDeploy` is then cleared, the suite's count and digest are pasted, and `check_cloudkit_schema.py` reads Production before the archive.
+
+Until step 2, a build with the field must not ship: a collection saved with it wouldn't sync.
+
+**Found on the way, and left:**
+
+1. **A PDF's bookmarks and a Word file's headings don't carry the number.** The owner's page has it on a line of its own, and a bookmark lists headings.
+2. **BibTeX, RIS and Zotero records leave the numbers out,** as the page says. A record's *note* field could carry one.
+3. **Printed from Safari, a page can end on a document's citation and address with the numbers off too:** 10 of 182 documents set at random heights of a page. The rule that this row gives its number would do for the citation. A *Source:* line can also be alone on a page.
+4. **In a PDF whose documents run on, a section's heading can end a page,** and so can a volume's heading of two lines.
+5. ***Archival Files Cited* can list one note twice for one file,** where the note cites the file and then says *Ibid.* of it: 1969–1976, vol. XLI, document 101, note 4.
+
+**What's left:**
+
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** `v2` at `7a9387807` (#2465, documents alone, over L210's squash, `12c2c11fc`, #2464) merged in as `7d07fd5f8`, from what both sides hold: L192's pushed head, `254fb5cf4`, and L210's tested head, `3ea20a42b`, merged from L192's own merge of `v2`, `e9fd7b24e`. There was no conflict. What came in is records, the website's pages and one line of the analysis guide, so the app, the kit and the tests are the landing set's.
+
 ### Wave 4: working corpora, and what they open
 
 **L194. Corpus Analytics takes a scope, and a cloud's word is searched inside its documents** (answers 748, 749 and 751). Large; shared code.
@@ -2220,6 +2303,7 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **Pictures it makes stale:** none.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-31):** `v2` at `5dcca4920` (#2463, L194) merged in as `1c9341892`, from what both sides hold: L205's and L211's pushed head, `b7c1738b0`, and L194's tested head, `a29c056ba`, merged. From `a29c056ba` alone git stops at records that both sides have. There was no conflict. What came in is records and the website's pages, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2464, `12c2c11f`, a squash onto `5dcca492` (#2463) at 13:17:14 UTC on 2026-12-31, by the orchestrator, from its head `3999dd79`, whose tree, `47b590e5`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B in 53 minutes on GitHub's machine. Its landing set ran at `3ea20a42`. Recorded by L193, at its head.
 
 **L211. A new chapter on the Office's own day** (answer 994). Small; shared code.
 - Three volumes come out in parts: `frus1981-88v16`, `frus1977-80v27` and `frus1969-76ve10`. L205 announces a whole new volume alone, and the Office's own file marks the *Argentina* chapter of Volume XVI as due in 2026, so a chapter may well come first.

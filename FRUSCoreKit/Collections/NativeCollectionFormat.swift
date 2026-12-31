@@ -93,6 +93,10 @@ import Foundation
 ///          `passages` and prints the document whole, as it reads any depth it does not know
 ///   2.10 — L191 (still formatVersion 2, floor stays 1; the owner's answer 935): an import leaves out an entry's
 ///          `summaryPromptIdOverride` that names no prompt of the host's; the file is written as it was
+///   2.11 — L193 (still formatVersion 2, floor stays 1): `numbersDocuments`, whether the collection numbers its documents
+///          itself, an optional key written only where it does, so that a colleague's export has the same numbers. An older
+///          app drops the key and prints the collection without them; the two words before a number are among `labels`,
+///          whose names an older app keeps
 public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 
     /// Format discriminator; always `NativeCollectionSerializer.formatIdentifier`. Checked on
@@ -155,6 +159,9 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
     /// Whether the collection's Word file numbers its pages (L48; `Collection.pageNumbersInWord`). Emitted only when
     /// `true`; `nil` means `false`.
     public var pageNumbersInWord: Bool?
+    /// Whether the collection's exports number its documents themselves, *Item 1*, *Item 2* and so on (L193;
+    /// `Collection.numbersDocuments`). Emitted only when `true`; `nil` means `false`.
+    public var numbersDocuments: Bool?
     /// The persisted composition settings (what an export of this collection contains).
     public var composition: Composition
     /// The ordered structural entries. Array order *is* the collection order.
@@ -167,7 +174,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
                 includeColophon: Bool? = nil, includeProjectProvenance: Bool? = nil,
                 includeMethodAppendix: Bool? = nil, citationStyle: String? = nil, opening: String? = nil,
                 labels: [String: String]? = nil, includeRelatedDocuments: Bool? = nil,
-                documentBreak: String? = nil, pageNumbersInWord: Bool? = nil,
+                documentBreak: String? = nil, pageNumbersInWord: Bool? = nil, numbersDocuments: Bool? = nil,
                 composition: Composition, entries: [Entry]) {
         self.format = format
         self.formatVersion = formatVersion
@@ -187,6 +194,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         self.includeRelatedDocuments = includeRelatedDocuments
         self.documentBreak = documentBreak
         self.pageNumbersInWord = pageNumbersInWord
+        self.numbersDocuments = numbersDocuments
         self.composition = composition
         self.entries = entries
     }
@@ -588,6 +596,8 @@ public enum NativeCollectionError: Error, ReadableError {
 ///          format version 2 with floor 1
 ///   1.16 — L191 (the owner's answer 935): `importedValues` leaves out a document's or a section's summary prompt that
 ///          the host doesn't hold (`holdsPrompt`), which its caller says. No schema or format change
+///   1.17 — L193: `makeFile` writes whether the collection numbers its documents, where it does, and `importedValues` reads
+///          it. Still format version 2 with floor 1
 public enum NativeCollectionSerializer {
 
     /// The `FRUSCollectionFile.format` discriminator.
@@ -856,6 +866,8 @@ public enum NativeCollectionSerializer {
         // L48: the page's two choices the collection keeps, each where it is set. Its paper is the device's.
         let documentBreak = collection.documentBreak.flatMap { $0.isEmpty ? nil : $0 }
         let pageNumbersInWord = collection.pageNumbersInWord == true ? true : nil
+        // L193: the collection's own numbers for its documents, where it has them.
+        let numbersDocuments = collection.numbersDocuments == true ? true : nil
 
         // Write-minimum: computed from content, never hardcoded. Any front-matter field
         // set, a colophon opt-in, any heading deeper than level 1, any member of the
@@ -898,6 +910,8 @@ public enum NativeCollectionSerializer {
             // L48: the page's two choices.
             || documentBreak != nil
             || pageNumbersInWord != nil
+            // L193: the collection's own numbers.
+            || numbersDocuments != nil
 
         guard usesV2Features else {
             // No v2 feature: a pure v1 file, byte-identical to a pre-Phase-4 export
@@ -933,6 +947,7 @@ public enum NativeCollectionSerializer {
             includeRelatedDocuments: seeAlso,
             documentBreak: documentBreak,
             pageNumbersInWord: pageNumbersInWord,
+            numbersDocuments: numbersDocuments,
             composition: composition,
             entries: entries
         )
@@ -1098,7 +1113,9 @@ public enum NativeCollectionSerializer {
             defaultIncludeRelatedDocuments: file.includeRelatedDocuments ?? false,
             // L48: the page's two choices; absent → nil (or no page numbers), which reads as each format's own break.
             documentBreak: file.documentBreak,
-            pageNumbersInWord: file.pageNumbersInWord ?? false
+            pageNumbersInWord: file.pageNumbersInWord ?? false,
+            // L193: absent → no numbers of its own.
+            numbersDocuments: file.numbersDocuments ?? false
         )
         return NativeCollectionImport(collection: collection, notes: notes, headnoteDrafts: headnoteDrafts)
     }

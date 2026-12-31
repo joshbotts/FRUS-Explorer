@@ -186,6 +186,8 @@ import SourceNoteKit
 ///          text, in place of the archival symbol, its popover and an entry in the Footnotes list. They're `data-skip`,
 ///          as a figure's captions are, so no offset moves, and they take a paragraph's style, so the page's
 ///          stylesheet is what it was
+///   1.23 — L193 (L191's finding 9): on a collection's page a table stands in a box that scrolls sideways (`boxesTables`).
+///          The reader's default writes what it wrote
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -316,6 +318,16 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// Where a person's and a term's links lead (L52). ``ReferenceLinks/reader`` by default.
     private let links: ReferenceLinks
 
+    /// Whether a table stands in a box of its own, `div.table-scroll`, which scrolls sideways where the table is wider than the
+    /// page (L193; L191's finding 9). A collection's page passes `true`: on a phone a wide table made the whole page scroll,
+    /// the text beside it too. The reader keeps the default, `false`, and its markup. The box takes keyboard focus, so that
+    /// the arrow keys scroll it, as they scrolled the page. A table inside a cell stands in no box of its own.
+    private let boxesTables: Bool
+
+    /// `table` in that box. The word cloud's tables on a collection's page, which the collection's renderer writes, stand in it
+    /// too.
+    static func tableBox(_ table: String) -> String { "<div class=\"table-scroll\" tabindex=\"0\">\(table)</div>" }
+
     /// Which notes print and how each call is drawn, for the serialization in progress (L34).
     private var footnotePrinting: FootnotePrinting = .all
 
@@ -323,6 +335,8 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// that the label goes inside it and no other.
     private final class DrawState {
         var headingDrawn = false
+        /// How many tables the node being written is inside, so that only the outermost stands in a box (``boxesTables``).
+        var openTables = 0
     }
 
     /// The serialization in progress's state; each `serialize` call starts a fresh one.
@@ -341,15 +355,17 @@ public struct FRUSRenderNodeHTMLSerializer {
     ///   - headings: The levels a document's headings are written at, and its heading's label.
     ///     Default ``Headings/reader``.
     ///   - links: Where a person's and a term's links lead. Default ``ReferenceLinks/reader``.
+    ///   - boxesTables: Whether a table stands in a box that scrolls sideways. Default `false` (the reader).
     public init(annotateSourceClassification: Bool = false, idScope: String = "",
                 figureImages: FigureImages = .placeholder, listsNamedReferences: Bool = false,
-                headings: Headings = .reader, links: ReferenceLinks = .reader) {
+                headings: Headings = .reader, links: ReferenceLinks = .reader, boxesTables: Bool = false) {
         self.annotateSourceClassification = annotateSourceClassification
         self.idScope = idScope
         self.figureImages = figureImages
         self.listsNamedReferences = listsNamedReferences
         self.headings = headings
         self.links = links
+        self.boxesTables = boxesTables
     }
 
     /// A heading element at `level`: `h1` to `h6`, or past six a paragraph with the heading role and its
@@ -955,6 +971,9 @@ public struct FRUSRenderNodeHTMLSerializer {
         case .tableBlock(let caption, let rows):
             // No whitespace between table elements — every character inside
             // <table> that is not inside a <td> is a spurious text node.
+            let isBoxed = boxesTables && drawState.openTables == 0
+            drawState.openTables += 1
+            defer { drawState.openTables -= 1 }
             var t = "<table class=\"frus-table\">"
             // #1495: the caption the volume printed, as the table's own <caption> — which HTML
             // requires be the table's first child — under data-skip, since it is not flat text.
@@ -972,7 +991,7 @@ public struct FRUSRenderNodeHTMLSerializer {
                 t += "</tr>"
             }
             t += "</table>"
-            return t
+            return isBoxed ? Self.tableBox(t) : t
 
         case .listBlock(let type, let heading, let items, let trailing):
             let tag: String

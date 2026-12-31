@@ -11165,3 +11165,29 @@ By 1.1.1's orchestrator, on `claude/years-the-series-covers`, from `v2` at `12c2
 - **A question has to carry what would change its answer.** The owner was asked about 166 on December 11 and again on December 25, each time as the years since 1861, and wasn't told that the volumes stop at 1991. The table of what the website claims says now what each number counts, and what would change it.
 
 **Not done.** The promotional text is the owner's to enter. The lines that count the series' age are right until December 3, 2027: the app's title, the two manuals that name it, and Home's line on the editors' practices.
+
+## Session 2026-12-31 — L193: a collection's own numbers (the owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075)
+
+Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-own-numbers`, from L192's head at `254fb5cf4`, in its own session. Shared code. One stored property, one iCloud field, and the research export's version 9. No index version.
+
+**Why.** A reader can't say "turn to item 26" of a printed collection. Its documents carry the volumes' numbers, which repeat across volumes and say nothing of the order they're in. The contents list has numbered them for months, with nothing at a document's head to match.
+
+**What it did:**
+- **A setting, off by default,** prints the contents list's number over each document, in the PDF, the Word file and the web page, and in every list the app makes.
+- **The lists name a volume by its citation's short form,** where they had its file's name, and the Note on the Text says which numbers it means.
+- **Six mends in what a collection prints:** the dot over a heading, a PDF's note marks, a signature in pieces, a wide table on a phone, a lost paragraph, and the export sheet's warning mark.
+- **A headnote's draft shows its part and *Stop*.**
+
+**How it was built.** `CollectionDocumentNumbering` and `CollectionPageText`, in the kit, are the two rules, and the three formats read them. L194 and this row had each written a volume's short form without the series' name, on the same day. L194's stands (`FRUSShortCitation.volume(in:namesSeries:)`), since it landed first.
+
+**Found.**
+
+- **A test holds what its writer wrote.** The rule that takes a number from over a heading to its end was tested, and put it after the heading's own: *2 1*. The page of 1947, vol. I, document 36 showed it. Four other tests of this row asked the wrong thing of code that was right.
+- **A page's foot has to be tried at many heights.** One export broke its pages well at two of three margins. A gap of random height before each document gave 182 places to look at in two minutes, with no build, and the first room chosen for the number failed at nine of them.
+- **WebKit names an element by its letters as drawn.** Under a style that prints capitals, a test that looks for *Item 1* finds nothing.
+- **A model's property observers never run,** so a change to a collection is an edit only once it's saved and stamped.
+- **What two branches share may be no commit,** as L210 found. This branch holds `v2` up to L192's records, and L210's holds L192's work without them. The merge at the head started from L192's own merge of `v2`, which both sides hold.
+
+**Records.** The plan: L193's record, and its decisions. L210's Merged line. Both manuals, the agentic guide, and the kit's and the UI tests' runbooks. EditableContent: six new blocks, 23 with new words, and 346 ranges moved.
+
+**Not done:** a device, Microsoft Word, and VoiceOver by ear. The iCloud field waits for the owner's deploy.

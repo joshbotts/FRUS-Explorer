@@ -164,6 +164,9 @@ import AppKit
 ///   1.17 — L192 (#2409): the entries, the chosen row's place and the stored rows are read when one of them changes, and
 ///          not at each letter typed in Collection settings (`KeptReading`)
 ///   1.18 — 2026-12-30: L210 — *Retry* under *Preview Unavailable*
+///   1.19 — L193: the collection's own number over a document is a part of the page. It is the collection's to change, so a
+///          click on it opens the collection's settings at *Number the documents*
+///          (`CollectionPreviewPointing.onPointAtNumber`), and not the document's
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -350,9 +353,12 @@ struct CollectionPreviewView: View {
 
     /// Hands a click on a part to the editor (L45): a document's with the entry it belongs to, or `nil` for a smart
     /// collection's document or one the outline no longer holds; since L84 a part of the collection's own; and since L191 a
-    /// heading or a note with its entry, or something that Apparatus prints.
+    /// heading or a note with its entry, or something that Apparatus prints. The collection's own number over a document
+    /// (L193) is the collection's part, whichever document it is over.
     private func handOn(_ point: CollectionPreviewPoint) {
         switch point {
+        case .document(_, .number):
+            pointing?.onPointAtNumber()
         case .document(let anchor, let part):
             let entryId = collection.savedSearchId == nil ? Self.entryId(forAnchor: anchor, in: entries) : nil
             pointing?.onPoint(entryId, part)
@@ -888,6 +894,10 @@ struct CollectionPreviewPointing {
     /// settings.
     var onPointAtApparatus: @MainActor (CollectionApparatusPart) -> Void
 
+    /// Called on a click or a tap on the collection's own number over a document with *Show Parts* on (L193), whose switch,
+    /// *Number the documents*, the editor brings into view in the collection's settings.
+    var onPointAtNumber: @MainActor () -> Void
+
     /// The switch's name, on the preview and in the View menu.
     static var showPartsTitle: String {
         String(localized: "collection.preview.showParts", defaultValue: "Show Parts")
@@ -943,7 +953,14 @@ struct CollectionPreviewPointing {
         openedSettingsAnnouncement(partName: part.partName, sectionTitle: CollectionSettingsSteps.apparatusTitle)
     }
 
-    /// The sentence both say: the part by its name on the page, and what is in view by its own title.
+    /// What VoiceOver says when a click or a tap on a document's number opens the collection's settings there (L193): *Opened
+    /// the collection’s settings: Number. Citations & wording is in view.*
+    static var openedNumberSettingsAnnouncement: String {
+        openedSettingsAnnouncement(partName: CollectionDocumentPlan.Role.number.partName,
+                                   sectionTitle: CollectionCitationsRows.sectionTitle)
+    }
+
+    /// The sentence all three say: the part by its name on the page, and what is in view by its own title.
     private static func openedSettingsAnnouncement(partName: String, sectionTitle: String) -> String {
         String(format: String(localized: "collection.preview.pointed.settings %@ %@",
                               defaultValue: "Opened the collection’s settings: %1$@. %2$@ is in view."),
@@ -998,9 +1015,9 @@ enum CollectionFrontMatterSection: String, Hashable, Sendable, CaseIterable {
 }
 
 /// A part that a click or a tap in the preview pointed at, whose control the collection's settings bring into view as they
-/// open: a part of the collection's own, by its field (L84), or something that Apparatus prints, by its switch in the second
-/// step (L191). With it the pointing's number, so that pointing at the same part again brings its control back into view.
-/// The settings opened any other way have none.
+/// open: a part of the collection's own, by its field (L84), something that Apparatus prints, by its switch in the second
+/// step (L191), or a document's number, by *Number the documents* (L193). With it which pointing it was, so that pointing at
+/// the same part again brings its control back into view. The settings opened any other way have none.
 struct CollectionSettingsReveal: Equatable, Sendable {
     /// What was pointed at, which says where in the settings its control is.
     enum Target: Equatable, Sendable {
@@ -1008,6 +1025,8 @@ struct CollectionSettingsReveal: Equatable, Sendable {
         case frontMatter(CollectionFrontMatterPart)
         /// What a switch of Apparatus prints.
         case apparatus(CollectionApparatusPart)
+        /// The collection's own number over a document (L193).
+        case number
     }
 
     /// What was pointed at.
@@ -1016,7 +1035,7 @@ struct CollectionSettingsReveal: Equatable, Sendable {
     let serial: Int
 
     /// The part of the collection's own that was pointed at, whose field carries it as its `id`; `nil` for one of
-    /// Apparatus's.
+    /// Apparatus's and for a number.
     var part: CollectionFrontMatterPart? {
         if case .frontMatter(let part) = target { return part }
         return nil
@@ -1026,6 +1045,11 @@ struct CollectionSettingsReveal: Equatable, Sendable {
     var apparatus: CollectionApparatusPart? {
         if case .apparatus(let part) = target { return part }
         return nil
+    }
+
+    /// The reveal after `previous`, of a document's number (L193).
+    static func nextOfNumber(after previous: CollectionSettingsReveal?) -> CollectionSettingsReveal {
+        CollectionSettingsReveal(target: .number, serial: (previous?.serial ?? 0) + 1)
     }
 
     /// The reveal after `previous`, of `part`.
@@ -1127,6 +1151,10 @@ struct CollectionRowRevealScroll: ViewModifier {
 /// built, in a harness on this Mac (L84's record), with the values from before the click that set the reveal and opened
 /// the popover in one update: a value passed in read `nil` there, every time, and the form stayed at its top, where a
 /// binding read the click's part and the form scrolled to it.
+///
+/// **A document's number brings *Number the documents* into view** (L193), a switch, which takes no keyboard focus of its own.
+/// So on the Mac the popover's first field, the name, which AppKit gave focus to and the scroll leaves out of view, loses it,
+/// as it does for a switch of Apparatus (``CollectionApparatusRevealScroll``).
 struct CollectionSettingsRevealScroll: ViewModifier {
     /// The part pointed at, or `nil` for settings opened any other way.
     @Binding var reveal: CollectionSettingsReveal?
@@ -1136,18 +1164,38 @@ struct CollectionSettingsRevealScroll: ViewModifier {
     /// Whether the reader reduces motion, which makes the scroll a jump.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    #if os(macOS)
+    /// Where the settings are, which finds the popover's window (L193).
+    @State private var anchor = CollectionSettingsFieldAnchor()
+    #endif
+
     /// `content`, scrolled to the pointed part's field whenever the reveal changes, and as it appears with one.
     func body(content: Content) -> some View {
-        content.onChange(of: reveal, initial: true) { _, reveal in
-            guard let part = reveal?.part else { return }
-            let animates = !reduceMotion
-            Task { @MainActor in
-                if animates {
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(part, anchor: .center) }
-                } else {
-                    proxy.scrollTo(part, anchor: .center)
+        content
+            #if os(macOS)
+            .background(CollectionSettingsFieldProbe(anchor: anchor))
+            #endif
+            .onChange(of: reveal, initial: true) { _, reveal in
+                guard let reveal else { return }
+                Task { @MainActor in
+                    if let part = reveal.part {
+                        scroll(to: part)
+                    } else if reveal.target == .number {
+                        scroll(to: CollectionCitationsRows.numberingControlID)
+                        #if os(macOS)
+                        await CollectionSettingsCaret.endEditing(inWindowOf: anchor)
+                        #endif
+                    }
                 }
             }
+    }
+
+    /// Scrolls the settings to the row whose `id` is `row`, centred, by a jump where the reader reduces motion.
+    @MainActor private func scroll(to row: some Hashable) {
+        if reduceMotion {
+            proxy.scrollTo(row, anchor: .center)
+        } else {
+            withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(row, anchor: .center) }
         }
     }
 }
@@ -1496,6 +1544,8 @@ enum CollectionPreviewRefresh {
         hasher.combine(collection.opening)
         hasher.combine(collection.labelsJSON)
         hasher.combine(collection.defaultIncludeRelatedDocuments)
+        // The collection's own numbers for its documents (L193), over each one and in the lists.
+        hasher.combine(collection.numbersDocuments)
         hasher.combine(entriesFingerprint)
         hasher.combine(documentCap)
         hasher.combine(refreshToken)

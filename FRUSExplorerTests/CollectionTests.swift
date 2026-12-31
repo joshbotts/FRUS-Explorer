@@ -11967,11 +11967,12 @@ struct TableCaptionExportTests {
         let marker = NSMaxRange(caption)
         #expect(marker < text.length && text.substring(with: NSRange(location: marker, length: 1)) == "7",
                 "footnote 7's marker must follow the caption's words")
+        // By its baseline since L193. Until then the marker asked for a superscript, which Helvetica ignores.
         let raised = marker < text.length
-            ? body.attribute(NSAttributedString.Key(kCTSuperscriptAttributeName as String), at: marker,
+            ? body.attribute(NSAttributedString.Key(kCTBaselineOffsetAttributeName as String), at: marker,
                              effectiveRange: nil) as? NSNumber
             : nil
-        #expect(raised?.intValue == 1, "footnote 7's marker must print raised, as a marker: \(String(describing: raised))")
+        #expect((raised?.doubleValue ?? 0) > 1, "footnote 7's marker must print raised, as a marker: \(String(describing: raised))")
     }
 
     /// The PDF's twin of `CollectionRenderingPinTests.structuredSummaryFields` (2026-10-31): a structured summary

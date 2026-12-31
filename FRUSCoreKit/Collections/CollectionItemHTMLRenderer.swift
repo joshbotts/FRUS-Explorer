@@ -174,6 +174,11 @@ import Foundation
 ///          project's lines, the query log and the colophon (`CollectionApparatusPart`)
 ///   1.32 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in `<strong>`,
 ///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
+///   1.33 — L193: the collection's own number over each document, where it numbers them (`numberCSS`), said once by VoiceOver:
+///          inside the document's heading where a title or the citation leads, and in its region's name where the volume's
+///          heading does. A page without numbers is unchanged to the byte. A table, a document's or the word cloud's, stands in
+///          a box that scrolls by itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways
+///          on a phone
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -273,10 +278,14 @@ public struct CollectionItemHTMLRenderer {
     /// - `.document` → a full `<section id="doc-…">` with citation heading, external link,
     ///   body (per the document's `bodyDepth`), highlights, source note, and research notes.
     ///
-    /// - Parameter item: The resolved item to render; a document takes the anchor of its first entry.
+    /// - Parameters:
+    ///   - item: The resolved item to render; a document takes the anchor of its first entry.
+    ///   - number: A document's number in its collection, which prints where the collection numbers its documents (L193);
+    ///     `nil`, the default, prints none, since an item alone does not say which it is.
     /// - Returns: An HTML fragment string (may be empty for an empty prose payload).
-    public func itemHTML(_ item: CollectionExportItem) -> String {
-        let plan = CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured)
+    public func itemHTML(_ item: CollectionExportItem, number: Int? = nil) -> String {
+        let plan = CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured,
+                                        firstNumber: number)
         // L68: a fragment is a page of one item, so a document's references lead to its own notes, or off the page.
         return itemHTML(plan.items[0], references: CollectionCrossReferences(plan: plan),
                         anchors: Self.anchorIds(forDocuments: [item].documents))
@@ -475,9 +484,22 @@ public struct CollectionItemHTMLRenderer {
             }
         }
 
+        // L193: the leading line's heading holds the collection's own number as well, so that a reader who moves by headings
+        // hears it, once. On a page whose parts are marked, the number and the words after it are two parts, each marked for
+        // itself, and the heading for neither.
+        func leadHTML(level: Int, words: String, mark: String) -> String {
+            guard let number = plan.numberLine else {
+                return Self.headingHTML(level: level, cssClass: "doc-lead", content: words, attributes: mark)
+            }
+            let rest = mark.isEmpty ? words : "<span style=\"display: block\"\(mark)>\(words)</span>"
+            return Self.headingHTML(level: level, cssClass: "doc-lead",
+                                    content: "<span class=\"doc-number\"\(partMark(.number))>\(escaped(number.text))</span> "
+                                        + rest)
+        }
+
         for line in plan.lines {
             switch line.role {
-            case .title, .titleDateLine, .citation, .address, .headnote:
+            case .number, .title, .titleDateLine, .citation, .address, .headnote:
                 break
             default:
                 beginBody()
@@ -485,9 +507,15 @@ public struct CollectionItemHTMLRenderer {
             // L45: the line's mark as a part of the plan, where the Mac's preview asks for one; else nothing.
             let mark = partMark(line.role)
             switch line.role {
+            case .number:
+                // Where the volume's heading leads, the number stands above the small citation, and VoiceOver has said it with
+                // the region's name; where a title or the citation leads, it is inside that heading (`leadHTML`).
+                if plan.opening == .volumeHeading {
+                    body += "  <p class=\"doc-number\" aria-hidden=\"true\"\(mark)>\(escaped(line.text))</p>\n"
+                }
             case .title:
-                body += "  " + Self.headingHTML(level: line.headingLevel ?? plan.documentLevel, cssClass: "doc-lead",
-                                                content: markdownItalics(escaped(line.text)), attributes: mark) + "\n"
+                body += "  " + leadHTML(level: line.headingLevel ?? plan.documentLevel,
+                                        words: markdownItalics(escaped(line.text)), mark: mark) + "\n"
             case .titleDateLine:
                 // The author's date line under their title (L43), drawn as a dateline is; its own class names it.
                 body += "  <p class=\"dateline title-date-line\"\(mark)>\(escaped(line.text))</p>\n"
@@ -497,8 +525,7 @@ public struct CollectionItemHTMLRenderer {
                     "<a href=\"\(escaped($0))\" class=\"doc-ext-link\" target=\"_blank\" rel=\"noopener noreferrer\">\(text)</a>"
                 } ?? text
                 if let level = line.headingLevel {
-                    body += "  " + Self.headingHTML(level: level, cssClass: "doc-lead", content: linked,
-                                                    attributes: mark) + "\n"
+                    body += "  " + leadHTML(level: level, words: linked, mark: mark) + "\n"
                 } else {
                     body += "  <p class=\"doc-citation\"\(mark)>\(linked)</p>\n"
                 }
@@ -525,7 +552,7 @@ public struct CollectionItemHTMLRenderer {
                         figureImages: .embedded(load: { images.data(for: $0) }),
                         headings: .init(document: drawing.headingLevel, attachment: drawing.attachmentHeadingLevel,
                                         notes: drawing.notesHeadingLevel, label: drawing.headingLabel),
-                        links: links
+                        links: links, boxesTables: true
                     ).serialize(
                         model,
                         footnotes: drawing.footnotes,
@@ -980,6 +1007,9 @@ public struct CollectionItemHTMLRenderer {
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
         let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
+        // L193: the collection's own numbers' style, and the box a table scrolls in, each appended ONLY when the page has one.
+        let numberStyles = plan.items.contains { $0.document?.numberLine != nil } ? "\n" + Self.numberCSS : ""
+        let tableStyles = body.contains("class=\"table-scroll\"") ? "\n" + Self.tableCSS : ""
         return """
         <!DOCTYPE html>
         <html lang="en">
@@ -988,7 +1018,7 @@ public struct CollectionItemHTMLRenderer {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>\(title)</title>
           <style>
-            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)\(wordCloudStyles)
+            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)\(wordCloudStyles)\(numberStyles)\(tableStyles)
           </style>
         </head>
         <body>
@@ -1243,11 +1273,12 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Every stylesheet layer this renderer writes of its own, joined: the layout layer every
-    /// page carries and the eight a page carries only when it uses them, the word cloud's tables' since L55. What
+    /// page carries and the ten a page carries only when it uses them, the word cloud's tables' since L55, and the
+    /// collection's own numbers' and the tables' box since L193. What
     /// `CollectionExportContrastTests` measures (#1602); no page is built from it.
     public static var ownLayersCSS: String {
         [collectionExportCSS, frameCSS, headnoteCSS, excerptCSS, relatedCSS, attributionCSS,
-         generatedCSS, previewCSS, wordCloudCSS].joined(separator: "\n")
+         generatedCSS, previewCSS, wordCloudCSS, numberCSS, tableCSS].joined(separator: "\n")
     }
 
     /// Collection-specific layout styles not covered by `HTMLTemplate.documentCSS`.
@@ -1593,6 +1624,49 @@ public struct CollectionItemHTMLRenderer {
     .generated-row.indent-4 { padding-left: 5rem; }
     """
 
+    /// The collection's own number over a document (L193; the owner's answer 1043), appended by `pageHTML` **only where the
+    /// collection numbers its documents**, so that a page without numbers exports byte-identically: a line of its own over the
+    /// title, in the small capitals the other labels of the page are in (`summary-label`, `headnote-label`). #555 is 7.46:1 on
+    /// the page.
+    ///
+    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it
+    /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
+    /// own, and in WebKit a clear box after its words. The box is 16rem, a section heading's: the citation, the address and most
+    /// of what the volume's heading asks for itself. Of 182 documents set at random heights of a page, WebKit left the number, the
+    /// citation and the address alone at its foot in 23 with no box, in 9 with one of 12rem and in 2 with this. One of 24rem left
+    /// none, and is two fifths of a page (2026-12-31).
+    private static let numberCSS = """
+    /* ── The collection's own numbers (L193) ───────────────────────────────── */
+    .doc-number {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.4;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #555;
+      margin: 0 0 0.3rem;
+    }
+    @media print {
+      p.doc-number { break-after: avoid; }
+      @supports (font: -apple-system-body) {
+        p.doc-number { break-inside: avoid; }
+        p.doc-number::after { content: ""; display: block; height: 16rem; margin-bottom: -16rem; }
+      }
+    }
+    """
+
+    /// The box a table stands in, a document's or the word cloud's (L193; L191's finding 9), appended by `pageHTML` **only where
+    /// the page has one**: it scrolls sideways by itself where the table is wider than the page, so that on a phone the text
+    /// stays where it is. The box takes the table's own margins, which are 1em of its 0.92em type. On paper it does nothing: a
+    /// wide table prints as it did.
+    private static let tableCSS = """
+    /* ── A table wider than the page (L193) ────────────────────────────────── */
+    .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
+    .table-scroll > .frus-table { margin: 0; }
+    @media print { .table-scroll { overflow: visible; } }
+    """
+
     /// Preview-only card styles (v1.2) — the citation-only card (volume not downloaded)
     /// and the summary-placeholder card. Emitted by `pageHTML` **only when a preview
     /// affordance is configured** (`isPreviewConfigured`), never by exporters, so the
@@ -1816,6 +1890,8 @@ extension CollectionDocumentPlan.Role {
     /// that sets it is. The author's lines say whose they are, and the volume's lines that stand alone say the volume's.
     public var partName: String {
         switch self {
+        case .number:
+            return String(localized: "collection.part.number", defaultValue: "Number")
         case .title:
             return String(localized: "collection.part.title", defaultValue: "Title")
         case .titleDateLine:
@@ -1972,8 +2048,8 @@ extension CollectionItemHTMLRenderer {
     /// The word cloud's figure, and under it the tables of its terms (L55; the Collections design's A12): the image
     /// with its description, the collection's own where the cloud has terms, and its caption; then each of the
     /// cloud's tables (`CollectionWordCloud.tables(locale:)`) as a table with a caption and a header for each column,
-    /// numbers to the right, the sentences that go with it under it; a table with no columns as its caption and
-    /// sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
+    /// numbers to the right, in the box a wide table scrolls in (L193), the sentences that go with it under it; a table with no
+    /// columns as its caption and sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
     ///
     /// - Parameters:
     ///   - base64: The image, as base64 PNG.
@@ -1990,21 +2066,22 @@ extension CollectionItemHTMLRenderer {
             if table.columns.isEmpty {
                 html += "<p class=\"word-cloud-caption\">\(escaped(table.caption))</p>\n"
             } else {
-                html += "<table class=\"frus-table word-cloud-table\">\n"
-                html += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
-                html += "  <thead><tr>"
+                var drawn = "<table class=\"frus-table word-cloud-table\">\n"
+                drawn += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
+                drawn += "  <thead><tr>"
                 for (index, column) in table.columns.enumerated() {
-                    html += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
+                    drawn += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
                 }
-                html += "</tr></thead>\n  <tbody>\n"
+                drawn += "</tr></thead>\n  <tbody>\n"
                 for row in table.rows {
-                    html += "    <tr>"
+                    drawn += "    <tr>"
                     for (index, cell) in row.enumerated() {
-                        html += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
+                        drawn += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
                     }
-                    html += "</tr>\n"
+                    drawn += "</tr>\n"
                 }
-                html += "  </tbody>\n</table>\n"
+                drawn += "  </tbody>\n</table>"
+                html += FRUSRenderNodeHTMLSerializer.tableBox(drawn) + "\n"
             }
             for note in table.notes {
                 html += "<p class=\"word-cloud-note\">\(escaped(note))</p>\n"

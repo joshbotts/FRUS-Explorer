@@ -15,7 +15,8 @@ import AppKit
 // The collection's settings in two steps (L44; the Collections design's §4.3 and §5.2, decision 153): *Documents*, how
 // each document is presented, then *Apparatus*, what is added around the documents. The settings open on ten controls
 // (a row for each step, the title page's five fields, *Citation style*, *Wording* and the linked saved search), and
-// since L48 on the page's two as well (*Between documents*, *Page numbers in Word*), and each step holds its templates
+// since L48 on the page's two as well (*Between documents*, *Page numbers in Word*) and since L193 on *Number the
+// documents*, thirteen in all, and each step holds its templates
 // and, under them, its own controls. The views here are placed by the iPhone's pushed
 // Collection settings, the iPad's settings sheet and the Mac's ⚙ popover; the Mac's New Collection form takes the two
 // steps as menus (`CollectionDocumentsMenu`, `CollectionApparatusMenu`).
@@ -49,6 +50,8 @@ import AppKit
 //   2.5 — L191 (#2426): step 2 opens at the switch of what the reader pointed at in the preview, a list the app makes, the
 //          project's lines, the query log or the colophon (`CollectionApparatusPart`): in place in the Mac's ⚙ popover, and
 //          as a screen of the iPad's sheet (`CollectionStepScreen.revealing`)
+//   2.6 — L193: *Number the documents*, under *Citation style* (`CollectionCitationsRows`), and while it's on *Wording*'s
+//          two fields for the words before a number
 
 // MARK: - collectionTemplatesInGrid
 
@@ -166,7 +169,7 @@ struct CollectionSettingsStop: ViewModifier {
     /// The control's `id`, unique in the popover.
     let id: String
     /// Whether the control has its `id` outside the popover too: a switch of step 2's, which the iPad's screen of the step
-    /// brings into view when the reader points at what it prints (L191).
+    /// brings into view when the reader points at what it prints (L191), or *Number the documents* (L193).
     var keepsID = false
 
     /// The popover's follower of keyboard focus, or `nil` outside the popover.
@@ -236,9 +239,9 @@ struct CollectionSettingsEditorStop: ViewModifier {
 
 extension View {
     /// Marks this control as a stop the Mac's ⚙ popover brings into view when the keyboard moves focus to it (L92),
-    /// under `id`, unique in the popover.
-    func collectionSettingsStop(_ id: String) -> some View {
-        modifier(CollectionSettingsStop(id: id))
+    /// under `id`, unique in the popover. `keepsID` where pointing in the preview brings it into view on the iPad too (L193).
+    func collectionSettingsStop(_ id: String, keepsID: Bool = false) -> some View {
+        modifier(CollectionSettingsStop(id: id, keepsID: keepsID))
     }
 
     /// Marks this switch of step 2's as the control of `part` (L191), which a click on the part in the preview brings into
@@ -1355,7 +1358,7 @@ struct CollectionApparatusStep: View {
                         if type == .noteOnTheText, reading.wantsNote {
                             // L58 (the design's §3.6): what the Note would say, where the collection has none.
                             Text(String(localized: "composition.noteOnTheText.line",
-                                        defaultValue: "This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so."))
+                                        defaultValue: "This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles, headnotes, or numbers, or leaves something out. A Note on the Text would say so."))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1519,9 +1522,13 @@ struct CollectionApparatusRevealScreen: ViewModifier {
 
 // MARK: - CollectionCitationsRows
 
-/// *Citation style* and *Wording* (L43, in the place L44 gives them): the style every citation in the collection's
-/// exports prints in, and a row that opens the collection's own words for the thirteen labels its exports print. Pushed,
-/// the row opens a screen of the thirteen fields; in place, they open under it.
+/// *Citation style*, *Number the documents* and *Wording* (L43, in the place L44 gives them; the second since L193): the style
+/// every citation in the collection's exports prints in; whether its exports number its documents themselves; and a row that
+/// opens the collection's own words for the thirteen labels its exports print, fifteen while the documents are numbered.
+/// Pushed, the row opens a screen of the fields; in place, they open under it.
+///
+/// **How a collection cites its documents, what it calls them, and its words are together** (the owner's answer 1046), which
+/// is why the numbers' switch stands between the other two. Its caption gives the numbers in the collection's own word.
 ///
 /// Since L48 it also places the page's two choices the collection keeps (`CollectionPageRows`), in a section of their
 /// own under these, so that every surface that shows the collection's citations shows its page too: the iPhone's pushed
@@ -1538,8 +1545,12 @@ struct CollectionCitationsRows: View {
     /// How *Wording* opens.
     let presentation: CollectionSettingsPresentation
 
-    /// In place: whether the thirteen fields are open.
+    /// In place: whether the fields are open.
     @State private var wordingOpen = false
+
+    /// The `id`, and the accessibility identifier, of *Number the documents* (L193), which a click on a document's number in the
+    /// preview opens the settings at. One `id` serves the scroll and the keyboard's stop, as a switch of step 2's does.
+    nonisolated static let numberingControlID = "composition.numbersDocuments.toggle"
 
     var body: some View {
         Section {
@@ -1550,6 +1561,18 @@ struct CollectionCitationsRows: View {
             }
             .accessibilityIdentifier("composition.citationStyle.picker")
             .collectionSettingsStop("composition.citationStyle.picker")
+
+            Toggle(isOn: $collection.numbersDocuments) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "composition.numbersDocuments", defaultValue: "Number the documents"))
+                    Text(Self.numberingSubtitle(labelsJSON: collection.labelsJSON))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityIdentifier(Self.numberingControlID)
+            .collectionSettingsStop(Self.numberingControlID, keepsID: true)
 
             switch presentation {
             case .pushed:
@@ -1590,11 +1613,25 @@ struct CollectionCitationsRows: View {
                 }
             }
         } header: {
-            Text(String(localized: "composition.group.citations", defaultValue: "Citations & wording"))
+            Text(Self.sectionTitle)
         }
 
         // L48: the page's two choices the collection keeps, in their own section under these.
         CollectionPageRows(collection: collection)
+    }
+
+    /// The section's title, which VoiceOver says is in view when a click on a document's number opens the settings there.
+    nonisolated static var sectionTitle: String {
+        String(localized: "composition.group.citations", defaultValue: "Citations & wording")
+    }
+
+    /// What *Number the documents* prints, in the collection's own word for a number: "Item 1, Item 2, and so on, …".
+    nonisolated static func numberingSubtitle(labelsJSON: String?) -> String {
+        let wording = CollectionWording(json: labelsJSON)
+        let first = CollectionDocumentNumbering.name(of: 1, wording: wording)
+        let second = CollectionDocumentNumbering.name(of: 2, wording: wording)
+        return String(localized: "composition.numbersDocuments.subtitle",
+                      defaultValue: "\(first), \(second), and so on, over each document and in the lists that name it. They follow the collection’s order, so they change when you move a document.")
     }
 
     private var wordingTitle: String {
@@ -1687,8 +1724,12 @@ struct CollectionPageRows: View {
 
 // MARK: - CollectionWordingFields
 
-/// The thirteen labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
-/// which shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
+/// The labels' fields of a collection's *Wording* (L43), thirteen, and two more while it numbers its documents (L193): the
+/// app's word, and a field for the collection's own, which shows the app's word until one is typed. VoiceOver reads the
+/// label's name and the word the export prints.
+///
+/// *Items*, the word before several numbers, is the one label whose empty field can print another word than the app's: the one
+/// given to *Item*, which the field then shows (`CollectionWording.text(for:)`).
 ///
 /// **The field draws no label of its own** (L92; the Mac sitting of 2026-12-03, C2). Since L87 the fields are rows of
 /// the Mac popover's `Form`, which draws a text field's label beside it, so each row read its word three times,
@@ -1699,17 +1740,24 @@ struct CollectionPageRows: View {
 ///   1.0 — L43: initial implementation
 ///   1.1 — L92: the field's label hidden; each field a stop the Mac's ⚙ popover brings into view as the keyboard
 ///          reaches it
+///   1.2 — L193: *Item* and *Items*, while the collection numbers its documents
 struct CollectionWordingFields: View {
     /// The collection whose words these are.
     @Bindable var collection: Collection
 
+    /// The labels whose fields show: every one but the two before a number, which print only where the collection numbers its
+    /// documents.
+    nonisolated static func labels(numbersDocuments: Bool) -> [CollectionWording.Label] {
+        CollectionWording.Label.allCases.filter { numbersDocuments || !$0.isDocumentNumbers }
+    }
+
     var body: some View {
-        ForEach(CollectionWording.Label.allCases, id: \.self) { label in
+        ForEach(Self.labels(numbersDocuments: collection.numbersDocuments), id: \.self) { label in
             HStack {
                 Text(label.appWord)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField(text: wording(label), prompt: Text(label.appWord)) {
+                TextField(text: wording(label), prompt: Text(Self.prompt(for: label, labelsJSON: collection.labelsJSON))) {
                     Text(label.appWord)
                 }
                 .labelsHidden()
@@ -1721,6 +1769,12 @@ struct CollectionWordingFields: View {
                 .collectionSettingsStop("composition.wording.field.\(label.rawValue)")
             }
         }
+    }
+
+    /// What an empty field shows: the word that prints while it is empty, the app's, or for several numbers the collection's
+    /// own word for one.
+    nonisolated static func prompt(for label: CollectionWording.Label, labelsJSON: String?) -> String {
+        label == .items ? CollectionWording(json: labelsJSON).text(for: label) : label.appWord
     }
 
     /// One label's word (L43): the collection's own, or empty, which the field shows as the app's word. Writing the
