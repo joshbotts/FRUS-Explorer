@@ -70,9 +70,10 @@ final class IPadMenuBarUITests: XCTestCase {
         }
     }
 
-    /// A tool's window has no tabs. While it's in front the keys do nothing, and once it's closed they work in the main window again: in
-    /// the menus' first form they stayed with the window that was gone.
-    func testTheTabsKeysComeBackAsAToolsWindowCloses() throws {
+    /// A tool's window has no tabs. While it's in front the keys do nothing, and once it's closed they work in the main window again, and
+    /// so does the guide in Help, which opens over the window in front. In the menus' first forms they stayed with the window that was
+    /// gone: in Windowed Apps, and once that was mended, in Full Screen Apps.
+    func testTheMenusComeBackAsAToolsWindowCloses() throws {
         launch(on: .browse)
         try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
         let done = app.navigationBars.buttons["Done"].firstMatch
@@ -86,6 +87,9 @@ final class IPadMenuBarUITests: XCTestCase {
                       "⌘4 in Chronology's window changed the tab of the window behind it.\n\(app.debugDescription)")
         XCTAssertTrue(press("3", .command) { self.navigator.isSelected(.research) },
                       "⌘3 did nothing once Chronology's window was closed.\n\(app.debugDescription)")
+        guard appsName.exists else { return print("[IPadMenuBarUITests] Full Screen Apps has no app's name to tap, so Help isn't tried there") }
+        try XCTUnwrap(menuBarItem("Help"), "The menu bar has no Help.\n\(trees)").tap()
+        try chooseTheGuide(over: "Research, once Chronology's window was closed")
     }
 
     // MARK: - Find
@@ -164,13 +168,18 @@ final class IPadMenuBarUITests: XCTestCase {
             XCTAssertNotNil(menuItem(item), "Help has no \(item).\n\(trees)")
         }
         keepScreenshot(named: "The Help menu")
+        try chooseTheGuide(over: "Settings")
+        XCTAssertTrue(navigator.isSelected(.settings), "The guide closed onto another screen than the one it opened over.")
+    }
+
+    /// Chooses the guide in the Help menu, which is open, and closes it again.
+    private func chooseTheGuide(over screen: String) throws {
         try XCTUnwrap(menuItem("FRUS Research Guide"), "Help has no FRUS Research Guide.").tap()
         let guide = app.navigationBars["Research Guide"].firstMatch
-        XCTAssertTrue(guide.waitForExistence(timeout: 20), "The guide didn't open.\n\(app.debugDescription)")
-        keepScreenshot(named: "The guide over Settings")
+        XCTAssertTrue(guide.waitForExistence(timeout: 20), "The guide didn't open over \(screen).\n\(app.debugDescription)")
+        keepScreenshot(named: "The guide over \(screen)")
         guide.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(guide.waitForNonExistence(timeout: 10), "Close didn't close the guide.")
-        XCTAssertTrue(navigator.isSelected(.settings), "The guide closed onto another screen than the one it opened over.")
     }
 
     // MARK: - Helpers
@@ -243,16 +252,21 @@ final class IPadMenuBarUITests: XCTestCase {
     /// drawn then.
     private func menuBarItem(_ name: String) -> XCUIElement? {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let title = system.statusBars.descendants(matching: .any).matching(NSPredicate(format: "label == 'FRUS Explorer'")).firstMatch
         for _ in 0..<3 {
-            if title.exists {
-                title.tap()
+            if appsName.exists {
+                appsName.tap()
             } else {
                 system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 225, dy: 16)).tap()
             }
             if let found = menuElement(name, timeout: 4) { return found }
         }
         return nil
+    }
+
+    /// The app's name in the status bar, which Windowed Apps has and Full Screen Apps doesn't.
+    private var appsName: XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'FRUS Explorer'")).firstMatch
     }
 
     /// The app's tree and the system's, for a menu that isn't found: either can be the one that draws it.

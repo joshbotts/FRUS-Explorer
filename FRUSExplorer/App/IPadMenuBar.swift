@@ -42,6 +42,11 @@ final class MenuWindow {
 /// before a window has anything to give them, and SwiftUI doesn't write them again when a focused value changes. An item that was dim
 /// then stayed dim, and took its key and did nothing (read in the app's own log, iPadOS 27.2). A change here has them written again.
 ///
+/// **In front** is the app's only window on the screen or, of several, the one with the keyboard. As a window opens or closes, iPadOS
+/// changes the windows' states, their looks and the keyboard one after another. The order isn't the same in Windowed Apps and in Full
+/// Screen Apps, and of the keyboard, which can be last, it says nothing. So after each change the menus look at once, and again in a
+/// quarter of a second, in half a second and in one.
+///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L196, #2418): initial implementation
 @MainActor
@@ -60,38 +65,58 @@ final class MenuBar {
     /// Answers which of the app's windows has the keyboard now, or `nil` where none has.
     @ObservationIgnored private let withTheKeyboard: @MainActor () -> UIWindow?
 
-    /// Answers whether a window is active, as each one on the screen is, alone or beside others.
-    @ObservationIgnored private let isActive: @MainActor (UIWindow) -> Bool
+    /// Answers whether a window is on the screen, alone or beside others, in front or not.
+    @ObservationIgnored private let isOnScreen: @MainActor (UIWindow) -> Bool
+
+    /// The looks still to come after the last change. A test waits for them.
+    @ObservationIgnored private(set) var looks: Task<Void, Never>?
 
     /// - Parameters:
     ///   - withTheKeyboard: Answers which of the app's windows has the keyboard now, or `nil` where none has.
-    ///   - isActive: Answers whether a window is active, as each one on the screen is.
-    init(withTheKeyboard: @escaping @MainActor () -> UIWindow?,
-         isActive: @escaping @MainActor (UIWindow) -> Bool = { $0.windowScene?.activationState == .foregroundActive }) {
+    ///   - isOnScreen: Answers whether a window is on the screen.
+    init(withTheKeyboard: @escaping @MainActor () -> UIWindow?, isOnScreen: @escaping @MainActor (UIWindow) -> Bool = {
+        [.foregroundActive, .foregroundInactive].contains($0.windowScene?.activationState)
+    }) {
         self.withTheKeyboard = withTheKeyboard
-        self.isActive = isActive
+        self.isOnScreen = isOnScreen
+        // Active, no longer active, in the background, gone.
+        for change in [UIScene.didActivateNotification, UIScene.willDeactivateNotification,
+                       UIScene.didEnterBackgroundNotification, UIScene.didDisconnectNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(aWindowChanged), name: change, object: nil)
+        }
     }
 
-    /// Lets the menus act on `window` while it's in front. The app's first is, until iPadOS names another.
+    /// Lets the menus act on `window` while it's in front. The app's first is, until another comes.
     func add(_ window: MenuWindow) {
         windows.add(window)
         if front == nil { front = window }
-        look()
+        aWindowChanged()
     }
 
-    /// Has the menus act on the window that has the keyboard now. Where that's none, they stay with the one they have.
-    func look() {
-        guard let key = withTheKeyboard() else { return }
+    /// Has the menus look which window is in front, now and three times after, since a window's state, its look or its place has changed
+    /// and the rest may still be on its way. A new change begins the looks again.
+    @objc func aWindowChanged() {
+        look()
+        looks?.cancel()
+        looks = Task { [weak self] in
+            // Each after the one before it: a quarter of a second, half a second and a second after the change.
+            for wait in [250, 250, 500] {
+                try? await Task.sleep(for: .milliseconds(wait))
+                guard !Task.isCancelled, let self else { return }
+                self.look()
+            }
+        }
+    }
+
+    /// Has the menus act on the window in front now. Where the app has none on the screen, and none with the keyboard, they stay with the
+    /// one they have.
+    private func look() {
         let all = windows.allObjects
+        let onScreen = all.filter { $0.guide.view?.window.map(isOnScreen) == true }
+        if onScreen.count == 1 { return act(on: onScreen[0]) }
+        guard let key = withTheKeyboard() else { return }
         // Or on the one it stands over, where it's a window of its own, as an alert's can be.
         act(on: all.first { $0.guide.view?.window === key } ?? all.first { $0.guide.view?.window?.windowScene === key.windowScene })
-    }
-
-    /// Has the menus act on a window that has become active, where it's alone on the screen: it's in front then, though the keyboard is
-    /// still on its way to it. Beside others, the keyboard says.
-    func aWindowBecameActive() {
-        let active = windows.allObjects.filter { $0.guide.view?.window.map(isActive) == true }
-        if active.count == 1 { act(on: active[0]) } else { look() }
     }
 
     /// Has the menus act on `window`, and has them written again if it's another than before.
@@ -214,10 +239,6 @@ struct OffersMenus: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(MenuWindowReader(window: window, scene: sceneID, menuBar: menuBar))
-            .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
-                // A turn later, when the window that was left isn't active any more.
-                Task { menuBar.aWindowBecameActive() }
-            }
             .onChange(of: tabs, initial: true) { _, now in window.tabs = now }
             .onChange(of: document, initial: true) { _, now in window.document = now }
     }
@@ -237,7 +258,7 @@ private struct MenuWindowReader: UIViewRepresentable {
     let menuBar: MenuBar
 
     func makeUIView(context: Context) -> MenuWindowView {
-        let view = MenuWindowView { [menuBar] in menuBar.look() }
+        let view = MenuWindowView { [menuBar] in menuBar.aWindowChanged() }
         window.guide.view = view
         window.guide.scene = scene
         menuBar.add(window)
@@ -253,21 +274,21 @@ private struct MenuWindowReader: UIViewRepresentable {
 /// A view that draws nothing and takes no touches, and says when another window can have come to the front: as its own window's look
 /// changes between active and inactive, and as it's put in a window.
 ///
-/// The look says that a window is no longer in front (UIKit's page on `activeAppearance`), so it says when to ask, and not which window
-/// to name: it's the one that was left whose look changes. In the background it turns active again half a second later, and a menu that
-/// took it at its word went with the wrong window (read in the app's own log, iPadOS 27.2). A window that the reader comes back to by
-/// the app switcher can change no look at all, so `OffersMenus` hears of that by itself.
+/// The look says that a window is no longer in front (UIKit's page on `activeAppearance`), so it says when to look, and not which window
+/// to name: it's the one that was left whose look changes. In the background it turns active again half a second later, and menus that
+/// took it at its word went with the wrong window. In Full Screen Apps it doesn't change at all from one of the app's windows to
+/// another (both read in the app's own log, iPadOS 27.2).
 final class MenuWindowView: UIView {
 
-    /// Called where the keyboard can have gone to another window.
-    private let look: @MainActor () -> Void
+    /// Called where another window can have come to the front.
+    private let changed: @MainActor () -> Void
 
-    /// - Parameter look: Called where the keyboard can have gone to another window.
-    init(look: @escaping @MainActor () -> Void) {
-        self.look = look
+    /// - Parameter changed: Called where another window can have come to the front.
+    init(changed: @escaping @MainActor () -> Void) {
+        self.changed = changed
         super.init(frame: .zero)
         isUserInteractionEnabled = false
-        registerForTraitChanges([UITraitActiveAppearance.self]) { (view: MenuWindowView, _: UITraitCollection) in view.look() }
+        registerForTraitChanges([UITraitActiveAppearance.self]) { (view: MenuWindowView, _: UITraitCollection) in view.changed() }
     }
 
     @available(*, unavailable)
@@ -275,7 +296,7 @@ final class MenuWindowView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        look()
+        changed()
     }
 }
 

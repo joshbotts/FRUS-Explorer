@@ -116,10 +116,10 @@ struct MenuBarTests {
     /// The main window, with tabs, and a document's, which has a document and no tabs, side by side in the test host's scene.
     @MainActor
     struct SideBySide {
-        /// What iPadOS would answer: which window has the keyboard, and which are active.
+        /// What iPadOS would answer: which window has the keyboard, and which are on the screen.
         final class Screen {
             var keyboard: UIWindow?
-            var active: [UIWindow] = []
+            var windows: [UIWindow] = []
         }
 
         /// How the windows' looks change as the keyboard goes from one to the other.
@@ -139,10 +139,11 @@ struct MenuBarTests {
         init() throws {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                      "the test host has no window scene")
-            let screen = screen, menuBar = MenuBar(withTheKeyboard: { screen.keyboard }, isActive: { screen.active.contains($0) })
+            let screen = screen, menuBar = MenuBar(withTheKeyboard: { screen.keyboard }, isOnScreen: { screen.windows.contains($0) })
             self.menuBar = menuBar
             mainWindow = Self.window(in: scene, for: main, of: menuBar)
             documentWindow = Self.window(in: scene, for: document, of: menuBar)
+            screen.windows = [mainWindow, documentWindow]
             main.tabs = Self.tabs(on: .browse)
             document.document = Self.actions(of: "frus1961-63v05/d42")
         }
@@ -153,7 +154,7 @@ struct MenuBarTests {
             window.traitOverrides.activeAppearance = .inactive
             window.rootViewController = UIViewController()
             window.isHidden = false
-            let view = MenuWindowView { menuBar.look() }
+            let view = MenuWindowView { menuBar.aWindowChanged() }
             menus.guide.view = view
             menuBar.add(menus)
             window.rootViewController?.view.addSubview(view)
@@ -227,12 +228,52 @@ struct MenuBarTests {
         both.close()
     }
 
-    /// The keyboard was still with the window that was left when the other became active (read in the app's own log, iPadOS 27.2).
-    @Test("A window that becomes active is in front before it has the keyboard if it's alone on the screen, and not beside another",
-          arguments: [true, false])
-    func aWindowBecomesActive(alone: Bool) async throws {
+    /// What iPadOS says of a window's state: it's active, no longer active, in the background, gone.
+    nonisolated static let changes = [UIScene.didActivateNotification, UIScene.willDeactivateNotification,
+                                      UIScene.didEnterBackgroundNotification, UIScene.didDisconnectNotification]
+
+    /// In Full Screen Apps the keyboard came to the main window 0.3 s after a tool's window had gone to the background, and nothing said
+    /// so (read in the simulator's log, iPadOS 27.2).
+    @Test("The menus find the window that gets the keyboard last, after anything iPadOS says of a window", arguments: changes)
+    func theKeyboardComesLast(change: Notification.Name) async throws {
         let both = try SideBySide()
+        defer { both.close() }
         try both.bringForward(both.documentWindow)
+        await both.menuBar.looks?.value
+        NotificationCenter.default.post(name: change, object: nil)
+        both.screen.keyboard = both.mainWindow
+        #expect(both.menuBar.front === both.document, "precondition: the first look was before the keyboard moved")
+        await both.menuBar.looks?.value
+        #expect(both.menuBar.front === both.main)
+    }
+
+    @Test("A new change begins the looks again")
+    func anotherChange() async throws {
+        let both = try SideBySide()
+        defer { both.close() }
+        try both.bringForward(both.documentWindow)
+        let first = try #require(both.menuBar.looks)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: nil)
+        #expect(first.isCancelled)
+        await first.value
+        both.screen.keyboard = both.mainWindow
+        await both.menuBar.looks?.value
+        #expect(both.menuBar.front === both.main)
+    }
+
+    @Test("The app's only window on the screen is in front, wherever the keyboard is")
+    func aloneOnTheScreen() throws {
+        let both = try SideBySide()
+        defer { both.close() }
+        try both.bringForward(both.documentWindow)
+        both.screen.windows = [both.mainWindow]
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: nil)
+        #expect(both.screen.keyboard === both.documentWindow && both.menuBar.front === both.main)
+    }
+
+    @Test("Each of an iPad's windows gives itself to the menus")
+    func aWindowGivesItself() async throws {
+        let both = try SideBySide()
         let window = UIWindow(windowScene: try #require(both.mainWindow.windowScene))
         window.rootViewController = UIHostingController(rootView: Color.clear.modifier(OffersMenus(menuBar: both.menuBar)))
         window.isHidden = false
@@ -243,13 +284,10 @@ struct MenuBarTests {
         }
         func isThere(_ view: UIView) -> Bool { view is MenuWindowView || view.subviews.contains(where: isThere) }
         for _ in 0..<250 where !isThere(window) { try await Task.sleep(for: .milliseconds(20)) }
-        try #require(isThere(window), "precondition: the window has given itself to the menus")
-        try #require(both.menuBar.front === both.document, "precondition: nothing has told the menus of it")
-
-        both.screen.active = alone ? [window] : [window, both.documentWindow]
-        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: nil)
-        for _ in 0..<(alone ? 250 : 10) where both.menuBar.front === both.document { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(both.menuBar.front?.guide.view?.window === (alone ? window : both.documentWindow))
+        try #require(isThere(window), "precondition: the modifier's view is in the window")
+        both.screen.keyboard = window
+        both.menuBar.aWindowChanged()
+        #expect(both.menuBar.front?.guide.view?.window === window)
     }
 
     @Test("A menu that is open takes the keyboard from its window, and still acts on it")
