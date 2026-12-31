@@ -1260,14 +1260,15 @@ struct LinksAloneTargetRenderTests {
 @MainActor
 struct LargeTextRenderTests {
 
-    /// A document with what large text strains: a long heading, words of 17 letters, footnotes at both ends of a line, a table
-    /// of seven columns, and a labelled list.
+    /// A document with what large text strains: a long heading, a word wider than an iPhone SE's line at the largest size
+    /// (*telecommunications*), footnotes at both ends of a line, a table of seven columns, and a labelled list.
     static let document = """
     <div type="document" subtype="historical-document" n="95" xml:id="d95">
       <head>95. Memorandum From the President’s Special Assistant for National Security Affairs to President Carter<note n="1" xml:id="d95fn1">Source: Carter Library, National Security Council, Institutional Files, Box 14. Top Secret. Outside the System.</note></head>
       <opener><dateline><placeName>Washington</placeName>, <date when="1978-10-20">October 20, 1978</date></dateline></opener>
       <p>The institutionalized<note n="2" xml:id="d95fn2">Not printed.</note> assessment is now complete, and I believe it would be most useful if you read the Overview, which was prepared largely in this office, with some assistance.<note n="3" xml:id="d95fn3">The Comprehensive Net Assessment for 1977 is printed as Document 4. It was sent to the President with a covering memorandum on the same day.</note></p>
       \((1...12).map { "<p>Paragraph \($0) gives a good sense of what is in the much larger supporting papers, which are concise.<note n=\"\($0 + 3)\" xml:id=\"d95fn\($0 + 3)\">Note \($0 + 3), of a length to take more than one line of its card.</note></p>" }.joined())
+      <p>The telecommunications agreement was not discussed.</p>
       <list><label>(1)</label><item>Responsibilities of the intercontinental forces</item><label>(2)</label><item>Another</item></list>
       <table rows="3" cols="7"><head>Table 5. Shares of Global Power Resources, by Region and by Year</head>\((1...3).map { r in "<row>" + (1...7).map { "<cell>Population \(r)\($0)</cell>" }.joined() + "</row>" }.joined())</table>
     </div>
