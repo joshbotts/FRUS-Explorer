@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint 70bb585b -->
+<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint 465811d5 -->
 <style>
   .frus-page a { text-decoration: underline; }
 </style>
@@ -7,7 +7,7 @@
 
 <h1>FRUS Explorer Privacy Policy</h1>
 
-<p><em>Last updated December 3, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.</em></p>
+<p><em>Last updated December 29, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.</em></p>
 
 <p>FRUS Explorer is made by Joshua Botts ("the developer").</p>
 

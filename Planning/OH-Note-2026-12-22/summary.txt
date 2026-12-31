@@ -1,8 +1,8 @@
 HistoryAtState/frus at e971439bc93cff20e2e72f7ed8a70118b336b954
 744 files; 553 files with documents; 314,616 documents; 306,319 documents with a date of their own; 343,042 dates inside documents; 98,175 page links inside documents
 
-dates-of-documents.csv: documents' own dates that are not the date printed
-    383 rows, 383 documents, 122 volumes: 354 confirmed, 20 question, 9 printed date looks like the slip
+dates-of-documents.csv: documents' own dates that are not the date in their words
+    383 rows, 383 documents, 122 volumes: 373 confirmed, 7 the file’s words are wrong, 2 printed date looks like the slip, 1 question
 page-links.csv: page links that open the wrong page
     2,115 rows, 1,074 documents, 219 volumes: 2,115 confirmed
 papers-filed-inside.csv: papers filed inside an earlier paper
@@ -11,24 +11,28 @@ dates-in-old-style.csv: dates printed in the old style, alone or beside the new,
     237 rows, 180 documents, 45 volumes: 237 confirmed
 dates-corrected-in-print.csv: dates the volume's own editors corrected in brackets, stored uncorrected
     331 rows, 318 documents, 134 volumes: 201 question, 130 confirmed
-times-of-documents.csv: clock times that are not the time printed
-    214 rows, 214 documents, 116 volumes: 104 question, 90 confirmed, 20 printed date looks like the slip
+times-of-documents.csv: clock times that are not the time in the document's words
+    214 rows, 214 documents, 116 volumes: 187 confirmed, 15 printed date looks like the slip, 7 the file’s words are wrong, 5 question
 times-in-zulu.csv: times printed in Zulu and stored in another zone
     96 rows, 93 documents, 7 volumes: 96 confirmed
-dates-inside-documents.csv: dates of enclosures, receipts and closings that are not the date printed
-    194 rows, 165 documents, 76 volumes: 164 confirmed, 19 question, 11 printed date looks like the slip
+dates-inside-documents.csv: dates of enclosures, receipts and closings that are not the date in their words
+    194 rows, 165 documents, 76 volumes: 184 confirmed, 5 printed date looks like the slip, 5 the file’s words are wrong
 numbers-as-source-notes.csv: printed numbers stored as source notes
     385 rows, 382 documents, 9 volumes: 385 question
 single-items.csv: single items
-    12 rows, 12 documents, 10 volumes: 10 confirmed, 2 question
+    36 rows, 34 documents, 26 volumes: 32 confirmed, 4 question
+page-scans.csv: page breaks that open another page's scan
+    7,964 page breaks in 13 volumes, in 23 stretches
+documents-out-of-order.csv: documents that stand before one the book prints first
+    20 rows, 20 documents, 11 volumes: 20 confirmed
 papers-filed-inside.csv, the confirmed alone: 196 papers in 44 volumes, inside 164 documents
 
 dates-of-documents.csv, what is wrong
-       211  the day
+       210  the day
        133  the month
         19  more than one part
         14  the year
-         6  nothing: the stored date looks right
+         7  nothing: the stored date looks right
 dates-of-documents.csv, the volumes with most
         70  frus1977-80v03
         28  frus1865p3
@@ -43,6 +47,7 @@ dates-of-documents.csv, settled by
        203  something else
         92  the List of Papers
         59  the file number
+        19  the scanned page
 frus1977-80v03, documents dated in the first dateline
         70  printed 4th to 9th: stored as the 1st
        254  printed another day: right
@@ -131,6 +136,45 @@ numbers-as-source-notes.csv, by volume
          1  frus1888p1
          1  frus1915Supp
          1  frus1917Supp01v01
+settled by the scanned page
+        97  times-of-documents.csv, confirmed
+        20  dates-inside-documents.csv, confirmed
+        19  dates-of-documents.csv, confirmed
+        18  single-items.csv, confirmed
+         7  dates-of-documents.csv, the file’s words are wrong
+         7  times-of-documents.csv, the file’s words are wrong
+         5  dates-inside-documents.csv, the file’s words are wrong
+in a dateline that the file supplies and the book does not print
+         1  dates-inside-documents.csv
+        29  dates-of-documents.csv
+         9  times-of-documents.csv
+page-scans.csv, by volume
+     1,421  frus1981-88v10
+     1,234  frus1981-88v11
+     1,203  frus1969-76ve15p2Ed2
+     1,125  frus1977-80v24
+       900  frus1961-63v23
+       750  frus1961-63v13
+       580  frus1935v04
+       486  frus1906p2
+       201  frus1945v02
+        58  frus1961-63v10-12mSupp
+         3  frus1977-80v21
+         2  frus1964-68v12
+         1  frus1866p2
+    540,103 page breaks in 537 volumes have a numbered scan
+documents-out-of-order.csv, by volume
+         5  frus1949v06
+         3  frus1949v05
+         2  frus1950v04
+         2  frus1950v05
+         2  frus1951v05
+         1  frus1948v04
+         1  frus1949v03
+         1  frus1949v04
+         1  frus1950v02
+         1  frus1950v07
+         1  frus1951v03p1
 the Office’s own rule, schema/frus-dates.sch “date-matches-attributes”, transcribed (not run)
     306,737  dates the Office's rule covers
        198  dates-corrected-in-print.csv: cannot read the words

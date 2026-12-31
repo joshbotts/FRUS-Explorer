@@ -1,0 +1,24 @@
+mark,volume,line,first page,last page,page breaks,scan of the first page now,scan it should be,evidence
+confirmed,frus1866p2,64908,630,630,1,0434,0704,0434 is page 360’s scan.
+confirmed,frus1906p2,37029,1181,1181,1,1339,none of this volume’s,"Page 1181 has no scan. 1338 is page 1180, and 1339 is page 1182."
+confirmed,frus1906p2,37099,1182,1666,485,1340,1339,"Page 1181 has no scan, and the numbers go on as if it had."
+confirmed,frus1935v04,39295,409,420,12,0502,none of this volume’s,"Pages 409 to 420 have no scans. 0501 is page 408, and 0502 is page 421."
+confirmed,frus1935v04,39929,421,988,568,0514,0502,"Pages 409 to 420 have no scans, and the numbers go on as if they had."
+confirmed,frus1945v02,95839,1377,1577,201,1389,none of this volume’s,"From 1389 on, the scans are pages of Volume III: 1389 is its page 1379. 1388 is this volume’s page 1376."
+confirmed,frus1961-63v10-12mSupp,147073,1705,1761,57,1879,1880,"1879 is page 1704’s scan, and 1935 is page 1760’s."
+confirmed,frus1961-63v10-12mSupp,150068,1704,1704,1,1936,1879,1936 is page 1761’s scan. The break stands inside that page (single-items.csv).
+confirmed,frus1961-63v13,38917,520,521,2,0541,none of this volume’s,"Pages 520 and 521 have no scans. 0540 is page 519, and 0541 is page 522."
+confirmed,frus1961-63v13,39014,522,1269,748,0543,0541,"Pages 520 and 521 have no scans, and the numbers go on as if they had."
+confirmed,frus1961-63v23,18052,138,1037,900,0165,0169,0165 is page 134’s scan. Pages 136 and 137 have none.
+confirmed,frus1964-68v12,52320,719,719,1,0754,0755,The break stands in the middle of page 718 (single-items.csv).
+confirmed,frus1964-68v12,52348,718,718,1,0755,0754,The break stands at the start of page 719 (single-items.csv).
+confirmed,frus1969-76ve15p2Ed2,9830,II,XLII,41,0002,0003,"0004 is page III’s scan, and 0006 is page V’s."
+confirmed,frus1969-76ve15p2Ed2,12287,1,1162,1162,0043,0044,0043 is page XLII’s scan.
+confirmed,frus1977-80v21,30397,365,366,2,0397,0398,0397 is page 364’s scan.
+confirmed,frus1977-80v21,30468,364,364,1,0399,0397,"The break stands after those for pages 365 and 366, with its paragraph (single-items.csv)."
+confirmed,frus1977-80v24,9190,II,XLI,40,0002,0003,"0004 is page III’s scan, and 0005 is page IV’s."
+confirmed,frus1977-80v24,12354,1,1085,1085,0042,0043,"0042 is page XLI’s scan, and 0044 is page 2’s."
+confirmed,frus1981-88v10,13688,XXXI,XXXI,1,0031,0032,0031 is page XXX’s scan.
+confirmed,frus1981-88v10,14077,1,1420,1420,0032,0042,0032 is page XXXI’s scan. The file has no page breaks for the pages between them.
+confirmed,frus1981-88v11,33517,348,419,72,0376,0377,0376 is page 347’s scan. The file has no page break for page 347.
+confirmed,frus1981-88v11,37930,421,1582,1162,0448,0450,0448 is page 419’s scan. The file has no page break for page 420 either.
