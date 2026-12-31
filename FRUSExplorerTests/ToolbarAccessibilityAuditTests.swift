@@ -6387,9 +6387,10 @@ struct SecondButtonInARowSourceTests {
 /// No button, link or other control has an element of accessibility's put in its place.
 ///
 /// `.accessibilityElement(children: .ignore)` on a control makes a new element under the name the chain gives it. VoiceOver reads
-/// that as it read the control, but the new element has no press, so a double tap on it does nothing. A collection's steps and its
-/// template cards were so (row L201, #2428), and the word cloud's list before them (row L194). A control takes a name and a value
-/// without the line. Where its parts are to be one element, the line goes on the control's label, as on the Concordance's rows.
+/// that as it read the control, but the new element answers no to a press, on a Mac and on an iPhone. An iPhone still has a touch
+/// to try, and a Mac has nothing else. A collection's steps and its template cards were so (row L201, #2428), and the word cloud's
+/// list before them (row L194). A control takes a name and a value without the line. Where its parts are to be one element, the
+/// line goes on the control's label, as on the Concordance's rows.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L201): initial implementation

@@ -307,9 +307,9 @@ struct ResearchRailInfoItemsTests {
         #expect(scrolling.components(separatedBy: "ScrollView").count == 2, "exactly one scroll view, the fallback")
     }
 
-    /// At the head of the rail both glyphs are 13 points, and each was all there was to touch (L201, #2428). `minimumHitTarget()`
-    /// gives a label 44 points each way and moves nothing. The two stood 8 points apart, so on an iPad, which has both, the first
-    /// moves aside.
+    /// At the head of the rail both glyphs are 13 points (L201, #2428). iOS widened the ⓘ by itself to about 44 points by 32 on an
+    /// iPhone 17, and a touch 18 points under its middle opened the tile below. `minimumHitTarget()` gives a label 44 points each
+    /// way and moves nothing. The two stood 8 points apart, so on an iPad, which has both, the first moves aside.
     @Test("The rail's two small buttons have 44 points each to touch on iPhone and iPad, and don't share them")
     func theHeadsButtonsHaveRoom() throws {
         func code(_ lines: [String]) -> String {
