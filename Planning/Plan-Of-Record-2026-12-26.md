@@ -686,6 +686,38 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1794. **Where the line on a set would take the chart's room, it scrolls in a strip two rows tall,** as the word cloud's note does. At the largest text size it takes five rows of an iPhone SE's screen, and the chart had 13 points left. It has 108 now.
 
+### L210's, 2026-12-31
+
+*The owner's answers 984, 1068 and 1069 are what this row was made on. These are its own. The owner can change any of them.*
+
+1795. **Each store of the index has one function that steps a statement, and it throws where a row can't be read.** A scan holds that, with a list of the ten places that may step one themselves, each with its reason. *Rejected:* a check at each of the 83 places, which the next statement to be written wouldn't have.
+
+1796. **A table or a column that an index hasn't got is "none," and no failure,** where SQLite says so as it prepares the statement. Every other error is one. *Rejected:* taking that for a failure too, since a page can open an index that an earlier version made, and would call it damaged.
+
+1797. **Where a place wasn't on the owner's page and an approved sentence says exactly what failed there, it takes that sentence.** A read that only leaves a gap goes on, with a line in the log. A gap is a failure where a reader would take it for an answer.
+
+1798. **A page link whose page can't be read asks the bundled map all the same where it's a citation,** and not where it's a line of a volume's Contents. A volume on the device with no index open counts as one that can't be read.
+
+1799. **A suggestion is judged gone only by a device whose index holds the suggestion's own volume, whole.** An addition to answer 1068, whose words are about the documents that led to it. Every candidate comes from this device's index, so without it a phone that has the project's volumes and not that one would go on deleting what a Mac found.
+
+1800. **A suggestion that is in the project now goes wherever its volume is, unless it was dismissed. A document that has left the project has no more say in what it led to.** So a device with few volumes can list more than 24.
+
+1801. **A collection's blocks and a visit's packet go on asking through functions that don't throw.** What asks for them remembers the first failure and refuses the whole (`IndexReads`). *Rejected:* making the functions throw, since a hundred places conform to them, the web edition's among them.
+
+1802. **A collection with documents in it isn't resolved where the index wouldn't open.** The Zotero file's mark for an editorial note doesn't stop an export.
+
+1803. **A write of an indexing pass that fails stops the pass, as a read does.**
+
+1804. ***Meaning Search* waits for the app's files as *Match Files* does.** It had the same fault, on the same page.
+
+1805. **A volume waiting to be tried again is in the queue that every page reads.** The manager's own list says which ones wait.
+
+1806. **The one-time move of tags out of the index is done when they've been read and saved,** and no sweep of the index's tags runs before.
+
+1807. **A table of people whose addresses can't be read isn't saved,** as a collection isn't made of what could be read (answer 1069's text 65). The page's alert has the people's sentence.
+
+1808. **Where the index can't say whether a volume, or a list of its, is in it, what the app last knew stands, and the page goes on to ask for what it shows.** Only that read says what is wrong. *Rejected:* the sentence at the question too, which would stand over a chapter that can be read.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1815,6 +1847,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Owed to L195:** Search goes back inside the corpus that a saved search was saved in (1037). `L194-notes.md` has the hand-over: `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` takes a `NamedDocumentSet`, by its kind, its id and its name, or the documents alone where the corpus has been deleted.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-31):** `v2` at `34940a285` (#2462) merged in as `c565b62f7`, from L208's tested head, `b0afe3847`, by name. The session log and the plan are `v2`'s, with these records added. What came in is records, the website's pages, the manuals' first lines and the website's page script, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2463, `5dcca492`, a squash onto `34940a28` (#2462) at 07:21:18 UTC on 2026-12-31, by the orchestrator, from its head `437042d3`, whose tree, `54559b859`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Its landing set ran at `a29c056b`. Recorded by L210, at its head.
 
 **L195. Working corpora from more places, and out to a list of citations** (answers 753 and 755). Medium to large; shared code.
 - ***Save as Working Corpus…*** (answer 753) on a collection, a tag and a saved search, on every platform. The rule is a kit type beside `ChronologyRangeSave`: the name, where it came from and on what day, the cut, and what it left out. A saved search is read past 1,000 results, and a collection's documents go in once each. **No schema change.**
@@ -2036,6 +2069,157 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **A project no longer forgets the suggestions its reader dismissed** (answer 1068, "Mend both"). Opening it makes *Suggested Next* again from this device's index, and deletes what isn't found there this time, dismissed ones too. The deletion syncs. It takes a failed read, or only a device that hasn't indexed the project's volumes. A suggestion goes only when the documents that led to it could be looked at again, and a dismissal is never forgotten.
 - Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
 - **Asks the owner:** its sentences, in the form they've approved.
+
+**L210's record, 2026-12-31.** Built on `claude/l210-a-read-that-fails` from L205's and L211's head, `b7c1738b0`, with L194's `a29c056ba` merged, which holds L192, L190 and L208 (`d97c301a7` and `49714ec95`). No issue. The owner's answers 984 ("Yes, in this version"), 1068 ("Mend both") and 1069 ("As written"). Shared code, both apps' screens, both manuals. No index version, bundled file, stored property or iCloud schema changes.
+
+- **The fault.** SQLite ends a statement with one code when it has no more rows, and with others when it can't read the next one. 83 places took them all for the end. A page that couldn't be read then made a volume with no sources, a person nobody mentions, or a day on which nothing happened. Each store of the index has one step now, which throws (decision 1795), and `RawStepScanTests` fails on the next statement that is stepped by itself.
+- **What a reader meets:** 27 places. 26 say what couldn't be read, where they said that there was nothing, or nothing at all. The other goes by what the app knows of the volume. Nine sentences are new, all the owner's (1069). **Ten of the places weren't on the owner's page:** seven were found when the app's dropped errors were gone through one by one, two by the walk on an iPhone, and one at the merge with L194. None needed a new sentence: each has one that the owner had approved for the same thing (decision 1797). The table is below, every read in it.
+- **A volume isn't finished that couldn't be read back.** A pass stores a volume's page links and then settles each one from the volume's pages. Where those couldn't be read it stored a part of them, or none, and marked the volume as finished, so nothing ever indexed it again. It stops now, and the volume is in *Needs Attention*, with its amber mark, until it's indexed again. Five writes of the same passes were lost in the same way.
+- **Suggested Next (66).** The leads sync, and each device ranks over its own index alone. One that wasn't found again was deleted whatever the reason. So an index that couldn't be read emptied the list on every device, and so did a phone without the project's volumes, each time the project was opened there. A dismissal went with it, and the document came back as a new lead. Now a dismissed lead stays. Another goes only where this device could judge it: **its own volume is in this index, whole, and so is each of the project's documents that led to it, and each was read.** The first of these is the row's own addition to the answer's words (decision 1799): every candidate comes from this device's index, so a lead in a volume that isn't in it can't be found again here, and without the condition a phone would still have deleted a Mac's list.
+- **The reader's oldest tags.** Versions before the tag model kept a document's tags in the index alone. A launch copies them into the model once, notes that it has, and then sweeps the index. A copy that couldn't read the index was noted as done too, and the sweep took the only ones there were. Found on the way. Everyone who had such tags was moved long ago, so no reader is known to have lost any.
+- **A collection isn't made of what could be read (65),** and no packet of an Archives Visit is. The preview has **Retry**: until now it was made again only by an edit.
+- **An index from an earlier version isn't a damaged one** (decision 1796). A host can open one to read it, and what it hasn't got is still "none."
+- **Match Files, and Meaning Search beside it,** said *Not available* until a launch had loaded its files. It was worse than L198 saw: nothing read the section again, so it said so for as long as the page was open. Each has a spinner until then, with no new words. **How long a launch takes to load them:** 0.11 to 0.19 seconds after it lets the reader in, 0.13 on average, over 92 launches of an iPhone 17 simulator, the first after an install no slower than the rest. So the spinner is hardly seen. What stood there before was: opened in that moment, the page went on saying *Not available*, 12 seconds later and until it was opened again.
+- **Two from L205's walk.** *Not in Your Copy* says why an update failed, with **Retry**, as the volume's page does. And a volume whose attempt has failed is still in the queue for the 5 or 10 seconds before the next one, so no page offers to download it meanwhile. Where the device had gone offline by the last failure, nothing said that the volume had left the queue, and its page went on saying that it was downloading. That was in the same function, and is mended with it.
+- **The walk found what the tests had missed.** A volume's list of persons, or of sources, whose table can't be read said *Not Indexed Yet* on its own page, with **Index Now**. The page asks the index first whether it has the list, and took a failure for no, so the approved sentence behind it could never be read. The tests drew each list by itself; they draw the page now. The same question stood behind a chapter, a volume's page on the Mac and the volumes in Volumes & Storage: what the app knows of the volume stands there now (decision 1808).
+- **The four rows before it were gone through for the same fault** when they were merged. Two reads of L194's hid it. One matters: a table of people saved from Person Analytics ends with the address of each person's entry, and where those couldn't be read it was saved with that column empty, under a method that says what the column gives. No file is made now, and the page says that the app couldn't read the people (decision 1807).
+- **A read that is passed over leaves a line in the log,** with the error's domain and code, and what the app was doing.
+- **Shown first** (decision 183), in the kit: `UnreadIndexTests` asks 123 questions of the index's readers, each over a copy with one table ruined. On L194's head, 100 of them hid the failure, 99 by saying that there was nothing and one by giving a part, and 23 threw already. The pass over a volume whose pages can't be read back said that it had finished, with its page link unresolved. Here all 123 throw, and that volume is left unfinished. **In the app,** a throwaway stage wrote over the first page of one table of the app's own index while it ran, as a disk that fails leaves it, and put it back when the walk asked: 31 places on an iPhone 17 and an iPad Pro 13-inch, L194's head and this one. Each says what failed, where L194's said that there was nothing. **Retry** brought each list back once its table was sound. The messages were looked at up to the largest text size. Each failure leaves a line in the log, such as *Reading the people failed: SQLite 11*, where L194's left none. **On the Mac,** in a hidden copy with nothing on the owner's display, 23 pages were looked at, and all but one were reached: the same there. L194's showed *Abbreviations* as a blank page, and exported a collection whose dates couldn't be read as *Export Complete*, a PDF without them. The one is the page behind Research's *Changed by an update*, which the tool that drives the copy didn't open. Its row stands in the sidebar now, where L194's had none, and the page is the one looked at on the iPad. **Retry** was pressed on eight of the Mac's pages and brought each back. On six others it stands where the tool couldn't press it, so there it was only looked at. A click on the same kind of button in a list's row, **Add the 60 citing documents…**, was taken.
+- **What it costs:** nothing that shows. A Release build of the kit read the whole index at version 81, 321,749 documents, eight times by turns, L194's head and this one, on the owner's Mac. The middle of seven passes, before and after: `allDocumentRowidKeys` 20.9 and 20.7 ms; `allDocumentDates` 60.7 and 60.9; `allDocumentKeysWithDates` 113.2 and 114.3; every dated document from 1861 to 1992, 152.4 and 152.1; `datesByDocumentKey` for 2,000 documents, 5.1 and 5.2. In instructions, which don't move with what else the Mac is doing, the most any of them grew is 0.15%.
+- **Checked before the landing set:** the kit's suites by themselves, 4,691 tests in 559 suites; the 212 text scans, of which one failed, on a comment that named a caller this row had moved; and the app's changed suites on the Mac, of which two failed. One read 700 characters of a function that now takes 713. The other was this row's own, and worth the telling: it opened the index in a way that couldn't read the sound one either, so its half over a damaged index had passed for the wrong reason. The app's code was right, and the test names the failure it wants now. **The whole unit target on an iPhone 17,** 11,323 tests in 1,440 suites: 11,303 passed, 17 were skipped, as they are wherever the files they need aren't given, and three failed. Each of those reads the app's source, and pinned the shape of a line that this row had changed, while the rule behind it held: a visit's derivation that a newer one has replaced writes nothing, a failed send to Zotero offers the file, and the places that log an error's own text only grow fewer. They read the rule now, and passed when they ran again, on the Mac, with the scans. **13 UI suites on the iPhone,** 45 tests passed and 6 skipped, **and 6 on the iPad,** 16 passed, each with the counts that `ui-tests.md` gives. By hand: every string of a test that quotes a changed line was looked up (`litcheck.py`), and five suites were brought to the new text.
+- **What can't be made to happen:** an index that fails as its tables are looked at on opening (the statements before it fail first); a version that can't be read in a file that opens; a check of an exported copy that breaks off. Each is mended by reading the code.
+- **The landing set,** on `3ea20a42b` over `a29c056ba`, all passing: `swift test`, 7,104 tests in 830 suites; the unit target on an iPhone 17 under iOS 27.0, 11,323 tests in 1,440 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8.
+- **Not run:** a device, iOS 26, and VoiceOver by ear.
+
+**Every read, what a reader saw when it failed, and what became of it.** *Tested* is by the unit suites this row adds. The numbers 57 to 66 are the owner's page (1068, 1069).
+
+**The rule each was judged by:** would a reader take the gap for an answer? *Not found in indexed documents* is an answer. A row without its second line isn't one. The first kind says that it couldn't be read. The second goes on as it did, with a line in the log (`FailureWords.passingOver`, `FailureCause.note`).
+
+***Reads whose answer decides something***
+
+| Read | What it decides | When it failed | Now |
+|---|---|---|---|
+| `resolvePageBasedCrossReferences` (3), `resolveCrossVolumePageReferences` (1) | which document a page link in the text names | A part of them, in a volume marked as finished | **Mended.** The pass throws before it writes the volume's record, so the volume is unfinished and is indexed again. Tested. |
+| `markBrokenCrossReferences`, `applyBrokenRefsIndex`, `resolvePageBasedCrossReferences`: five writes | which links are dead, and what a page link names | The write was lost without a word | **Mended.** They throw. Found on the way. |
+| `applyDocumentSubjects` (2) | which volumes' subject rows are made | Volumes were made again, or all skipped | **Mended.** It throws; a pass goes on without them, as it always has, and the launch comes back to it. |
+| `documentsWithUserTags`, at the launch's one-time move of tags out of the index | whether the reader's oldest tags are copied before the index is swept of them | "None," noted as done, and the sweep then took them | **Mended.** Found in this pass. It isn't noted as done until they've been read and saved, and no sweep runs before. Tested. Everyone who had such tags has long been moved, so no reader is known to have met it. |
+| `RelatedDocumentsEngine.rank` for Suggested Next | which leads are deleted, on every device | The list and its dismissals went | **66, mended both ways.** Tested on a small library, a damaged index and no index. |
+| `columnExists`, `tableExists`, as an index opens | whether a table of an old form is dropped and made again | The table was dropped | **Mended.** The index doesn't open. *Can't be made to happen in a test:* the statements before it fail first. |
+| `FTS5Connection.userVersion`, `tableExists` | whether the search table is dropped and made again | It was | **Mended,** the same. *Can't be made to happen either:* the version stands in the file's first page, without which nothing opens. |
+| `allIndexedVolumeIds`, `volumesWithUnfinishedStore`, `isVolumeIndexed`, `isStoreUnfinished`, `indexedVolumeFiles` | what a launch or the background task indexes | A short list, so hours of indexing again | **Mended.** They throw, and no work is begun on a list that couldn't be read. |
+| `vanishedDocumentKeys` and the four other reads of `document_revisions` | nothing that is deleted | see 63 | They throw. *Mark as Reviewed* for new documents puts none away where they can't be read: put away here alone, they'd have stayed on the other devices. |
+| `documentsWithNoteText`, `documentsWithUserTagIds` | which rows of the index are cleared | Fewer were | Harmless. The next launch or sync does it. |
+| `IndexRemainingSelection` | which volumes **Index Remaining** takes | One that can't be asked about is taken | Kept, as #1689 decided: indexing it again is what mends it. |
+| `verify` in the export of the index | whether a copy is called whole | A check that broke off passed | **Mended,** with the text it had for a check that couldn't run. *Not made to happen.* |
+
+***Screens that said something untrue***
+
+| Where | What it said | What it says now |
+|---|---|---|
+| Browse ▸ People, and the Mac's window | No People Indexed | 57 over the people's sentence. Tested on the screen. |
+| Merge With…, and a scope's Person… | nothing, or No Results | the same. Tested. |
+| A volume's list of persons | …did not publish a list of persons | the people's sentence, a row with **Retry**. Tested. |
+| Someone on that list, their page | *0 documents*, and that only the list names them | the people's sentence, with **Retry**. **Found in this pass.** Tested. |
+| The same page, **Merge** | nothing happened | the people's sentence under the button, spoken too. **Found in this pass.** |
+| Someone selected in a document | *Not found in indexed documents* | the people's sentence. **Found in this pass.** Tested on the rule. |
+| A volume scope, Add Volumes By ▸ Person… | no volume was added, without a word | the people's sentence under the menu. **Found in this pass.** |
+| Person Analytics: ranking, trajectories, relationship, network, search | No People in These Years, No Dated Mentions, …never co-mentioned…, no one | the people's sentence; over a chart, under *This Chart Didn't Load*. The rule tested. |
+| A volume's Sources | No Sources Listed | 58. Tested. |
+| Abbreviations | No Results | 57 over 59. Tested. |
+| Search's Timeline, and a collection's | No Dated Documents | 60, under *These Dates Didn't Load*. Tested. |
+| The rail's Meanwhile | This document has no date… | 61. The rule tested. |
+| Related Documents | No Related Documents | 57 over 62, where nothing was found and an axis failed. Over documents beyond the library it's a row, with **Retry** too. Tested. |
+| After an Update, in Settings | No changes waiting, with a check mark | 63 and its label. Tested. |
+| Research ▸ Changed by an update | none has changed | 57 over 63. The sidebar row has no number. |
+| A page link | No document or section… is printed on that page | 64. Tested, over the four kinds of link. |
+| A collection's preview and its files | parts missing, *has anything to list here*, all under *Undated* | 65, and no file; **Retry** in the preview. Tested. |
+| A document's settings in a collection | No archival source note indexed | the source notes' sentence. **Found in this pass.** |
+| An Archives Visit, and its packet | This document carries no source note | 57 over the source notes' sentence, and no packet. The rule tested. |
+| A collection of the archives', **Add the N citing documents…** | nothing happened | the source notes' sentence under the button. **Found in this pass.** |
+| A batch over a saved search | Nothing to summarize | the search's own sentence, and no run starts. The form's order tested. |
+| Cross-Reference Analytics, a chart's names | documents "not on this device" | the chart's own sentence (L176's) |
+| The meaning list under a keyword search | documents here offered for download | *Semantic search could not run. Try again.* |
+| The graph, past its first circle | a document here drawn as one that isn't | *The Graph Didn't Load*, as for the first circle. **Found in this pass.** |
+| A volume's Persons and its Sources, on their own page | *Not Indexed Yet*, with **Index Now**, over a volume that is indexed: the page asks first whether the index has the list, and took a failure for no | the list, whose own read says that it failed. **Found by the walk on an iPhone.** Tested on the page, and as a rule. |
+| A chapter's page, a volume's page on the Mac, and the volumes in Volumes & Storage | the same of the volume | what the app knows of the volume stands. **Found with it.** |
+| A table of people, saved from Person Analytics | nothing: its last column, the address of each person's entry, was empty, under a method that says what it gives | no file, and the people's sentence under *Export Failed*. **Found at the merge:** the column is L194's. Tested. |
+
+**The seven marked "found in this pass," the two that the walk found and the one found at the merge weren't on the owner's page.** Each takes a sentence that the owner had approved for the same thing (the people, 838; source notes, 973), so no new text was needed.
+
+***Lists cut short, whose caller had a sentence already***
+
+Chronology, word clouds, Corpus Analytics, Archival Neighbors and Source Explorer's list, Your Library, a volume's documents, Browse's sections, the country series, a saved search's list. Each of these reads throws now, where it gave what it had read, so the sentence its screen already had is reached. No code of theirs changed.
+
+***Harmless, with a line in the log***
+
+| Read | Why |
+|---|---|
+| `spellings`, `rollupIdsWithCandidates`, `candidates`, `members`, `volumeMentionCounts` | extras on a person's page or row; none says that there are none. The search field goes on finding people by the names in the rows. |
+| `documentSnippets`, and the lines of a search's results | a row without its lines |
+| `documentHeader`, `personName` in the two Corrections lists | the row shows the key |
+| `effectiveIsEditorialNote` | the block isn't shown |
+| `connectionCounts`, `externalCitations` in the graph | the dots' sizes, and the archive markers |
+| `dateBucketVolumeCounts` | Chronology's chart falls back to the list's own days, and says so already |
+| `archivalNeighborCounts` in Sources | no number on the row's button |
+| `externalCitationSparsity` | the line isn't shown |
+| `documentDates` for one document's year | the document's own dateline is used |
+| `allPersons`, `allTerms`, `cachedVolumeStructure`, `readingSequence` in the reader | the file is read instead, or the two buttons aren't there |
+| `documentRevision` | no banner; 63 says it for the list. An excerpt "could not be checked". |
+| Titles and dates in Clusters, Corpora, a collection's outline, Add Documents, Research | the row shows "Document 12", and opens it |
+| `mainEntries(of:)` for the ranking's namesakes (L194's) | two people of one name have one name, as they had before L194 |
+| `excludedBrokenCount`, `referencesToNoDocumentCount` | a caption without one sentence. The charts are whole without it, and read the same rows, so one of them says so. |
+| `documentDatesInDateRange` from Series Maps | the whole year opens |
+| `searchCount` for a subject, a saved search's badge, a batch's line | *Not counted*, no badge, no line |
+| `applyAnnotationReviews`, `reviewedDocumentRevisions`, the reconciles | taken up at the next launch or sync |
+| `holder(ofPageBreak:)` in a collection | the link goes to the page on history.state.gov |
+| The research state's two lists, a note's citation in its Markdown | an empty list there "is visibly not an answer," by its own comment; the note is written without the citation, as for a volume that isn't indexed |
+| `documentBodyTextsByKey` for the shared-word chips | rows without the chips |
+| `hasUngroupedPeople` | a list that can't be read has its own sentence |
+| The debug build's probes | no reader |
+
+***The statements stepped by themselves***
+
+At `b7c1738b0`, 98 statements were stepped in the shared code and the app (by script, and each line read):
+
+- **83 reads** took a failure for the end. One of them is the step behind 28 reads of the people.
+- **5 writes** of the indexing passes lost theirs.
+- **1** is ignored on purpose, as a function is registered.
+- **9** handled it already.
+
+Now ten places call SQLite's own step, each on `RawStepScanTests`' list with its reason.
+
+***What the four rows before this one added***
+
+Gone through on 2026-12-31, at the merge: every line they added, for a raw step, a `try?`, an empty answer in a failure's place, and a call to anything that throws since this row.
+
+| Row | What it reads of the index | What was found |
+|---|---|---|
+| L192, a collection's editor | nothing: `KeptReading` keeps what a view worked out from stored records | nothing |
+| L190, the two graphs | `CrossReferenceStore.holdsDocuments(ofVolume:)`, for an edition the catalog leaves out | It goes by the store's one step, and throws. The graph has its sentence. |
+| L208, *Flows* | nothing: bundled files | nothing |
+| L194, Corpus Analytics takes a scope | `mainEntries(of:)`, `documentKeysAllowed(by:)`, `documentYears(scope:within:)`, and the dates of every document with a type of their own | They throw. **Two callers hid it:** `PersonAnalyticsExport.entryAddresses`, mended, and the ranking's namesakes, harmless. |
+
+- **A saved search that a chart or a cloud is of** has L194's own sentence where it can't run. The one `try?` in `CloudWordPlace.handover` can hide a stop and nothing else, since what it calls throws only that.
+- **No raw step.** `RawStepScanTests`' ten places are the same.
+
+**Found on the way, and offered:**
+
+1. **On the Mac, the reader's *Volume Not Downloaded* page** shows nothing while its **Download Volume** runs, and doesn't say why it failed. `App/MacDocumentView.swift`, about line 246. The volume's page and *Not in Your Copy* do both.
+2. **A volume waiting to be tried again isn't in the saved queue.** An app closed in those 5 or 10 seconds forgets it. `DownloadManager.persistQueue()`.
+3. **Deleting a project leaves its leads in the store,** where nothing shows them. `ProjectAdminService.delete` removes the project alone, on purpose, for what's the reader's own.
+4. **A device without match files takes away a lead that only the meaning axis found.** Not mended: a reader who keeps those downloads off would keep stale leads for good.
+5. **A project whose own records can't be read reads as an empty one** in `ProjectLeadsService.gatherSeed`, and its leads that aren't dismissed are cleared. It's SwiftData's store and not the index.
+6. **`CrossReferenceError.queryFailed` carries SQLite's message and not its code,** so the log says only that a query failed.
+7. **An export whose volumes have to be downloaded waits its five minutes out** where the index can't say whether they're indexed (`CollectionContentResolver.prepareVolumesForExport`), and is refused after.
+8. **Related Documents, over *Beyond your library*,** says "as close to this one as the matches ranked above" where there are none above: where the library has no match, and now where it couldn't be looked in. `RelatedDocumentsView.offIndexSection`.
+
+**For what comes next:**
+
+- **For testers:** *When the app can't read its index, it says so and offers Retry. It used to say that there was nothing there.* And: *A suggestion you dismiss in a project stays dismissed, and a device without a project's volumes no longer clears what your other devices found.*
+- **For the owner's device pass:** in a project, dismiss a suggestion on the Mac, open the project on the phone, and look on the Mac again: it's still gone, and the others are still there.
+- **Pictures it makes stale:** none.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** `v2` at `5dcca4920` (#2463, L194) merged in as `1c9341892`, from what both sides hold: L205's and L211's pushed head, `b7c1738b0`, and L194's tested head, `a29c056ba`, merged. From `a29c056ba` alone git stops at records that both sides have. There was no conflict. What came in is records and the website's pages, so the app, the kit and the tests are the landing set's.
 
 **L211. A new chapter on the Office's own day** (answer 994). Small; shared code.
 - Three volumes come out in parts: `frus1981-88v16`, `frus1977-80v27` and `frus1969-76ve10`. L205 announces a whole new volume alone, and the Office's own file marks the *Argentina* chapter of Volume XVI as due in 2026, so a chapter may well come first.

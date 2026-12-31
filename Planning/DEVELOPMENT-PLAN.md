@@ -11107,3 +11107,31 @@ Row L194 of the plan of record from 2026-12-26, on `claude/l194-corpus-analytics
 **Records.** The plan: L194's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 36 new blocks, two retired, and 221 ranges moved. Three proofs: Corpus Analytics', Person Analytics' and Search's. `.claude/rules/ui-tests.md` and the UI runbook. One picture is stale.
 
 **Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-31 — L210: a read of the index that fails says so (the owner's answers 984, 1068 and 1069)
+
+Row L210 of the plan of record from 2026-12-26, on `claude/l210-a-read-that-fails`, from L205's and L211's pushed head at `b7c1738b0`, in L198's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** SQLite ends a statement with one code when it has no more rows, and with another when it can't read the next one. 83 reads asked only whether there was a row, so a page that couldn't be read looked like the end of the list. The app's own `try?` and `?? []` made the same of what did throw. A list that couldn't be read said that there was nothing in it, an indexing pass marked a volume as finished with links missing, and a project's suggestions were deleted from every device.
+
+**What it did.**
+
+- **One step for each store:** `IndexingPipeline`, `CrossReferenceStore`, `PageRangeStore`, `PersonMentionStore` and `FTS5Store` each have a function that gives the next row, or none, or throws. `FailureCause.isFromAnEarlierIndex(_:)` tells a table that an older index hasn't got from a failure.
+- **`FailureWords`** has the new sentences, and `UnreadListView` and `UnreadListRow` show one with **Retry**. `passingOver(_:isolation:_:)` is for a read whose failure leaves only a gap: it gives `nil` and writes a line in the log.
+- **`IndexReads`** (the kit's) remembers the first failure among a page's reads, for a collection and a visit's packet. `CollectionResolveError.indexNotRead` refuses the file.
+- **`PageLink.unreadPage`:** a link to a printed page that the index couldn't be asked about, which was said to be on no page that the app can open.
+- **`ProjectLeadsService.Looked.mayTakeAway(_:)`:** whether this device could judge that a suggestion is gone. `RelatedDocumentsResult.unreadAxes` says what the search for it couldn't look at.
+- **`DocumentTagAssignment.carryOverLegacyTags(from:container:defaults:)`** notes that it has moved the oldest tags only when they've been read and saved.
+- **`DownloadManagerState.retryingVolumeIds`:** a volume between a failed attempt and the next is still in the queue.
+
+**Found.**
+
+- **A question in front of a list hides the list's own answer.** The pages for a volume's people and sources ask first whether the index has the list, and took a failure for no. The sentence behind them was right, tested and never shown. The tests had drawn the list alone. The walk drew the page.
+- **A test over something broken can pass for the wrong reason.** One opened the index in a way that couldn't read the sound one either, so its broken half said nothing. A test of a failure has to name the failure it wants, and to pass over the sound file first.
+- **A file opened to be read can fail where its log is missing.** SQLite's log mode needs a file beside the index, which a reader can't make. The app always has a writer open first, and a test hasn't.
+- **A test that reads the source pins a shape.** Three failed in the whole unit target, each on a line that had moved while its rule held. They ask for the rule now, such as whether anything waits between a question and what is written on its answer.
+- **What two branches share may be no commit.** This branch held `v2` up to L205, and L194's head held the four rows after without it, so a merge from either saw the same records added twice. The tree that both hold was made by merging the two, and the merge at the head started from that.
+
+**Records.** The plan: L210's record, and its decisions. L194's Merged line. Both manuals and the kit's runbook. EditableContent: eleven new blocks, and 381 ranges moved.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
