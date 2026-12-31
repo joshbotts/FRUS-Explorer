@@ -277,7 +277,7 @@ extension View {
 ///   1.3 — L192 (#2409): the two steps read the collection's rows when one of them changes, and not at each letter typed
 ///          in the settings beside them (`KeptReading`)
 ///   1.4 — 2026-12-31 (row L201, #2428): a step's row is the link itself, so that VoiceOver can press it, and so is a
-///          template's card. Each had an element in its place that did nothing
+///          template's card. Each had an element in its place that answered no
 struct CollectionSettingsSteps: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -384,7 +384,7 @@ struct CollectionSettingsSteps: View {
             } label: {
                 label
             }
-            // The link itself, by a name of its own: an element put in its place has no press for VoiceOver to do (L201, #2428).
+            // The link itself, by a name of its own: an element put in its place answers no to VoiceOver's press (L201, #2428).
             .accessibilityLabel(String(format: String(localized: "collection.settings.step.accessibility %lld %@",
                                                       defaultValue: "Step %lld, %@"), Int64(number), title))
             .accessibilityValue(value)
@@ -1141,7 +1141,7 @@ private struct CollectionTemplateCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        // The button itself, by a name of its own: an element put in its place has no press for VoiceOver to do (L201, #2428).
+        // The button itself, by a name of its own: an element put in its place answers no to VoiceOver's press (L201, #2428).
         .accessibilityLabel(title)
         .accessibilityValue(isInForce
             ? String(localized: "composition.presets.active", defaultValue: "Active")

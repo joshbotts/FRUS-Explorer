@@ -367,7 +367,7 @@ struct ResearchRailView: View {
                 .railStop(.toolsInfo, $focusedStop)
                 #if os(iOS)
                 // Beside the next button, whose middle then stands 44 points from this one's, so that each has as much to touch
-                // (L201, #2428). They stood 8 points apart, and each was as large as its glyph.
+                // (L201, #2428). They stood 8 points apart.
                 .padding(.trailing, opensAuxWindows ? 20 : 0)
                 #endif
             #if os(iOS)

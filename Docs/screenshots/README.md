@@ -713,14 +713,24 @@ answers 963 and 1061). It looked at every capture that shows Settings' list, a h
   three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
 - **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
 
+### Stale since L201, and in the lists above already (2026-12-31)
+
+Row L201 moves the ⓘ at the head of an iPad's Research rail 20 points to the left, so that it and the button beside it, which opens the document
+in a window of its own, have 44 points each to touch.
+
+- **In `ipad/`, the six that are stale since L197:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`. One retake answers both rows.
+- **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
+  *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
+
 ### Stale since L216 (2026-12-31)
 
 Row L216 gives the Research rail a section, *Highlights*, between *Notes* and *Tags* (the owner's answers 1100 and 1107), and a passage that
 needs review a line over its words (answer 1109). It looked at every capture with the rail or a highlight in it.
 
 - **In `ipad/`, six:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`, `document-change-review` and
-  `cite-sheet-actions`. They're the six that are stale since L197 already, so one retake answers both rows. The banner's and the review's have
-  a passage in amber, which gets its line.
+  `cite-sheet-actions`. They're the six that are stale since L197 and L201 already, so one retake answers all three. The banner's and the
+  review's have a passage in amber, which gets its line.
 - **In `macos/`, two:** `research-strip` and `cite-popover`, in no list above.
 - **For the retake:** the Long Telegram has one highlight in these captures, *so strange to our form of thought*. Open the section, so that its
   row shows, on the iPad and on the Mac. On a 13-inch iPad and in the Mac's window the sections under it still fit.

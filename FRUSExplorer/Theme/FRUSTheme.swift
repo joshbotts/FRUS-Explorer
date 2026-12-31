@@ -202,7 +202,8 @@ struct FeatureInfoButton<Footer: View>: View {
         } label: {
             Image(systemName: "info.circle")
                 .accessibilityLabel(heading)
-                // At the head of the Research rail the glyph is 13 points, and was all there was to touch (L201, #2428).
+                // At the head of the Research rail the glyph is 13 points, and a touch a little under it opened the tile below
+                // (L201, #2428).
                 .minimumHitTarget()
         }
         .help(helpText ?? heading)
