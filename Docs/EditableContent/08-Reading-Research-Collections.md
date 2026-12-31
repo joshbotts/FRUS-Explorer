@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 938 blocks · no ⚑ wording issues
+**In this file:** 939 blocks · no ⚑ wording issues
 
 ---
 
@@ -7275,6 +7275,15 @@ At least %1$@ documents in %2$@ this server does not serve read as close to this
 Research logging is off, so new activity is not being recorded. Turn it back on in Settings under Research Sessions.
 
 <!-- END SOURCE: history.logging.off -->
+
+#### The Mac’s Research ▸ History ▸ Searches Executed — a search and its count
+<!-- SOURCE: FRUSExplorer/Models/HistoryPaneSnapshot.swift | SearchHistoryTitle.label(for:locale:) | lines: 255–255 | key: menu.history.searchesExecuted.item %@ %@ | shared: macOS only -->
+
+*The search’s words, then the count that the History window gives it (your answer 1081): “berlin airlift (282 results)”, or “how did Kennedy answer Khrushchev on Berlin (93 closest matches)” for a question. The line was the words alone until row L196.*
+
+%1$@ (%2$@)
+
+<!-- END SOURCE: menu.history.searchesExecuted.item %@ %@ -->
 
 #### The app moves every note, collection, Archives Visit,…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectContextView.swift | MergeProjectSheet.macBody | lines: 67–68 | key: project.merge.explanation -->

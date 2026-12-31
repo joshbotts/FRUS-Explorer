@@ -1364,7 +1364,7 @@ Nearly every analytics chart can leave the app as a **figure** (PNG or PDF) or a
 
 ### 16.1 The History Menu
 
-FRUS Explorer keeps a running record of every document you open and every search you run. **Research ▸ History** surfaces the last ten of each — choose a document to reopen it, or a search to run its query again in the Search window. A re-run starts from the query text alone: the filters and scope the search first ran under are not restored, so set them again if you need them. A question is asked again, in Meaning. This record is what **Settings → Research → Research Sessions → Log Research Sessions** governs (17.4): with the switch off, nothing new is recorded and these lists stop growing.
+FRUS Explorer keeps a running record of every document you open and every search you run. **Research ▸ History** surfaces the last ten of each — choose a document to reopen it, or a search to run its query again in the Search window. Each search is listed with what it found: *berlin airlift (282 results)*, for instance, or *how did Kennedy answer Khrushchev on Berlin (93 closest matches)*. A re-run starts from the query text alone: the filters and scope the search first ran under are not restored, so set them again if you need them. A question is asked again, in Meaning. This record is what **Settings → Research → Research Sessions → Log Research Sessions** governs (17.4): with the switch off, nothing new is recorded and these lists stop growing.
 
 ### 16.2 The Complete History Window
 
