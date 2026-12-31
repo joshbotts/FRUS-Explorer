@@ -44,7 +44,8 @@ import notify
 ///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
 ///          button's words end
 ///   1.1 — 2026-12-28 (row L182): a target's boxes; and each launch waits out the app's guide, as the download suites do
-///   1.2 — 2026-12-31 (row L200): ``EditingWhileIndexingTests``, a list in *Edit* while the app is indexing
+///   1.2 — 2026-12-31 (row L200): the packet is a page of the visit's own sheet; and ``EditingWhileIndexingTests``, a list in
+///          *Edit* while the app is indexing
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -226,6 +227,62 @@ final class ArchivesVisitPlanTests: XCTestCase {
         requireItPoints(at: row, named: "the tier's row, from Edit")
         try questionButton("Delete Tier").tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "the tier is still listed after its Delete")
+    }
+
+    // MARK: - The packet
+
+    /// The packet is the next page of the visit's own sheet, with no *Done* of its own, and Back goes to the visit. A topic
+    /// typed there is still in its field when the packet is opened again.
+    ///
+    /// Until row L200 the packet was a sheet over the visit's, with the same title, so from a project's home three stood on one
+    /// another. The visit's bar is what tells: under a sheet it's still in the tree, and in one stack it has become the packet's.
+    /// *Done* saved a topic that was half a second old or less. Nothing here can tap that soon, so
+    /// `tripPacketSheetFinishCommitsBeforeClosing` in the unit target holds the page to saving as it leaves.
+    func testThePacketIsAPageOfTheVisitsSheet() throws {
+        let topic = "How the National Security Council came to its files"
+        try openThePlan()
+        let bar = try openThePacket()
+        XCTAssertFalse(app.navigationBars["Archives Visit"].exists, "the visit's bar is still there, so the packet is a sheet over it")
+        let buttons = bar.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertFalse(buttons.contains("Done"), "the packet has a Done of its own. Buttons: \(buttons)")
+        XCTAssertTrue(bar.buttons["Share"].firstMatch.exists, "the packet's bar has no Share. Buttons: \(buttons)")
+        keepScreenshot(named: "The packet")
+
+        let field = try require(topicField, "the packet has no field for its topic")
+        field.tap()
+        field.typeText(topic)
+        let back = bar.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.exists, "the packet has no Back. Buttons: \(buttons)")
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Archives Visit"].waitForExistence(timeout: Self.patience), "Back didn't go to the visit")
+        XCTAssertTrue(text(containing: "Lot 63 D 351").waitForExistence(timeout: Self.patience), "the visit isn't as it was. Texts: \(texts())")
+
+        _ = try openThePacket()
+        XCTAssertEqual(try require(topicField, "the packet opened again has no field for its topic").value as? String, topic,
+                       "the topic typed before Back was lost")
+    }
+
+    /// Opens the plan's packet: from its own button on an iPad, and from the plan's menu on an iPhone. Returns the packet's bar, once
+    /// the packet has been made.
+    private func openThePacket() throws -> XCUIElement {
+        let button = app.navigationBars["Archives Visit"].buttons["Export packet"].firstMatch
+        if button.waitForExistence(timeout: 3) {
+            button.tap()
+        } else {
+            try theMenu().tap()
+            tapMenuItem("Export packet")
+        }
+        let bar = app.navigationBars["Packet"]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience),
+                      "the packet didn't open as a page of its own name. Bars: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))")
+        XCTAssertTrue(bar.buttons["Share"].firstMatch.waitForExistence(timeout: Self.patience), "the packet wasn't made. Texts: \(texts())")
+        return bar
+    }
+
+    /// The packet's one field, which the system gives as a text view where it can grow and as a field where it can't.
+    private var topicField: XCUIElement {
+        let view = app.textViews.firstMatch
+        return view.exists ? view : app.textFields.firstMatch
     }
 
     // MARK: - Steps
