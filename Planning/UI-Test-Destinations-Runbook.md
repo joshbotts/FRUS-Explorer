@@ -1397,8 +1397,8 @@ through `CitationPlainText`, as Copy Citation does, and the field has an `access
 **On the code before L109** (`v2` at `5a9e2081`, iOS 27.0) it fails on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s) at its placeholder check, after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The label's check, after it, was not reached. **Measured on L109's code** (`8ea053b5`): on the iPhone 17, 3 passed (470, 108 and 50 s); on the iPad Pro 13-inch (M5), 3 passed (517, 119 and 46 s).
 **Since L193** the first also turns on *Number the documents*, off for a new collection, whose label says what it prints, and
 reads twelve of *Wording*'s fields: *Item* and *Items* are among them, which show only while the documents are numbered. **On
-L193's code** (`e6d1531c6`, 2026-12-31) it passed on the iPhone 17 under 27.0 (63 s) and on the iPad Pro 13-inch (M5) under
-27.2 (97 s).
+L193's code** (`44ed6c5fb`, 2026-12-31), 3 passed on the iPhone 17 under 27.0 (37, 16 and 11 s) and on the iPad Pro 13-inch
+(M5) under 27.2 (51, 18 and 12 s).
 
 ```bash
 xcodebuild test \
@@ -1670,7 +1670,7 @@ tests alone over `v2` at `19b1a665`, the iPhone 17 under 27.0, 2026-12-03), both
 the editor without the caret in it* (224 s), and D5 at *Regenerate replaced the headnote written here without asking*
 (387 s), with Apple Intelligence's new draft already in the headnote's place. **On L94's code** (`f4bfffb8`, test without
 building on one build): 3 tests, 3 passed on the iPhone 17 under 27.0 (459, 532 and 472 s, 1,463 s in all), and
-3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`e6d1531c6`) Regenerate's passed on the iPhone 17 (46 s). **Pass both allowance flags, as the command below
+3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`44ed6c5fb`) 3 passed on the iPhone 17 under 27.0 (44, 47 and 45 s). **Pass both allowance flags, as the command below
 does.** `-maximum-test-execution-time-allowance` only caps the allowance, it never raises it. A run that passed the
 maximum alone at 900 kept the default 600 s, and on the iPad it cut the first two tests at 600 s, each at its last tap,
 the editor's Save. Neither was hung: each was waiting on XCUI's lookups of about 6 s.
@@ -1754,8 +1754,10 @@ and 23 s; 03:46 to 03:50 UTC).
 first screen doesn't show, so it's dragged into view. Then, with *Show Parts* on, it taps the number over the document in the
 preview: the sheet opens again with that switch in view and still on, and not the document's settings. **WebKit names an element
 by its letters as drawn,** and the page draws a number in capitals, so the test asks for *Item 1* in either case; its first run
-(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`1f0d87e95`; 13:25 UTC
-on 2026-12-31) it passed (43 s), and so did the title's test in the first run (18 s). The code before L193 has no such switch.
+(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`44ed6c5fb`; 14:02 to
+14:08 UTC on 2026-12-31), 10 passed in 204 s: beside the page (16 s), the note and the heading (30 s), the number (25 s),
+pointing in landscape (24 s) and in portrait (17 s), the title (18 s), the colophon and the Chronology (22 s), and the sheet at
+AX3 (19 s), at AX5 (19 s) and in portrait (13 s). The code before L193 has no such switch.
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
