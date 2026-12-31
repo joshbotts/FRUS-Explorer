@@ -10,7 +10,8 @@ import XCTest
 
 /// An iPad's menu bar, worked from its keyboard and by a finger (row L196, #2418; the owner's answer 1030).
 ///
-/// - **View**'s five tabs by ⌘1 to ⌘5. The View menu had none of them until then, and ⌘1 did nothing.
+/// - **View**'s five tabs by ⌘1 to ⌘5. The View menu had none of them until then, and ⌘1 did nothing. With a tool's window in front
+///   they do nothing, and they work again once it's closed.
 /// - **Find ▸ Search**, ⌥⌘F: until then it opened the tab and left the cursor out of the field, so a reader with a keyboard had to
 ///   touch the screen before typing. Each test types with no touch between the key and the words, which fails where no field has the
 ///   keyboard.
@@ -22,7 +23,8 @@ import XCTest
 /// `IPadMenuBarTests` and `GuideWindowTests` hold what no key can show: which window a request goes to, and the guide over a sheet.
 ///
 /// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name, on a fresh boot, which the first test
-/// is about (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
+/// is about. That test and the one of a tool's window are run in Full Screen Apps too, where iPadOS tells the app of its windows in
+/// another way (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196): initial implementation
@@ -66,6 +68,24 @@ final class IPadMenuBarUITests: XCTestCase {
             XCTAssertFalse(navigator.isSelected(tab), "\(tab.label) is open already, so ⌘\(key) would show nothing")
             XCTAssertTrue(press(key, .command) { self.navigator.isSelected(tab) }, "⌘\(key) didn't open \(tab.label).\n\(app.debugDescription)")
         }
+    }
+
+    /// A tool's window has no tabs. While it's in front the keys do nothing, and once it's closed they work in the main window again: in
+    /// the menus' first form they stayed with the window that was gone.
+    func testTheTabsKeysComeBackAsAToolsWindowCloses() throws {
+        launch(on: .browse)
+        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
+        let done = app.navigationBars.buttons["Done"].firstMatch
+        XCTAssertTrue(waitUntil(timeout: 40) { done.exists && done.isHittable }, "Chronology's window isn't in front.\n\(app.debugDescription)")
+        app.typeKey("4", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(done.exists && done.isHittable, "⌘4 took Chronology's window from the screen.\n\(app.debugDescription)")
+        done.tap()
+        XCTAssertTrue(waitUntil(timeout: 30) { !done.exists || !done.isHittable }, "Done didn't close Chronology's window.")
+        XCTAssertTrue(waitUntil(timeout: 10) { self.navigator.isSelected(.browse) },
+                      "⌘4 in Chronology's window changed the tab of the window behind it.\n\(app.debugDescription)")
+        XCTAssertTrue(press("3", .command) { self.navigator.isSelected(.research) },
+                      "⌘3 did nothing once Chronology's window was closed.\n\(app.debugDescription)")
     }
 
     // MARK: - Find
@@ -176,6 +196,9 @@ final class IPadMenuBarUITests: XCTestCase {
     private func launchOnSearch() {
         app = BulkActionsScreen.launch()
         ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        // On the tab that the test before this one left, whatever the launch asked for.
+        if !navigator.isSelected(.search) { navigator.select(.search, resolveTimeout: BulkActionsScreen.patience) }
+        XCTAssertTrue(waitUntil { self.navigator.isSelected(.search) }, "The app isn't on Search.\n\(app.debugDescription)")
         bringAKeyboard()
     }
 

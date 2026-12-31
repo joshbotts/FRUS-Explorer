@@ -60,9 +60,16 @@ final class MenuBar {
     /// Answers which of the app's windows has the keyboard now, or `nil` where none has.
     @ObservationIgnored private let withTheKeyboard: @MainActor () -> UIWindow?
 
-    /// - Parameter withTheKeyboard: Answers which of the app's windows has the keyboard now, or `nil` where none has.
-    init(withTheKeyboard: @escaping @MainActor () -> UIWindow?) {
+    /// Answers whether a window is active, as each one on the screen is, alone or beside others.
+    @ObservationIgnored private let isActive: @MainActor (UIWindow) -> Bool
+
+    /// - Parameters:
+    ///   - withTheKeyboard: Answers which of the app's windows has the keyboard now, or `nil` where none has.
+    ///   - isActive: Answers whether a window is active, as each one on the screen is.
+    init(withTheKeyboard: @escaping @MainActor () -> UIWindow?,
+         isActive: @escaping @MainActor (UIWindow) -> Bool = { $0.windowScene?.activationState == .foregroundActive }) {
         self.withTheKeyboard = withTheKeyboard
+        self.isActive = isActive
     }
 
     /// Lets the menus act on `window` while it's in front. The app's first is, until iPadOS names another.
@@ -77,8 +84,19 @@ final class MenuBar {
         guard let key = withTheKeyboard() else { return }
         let all = windows.allObjects
         // Or on the one it stands over, where it's a window of its own, as an alert's can be.
-        let now = all.first { $0.guide.view?.window === key } ?? all.first { $0.guide.view?.window?.windowScene === key.windowScene }
-        if let now, now !== front { front = now }
+        act(on: all.first { $0.guide.view?.window === key } ?? all.first { $0.guide.view?.window?.windowScene === key.windowScene })
+    }
+
+    /// Has the menus act on a window that has become active, where it's alone on the screen: it's in front then, though the keyboard is
+    /// still on its way to it. Beside others, the keyboard says.
+    func aWindowBecameActive() {
+        let active = windows.allObjects.filter { $0.guide.view?.window.map(isActive) == true }
+        if active.count == 1 { act(on: active[0]) } else { look() }
+    }
+
+    /// Has the menus act on `window`, and has them written again if it's another than before.
+    private func act(on window: MenuWindow?) {
+        if let window, window !== front { front = window }
     }
 }
 
@@ -197,8 +215,8 @@ struct OffersMenus: ViewModifier {
         content
             .background(MenuWindowReader(window: window, scene: sceneID, menuBar: menuBar))
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
-                // A turn later, when the keyboard has gone where the reader went.
-                Task { menuBar.look() }
+                // A turn later, when the window that was left isn't active any more.
+                Task { menuBar.aWindowBecameActive() }
             }
             .onChange(of: tabs, initial: true) { _, now in window.tabs = now }
             .onChange(of: document, initial: true) { _, now in window.document = now }
@@ -235,9 +253,10 @@ private struct MenuWindowReader: UIViewRepresentable {
 /// A view that draws nothing and takes no touches, and says when another window can have come to the front: as its own window's look
 /// changes between active and inactive, and as it's put in a window.
 ///
-/// It says when to look, and not which window to name. The look follows the keyboard only while windows stand side by side. That of a
-/// window that fills the screen follows whether the app is in front (UIKit's page on `activeAppearance`), and as a second window opened
-/// over the first, it was the first whose look changed (read in the app's own log, iPadOS 27.2).
+/// The look says that a window is no longer in front (UIKit's page on `activeAppearance`), so it says when to ask, and not which window
+/// to name: it's the one that was left whose look changes. In the background it turns active again half a second later, and a menu that
+/// took it at its word went with the wrong window (read in the app's own log, iPadOS 27.2). A window that the reader comes back to by
+/// the app switcher can change no look at all, so `OffersMenus` hears of that by itself.
 final class MenuWindowView: UIView {
 
     /// Called where the keyboard can have gone to another window.
