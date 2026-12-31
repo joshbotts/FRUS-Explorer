@@ -6382,6 +6382,86 @@ struct SecondButtonInARowSourceTests {
     }
 }
 
+// MARK: - ControlsOwnElementSourceTests
+
+/// No button, link or other control has an element of accessibility's put in its place.
+///
+/// `.accessibilityElement(children: .ignore)` on a control makes a new element under the name the chain gives it. VoiceOver reads
+/// that as it read the control, but the new element has no press, so a double tap on it does nothing. A collection's steps and its
+/// template cards were so (row L201, #2428), and the word cloud's list before them (row L194). A control takes a name and a value
+/// without the line. Where its parts are to be one element, the line goes on the control's label, as on the Concordance's rows.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+@Suite("A control keeps its own element of accessibility, the one that can be pressed (row L201)")
+struct ControlsOwnElementSourceTests {
+
+    /// What a reader presses, turns, opens or types in.
+    private static let controls = ["Button", "NavigationLink", "Link", "ShareLink", "Toggle", "Menu", "Picker", "DatePicker", "Stepper",
+                                   "Slider", "DisclosureGroup", "TextField"]
+    /// What holds them. One element in place of a stack takes every control in it out of reach.
+    private static let containers = ["HStack", "VStack", "ZStack", "LazyHStack", "LazyVStack", "Grid", "GridRow", "Group", "ViewThatFits",
+                                     "GeometryReader", "ScrollView", "List", "Form", "Section"]
+
+    /// The lines of `source` where an element stands in place of a control, or of a container with a control in it.
+    private static func read(_ source: String, for platform: SegmentedPickerAccessibilityAuditTests.Platform) -> [Int] {
+        let code = MaskedSwift(source).compiled(for: platform).code
+        func calls(_ names: [String]) -> [MaskedSwift.Call] {
+            names.flatMap { name in code.wordOffsets(name).compactMap { code.call(named: name, at: $0) } }
+        }
+        func isReplaced(_ call: MaskedSwift.Call) -> Bool {
+            code.modifierChain(after: call.end).contains { modifier in
+                guard modifier.name == "accessibilityElement" else { return false }
+                // With no word about its children it ignores them.
+                let arguments = modifier.arguments.map(code.text) ?? ""
+                return arguments.contains(".ignore") || !arguments.contains("children")
+            }
+        }
+        let pressed = calls(controls)
+        let boxes = calls(containers).filter { box in
+            isReplaced(box) && pressed.contains { box.start < $0.start && $0.start < box.end }
+        }
+        return (pressed.filter(isReplaced) + boxes).map { code.line(at: $0.start) }.sorted()
+    }
+
+    @Test("No control has another element in its place", arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func noControlIsReplaced(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var read = 0, replaced: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            guard source.contains(".accessibilityElement(") else { continue }
+            read += 1
+            replaced += Self.read(source, for: platform).map { "\(path):\($0)" }
+        }
+        // Anti-vacuity: 25 places in 22 files ignored their children on 2026-12-31, and more contain or combine them.
+        #expect(read > 25, "read only \(read) files")
+        #expect(replaced.isEmpty, "Take the line off the control, or put it on the control's label. \(replaced)")
+    }
+
+    @Test("The scan finds a control with another element in its place, by itself or in a stack, and nothing else",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func theScanFindsThem(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) {
+        let source = """
+        struct Rows: View { var body: some View {
+            Button { go() } label: { Text("Go") }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+            NavigationLink { Detail() } label: { Text("In") }
+                .accessibilityElement()
+            HStack { Text("A"); Toggle("B", isOn: $b) }
+                .accessibilityElement(children: .ignore)
+            Button { go() } label: { VStack { Text("Go") }.accessibilityElement(children: .ignore).accessibilityLabel("Go") }
+                .accessibilityLabel("Go")
+            HStack { Text("A"); Text("B") }.accessibilityElement(children: .ignore)
+            Menu("M") { Button("N") { go() } }.accessibilityElement(children: .contain)
+        } }
+        """
+        #expect(Self.read(source, for: platform) == [2, 5, 7])
+    }
+}
+
 // MARK: - ChipHeadingSourceTests
 
 /// Every "Likely" or "Possible" chip stands in a `ChipHeading` with the title it qualifies.
