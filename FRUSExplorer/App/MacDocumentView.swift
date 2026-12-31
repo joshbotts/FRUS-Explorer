@@ -909,6 +909,7 @@ struct MacDocumentView: View {
             renderingVersion: renderingVersion
         )
         modelContext.insert(highlight)
+        HighlightAnnouncement.colored(color).post(highlightNames)
         highlightCoordinator.webKitSelectionRange = nil
         highlightCoordinator.pendingHighlightLink = highlight.id
     }

@@ -207,20 +207,25 @@ struct CollocationView: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: score.term))
+        .accessibilityLabel(Text(verbatim: Self.spokenWord(score, rank: rank)))
         .accessibilityValue(Text(Self.spokenNumbers(score, order: order, cutoffCount: result.referenceCutoffCount)))
-        .contextMenu {
-            Button {
-                #if os(iOS)
-                UIPasteboard.general.string = score.term
-                #else
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(score.term, forType: .string)
-                #endif
-            } label: {
-                Label(String(localized: "common.copy", defaultValue: "Copy"),
-                      systemImage: "doc.on.doc")
-            }
+        .contextMenu { copyButton(score) }
+        // VoiceOver offers no menu of a row's, so it has the item as the row's action (#2006; L201).
+        .accessibilityActions { copyButton(score) }
+    }
+
+    /// *Copy*, for a word's menu and for VoiceOver.
+    private func copyButton(_ score: KeynessScore) -> some View {
+        Button {
+            #if os(iOS)
+            UIPasteboard.general.string = score.term
+            #else
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(score.term, forType: .string)
+            #endif
+        } label: {
+            Label(String(localized: "common.copy", defaultValue: "Copy"),
+                  systemImage: "doc.on.doc")
         }
     }
 
@@ -265,6 +270,12 @@ struct CollocationView: View {
             return (fold >= 10 ? fold.formatted(.number.precision(.fractionLength(0)))
                                : fold.formatted(.number.precision(.fractionLength(1)))) + "×"
         }
+    }
+
+    /// The row's word as VoiceOver reads it, after its place in the list, "3, missile": the number drawn before it was said
+    /// nowhere (L201, #2428; the owner's answer 1095). Not private, so that a test can read it.
+    static func spokenWord(_ score: KeynessScore, rank: Int) -> String {
+        String(format: String(localized: "search.collocation.row.a11y %lld %@", defaultValue: "%1$lld, %2$@"), Int64(rank), score.term)
     }
 
     /// The row's numbers as VoiceOver reads them after its word (#2372): under *Evidence* the score the list is ordered by, which

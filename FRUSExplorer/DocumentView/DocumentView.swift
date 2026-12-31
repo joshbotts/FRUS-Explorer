@@ -2532,6 +2532,7 @@ struct DocumentView: View {
             renderingVersion: rv
         )
         modelContext.insert(highlight)
+        HighlightAnnouncement.colored(color).post(highlightNames)
         webKitSelectionRange = nil
         pendingHighlightLink = highlight.id
     }

@@ -362,6 +362,7 @@ struct DocumentChangeReviewSheet: View {
                 RemoveHighlightButton {
                     searches[highlight.id] = nil
                     HighlightReview.delete(highlight, in: modelContext)
+                    HighlightAnnouncement.removed.post(HighlightColorNames())
                     appState.revisionReviewToken += 1
                 }
             }
