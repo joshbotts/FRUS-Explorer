@@ -3218,6 +3218,8 @@ extension CodingStandardsAuditTests {
 ///         `collection.addHighlights.empty.detail`, and its ceiling goes 425 → 424
 ///   1.12 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
 ///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 424 → 423
+///   1.13 — 2026-12-31: row L195 — the sentence for a CSV that couldn't be written as text is gone, because one always can, so
+///         `coverageBaseline` loses it, and its ceiling goes 423 → 422
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3728,7 +3730,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 423
+    static let coverageBaselineCeiling = 422
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3746,7 +3748,6 @@ extension CodingStandardsAuditTests {
         #"analytics.colors.help.v2"#,
         #"analytics.drillIn.hint"#,
         #"analytics.empty.detail.compare"#,
-        #"analytics.export.error.encode"#,
         #"analytics.landscapeHint"#,
         #"analytics.occurrences.unavailable.noPositive"#,
         #"analytics.saved.menu.help"#,

@@ -573,10 +573,9 @@ struct DataExportSections: View {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         var urls: [URL] = []
-        for (name, content) in [("frus-query-log.md", appendix.markdown),
-                                ("frus-query-log.csv", appendix.csv)] {
-            let url = directory.appendingPathComponent(name)
-            if (try? content.write(to: url, atomically: true, encoding: .utf8)) != nil {
+        for file in ResearchDataExporter.appendixFiles(of: appendix) {
+            let url = directory.appendingPathComponent(file.name)
+            if (try? file.data.write(to: url, options: .atomic)) != nil {
                 urls.append(url)
             }
         }

@@ -101,6 +101,7 @@ public struct ChartAudioGraph: Sendable, Hashable {
 ///   1.3 — 2026-12-13 (row L126, #2216): the CSV writes every number in one fixed form (``csvLocale``), where a
 ///          Keyness of 1,000 or more carried a comma and a share its region's decimal; and `csvMethodLines(_:)` and
 ///          `quoteCSV(_:)` write the method lines and the quoted fields of this file and the method appendix's
+///   1.4 — 2026-12-31 (row L195, the owner's answers 1033 and 1038): `csvFile(_:)`, a CSV's bytes with the mark that Excel needs
 public struct ChartInspectorData: Identifiable, Sendable, Hashable {
     /// The locale every number in a CSV is written in: a point for the decimal and nothing between the thousands, in
     /// every region, so that a file reads the same wherever it is opened (#2216).
@@ -205,7 +206,8 @@ public struct ChartInspectorData: Identifiable, Sendable, Hashable {
     /// (#2216). An empty line is the mark by itself.
     ///
     /// The lines were written as bare `#` comments, so a spreadsheet split each at its commas. The mark stays outside
-    /// the quotation marks because R, pandas and DuckDB skip a line only where its first character is the mark. A line
+    /// the quotation marks because R, pandas and DuckDB skip a line only where its first character is the mark. (The first
+    /// line of a saved file has the byte order mark before it, which each has its own way to step over: ``csvFile(_:)``.) A line
     /// break inside a line, which a research question may hold, is written as a space for the same reason: what
     /// followed it would begin a line with no mark.
     ///

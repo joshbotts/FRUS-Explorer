@@ -26,6 +26,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — M-2 commit 3: initial implementation
+///   1.1 — 2026-12-31 (row L195): the first bytes of its two files
 @Suite("Query method appendix")
 struct QueryMethodAppendixTests {
 
@@ -55,6 +56,23 @@ struct QueryMethodAppendixTests {
         QueryMethodAppendix.make(searches: searches, corpusNames: corpusNames,
                                  projectName: projectName, researchQuestion: researchQuestion,
                                  generatedAt: Date(timeIntervalSince1970: 1_000))
+    }
+
+    // MARK: - Its two files
+
+    /// Row L195 (the owner's answer 1038). The screen writes what this gives, under these names.
+    @Test("The log's CSV begins with the mark that Excel needs, and its Markdown doesn't")
+    @MainActor
+    func theTwoFiles() throws {
+        let log = appendix([countedSearch(query: "“chargé d’affaires”")])
+        let files = ResearchDataExporter.appendixFiles(of: log)
+        #expect(files.map(\.name) == ["frus-query-log.md", "frus-query-log.csv"])
+        #expect(files.map(\.data) == [Data(log.markdown.utf8), Data([0xEF, 0xBB, 0xBF]) + Data(log.csv.utf8)])
+        #expect(files.first?.data.first == UInt8(ascii: "#"))
+        let screen = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Export/ResearchDataExportView.swift"), encoding: .utf8)
+        #expect(screen.contains("for file in ResearchDataExporter.appendixFiles(of: appendix) {"))
+        #expect(!screen.contains("appendix.csv"), "the screen writes the log in a second way")
     }
 
     // MARK: - A floor is not a total

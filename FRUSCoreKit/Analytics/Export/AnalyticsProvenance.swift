@@ -966,8 +966,9 @@ extension ChartInspectorData {
     /// The table's CSV preceded by `provenance`, each line of it in one cell after a `#` (D3).
     ///
     /// The data itself is unchanged — `csv` still produces the bare RFC-4180 table — so a script
-    /// that wants only the numbers can skip the lines that begin with `#` (`comment.char = "#"` in R,
-    /// `comment="#"` in pandas), while a file that travels alone still carries its own method statement.
+    /// that wants only the numbers can skip the lines that begin with `#` (`comment.char = "#"` in R, with
+    /// `fileEncoding = "UTF-8-BOM"` for the mark that a saved file begins with; `comment="#"` in pandas), while a file that
+    /// travels alone still carries its own method statement. ``csvFile(_:)`` makes the file.
     ///
     /// - Parameters:
     ///   - provenance: The methods statement to stamp above the header row.

@@ -65,11 +65,12 @@ enum AnalyticsExportOutcome {
 ///         for the day in UTC
 ///   1.3 — 2026-12-29 (row L198, the owner's answer 977): a save that fails says why and what to do in the app's words
 ///   1.4 — 2026-12-31 (row L195): `deliverWritten`, for a file that took a moment to write, whose save panel leaves the rest of
-///          the app's work going
+///          the app's work going; a CSV begins with the mark that Excel needs (the owner's answer 1038)
 @MainActor
 enum AnalyticsExportDelivery {
 
-    /// Delivers UTF-8 text (a provenance-stamped CSV) as `filename`.
+    /// Delivers UTF-8 text (a provenance-stamped CSV) as `filename`. A CSV begins with the mark that Excel needs to read it as
+    /// UTF-8 (`ChartInspectorData.csvFile(_:)`, the owner's answer 1038), and text of another kind doesn't.
     ///
     /// - Parameters:
     ///   - text: The file's contents.
@@ -77,11 +78,8 @@ enum AnalyticsExportDelivery {
     ///   - contentType: The file's type, for the macOS save panel.
     /// - Returns: What happened — a file to share, a saved destination, a cancellation, or a failure.
     static func deliver(text: String, filename: String, contentType: UTType = .commaSeparatedText) -> AnalyticsExportOutcome {
-        guard let data = text.data(using: .utf8) else {
-            return .failed(String(localized: "analytics.export.error.encode",
-                                  defaultValue: "The export could not be encoded as text."))
-        }
-        return deliver(data: data, filename: filename, contentType: contentType)
+        deliver(data: contentType == .commaSeparatedText ? ChartInspectorData.csvFile(text) : Data(text.utf8),
+                filename: filename, contentType: contentType)
     }
 
     /// Delivers raw bytes (an image or PDF) as `filename`. See `deliver(text:filename:contentType:)`.
