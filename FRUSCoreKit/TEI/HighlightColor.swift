@@ -48,7 +48,8 @@ public enum HighlightColor: String, CaseIterable, Sendable {
 // MARK: - HighlightTint
 
 /// The color laid behind a highlight's words, as the reader's page paints it (`::highlight(frus-…)` in
-/// `ReaderPage.documentCSS`) and as every export does: the web page, the PDF and Word (the owner's answer 1062).
+/// `ReaderPage.documentCSS`) and as every export does: the web page, the PDF and Word (the owner's answer 1062). A printed page
+/// has it too (``ReaderPrinting``).
 ///
 /// The stylesheet writes its own, and `ReaderPageTests` holds each to this.
 ///
@@ -65,6 +66,10 @@ public struct HighlightTint: Equatable, Sendable {
     /// How much of the color shows over what's under it, in hundredths. Whole numbers, so that every platform makes the
     /// same color of it.
     public let percent: Int
+
+    /// The amber behind a passage that needs review, since its document has changed (`::highlight(frus-stale)`). It is no color
+    /// that a reader can give, and no export has it.
+    public static let needsReview = HighlightTint(red: 255, green: 149, blue: 0, percent: 30)
 
     /// The tint as a stylesheet writes it: `rgba(255,214,0,0.40)`.
     public var css: String { "rgba(\(red),\(green),\(blue),\(Self.hundredths(percent)))" }
