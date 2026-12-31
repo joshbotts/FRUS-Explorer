@@ -4010,8 +4010,8 @@ final class CollectionTemplateActionNamesTests: XCTestCase {
 /// ## What went wrong
 /// The editor went on showing the note and the heading it had opened with. And SwiftData saves every property of a model that
 /// changed, so one letter typed in the note, or a setting of the same row, put the old note back over the new one, on this
-/// device and then on the other. Before iOS 27.2 it also puts the collection's whole list of rows back, once the collection itself
-/// changes: a row that another device had added was then in no collection, on either device.
+/// device and then on the other. Under iOS 26.3 to 27.0 it also puts the collection's whole list of rows back, once the collection
+/// itself changes: a row that another device had added was then in no collection, on either device.
 ///
 /// ## How the other device is played
 /// The app changes the seeded collection's heading and note, and adds a heading under them, through a second context on its
@@ -4022,7 +4022,7 @@ final class CollectionTemplateActionNamesTests: XCTestCase {
 /// in the unit target, has the cases, and `OtherWritersTests` the rules.
 ///
 /// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s. For the row, the iPhone's is the one
-/// that guards: Apple mended the list in iOS 27.2.
+/// that guards: iOS 27.2 writes a list only where it changed here.
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation

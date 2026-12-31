@@ -342,8 +342,8 @@ writes; and requires the open editor to show it within 10 s. The first test then
 (`.answerCollection`) the app saves what the screens hold and writes the stored note over the heading, where the test reads
 it: the letter must be in the new note and not in the old one. The second adds a heading as a reader does, leaves the
 collection and opens it again: the row that the other device added must still be there. **For that row the iPhone's run is
-the guard, under iOS 27.0:** a save of a changed collection put its whole list of rows back as it was last read until Apple
-mended it in iOS 27.2, which the iPad here runs. **They're the only tests that fail if the app's launch stops starting
+the guard, under iOS 27.0:** there a save of a changed collection puts its whole list of rows back as it was last read, and
+under iOS 27.2, which the iPad here runs, it doesn't. **They're the only tests that fail if the app's launch stops starting
 `OtherWriters`** (`bootDownloadManager`): `AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start one
 themselves. *Not run yet: written on 2026-12-31, before their row's turn on the Mac.*
 

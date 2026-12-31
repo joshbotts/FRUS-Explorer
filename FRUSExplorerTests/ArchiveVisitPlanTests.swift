@@ -131,7 +131,7 @@ struct ArchiveVisitPlanTests {
         #expect(stored.targets?.first?.userNote == "newer" && stored.targets?.first?.tierId == tier)
         #expect(stored.name == "Berlin, 1948" && stored.inquiryText == "The airlift's arithmetic." && stored.documents?.count == 2)
 
-        // Before iOS 27.2 a save of a changed visit puts both of its lists back as they were last read here.
+        // Under iOS 26.3 to 27.0 a save of a changed visit puts both of its lists back as they were last read here.
         plan.name = "Berlin"
         try two.elsewhere(.anotherContainer) { other, _, _ in
             let theirs = try #require(try other.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)

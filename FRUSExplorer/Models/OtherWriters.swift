@@ -133,10 +133,10 @@ extension WorkingCorpus: TellsObservers {
 /// before there's a copy, theirs is taken.
 ///
 /// **A row added or deleted elsewhere comes in too,** by the collection it belongs to: the history says that the collection's list
-/// of entries changed. With something unsaved in the collection, the row is put into the list here, or taken out of it. A save would
-/// otherwise put the whole list back as it was last read here, on every system before 27.2, and the row that another device added
-/// would be in no collection, on every device (measured under iOS 26.3, 26.4, 26.5 and 27.0; 27.2 and macOS 27.3 write a list only
-/// where it changed here).
+/// of entries changed. With something unsaved in the collection, the row is put into the list here, or taken out of it. A save under
+/// iOS 26.3, 26.4, 26.5 or 27.0 would otherwise put the whole list back as it was last read here, and the row that another device
+/// added would be in no collection, on every device (measured). Under iOS 27.2 and macOS 27.3 a list is written only where it changed
+/// here. Apple's release notes don't say so, and no other version was at hand.
 ///
 /// A row that another writer *moves* to another collection is put into that one's list and left in this one's. To take it out here
 /// would clear the row's own end, and it would be in neither (measured on them all). So with something unsaved in the row or in

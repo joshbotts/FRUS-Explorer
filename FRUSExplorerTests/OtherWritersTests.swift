@@ -220,9 +220,9 @@ struct OtherWritersTests {
         #expect(stored.map(\.text) == ["newer 0", "newer 1", "older 2"] && stored[2].titleOverride == "The meeting")
     }
 
-    // The rows of a list. Before iOS 27.2 and macOS 27.2, a save of a collection that has changed puts its whole list back as it was
-    // last read here, and a row added since is left in no collection. So on those systems each of these fails without the mend, and
-    // on a later one, where Apple has mended it, they'd pass (measured under iOS 26.3, 26.4, 26.5, 27.0 and 27.2, and macOS 27.3).
+    // The rows of a list. Under iOS 26.3 to 27.0 a save of a collection that has changed puts its whole list back as it was last read
+    // here, and a row added since is left in no collection. There these fail without the mend. Under iOS 27.2 and macOS 27.3 they'd
+    // pass without it, since those write a list only where it changed here. So the run that guards it is one under iOS 27.0 or earlier.
 
     @Test("A row that another writer adds is in the collection a moment later, one it deletes is out, and a change saved here leaves it so",
           arguments: [false, true])
