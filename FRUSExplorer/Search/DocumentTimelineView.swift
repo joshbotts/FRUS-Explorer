@@ -33,6 +33,7 @@ import Charts
 /// Version history:
 ///   1.0 — Session 88
 ///   1.1 — 2026-12-29 (row L188, #2401): VoiceOver stops at each year of the chart, or at each decade where it shows more than ten
+///   1.2 — 2026-12-31 (row L200): a host can keep whether it's a chart or a list (`mode`), as Search does for a phone that is turned
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -77,6 +78,8 @@ struct DocumentTimelineView: View {
     let items: [Item]
     /// Called when the user taps a document row in list mode. Pass `nil` to disable tapping.
     var onSelect: ((Item) -> Void)? = nil
+    /// Chart or list, where the host keeps it for a view made in this one's place (row L200). It's this view's own otherwise.
+    var mode: Binding<DisplayMode>? = nil
 
     // MARK: - State
 
@@ -84,7 +87,10 @@ struct DocumentTimelineView: View {
     @State private var yearSections: [YearSection] = []
     @State private var undatedCount: Int = 0
     @State private var isLoading = true
-    @State private var displayMode: DisplayMode = .chart
+    @State private var ownMode: DisplayMode = .chart
+
+    /// Chart or list: the host's, where it keeps one.
+    private var displayMode: DisplayMode { mode?.wrappedValue ?? ownMode }
 
     // MARK: - Body
 
@@ -117,7 +123,7 @@ struct DocumentTimelineView: View {
         VStack(spacing: 0) {
             // Mode picker
             Picker(String(localized: "timeline.modePicker", defaultValue: "View mode"),
-                   selection: $displayMode) {
+                   selection: mode ?? $ownMode) {
                 // Each segment carries its name as its accessibility label (#1381). The Mac named the
                 // Word Cloud's unlabelled segments by their symbols' descriptions; these were not read.
                 Label(DisplayMode.chart.label, systemImage: "chart.bar")

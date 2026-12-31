@@ -899,7 +899,9 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
 ///
 /// `testTheResultsKeepTheirPlace` brings a result from further down to the top and turns the phone, turns it back, and turns it
 /// over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another
-/// result's. The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
+/// result's. `testTheOtherReadingsKeepTheirPlace` does the same for the Concordance, which it moves to the side first, and for the
+/// Timeline shown as a list: a turn makes those anew. The last looks at the title, which the field's place on its side puts at
+/// the left: upright it's in the middle again.
 ///
 /// ## Devices
 /// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
@@ -947,8 +949,8 @@ final class SearchOnItsSideTests: XCTestCase {
         app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL", iCloudOff: true)
         let screen = LayerScreen(app: app)
         findTheFixture(screen, "XXXL")
-        XCTAssertTrue(screen.fixtureRows.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the search listed nothing")
-        let atFirst = heading(of: screen.fixtureRows.firstMatch)
+        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the search listed nothing")
+        let atFirst = heading(of: results.firstMatch)
         /// Moves the list by a finger beside the rows' controls, up for more than zero, and lets it go at rest.
         func move(_ points: CGFloat) {
             let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: listTop() + (points > 0 ? 190 : 20)))
@@ -957,11 +959,11 @@ final class SearchOnItsSideTests: XCTestCase {
         }
         for _ in 0..<3 { move(160) }
         // The next to begin under the list's top is the one, brought to the top.
-        let next = screen.fixtureRows.allElementsBoundByIndex.first { $0.frame.minY > listTop() - 12 }
+        let next = results.allElementsBoundByIndex.first { $0.frame.minY > listTop() - 12 }
         let name = heading(of: try XCTUnwrap(next, "no result begins on the screen after a scroll"))
         XCTAssertNotEqual(name, atFirst, "the list didn't scroll")
         for _ in 0..<6 {
-            let row = screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name }
+            let row = results.allElementsBoundByIndex.first { heading(of: $0) == name }
             let left = try XCTUnwrap(row, "\(name) left the screen").frame.minY - listTop()
             guard abs(left) > 12 else { break }
             move(left)
@@ -978,17 +980,60 @@ final class SearchOnItsSideTests: XCTestCase {
         turn(onItsSide: false)
         requireTheSame("turned back")
 
-        let row = try XCTUnwrap(screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name })
+        let row = try XCTUnwrap(results.allElementsBoundByIndex.first { heading(of: $0) == name })
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.midX, dy: max(row.frame.minY, listTop()) + 30)).tap()
         let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Search', 'Back'}")).firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the result opened no document")
         turn(onItsSide: true)
         XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the document has no way back on its side")
         back.tap()
-        XCTAssertTrue(screen.fixtureRows.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the results didn't come back")
+        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the results didn't come back")
         requireTheSame("back from a document that was read on its side")
         turn(onItsSide: false)
         requireTheSame("and turned back")
+    }
+
+    /// The Concordance is as far to the side once the phone has been turned and turned back, and the Timeline is still a list.
+    func testTheOtherReadingsKeepTheirPlace() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(iCloudOff: true)
+        let screen = LayerScreen(app: app)
+        findTheFixture(screen, "the other readings")
+
+        read("Concordance", on: screen)
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Synthetic UI-test content'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: LayerScreen.patience), "the Concordance lists no line")
+        let edge = line.frame.minX
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX + 60, dy: line.frame.midY))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: 200, thenHoldForDuration: 0.4)
+        let moved = line.frame.minX
+        XCTAssertLessThan(moved, edge - 80, "the Concordance didn't move to the side")
+        turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertLessThan(line.frame.minX, edge - 40, "turned, the Concordance is back at its left edge")
+        turn(onItsSide: false)
+        Thread.sleep(forTimeInterval: 1.5)
+        print("[#2365] the Concordance's first line began at \(Int(edge)), at \(Int(moved)) moved aside, and at \(Int(line.frame.minX)) turned back")
+        XCTAssertEqual(line.frame.minX, moved, accuracy: 6, "turned back, the Concordance isn't where it was")
+
+        read("Timeline", on: screen)
+        let list = app.segmentedControls.buttons["List"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline has no List")
+        list.tap()
+        turn(onItsSide: true)
+        turn(onItsSide: false)
+        XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline didn't come back")
+        XCTAssertTrue(list.isSelected, "the Timeline is a chart again once the phone is turned")
+    }
+
+    /// Chooses another way of reading the results from the binoculars' menu.
+    private func read(_ reading: String, on screen: LayerScreen) {
+        let examine = screen.element("search.actions.examine")
+        XCTAssertTrue(examine.waitForExistence(timeout: LayerScreen.patience), "the actions have no binoculars")
+        examine.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", reading)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: LayerScreen.patience), "the menu has no \(reading)")
+        item.tap()
     }
 
     /// The title is in the middle of the bar when the phone has been turned and turned back.
@@ -1029,13 +1074,16 @@ final class SearchOnItsSideTests: XCTestCase {
         return max(field.exists ? field.frame.maxY : 0, list.exists ? list.frame.minY : 0)
     }
 
+    /// Every result of the fixture's six, top to bottom, where `LayerScreen.fixtureRows` is the three with vectors.
+    private var results: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'UI Test '")) }
+
     /// A result's heading: its label up to the first comma, as `LayerScreen` reads one.
     private func heading(of row: XCUIElement) -> String { String(row.label.prefix { $0 != "," }) }
 
     /// The first result with a line or more of itself between the list's top and the banner, and how far under that top it begins.
     private func resultAtTheTop(_ screen: LayerScreen) -> (name: String, under: CGFloat)? {
         let top = listTop(), foot = screen.element("tabShell.syncBanner").frame.minY
-        for row in screen.fixtureRows.allElementsBoundByIndex {
+        for row in results.allElementsBoundByIndex {
             let frame = row.frame
             if min(frame.maxY, foot) - max(frame.minY, top) > 30 { return (heading(of: row), frame.minY - top) }
         }

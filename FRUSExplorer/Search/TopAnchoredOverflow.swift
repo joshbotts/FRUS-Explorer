@@ -270,3 +270,150 @@ struct StandsInResults: ViewModifier {
             .onDisappear { place?.record(id, at: nil) }
     }
 }
+
+// MARK: - ReadingPlace
+
+/// How far a reading of the results other than the list has been scrolled, for the one made in its place when a phone is turned
+/// (row L200).
+///
+/// The list stays one view whatever the layout, and keeps its place itself (``KeepsPlaceInResults``). The Concordance, Collocates
+/// and the Timeline stand in a page that scrolls where the rows over them do, and in a column where the rows stay, so a turn makes
+/// each of them anew. The Concordance's lines have one height at every width, so the same offset is the same line, and as far to
+/// the side.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@MainActor
+final class ReadingPlace {
+    /// What the reading showed. Another search, page or order begins at its own top.
+    fileprivate(set) var shown: AnyHashable?
+    /// How far it had gone from its own top and left edge.
+    fileprivate(set) var offset = CGPoint.zero
+
+    /// Records how far a reading has gone.
+    func record(_ offset: CGPoint, of shown: AnyHashable) {
+        self.shown = shown
+        self.offset = offset
+    }
+
+    /// How far a reading that shows `shown` is to go: as far as the last one had, or nowhere where that showed something else.
+    func wayBack(to shown: AnyHashable) -> CGPoint? {
+        guard self.shown == shown, offset.x > 1 || offset.y > 1 else { return nil }
+        return offset
+    }
+}
+
+/// Puts a reading back where the reader had it, when it's made anew (``ReadingPlace``).
+struct KeepsReadingPlace: ViewModifier {
+    /// Where the last one stood. The host keeps it.
+    let place: ReadingPlace
+    /// What the reading shows.
+    let shown: AnyHashable
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.background { ReadingScroll(place: place, shown: shown).accessibilityHidden(true) }
+        #else
+        // A window on the Mac isn't turned, and its layout is one.
+        content
+        #endif
+    }
+}
+
+#if os(iOS)
+/// Finds the scroll view of the reading it's behind, notes how far that goes, and takes a new one back.
+///
+/// By UIKit, since the three readings are a table that scrolls both ways and two lists, and SwiftUI says how far a list has gone
+/// but can't be told where to put it.
+private struct ReadingScroll: UIViewRepresentable {
+    let place: ReadingPlace
+    let shown: AnyHashable
+
+    func makeUIView(context: Context) -> Follower { Follower(place: place, shown: shown) }
+    func updateUIView(_ follower: Follower, context: Context) { follower.shown = shown }
+
+    /// The view behind the reading, as big as it is.
+    final class Follower: UIView {
+        private let place: ReadingPlace
+        /// What the reading shows now. What is noted from here on is of that.
+        var shown: AnyHashable { didSet { if shown != oldValue { wayBack = nil } } }
+        /// Where the new reading is to go, until it's there.
+        private var wayBack: CGPoint?
+        private weak var reading: UIScrollView?
+        private var follows: NSKeyValueObservation?
+
+        init(place: ReadingPlace, shown: AnyHashable) {
+            self.place = place
+            self.shown = shown
+            wayBack = place.wayBack(to: shown)
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil, reading == nil else { return }
+            // The reading's own view comes up a moment after this one, and a lazy table learns how tall it is as it's drawn.
+            Task { [weak self] in
+                for wait in [20, 120, 400] {
+                    try? await Task.sleep(for: .milliseconds(wait))
+                    self?.goBack()
+                }
+                self?.wayBack = nil
+            }
+        }
+
+        private func goBack() {
+            guard window != nil, !bounds.isEmpty, let reading = reading ?? find() else { return }
+            if self.reading == nil { follow(reading) }
+            guard let wayBack, !reading.isDragging else { return }
+            let inset = reading.adjustedContentInset
+            let furthest = CGPoint(x: max(0, reading.contentSize.width + inset.left + inset.right - reading.bounds.width),
+                                   y: max(0, reading.contentSize.height + inset.top + inset.bottom - reading.bounds.height))
+            reading.contentOffset = CGPoint(x: min(wayBack.x, furthest.x) - inset.left, y: min(wayBack.y, furthest.y) - inset.top)
+            // In a page that scrolls, past the rows over the reading as well.
+            if wayBack.y > 1, let page = page() {
+                page.contentOffset.y = min(convert(CGPoint.zero, to: page).y - page.adjustedContentInset.top,
+                                           max(-page.adjustedContentInset.top,
+                                               page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height))
+            }
+        }
+
+        private func follow(_ reading: UIScrollView) {
+            self.reading = reading
+            follows = reading.observe(\.contentOffset) { [weak self] reading, _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.wayBack == nil, reading.window != nil else { return }
+                    self.place.record(CGPoint(x: reading.contentOffset.x + reading.adjustedContentInset.left,
+                                              y: reading.contentOffset.y + reading.adjustedContentInset.top), of: self.shown)
+                }
+            }
+        }
+
+        /// The page this stands in, where the rows over it scroll.
+        private func page() -> UIScrollView? {
+            sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+        }
+
+        /// The scroll view that lies over this view: in the page it stands in, or on its own screen, and never in a sheet over that.
+        private func find() -> UIScrollView? {
+            let screen = sequence(first: self as UIView, next: { $0.superview }).first { $0.superview is UIWindow }
+            guard let around = page() ?? screen else { return nil }
+            let own = convert(bounds, to: nil)
+            func all(_ view: UIView) -> [UIScrollView] {
+                view.subviews.flatMap { ($0 as? UIScrollView).map { [$0] } ?? all($0) }
+            }
+            return all(around).max { overlap(of: $0, with: own) < overlap(of: $1, with: own) }
+                .flatMap { overlap(of: $0, with: own) > own.width * own.height * 0.5 ? $0 : nil }
+        }
+
+        private func overlap(of view: UIView, with own: CGRect) -> CGFloat {
+            let shared = view.convert(view.bounds, to: nil).intersection(own)
+            return shared.isNull ? 0 : shared.width * shared.height
+        }
+    }
+}
+#endif

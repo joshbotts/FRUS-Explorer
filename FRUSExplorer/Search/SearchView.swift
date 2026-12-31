@@ -356,6 +356,10 @@ struct SearchView: View {
     #endif
     /// Whether the field stands where a phone on its side has it. It follows ``isOnItsSide`` while the field isn't being typed in.
     @State private var fieldIsOnItsSide = false
+    /// How far the reading that isn't the list has been scrolled, for the one that takes its place when the phone is turned.
+    @State private var readingPlace = ReadingPlace()
+    /// Whether the Timeline is a chart or a list, kept for the same reason.
+    @State private var timelineMode: DocumentTimelineView.DisplayMode = .chart
 
     /// The actions bar's glyph size, tracking `.title3` and capped at
     /// `FRUSTheme.barGlyphMaxScale` (#1307).
@@ -2123,7 +2127,9 @@ struct SearchView: View {
             .ignoresSafeArea(.keyboard)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.page, $0) }
             .onChange(of: leastResult) { rowsRoom.settle(least: leastResult) }
-            .onChange(of: showsRows) { _, shows in if !shows { measured(\.header, 0) } }
+            .onChange(of: showsRows) { _, shows in if !shows { measured(\.header, 0); timelineMode = .chart } }
+            // It begins as a chart each time it's opened, as it did while the choice was its own.
+            .onChange(of: showTimeline) { _, shows in if !shows { timelineMode = .chart } }
             .onChange(of: vm.resultSelection.isSelecting) { _, selecting in if !selecting { measured(\.pinned, 0) } }
             // Not under a reader who is typing: a field that is in use stands in the title's place either way.
             .task(id: isOnItsSide && !searchFieldFocused ? 1 : searchFieldFocused ? 2 : 0) {
@@ -2508,6 +2514,7 @@ struct SearchView: View {
                 order: Binding(get: { CollocationOrder(rawValue: collocationOrderRaw) ?? .evidence },
                                set: { collocationOrderRaw = $0.rawValue }),
                 isLoading: isLoadingCollocation)
+                .modifier(KeepsReadingPlace(place: readingPlace, shown: ["collocates", "\(vm.executedSearchVersion)", "\(collocationWindow)", collocationOrderRaw]))
         } else if showConcordance {
             ConcordanceView(scope: resultSetScope, page: concordance, searchHasWords: vm.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
                 // Open the line's document through the same path a list row uses, so a
@@ -2519,6 +2526,7 @@ struct SearchView: View {
                 }
             }
             .overlay { if isLoadingConcordance { ProgressView() } }
+            .modifier(KeepsReadingPlace(place: readingPlace, shown: ["concordance", "\(vm.executedSearchVersion)", "\(vm.currentPage)", concordanceSort.rawValue]))
         } else if showTimeline {
             // The bias caption, above the chart rather than below it — a distribution is read
             // before a footnote. It states that the SHAPE is skewed, which nothing else on
@@ -2550,8 +2558,10 @@ struct SearchView: View {
                     }) {
                         openResult(vm.makeEntry(from: r))
                     }
-                }
+                },
+                mode: $timelineMode
             )
+            .modifier(KeepsReadingPlace(place: readingPlace, shown: ["timeline", "\(vm.executedSearchVersion)", "\(timelineMode)"]))
         } else {
             resultsList
         }

@@ -476,3 +476,35 @@ struct ResultsPlaceTests {
         #expect(place.anchor(among: Self.page) == "d10")
     }
 }
+
+// MARK: - ReadingPlaceTests
+
+/// How far the reading made in another's place is to go (row L200). The turn itself is `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("Where a reading made anew is put")
+@MainActor
+struct ReadingPlaceTests {
+
+    @Test("The same reading of the same search goes as far as the last one had, down and sideways")
+    func theSameReading() {
+        let place = ReadingPlace()
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == nil, "nothing has been read yet")
+        place.record(CGPoint(x: 212, y: 640), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == CGPoint(x: 212, y: 640))
+        place.record(CGPoint(x: 212, y: 0), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == CGPoint(x: 212, y: 0), "at its top, but to the side")
+    }
+
+    @Test("Another reading, search, page or order begins at its own top, and so does one that had not been scrolled",
+          arguments: [["collocates", "3", "0", "leftContext"], ["concordance", "4", "0", "leftContext"],
+                      ["concordance", "3", "1", "leftContext"], ["concordance", "3", "0", "document"]])
+    func anotherReading(shown: [String]) {
+        let place = ReadingPlace()
+        place.record(CGPoint(x: 0, y: 640), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: shown) == nil)
+        place.record(.zero, of: shown)
+        #expect(place.wayBack(to: shown) == nil)
+    }
+}
