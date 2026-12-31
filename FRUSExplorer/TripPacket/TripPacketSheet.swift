@@ -144,7 +144,9 @@ struct TripPacketSheet: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    #if os(macOS)
     @Environment(\.dismiss) private var dismiss
+    #endif
 
     /// Why there is no packet, when there is none — each state names its actual cause.
     enum UnavailableReason {
@@ -183,7 +185,7 @@ struct TripPacketSheet: View {
         // Options menu beside the title, both Shares and Done in the bottom bar.
         VStack(spacing: 0) {
             HStack {
-                Text(sheetTitle)
+                Text(String(localized: "packet.title", defaultValue: "Archives Visit"))
                     .font(.headline)
                 Spacer()
                 if model != nil {
@@ -208,31 +210,24 @@ struct TripPacketSheet: View {
         }
         .frame(minWidth: 620, minHeight: 640)
         #else
-        NavigationStack {
-            content
-                .navigationTitle(sheetTitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "common.done", defaultValue: "Done")) { finish() }
-                    }
-                    if model != nil {
-                        ToolbarItem(placement: .secondaryAction) { optionsMenu }
-                    }
-                    if let packet {
-                        ToolbarItem(placement: .primaryAction) { textShareLink(packet) }
-                    }
-                    if let packetPDF {
-                        ToolbarItem(placement: .primaryAction) { pdfShareLink(packetPDF) }
-                    }
+        // A page of the sheet the visit is in, which Back closes (row L200, #2420). It was a sheet of its own, so from a project's
+        // home three stood on one another.
+        content
+            .navigationTitle(String(localized: "packet.page.title", defaultValue: "Packet"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let packet {
+                    ToolbarItem(placement: .primaryAction) { textShareLink(packet) }
                 }
-        }
+                if let packetPDF {
+                    ToolbarItem(placement: .primaryAction) { pdfShareLink(packetPDF) }
+                }
+                if model != nil {
+                    ToolbarItem(placement: .secondaryAction) { optionsMenu }
+                }
+            }
+            .onDisappear { commitTopic() }
         #endif
-    }
-
-    /// The sheet's title, for both platforms' chrome.
-    private var sheetTitle: String {
-        String(localized: "packet.title", defaultValue: "Archives Visit")
     }
 
     /// The packet with its topic editor, or the state that says why there is none, together with
@@ -314,17 +309,23 @@ struct TripPacketSheet: View {
         }
     }
 
-    /// Closes the sheet: Done on both platforms, and Return on the Mac, where Done is the default
-    /// button (#1377). A topic edit still inside ``scheduleTopicRender()``'s half-second debounce
-    /// is committed first, so closing never races the debounce for what was just typed.
-    private func finish() {
+    /// Writes a topic edit still inside ``scheduleTopicRender()``'s half-second debounce, as the packet closes: on **Done** in
+    /// the Mac's sheet, and as the page leaves on iPhone and iPad. So closing never races the debounce for what was just typed.
+    private func commitTopic() {
         topicRenderTask?.cancel()
         if let model,
            TripPacketTopicSentence.isUncommitted(draft: topicDraft, edited: model.topicSentence.edited) {
             applyTopicEdit()
         }
+    }
+
+    #if os(macOS)
+    /// Closes the sheet: **Done**, and Return, since Done is the default button (#1377).
+    private func finish() {
+        commitTopic()
         dismiss()
     }
+    #endif
 
     /// The repositories the built model can scope or draft for, in section order — the list the
     /// packet's header counts, with the plan's exclusions applied

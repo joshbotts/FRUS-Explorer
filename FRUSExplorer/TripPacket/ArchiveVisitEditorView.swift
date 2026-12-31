@@ -391,13 +391,12 @@ struct ArchiveVisitEditorView: View {
         .sheet(isPresented: $showTiers, onDismiss: { bump() }) {
             ArchiveVisitTierSheet(plan: plan)
         }
-        .sheet(isPresented: $showShare) {
-            // The plan's project's CURRENT question — not a seed (the topic is the plan's own
-            // `inquiryText`), only what the sheet's caption compares the field against (#1366).
-            TripPacketSheet(plan: plan, title: plan.displayName,
-                            researchQuestion: plan.owningProject(in: modelContext)?.researchQuestion)
-                .environment(appState)
-        }
+        #if os(macOS)
+        .sheet(isPresented: $showShare) { packet }
+        #else
+        // In the visit's own sheet, with Back (row L200, #2420). Every host here gives the editor a stack.
+        .navigationDestination(isPresented: $showShare) { packet }
+        #endif
         // An alert, not a confirmation dialog: it is asked from the ⋯ menu, which is gone by the
         // time it presents, so on iPad a dialog could only point its popover at the whole editor
         // (#1357's class). An alert is centred and anchored to nothing.
@@ -439,6 +438,15 @@ struct ArchiveVisitEditorView: View {
         #if os(macOS)
         .asksToDelete(.archivesVisit, isPresented: $showDeleteConfirm, onDelete: deletePlan)
         #endif
+    }
+
+    /// The plan's packet: a sheet on the Mac, and on iPhone and iPad the next page of the sheet this plan is in.
+    private var packet: some View {
+        // The plan's project's CURRENT question — not a seed (the topic is the plan's own
+        // `inquiryText`), only what the packet's caption compares the field against (#1366).
+        TripPacketSheet(plan: plan, title: plan.displayName,
+                        researchQuestion: plan.owningProject(in: modelContext)?.researchQuestion)
+            .environment(appState)
     }
 
     /// Deletes the plan and closes it, once the reader confirms.
@@ -592,7 +600,7 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// Opens the packet sheet. Every Export packet control runs this one action — the toolbar
+    /// Opens the packet. Every Export packet control runs this one action — the toolbar
     /// button, the iPhone menu's item and the Mac ⋯ menu's (#1378) — so none of them can come to
     /// do something the others do not.
     private func exportPacket() {
