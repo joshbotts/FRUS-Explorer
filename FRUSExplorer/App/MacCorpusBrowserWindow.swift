@@ -1811,6 +1811,7 @@ private struct CorpusVolumeDownloadingView: View {
 ///          contents (`VolumeColumnRoom`), and has a least height of its own, so that nothing pushes the title up
 ///   1.20 — 2026-12-29 (row L205): a volume published since the app was made says so under its title (`NewVolumeLine`)
 ///   1.21 — 2026-12-29 (row L211): so does one that has gained a chapter since, with *Update Volume* where this copy lacks it
+///   1.22 — 2026-12-31 (row L210): an index that can't be read doesn't make its volume one that isn't indexed
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -2109,7 +2110,7 @@ private struct CorpusVolumeDetailView: View {
         // (per-section document lists, search scoping, connections).
         isInterrupted = appState.interruptedVolumeIds.contains(volume.volumeId)
         if let pipeline = appState.indexingPipeline {
-            isVolumeIndexed = (try? pipeline.isVolumeIndexed(volume.volumeId)) == true
+            isVolumeIndexed = (try? pipeline.isVolumeIndexed(volume.volumeId)) ?? appState.isVolumeIndexed(volume.volumeId)
         } else {
             isVolumeIndexed = false
         }
@@ -2615,6 +2616,7 @@ private struct DiscoveredMetadataRow: View {
 ///   1.10 — 2026-12-23 (row L175, the owner's answer 820): Persons and Sources wait for the index as a chapter does, and say
 ///          that the volume has the list
 ///   1.11 — 2026-12-29 (row L198): a section whose documents the index couldn't be read for says so, with Retry, as Browse does
+///   1.12 — 2026-12-31 (row L210): so does a list of persons or of sources, which read *Not Indexed Yet*
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2744,11 +2746,14 @@ private struct CorpusSectionDocumentView: View {
         .task(id: LoadKey(finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0], isGone: isGone)) {
             await findSection()
             // Skip the document-list fetch for sections handled by dedicated views. The two lists are in the index, which
-            // is asked whether it has this one (row L175, the owner's answer 820).
+            // is asked whether it has this one (row L175, the owner's answer 820). Where it can't say, what the app knows of
+            // the volume stands, and the list's own read says that it failed (row L210).
             if canReadSectionDirectly {
                 isLoading = false
             } else if let list = SectionNeedsIndex(section).list {
-                volumeIndexed = (try? appState.indexingPipeline?.canShow(list, of: volumeId)) == true
+                volumeIndexed = appState.indexingPipeline.map {
+                    (try? $0.canShow(list, of: volumeId)) ?? appState.isVolumeIndexed(volumeId)
+                } ?? false
                 isLoading = false
             } else {
                 await loadDocuments()
