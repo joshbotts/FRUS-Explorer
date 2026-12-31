@@ -281,6 +281,7 @@ struct FilterSearchScopeTests {
         #expect(base.direction == .rankByMeaning && vm.searchMode == .meaning)
         #expect(vm.listCanHoldFrontMatter(in: vm.searchMode))
         #expect(vm.hasActiveFilters, "front matter is left out of the held list, and nothing on the screen says so")
+        #expect(vm.activeNarrowings.map(\.id) == ["frontMatter"], "the chip goes where the glyph does (row L200)")
         // What the list reads besides, a question still doesn't.
         vm.includeFrontMatter = true
         vm.includeNotes = false

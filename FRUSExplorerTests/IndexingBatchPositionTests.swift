@@ -263,6 +263,7 @@ struct IndexingBatchCountTests {
 ///
 /// Version history:
 ///   1.0 — #1757: initial implementation
+///   1.1 — 2026-12-31 (row L200): in a UI test it opens by itself only for one that asks
 @Suite("The FRUS Research Guide's first-queue sheet is claimed by one window and spent when it shows (#1757)")
 @MainActor
 struct IndexingGuideClaimTests {
@@ -333,6 +334,31 @@ struct IndexingGuideClaimTests {
         #expect(!state.releaseIndexingGuideClaim(for: Self.windowA),
                 "a Guide on screen is not withdrawn when its queue ends")
     }
+
+    #if DEBUG
+    /// Row L200: the first launch on a new simulator indexes a UI suite's volume, and the Guide then opened over the suite's first
+    /// test. It opens there only for a test that asks for it, and it opens for a reader as it did.
+    @Test("In a UI test the Guide doesn't open by itself unless the test asks for it")
+    func theGuideStaysClosedInAUITest() throws {
+        let asks = UITestBrowseSeams.showGuideKey
+        #expect(asks == "FRUS_UI_TEST_SHOW_GUIDE")
+        #expect(!UITestBrowseSeams.keepsTheGuideClosed(in: [:]), "a reader's own launch")
+        #expect(!UITestBrowseSeams.keepsTheGuideClosed(in: [asks: "1"]))
+        #expect(UITestBrowseSeams.keepsTheGuideClosed(in: ["FRUS_UI_TEST_MODE": "1"]))
+        #expect(UITestBrowseSeams.keepsTheGuideClosed(in: ["FRUS_UI_TEST_MODE": "1", asks: "0"]))
+        #expect(!UITestBrowseSeams.keepsTheGuideClosed(in: ["FRUS_UI_TEST_MODE": "1", asks: "1"]))
+        #expect(!UITestBrowseSeams.keepsTheGuideClosed(), "these tests' own process is no UI test's")
+
+        // The shell asks before it counts down to the Guide, in a debug build alone. The banners' own link still opens it.
+        let shell = try Self.code("MainTabView.swift")
+        let due = try #require(shell.firstIndex(of: "private var isDue: Bool {"), "the shell no longer decides when the Guide is due")
+        #expect(shell[(due + 1)...(due + 3)].joined(separator: "\n") == """
+            #if DEBUG
+            if UITestBrowseSeams.keepsTheGuideClosed() { return false }
+            #endif
+            """)
+    }
+    #endif
 
     // MARK: Where the Guide hangs
 

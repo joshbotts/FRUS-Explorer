@@ -43,6 +43,7 @@ import XCTest
 ///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
 ///          button's words end
 ///   1.1 — 2026-12-28 (row L182): a target's boxes; and each launch waits out the app's guide, as the download suites do
+///   1.2 — 2026-12-31 (row L200): ``EditingWhileIndexingTests``, a list in *Edit* while the app is indexing
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -428,5 +429,145 @@ final class ArchivesVisitPlanTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+// MARK: - EditingWhileIndexingTests (row L200)
+
+/// A list in *Edit* while the app is indexing: a row's round minus opens its **Delete**, and that stays until it's touched.
+///
+/// Row L182 found it in a visit's *Priority Tiers*, on an iPhone 17 with the whole library to index: the rows slid aside and
+/// back as volumes finished, and **Delete** was gone before it could be tapped, five times of five, in 1.1.1 as well. The visit
+/// behind the sheet read every volume's state in its own body, so each volume that finished drew it, and the sheet over it,
+/// again.
+///
+/// ## The fixture
+/// No library is needed. `FRUS_UI_TEST_BUSY_INDEX` has the app report a volume finished every second, for as long as it runs
+/// (`UITestBrowseSeams.keepIndexing(in:)`), and the lists are the seeded visit's and the seeded collection's.
+///
+/// ## Devices
+/// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 600 s a test. Nothing skips.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@MainActor
+final class EditingWhileIndexingTests: XCTestCase {
+
+    /// XCTest's first check of a slow query waits a second; see `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+    /// How long **Delete** has to stay: four volumes finish meanwhile.
+    private static let fourVolumes: TimeInterval = 4
+
+    private var app: XCUIApplication!
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    /// A visit's tier, whose **Delete** only asks.
+    func testATiersDeleteStaysOpen() throws {
+        launch(["FRUS_UI_TEST_SEED_VISIT": "1"], startingOn: .research)
+        XCTAssertTrue(navigator.select(.research).tapped, "no Research tab")
+        let visits = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Archives Visits")).firstMatch
+        XCTAssertTrue(visits.waitForExistence(timeout: Self.patience), "Research shows no Archives Visits. Texts: \(texts())")
+        visits.tap()
+        // `UITestVisitSeeder`'s names, repeated because a UI-test target can't import the app.
+        let plan = element(beginning: "UI Test Archives Visit")
+        XCTAssertTrue(plan.waitForExistence(timeout: Self.patience), "the seeded plan is not listed")
+        plan.tap()
+        let bar = app.navigationBars["Archives Visit"]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "the plan did not open")
+        // The plan's menu: **Menu** on an iPhone, and **More** on an iPad.
+        let menu = bar.buttons.matching(NSPredicate(format: "label IN {'Menu', 'More'}")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.patience), "the plan's bar has no menu")
+        menu.tap()
+        let tiers = app.buttons["Priority Tiers…"].firstMatch
+        XCTAssertTrue(tiers.waitForExistence(timeout: Self.patience), "the menu has no Priority Tiers…")
+        tiers.tap()
+        let sheet = app.navigationBars["Priority Tiers"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: Self.patience), "Priority Tiers… opened nothing")
+
+        try openTheFirstDelete(in: sheet, named: "A tier").tap()
+        XCTAssertTrue(app.staticTexts["Delete “Read first”?"].firstMatch.waitForExistence(timeout: Self.patience),
+                      "the tier's Delete asked nothing. Texts: \(texts())")
+    }
+
+    /// A collection's document at its defaults, which **Delete** takes at once.
+    func testACollectionRowsDeleteStaysOpen() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections)
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
+        // `UITestProjectSeeder.collectionName`.
+        let collection = app.collectionViews.staticTexts["UI Test Unattached Collection"].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "the seeded collection is not listed")
+        collection.tap()
+        let document = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'UI Test Document One'")).firstMatch
+        XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
+
+        try openTheFirstDelete(in: app, named: "A document").tap()
+        XCTAssertTrue(document.waitForNonExistence(timeout: Self.patience), "the document's Delete did nothing")
+    }
+
+    // MARK: - Steps
+
+    private func launch(_ environment: [String: String], startingOn tab: TabDestination) {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_BUSY_INDEX"] = "1"
+        for (key, value) in environment { app.launchEnvironment[key] = value }
+        app.launchArguments = UITestLaunch.arguments(startingOn: tab)
+        app.launch()
+        // Without this the test would pass over an app at rest.
+        let banner = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Volume [0-9]+ of [0-9]+")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: Self.patience), "the app isn't indexing. Texts: \(texts())")
+    }
+
+    /// Presses **Edit**, then a row's round minus, and requires the **Delete** it opens to stay while four volumes finish.
+    ///
+    /// - Parameters:
+    ///   - place: Where **Edit** is.
+    ///   - row: What the row is, for a failure.
+    /// - Returns: The **Delete**, still open.
+    private func openTheFirstDelete(in place: XCUIElement, named row: String) throws -> XCUIElement {
+        let edit = place.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: Self.patience), "there is no Edit. Texts: \(texts())")
+        edit.tap()
+        // The round minus beside a row: an image, or a button that VoiceOver reads as "Remove" and the row's name.
+        let image = app.collectionViews.images["remove"].firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove'")).firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 10) || button.exists, "Edit shows no way to delete a row. Tree:\n\(app.debugDescription)")
+        (image.exists ? image : button).tap()
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "\(row)'s round minus opened no Delete")
+        let opened = Date()
+        while Date().timeIntervalSince(opened) < Self.fourVolumes {
+            XCTAssertTrue(delete.exists, """
+                \(row)'s Delete was gone after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s, with the app indexing
+                """)
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "\(row)'s Delete after four volumes"
+        shot.lifetime = .keepAlways
+        add(shot)
+        return delete
+    }
+
+    /// The text that begins with `name`, or whatever else reads it: a row can be read as one button.
+    private func element(beginning name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    private func texts() -> String {
+        app.staticTexts.allElementsBoundByIndex.prefix(40).map { "\"\($0.label)\"" }.joined(separator: ", ")
     }
 }

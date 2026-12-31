@@ -608,6 +608,28 @@ struct IOSFacetNarrowingTests {
         #expect(Set(vm.activeNarrowings.map(\.id)) == ["date", "type"])
     }
 
+    /// Row L200: *Include front matter*, turned off in Filters, lit the filter glyph and had no chip, so with Filters closed nothing
+    /// on the screen said what was left out or took it back.
+    @Test("Front matter left out has a chip, which brings it back, wherever the list can hold front matter")
+    func frontMatterLeftOutHasAChip() async throws {
+        let (dir, vm) = try await makeViewModel()
+        defer { cleanUp(dir) }
+
+        vm.includeFrontMatter = false
+        vm.documentTypeFilter = .documentsOnly
+        #expect(vm.activeNarrowings.map(\.label) == ["Documents only", "No front matter"])
+        // A question to the series finds none, so there it narrows nothing, and the glyph isn't lit for it either.
+        vm.searchMode = .meaning
+        #expect(vm.activeNarrowings.map(\.id) == ["type"])
+        vm.searchMode = .keywords
+
+        vm.clearNarrowing("frontMatter")
+        #expect(vm.includeFrontMatter && vm.searchParameters.includeFrontMatter, "the chip's ✕ left front matter out")
+        #expect(vm.activeNarrowings.map(\.id) == ["type"], "and took nothing else with it")
+        vm.documentTypeFilter = .all
+        #expect(!vm.hasActiveFilters)
+    }
+
     @Test("An unknown identifier is ignored rather than clearing something else")
     func unknownClearIsANoOp() async throws {
         let (dir, vm) = try await makeViewModel()

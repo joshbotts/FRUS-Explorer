@@ -1025,6 +1025,34 @@ struct TripPacketEntryPointParityTests {
             """)
     }
 
+    /// **A volume finishing indexing draws neither the open editor nor the tiers' list again** (row L200). The key above reads
+    /// every volume's state, which changes as each one finishes. Read in the editor's own body it drew the editor again, and with
+    /// it the sheet over it, so in *Priority Tiers* a row's **Delete** was gone before it could be tapped while the app was
+    /// indexing. The key is read behind the editor now, and the list is a view of its own that holds the plan alone.
+    /// `EditingWhileIndexingTests` taps that **Delete** on a device; this says where the reads have to stay.
+    ///
+    /// A source scan, comments stripped: the same answer on every test destination.
+    @Test("What every volume changes is read behind the editor, and the tiers' list holds the plan alone (row L200)")
+    func indexingDrawsNoOpenListAgain() throws {
+        var editor = Self.strippingComments(
+            try Self.source("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift"))
+        let list = try #require(Self.body(after: "private struct ArchiveVisitTierList: View", in: editor),
+                                "the tiers' list is no longer a view of its own")
+        for read in ["appState", "dismiss", "dynamicTypeSize"] {
+            #expect(!editor[list].contains(read), "the tiers' list reads \(read), which changes while a reader edits it")
+        }
+        // Taken from the end of the file back, so that each range still stands when it's used.
+        for reader in ["private func derive() async", "private struct DerivationWatch: View"] {
+            let body = try #require(Self.body(after: reader, in: editor), "the editor no longer declares «\(reader)»")
+            #expect(editor[body].contains("appState.indexedVolumeIds"), "«\(reader)» doesn't read what it's left out for")
+            editor.removeSubrange(body)
+        }
+        for read in ["appState.indexedVolumeIds", "appState.finishedIndexingPasses", "currentIndexingProgress", "indexingBatch"] {
+            #expect(!editor.contains(read), "the editor's own body reads \(read), so each volume draws it and what stands over it again")
+        }
+        #expect(editor.contains(".background { DerivationWatch(plan: plan, revision: revision, derive: derive) }"))
+    }
+
     /// **A derivation that a newer one has replaced writes nothing** (row L162, the owner's answer 732). A key that
     /// moves cancels the run before it, and that run still ends its queries, so an old run that ended last would leave
     /// the plan's old targets on screen. Each of `derive()`'s three writes asks first, and so does the flag that
