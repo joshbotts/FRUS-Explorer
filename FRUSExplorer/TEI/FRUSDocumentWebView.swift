@@ -472,6 +472,10 @@ extension FRUSDocumentRenderModel {
 /// A change of the text's size, the column's width, the appearance or the lines under the highlights draws the page again
 /// too, and since L201 keeps the place in the same way. Until then each took the reader to the document's top.
 ///
+/// A page remembers the letter it landed by, and gives it again as long as it stands where it landed. Without that the reader
+/// climbed: the letter lands somewhere along its new line, and the first letter in view is then that line's own, which is a
+/// little further up the document. Five changes of text size and back took an iPhone's page up a line (L201).
+///
 /// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
 /// is first drawn, so that the document's top doesn't show on the way, and again once its images are in.
 ///
@@ -503,8 +507,10 @@ enum ReaderPlace {
     /// The script that reads the place on the page shown: JSON for ``page(_:landingOn:)``, or `null` at the page's top.
     static let read = """
     (() => {
-      if (window.scrollY <= 0) { return null; }
       \(box)
+      const landed = window.FRUSLanding, stands = landed ? box(landed.place.offset) : null;
+      if (stands && Math.abs(stands.top - landed.top) < 1) { return JSON.stringify(landed.place); }
+      if (window.scrollY <= 0) { return null; }
       let low = 0, high = map.length;
       while (low < high) {
         const middle = (low + high) >> 1, rect = box(middle);
@@ -537,6 +543,7 @@ enum ReaderPlace {
             const y = rect ? window.scrollY + rect.top - place.top
                            : document.documentElement.scrollHeight - place.fromEnd;
             window.scrollTo(0, Math.max(0, y));
+            if (rect) { window.FRUSLanding = { place, top: box(place.offset).top }; }
           };
           land();
           window.addEventListener('load', land);

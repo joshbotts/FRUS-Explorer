@@ -1194,6 +1194,47 @@ struct SameDocumentDrawnAgainTests {
         }
     }
 
+    /// Seen on an iPhone 17 in the row's own trial: each new page took the first letter of its top line for the place, and the
+    /// letter it had landed by was further along that line. So the reader climbed a line in four changes.
+    @Test("Through all of iOS's text sizes and back the page is where it was, to the letter")
+    func thereAndBackIsTheSamePlace() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            // Several places down the document, since a letter at the start of its line at every size would show nothing.
+            for down in [1_130.0, 2_500, 3_770] {
+                _ = try await page.scroll(to: down)
+                let start = try await page.firstInView()
+                for (size, points) in [(DynamicTypeSize.xLarge, 16), (.xxLarge, 17), (.xxxLarge, 19), (.accessibility1, 23), (.accessibility2, 27),
+                                       (.accessibility3, 33), (.accessibility4, 39), (.accessibility5, 44), (.large, 14)] as [(DynamicTypeSize, Double)] {
+                    page.setSystemTextSize(size)
+                    try #require(try await page.shown(when: { $0.textSize == points }).textSize == points)
+                }
+                // Measured on the page, and not asked of what it remembers.
+                let end = try await page.shown(start.word)
+                #expect(abs(end.top - start.top) < Self.tolerance,
+                        "\(down) down, “\(start.word)” stood \(start.top) below the view's top, and now \(end.top)")
+            }
+        }
+    }
+
+    @Test("A reader who scrolls between two changes of size keeps the new line, and not the one before")
+    func aScrollBetweenTwoChangesCounts() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            _ = try await page.scroll(to: 1_130)
+            let first = try await page.firstInView()
+            page.setSystemTextSize(.xxxLarge)
+            try #require(try await page.shown(when: { $0.textSize == 19 }).textSize == 19)
+            _ = try await page.scroll(to: 4_000)
+            let second = try await page.firstInView()
+            try #require(second.word != first.word, "precondition: another place")
+            page.setSystemTextSize(.accessibility1)
+            let after = try await page.shown(second.word, when: { $0.textSize == 23 })
+            try #require(after.textSize == 23)
+            #expect(abs(after.top - second.top) < Self.tolerance, "\(second.word) stood \(second.top) down the view, and now \(after.top)")
+        }
+    }
+
     /// The slider in Control Center passes through the sizes between, and each asks for the page before the last has loaded.
     @Test("The line stays through several sizes one straight after another")
     func aRunOfSizesKeepsTheLine() async throws {
