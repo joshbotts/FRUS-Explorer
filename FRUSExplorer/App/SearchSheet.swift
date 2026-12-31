@@ -997,12 +997,12 @@ struct MacSearchWindowView: View {
 
     /// The search Save this search saves: the window's parameters with the submitted words in them, which
     /// `MacSearchViewModel` keeps apart, in `submittedQuery`; and inside a working corpus, with every document of the corpus
-    /// (row L195, `SearchParameters.savedInsideAll(of:in:)`).
+    /// (row L195, `SearchParameters.savedInsideAll(of:projectGate:in:)`).
     private var parametersToSave: SearchParameters {
         var parameters = searchVM.parameters
         let words = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
         parameters.keywords = words.isEmpty ? nil : words
-        return parameters.savedInsideAll(of: searchVM.appliedSet, in: modelContext)
+        return parameters.savedInsideAll(of: searchVM.appliedSet, projectGate: searchVM.filterVM?.projectDocumentGate, in: modelContext)
     }
 
     // MARK: - Scope Row
