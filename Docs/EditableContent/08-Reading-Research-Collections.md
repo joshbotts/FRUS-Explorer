@@ -5582,7 +5582,7 @@ a central-file class further down the ranking
 <!-- END SOURCE: archival.export.caveat.notes.rest.class.further -->
 
 #### ranked by meaning (on-device model), not by keywords — the…
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 456–457 | key: appendix.scope.semantic -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 457–458 | key: appendix.scope.semantic -->
 
 ranked by meaning, not by keywords; the search’s words did not have to appear
 
@@ -5592,13 +5592,13 @@ ranked by meaning, not by keywords; the search’s words did not have to appear
 <!-- #1577 lane 1 (2026-10-10): the method appendix's second phrase for a Meaning search that ran inside
      a document set, after the phrase above. %@ is the set's size with its noun ("212 documents").
      The second text is for a set that held no documents. -->
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 730–731 | key: appendix.scope.semantic.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 752–753 | key: appendix.scope.semantic.within %@ -->
 
 ranked inside a set of %@, not across the whole series
 
 <!-- END SOURCE: appendix.scope.semantic.within %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 461–462 | key: appendix.scope.semantic.within.empty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 462–463 | key: appendix.scope.semantic.within.empty -->
 
 ranked inside a set that held no documents
 
@@ -7199,7 +7199,7 @@ At least %1$@ documents in %2$@ this server does not serve read as close to this
 *The Research tab's empty states, Project Home's captions and footers, the project editor, and the history and session-log states.*
 
 #### Research logging is off, so new activity is not being…
-<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 312–313 | key: history.logging.off -->
+<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 313–314 | key: history.logging.off -->
 
 Research logging is off, so new activity is not being recorded. Turn it back on in Settings under Research Sessions.
 

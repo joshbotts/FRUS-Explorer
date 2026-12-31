@@ -3053,8 +3053,9 @@ extension CodingStandardsAuditTests {
         DeviceCountLine(row: 7, retired: "analytics.scope.menu.help.indexed", key: "analytics.scope.menu.help",
                         text: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.",
                         declarations: 1),
-        DeviceCountLine(row: 8, retired: "wordcloud.info.tap.detail", key: "wordcloud.info.tap.detail.v2",
-                        text: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.",
+        // Reworded for row L194 (the owner's answer 1023): the menu gained two items, and says every form it looks for.
+        DeviceCountLine(row: 8, retired: "wordcloud.info.tap.detail.v2", key: "wordcloud.info.tap.detail.v3",
+                        text: "Charts how often the word appears in all the volumes you’ve indexed, in Corpus Analytics. The word’s menu can also search those volumes for it, and can chart it or search for it in this cloud’s documents alone. A cloud counts “said” under “say,” so all of these look for every form of the word that the cloud counts. Search’s field then reads: say OR said.",
                         declarations: 1),
         DeviceCountLine(row: 9, retired: "wordcloud.info.shows.detail.v2", key: "wordcloud.info.shows.detail.v3",
                         text: "The meaningful terms in the chosen scope: a document, volume, subseries, collection, tag, saved search, volume scope, working corpus, subject, date range, or all the volumes you’ve indexed. A cloud counts everything printed with a document, including its source note and footnotes, so some of the words are the editors’. Frequency and Distinctive choose what the sizes mean.",
@@ -3215,6 +3216,8 @@ extension CodingStandardsAuditTests {
 ///         blocks, so `coverageBaseline` loses the old ones, and its ceiling goes 427 → 425
 ///   1.11 — L192: *Add Highlighted Passages*' texts have blocks, so `coverageBaseline` loses
 ///         `collection.addHighlights.empty.detail`, and its ceiling goes 425 → 424
+///   1.12 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
+///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 424 → 423
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3725,7 +3728,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 424
+    static let coverageBaselineCeiling = 423
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4010,7 +4013,6 @@ extension CodingStandardsAuditTests {
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
         #"search.corpus.save.help"#,
-        #"search.corpusScope.clear.help"#,
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
         #"search.meaning.placeholder"#,

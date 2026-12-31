@@ -632,6 +632,8 @@ private struct ChartStopsLayout: ViewModifier {
 ///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — the menu's help names all it offers, subjects and
 ///          the reader's volume scopes among them, in one text for every host
 ///   1.5 — 2026-12-29: row L188 — its menu has one arrow on the Mac, the label's
+///   1.6 — 2026-12-30: row L194 (the owner's answers 1015 and 1023) — *Your Research* at the end of the menu, for a host that
+///          can count a set of documents, which is Corpus Analytics alone (`readerSets`)
 struct AnalyticsScopeBar: View {
 
     /// What the scope with nothing narrowed counts, which differs by host (row Copy-2a, the owner's
@@ -669,12 +671,18 @@ struct AnalyticsScopeBar: View {
         }
     }
 
-    /// The menu's help: what it offers. One text for every host since row L176; there were two, each naming its own
-    /// whole scope and leaving out subjects and the reader's volume scopes, which the menu has offered since #258 and
-    /// #1040.
-    static var menuHelp: String {
-        String(localized: "analytics.scope.menu.help",
-               defaultValue: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.")
+    /// The menu's help: what it offers. One text for every host that counts volumes since row L176; there were two, each
+    /// naming its own whole scope and leaving out subjects and the reader's volume scopes, which the menu has offered since
+    /// #258 and #1040. Corpus Analytics' menu has the reader's sets too since row L194, and its help names them.
+    ///
+    /// - Parameter withReaderSets: Whether the menu has *Your Research*.
+    /// - Returns: The help.
+    static func menuHelp(withReaderSets: Bool) -> String {
+        withReaderSets
+            ? String(localized: "analytics.scope.menu.help.sets",
+                     defaultValue: "Count only what you choose: a subseries, a volume, a subject, or one of your volume scopes, tags, collections, working corpora, or saved searches.")
+            : String(localized: "analytics.scope.menu.help",
+                     defaultValue: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.")
     }
 
     /// Shared app state — for the Topic-index door (#1040). `@Environment` is safe here for the
@@ -713,6 +721,12 @@ struct AnalyticsScopeBar: View {
     /// the semantic map opened from a document, and the Research Guide's own Archival sheet — the
     /// nested one, where the door has two sheets to close and `ArchivalAnalyticsView` closes both.)
     var onNavigateAway: (() -> Void)? = nil
+    /// What the host does with one of the reader's own sets, or `nil` for a host that counts volumes alone: the menu then has
+    /// no *Your Research*.
+    ///
+    /// Under a set the host hands the bar no volumes rather than none (`[]`), so that the bar's label is the set's name and not
+    /// the whole scope's, as the semantic map does.
+    var readerSets: ReaderSetsSection.Choice? = nil
 
     /// The distinct subseries spanned by the indexed corpus, sorted.
     private var indexedSubseries: [String] {
@@ -916,7 +930,8 @@ struct AnalyticsScopeBar: View {
     }
 
     /// The scope selector's menu items — the whole-corpus / By-Subseries / By-Volume / My Volume
-    /// Scopes / By-Detected-Topic tree — shared verbatim by both presentations.
+    /// Scopes / By-Detected-Topic tree, and the reader's sets where the host takes one — shared verbatim by both
+    /// presentations.
     @ViewBuilder private var scopeMenuItems: some View {
         Button {
             setScope(nil, label: nil)
@@ -971,6 +986,9 @@ struct AnalyticsScopeBar: View {
             Divider()
             subjectScopeMenu(resolved)
         }
+        if let readerSets {
+            ReaderSetsSection(choice: readerSets, indexedVolumeIds: indexedVolumeIds)
+        }
     }
 
     /// Full-width labelled bar (default): leading icon, the menu, and a trailing clear button.
@@ -995,7 +1013,7 @@ struct AnalyticsScopeBar: View {
             .menuIndicator(.hidden)
             .controlHelp(
                 String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-                detail: Self.menuHelp,
+                detail: Self.menuHelp(withReaderSets: readerSets != nil),
                 systemImage: "scope"
             )
             Spacer()
@@ -1037,7 +1055,7 @@ struct AnalyticsScopeBar: View {
         .controlSize(.small)
         .controlHelp(
             String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-            detail: Self.menuHelp,
+            detail: Self.menuHelp(withReaderSets: readerSets != nil),
             systemImage: "scope"
         )
     }

@@ -178,23 +178,22 @@ public struct DayFrequency: Sendable, Identifiable {
 /// stores its range that way — and are converted to `DateRange`'s ISO strings
 /// only when building `SearchParameters` for the reverse handoff.
 ///
-/// ## Word Cloud → Analytics scope
-/// `scopeVolumeIds` carries an optional volume-ID scope used by the
-/// `WordCloud → Analytics` handoff: tapping a word in a volume- or subseries-scoped
-/// cloud opens Analytics restricted to those volumes (`scopeLabel` names the scope
-/// for the UI). Scopes Corpus Analytics cannot express at volume granularity
-/// (a single document, a collection, a user tag, a saved search) fall back to the
-/// whole corpus — `scopeVolumeIds == nil` — per the cross-surface contract.
+/// ## The scope
+/// At most one of ``scopeVolumeIds``, ``scopeRecord`` and ``scopeSearch`` says what the chart counts, and none of them is
+/// every indexed volume. `scopeLabel` names it. A word cloud of volumes hands over its volumes, and one of the reader's own
+/// sets hands over the set; a search hands over its volumes or its set, or, narrowed in any other way, itself
+/// (``AnalyticsSearchHandoff/chart(of:inside:tagName:volumesName:)``). Until row L194 a chart took volumes alone, so a
+/// cloud of a tag and a search inside a working corpus both opened the whole series' chart.
 ///
 /// Version history:
 ///   1.0 — Session 2026-06-07: introduced for Search ↔ Analytics integration
 ///   1.1 — Session 164: `scopeVolumeIds` / `scopeLabel` for the Word Cloud → Analytics
 ///          handoff (volume / subseries scope, with whole-corpus fallback)
 ///   1.2 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-30 (row L194, the owner's answers 748, 749 and 1019): `scopeRecord` and `scopeSearch`
 /// `Codable & Hashable` since CW-9b, so the same value can key the iOS
 /// `corpusAnalyticsScene` window: `openWindow(value:)` and `AppState.openAuxWindow` both require
-/// it. Every field is a `String`, `Int?` or `[String]?`, so both conformances are synthesised —
-/// which is what made this surface the second-cheapest analytics window after the map's.
+/// it. Every field is optional but the term, so a window kept by an earlier version opens again.
 public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
     /// The keyword term to chart. Required — `AnalyticsView.runSearch()` is a
     /// no-op for an empty term.
@@ -209,8 +208,7 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
     public var yearRangeEnd: Int?
 
     /// Optional volume-ID scope. When non-empty, Corpus Analytics restricts every
-    /// count to documents in these volumes (the Word Cloud → Analytics handoff for
-    /// volume / subseries scopes). `nil` or empty means the whole indexed corpus.
+    /// count to documents in these volumes. `nil` or empty is no choice of volumes.
     public var scopeVolumeIds: [String]?
 
     /// Human-readable label for the active scope (e.g. a volume or subseries title),
@@ -218,14 +216,24 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
     /// for a corpus-wide query.
     public var scopeLabel: String?
 
+    /// One of the reader's own sets, by its record, whose documents alone the chart counts. The set is read when the chart
+    /// is drawn, so a record deleted since is a scope of nothing, and never everything.
+    public var scopeRecord: ReaderSetRecord?
+
+    /// The search whose documents the chart counts, where more narrowed it than volumes or one set.
+    public var scopeSearch: AnalyticsSearchScope?
+
     /// Creates a parameter snapshot to seed `AnalyticsView`.
     public init(term: String, yearRangeStart: Int? = nil, yearRangeEnd: Int? = nil,
-         scopeVolumeIds: [String]? = nil, scopeLabel: String? = nil) {
+         scopeVolumeIds: [String]? = nil, scopeLabel: String? = nil,
+         scopeRecord: ReaderSetRecord? = nil, scopeSearch: AnalyticsSearchScope? = nil) {
         self.term = term
         self.yearRangeStart = yearRangeStart
         self.yearRangeEnd = yearRangeEnd
         self.scopeVolumeIds = scopeVolumeIds
         self.scopeLabel = scopeLabel
+        self.scopeRecord = scopeRecord
+        self.scopeSearch = scopeSearch
     }
 }
 
@@ -321,8 +329,11 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
 ///          is `makeExpression(from:)`
 ///   1.16 — 2026-12-23 (L176, the owner's answers 793 and 836): a page with no date counts in the first year its volume
 ///          covers, which the host's catalogue gives (`init(fts5Store:pipeline:firstYears:)`), and no longer in the first
-///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980. And ``datedPeriods(volumeIds:)``,
+///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980. And `datedPeriods(volumeIds:)`,
 ///          the months and the days that hold documents, where a line by month or by day may stand at zero
+///   1.17 — 2026-12-30 (row L194, the owner's answers 748, 749 and 1028): every method takes a ``CorpusAnalyticsScope``, which
+///          can be a set of documents, where it took volumes alone and read an empty set of them as every volume. And
+///          ``documentYears(scope:within:)``, the years a chart of a scope opens on
 public actor CorpusAnalyticsService {
 
     // MARK: - Dependencies
@@ -342,7 +353,7 @@ public actor CorpusAnalyticsService {
     private var yearVolumeFrequencyCache: [String: [YearVolumeFrequency]] = [:]
     /// The occurrence series by (year, volume), `termOccurrencesByYearAndVolume`'s, from which
     /// `termOccurrencesByYear` sums its years: a dictionary apart from the documents series', so that no
-    /// term can be keyed into the other series (#1913), with the same keys, `scopedCacheKey(term:volumeIds:)`.
+    /// term can be keyed into the other series (#1913), with the same keys, `scopedCacheKey(term:scope:)`.
     private var yearVolumeOccurrenceCache: [String: [YearVolumeFrequency]] = [:]
     private var subseriesFrequencyCache: [String: [SubseriesFrequency]] = [:]
     private var volumeFrequencyCache: [String: [VolumeFrequency]] = [:]
@@ -357,12 +368,12 @@ public actor CorpusAnalyticsService {
     /// the population the normalization denominator counts — the same population the
     /// term-frequency numerator draws from (dated docs by `date_iso`, undated docs by
     /// their volume's first year), so a normalized share never exceeds 100%.
-    private var allDocumentKeysWithDatesCache: [(volumeId: String, documentId: String, dateISO: String?)]? = nil
-    /// Cache for `documentTotalsByYear` keyed by the volume-ID scope
-    /// (`scopedCacheKey(term:volumeIds:)` with an empty term is the whole-corpus key).
+    private var allDocumentKeysWithDatesCache: [IndexedDocumentDate]? = nil
+    /// Cache for `documentTotalsByYear` keyed by the scope
+    /// (`scopedCacheKey(term:scope:)` with an empty term is the whole-corpus key).
     /// Reused by `documentTotalsByDecade`, which buckets from the per-year totals.
     private var documentTotalsByYearCache: [String: [Int: Int]] = [:]
-    /// Cache for ``datedPeriods(volumeIds:)``, keyed by the volume-ID scope as the totals are.
+    /// Cache for ``datedPeriods(scope:)``, keyed by the scope as the totals are.
     private var datedPeriodsCache: [String: DatedPeriods] = [:]
     /// Cache for the `rowid → (volumeId, documentId)` map behind the occurrence numerator (PR-D).
     /// One entry for the whole index; cleared with everything else by `invalidateCache()`.
@@ -452,17 +463,22 @@ public actor CorpusAnalyticsService {
     /// Returns the cached "every indexed document with its optional date" list,
     /// fetching it from the pipeline on first call.
     ///
-    /// Each entry is `(volumeId, documentId, dateISO?)` for one indexed document —
-    /// undated documents carry a `nil` `dateISO`. This is the population the
+    /// Undated documents carry a `nil` `dateISO`. This is the population the
     /// normalization denominator counts. Populated once per cache lifetime; cleared
     /// by `invalidateCache()`.
-    private func allDocumentKeysWithDates() async throws
-        -> [(volumeId: String, documentId: String, dateISO: String?)]
-    {
+    private func allDocumentKeysWithDates() async throws -> [IndexedDocumentDate] {
         if let cached = allDocumentKeysWithDatesCache { return cached }
         let keys = try await pipeline.allDocumentKeysWithDates()
         allDocumentKeysWithDatesCache = keys
         return keys
+    }
+
+    /// The indexed documents of `scope`, each with its date.
+    private func documents(in scope: CorpusAnalyticsScope) async throws -> [IndexedDocumentDate] {
+        guard !scope.isEmpty else { return [] }
+        let all = try await allDocumentKeysWithDates()
+        guard scope != .everything else { return all }
+        return all.filter { scope.contains(volumeId: $0.volumeId, documentId: $0.documentId) }
     }
 
     /// Renders the MATCH expression for an analytics term using the **same** inline-syntax
@@ -518,18 +534,18 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - expression: A MATCH expression (``makeExpression(from:)``).
-    ///   - volumeIds: The volumes to keep, or `nil` or none for every volume.
+    ///   - scope: The documents to keep.
     /// - Returns: The documents, each once.
-    private func matchedKeys(_ expression: String, in volumeIds: Set<String>?) async throws
+    private func matchedKeys(_ expression: String, in scope: CorpusAnalyticsScope) async throws
         -> [(documentId: String, volumeId: String)] {
+        guard !scope.isEmpty else { return [] }
         let keys = try await pipeline.documentKeysMatching(corpusMatch: expression, userContentMatch: nil,
                                                            filters: SearchSQLFilters())
-        let scope = volumeIds?.isEmpty == false ? volumeIds : nil
         return keys.compactMap { key in
             guard let slash = key.firstIndex(of: "/") else { return nil }
-            let volumeId = String(key[..<slash])
-            guard scope?.contains(volumeId) ?? true else { return nil }
-            return (documentId: String(key[key.index(after: slash)...]), volumeId: volumeId)
+            let volumeId = String(key[..<slash]), documentId = String(key[key.index(after: slash)...])
+            guard scope.contains(volumeId: volumeId, documentId: documentId) else { return nil }
+            return (documentId: documentId, volumeId: volumeId)
         }
     }
 
@@ -569,20 +585,18 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: The keyword term, parsed with `FTS5InlineQueryParser`.
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only keys whose
-    ///     `volumeId` is in the set are returned (the Word Cloud → Analytics scope).
-    private func matchedDocsAndDates(term: String, volumeIds: Set<String>? = nil) async throws
+    ///   - scope: The documents to count.
+    private func matchedDocsAndDates(term: String, scope: CorpusAnalyticsScope = .everything) async throws
         -> (keys: [(documentId: String, volumeId: String)], dates: [String: String])?
     {
         guard let expression = Self.makeExpression(from: term) else { return nil }
-        let keys = try await matchedKeys(expression, in: volumeIds)
+        let keys = try await matchedKeys(expression, in: scope)
         let dates = try await resolvedDocumentDates()
         return (keys, dates)
     }
 
-    /// Builds the in-memory cache key for a query, folding in any volume-ID scope so
-    /// scoped and corpus-wide results never collide. A corpus-wide query (`nil` or
-    /// empty scope) keys on the bare term, preserving existing unscoped cache entries.
+    /// Builds the in-memory cache key for a query, folding in the scope so that scoped and corpus-wide results never
+    /// collide (``CorpusAnalyticsScope/cacheKey``). A corpus-wide query keys on the bare term.
     ///
     /// The key names the term and the scope, not what was counted: each series keeps a cache of its
     /// own, so a key is read only in the series it was written in. The occurrence series by (year,
@@ -592,11 +606,11 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: The query term.
-    ///   - volumeIds: The active volume-ID scope, or `nil`/empty for the whole corpus.
+    ///   - scope: What is counted.
     /// - Returns: A stable cache key unique to the `(term, scope)` pair, within one series' cache.
-    private func scopedCacheKey(term: String, volumeIds: Set<String>?) -> String {
-        guard let volumeIds, !volumeIds.isEmpty else { return term }
-        return term + "\u{1}" + volumeIds.sorted().joined(separator: "|")
+    private func scopedCacheKey(term: String, scope: CorpusAnalyticsScope) -> String {
+        guard let key = scope.cacheKey else { return term }
+        return term + "\u{1}" + key
     }
 
     // MARK: - Frequency Queries
@@ -613,14 +627,13 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: A single keyword to search (no FTS5 operators).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted (the Word Cloud → Analytics handoff scope).
+    ///   - scope: The documents to count.
     /// - Returns: Array of `YearFrequency` sorted by `year` ascending.
-    public func termFrequencyByYear(term: String, volumeIds: Set<String>? = nil) async throws -> [YearFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    public func termFrequencyByYear(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [YearFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = yearFrequencyCache[cacheKey] { return cached }
 
-        guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
+        guard let (keys, dates) = try await matchedDocsAndDates(term: term, scope: scope) else { return [] }
         let firstYears = await resolvedFirstYears()
 
         var counts: [Int: Int] = [:]
@@ -649,14 +662,13 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: A keyword query (same inline syntax as the other axes).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted.
+    ///   - scope: The documents to count.
     /// - Returns: Array of `YearVolumeFrequency`.
-    public func termFrequencyByYearAndVolume(term: String, volumeIds: Set<String>? = nil) async throws -> [YearVolumeFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    public func termFrequencyByYearAndVolume(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [YearVolumeFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = yearVolumeFrequencyCache[cacheKey] { return cached }
 
-        guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
+        guard let (keys, dates) = try await matchedDocsAndDates(term: term, scope: scope) else { return [] }
 
         let firstYears = await resolvedFirstYears()
 
@@ -690,14 +702,14 @@ public actor CorpusAnalyticsService {
     ///   - term: One or more whitespace-separated keywords. Multiple keywords are
     ///     AND-combined and individually Porter-stemmed (matching the main search
     ///     behaviour).
-    ///   - volumeIds: Optional volume-ID scope, forwarded to `termFrequencyByYear`.
+    ///   - scope: The documents to count.
     /// - Returns: Array of `DecadeFrequency` sorted by `decadeStart` ascending.
-    public func termFrequencyByDecade(term: String, volumeIds: Set<String>? = nil) async throws -> [DecadeFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    public func termFrequencyByDecade(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [DecadeFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = decadeFrequencyCache[cacheKey] { return cached }
 
         // Reuse the per-year computation rather than re-walking the FTS5 result set.
-        let yearData = try await termFrequencyByYear(term: term, volumeIds: volumeIds)
+        let yearData = try await termFrequencyByYear(term: term, scope: scope)
         var bucket: [Int: Int] = [:]
         for entry in yearData {
             let decade = (entry.year / 10) * 10
@@ -721,13 +733,12 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: One or more keywords (parsed identically to the other axes).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted.
-    public func termFrequencyByMonth(term: String, volumeIds: Set<String>? = nil) async throws -> [MonthFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    ///   - scope: The documents to count.
+    public func termFrequencyByMonth(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [MonthFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = monthFrequencyCache[cacheKey] { return cached }
 
-        guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
+        guard let (keys, dates) = try await matchedDocsAndDates(term: term, scope: scope) else { return [] }
 
         var counts: [String: Int] = [:]
         for key in keys {
@@ -773,13 +784,12 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: One or more keywords (parsed identically to the other axes).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted.
-    public func termFrequencyByDay(term: String, volumeIds: Set<String>? = nil) async throws -> [DayFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    ///   - scope: The documents to count.
+    public func termFrequencyByDay(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [DayFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = dayFrequencyCache[cacheKey] { return cached }
 
-        guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
+        guard let (keys, dates) = try await matchedDocsAndDates(term: term, scope: scope) else { return [] }
 
         // #1327: counted BY THE STORED DAY, and the plotting instant built afterwards in the
         // DEVICE's calendar — exactly as the By-Month series above builds its own dates.
@@ -827,15 +837,14 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: One or more whitespace-separated keywords (AND-combined).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted.
+    ///   - scope: The documents to count.
     /// - Returns: Array of `SubseriesFrequency` sorted by `subseries` ascending.
-    public func termFrequencyBySubseries(term: String, volumeIds: Set<String>? = nil) async throws -> [SubseriesFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    public func termFrequencyBySubseries(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [SubseriesFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = subseriesFrequencyCache[cacheKey] { return cached }
 
         guard let expression = Self.makeExpression(from: term) else { return [] }
-        let keys = try await matchedKeys(expression, in: volumeIds)
+        let keys = try await matchedKeys(expression, in: scope)
 
         var counts: [String: Int] = [:]
         for key in keys {
@@ -861,15 +870,14 @@ public actor CorpusAnalyticsService {
     /// - Parameters:
     ///   - term: One or more whitespace-separated keywords (AND-combined,
     ///     individually Porter-stemmed — identical handling to the other axes).
-    ///   - volumeIds: Optional volume-ID scope; when non-empty, only documents in
-    ///     these volumes are counted.
+    ///   - scope: The documents to count.
     /// - Returns: Array of `VolumeFrequency` sorted by `volumeId` ascending.
-    public func termFrequencyByVolume(term: String, volumeIds: Set<String>? = nil) async throws -> [VolumeFrequency] {
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+    public func termFrequencyByVolume(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [VolumeFrequency] {
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = volumeFrequencyCache[cacheKey] { return cached }
 
         guard let expression = Self.makeExpression(from: term) else { return [] }
-        let keys = try await matchedKeys(expression, in: volumeIds)
+        let keys = try await matchedKeys(expression, in: scope)
 
         var counts: [String: Int] = [:]
         for key in keys {
@@ -900,21 +908,16 @@ public actor CorpusAnalyticsService {
     /// while the numerator still counted undated matches, so a share could exceed 100%.
     /// Documents whose year cannot be resolved from either source are omitted from both.
     ///
-    /// - Parameter volumeIds: Optional volume-ID scope. When non-empty, only documents
-    ///   whose `volumeId` is in the set are counted, so the denominator matches a
-    ///   scoped numerator's coverage.
+    /// - Parameter scope: The documents to count, so that the denominator covers what a scoped numerator does.
     /// - Returns: A `[year: totalDocuments]` dictionary. Empty when the index is empty.
-    public func documentTotalsByYear(volumeIds: Set<String>? = nil) async throws -> [Int: Int] {
-        let cacheKey = scopedCacheKey(term: "", volumeIds: volumeIds)
+    public func documentTotalsByYear(scope: CorpusAnalyticsScope = .everything) async throws -> [Int: Int] {
+        let cacheKey = scopedCacheKey(term: "", scope: scope)
         if let cached = documentTotalsByYearCache[cacheKey] { return cached }
 
-        let all = try await allDocumentKeysWithDates()
-        let scope = (volumeIds?.isEmpty == false) ? volumeIds : nil
         let firstYears = await resolvedFirstYears()
 
         var totals: [Int: Int] = [:]
-        for entry in all {
-            if let scope, !scope.contains(entry.volumeId) { continue }
+        for entry in try await documents(in: scope) {
             // The numerator's own rule, a page with no date included, so both sides count the same population.
             guard let y = Self.year(ofDocumentDated: entry.dateISO, in: entry.volumeId,
                                     firstYears: firstYears) else { continue }
@@ -928,15 +931,14 @@ public actor CorpusAnalyticsService {
     /// Returns the count of **all** indexed documents per ten-year decade bucket — the
     /// By-Decade denominator for the "% of documents" normalization mode (CA-4).
     ///
-    /// Buckets the per-year totals from `documentTotalsByYear(volumeIds:)` by flooring
+    /// Buckets the per-year totals from `documentTotalsByYear(scope:)` by flooring
     /// each year to the nearest ten (1973 → 1970), so numerator and denominator share
     /// the exact same bucketing the By-Decade chart uses.
     ///
-    /// - Parameter volumeIds: Optional volume-ID scope, forwarded to
-    ///   `documentTotalsByYear`.
+    /// - Parameter scope: The documents to count, as for `documentTotalsByYear`.
     /// - Returns: A `[decadeStart: totalDocuments]` dictionary.
-    public func documentTotalsByDecade(volumeIds: Set<String>? = nil) async throws -> [Int: Int] {
-        let byYear = try await documentTotalsByYear(volumeIds: volumeIds)
+    public func documentTotalsByDecade(scope: CorpusAnalyticsScope = .everything) async throws -> [Int: Int] {
+        let byYear = try await documentTotalsByYear(scope: scope)
         var totals: [Int: Int] = [:]
         for (year, count) in byYear {
             let decade = (year / 10) * 10
@@ -945,11 +947,38 @@ public actor CorpusAnalyticsService {
         return totals
     }
 
+    /// The first year and the last of the documents that `scope` counts: the years its chart opens on (the owner's answer
+    /// 1028). *Berlin airlift*'s run from 1946 to 1988, and over 1861–1992 its bars stood in the last third of the chart.
+    ///
+    /// They're the years of what the chart looks in, and not of what a term matches, so that terms compared share them and a
+    /// year without the term is still on the axis. **A preface or a list of sources doesn't stretch them**
+    /// (``IndexedDocumentDate/isEditorsFrontMatter``): it's dated the year the volume's editors wrote it, 1971 for 1946,
+    /// volume I, whose documents are of 1945 and 1946. A scope of nothing else goes by those pages.
+    ///
+    /// - Parameters:
+    ///   - scope: What the chart counts.
+    ///   - bounds: The years a chart can show. A document outside them is on no chart, and isn't read.
+    /// - Returns: The years, or `nil` where the scope has no document in them.
+    public func documentYears(scope: CorpusAnalyticsScope, within bounds: ClosedRange<Int>) async throws -> ClosedRange<Int>? {
+        let firstYears = await resolvedFirstYears()
+        var written: ClosedRange<Int>?, edited: ClosedRange<Int>?
+        for entry in try await documents(in: scope) {
+            guard let year = Self.year(ofDocumentDated: entry.dateISO, in: entry.volumeId, firstYears: firstYears),
+                  bounds.contains(year) else { continue }
+            if entry.isEditorsFrontMatter {
+                edited = min(edited?.lowerBound ?? year, year)...max(edited?.upperBound ?? year, year)
+            } else {
+                written = min(written?.lowerBound ?? year, year)...max(written?.upperBound ?? year, year)
+            }
+        }
+        return written ?? edited
+    }
+
     /// The months and the days that some indexed document is dated in: where a line by month or by day stands at zero
     /// when none of those documents matches, and breaks when there are none (``ChartLine``).
     ///
     /// The population is the two charts' own, documents with a stored day; a page with no date is in neither. By year and
-    /// by decade the totals say the same (``documentTotalsByYear(volumeIds:)``).
+    /// by decade the totals say the same (``documentTotalsByYear(scope:)``).
     public struct DatedPeriods: Equatable, Sendable {
         /// The months, as numbers (``PeriodNumber/month(of:)``), in order.
         public let months: [Int]
@@ -965,19 +994,13 @@ public actor CorpusAnalyticsService {
 
     /// The months and the days the indexed documents are dated in (``DatedPeriods``), whatever a query matches.
     ///
-    /// - Parameter volumeIds: Optional volume-ID scope. When non-empty, only its documents' days are read, as only they
-    ///   can match.
+    /// - Parameter scope: The documents whose days are read, as only they can match.
     /// - Returns: The periods, empty when the index is.
-    public func datedPeriods(volumeIds: Set<String>? = nil) async throws -> DatedPeriods {
-        let cacheKey = scopedCacheKey(term: "", volumeIds: volumeIds)
+    public func datedPeriods(scope: CorpusAnalyticsScope = .everything) async throws -> DatedPeriods {
+        let cacheKey = scopedCacheKey(term: "", scope: scope)
         if let cached = datedPeriodsCache[cacheKey] { return cached }
-        let scope = (volumeIds?.isEmpty == false) ? volumeIds : nil
         // Each stored day once before it is read: 321,749 documents have 41,055 of them.
-        var stored: Set<String> = []
-        for entry in try await allDocumentKeysWithDates() {
-            guard let day = entry.dateISO, scope?.contains(entry.volumeId) ?? true else { continue }
-            stored.insert(day)
-        }
+        let stored = Set(try await documents(in: scope).compactMap(\.dateISO))
         let days = Set(stored.compactMap { PeriodNumber.day(of: $0) })
         let periods = DatedPeriods(months: Set(stored.compactMap { PeriodNumber.month(of: $0) }).sorted(), days: days.sorted())
         insertIntoCache(&datedPeriodsCache, key: cacheKey, value: periods)
@@ -1009,7 +1032,7 @@ public actor CorpusAnalyticsService {
     }
 
     /// Total occurrences of `term`'s stem per year, over the same document population as
-    /// ``termFrequencyByYear(term:volumeIds:)``.
+    /// ``termFrequencyByYear(term:scope:)``.
     ///
     /// ## The population trap this is written around
     /// The document numerator dates a matched document by `date_iso`'s first four characters and, for
@@ -1027,15 +1050,15 @@ public actor CorpusAnalyticsService {
     ///
     /// - Parameters:
     ///   - term: the analytics term. Must be occurrence-countable; see ``occurrenceAvailability(for:)``.
-    ///   - volumeIds: optional scope. Applied to the same key space as the document numerator.
+    ///   - scope: The documents to count, the same for this as for the document numerator.
     /// - Returns: one entry per year with occurrences, ascending. Empty when the term is not
     ///   occurrence-countable or the index has never seen its stem — callers must distinguish those
     ///   two with `occurrenceAvailability(for:)` rather than reading emptiness as zero.
-    public func termOccurrencesByYear(term: String, volumeIds: Set<String>? = nil) async throws -> [YearFrequency] {
+    public func termOccurrencesByYear(term: String, scope: CorpusAnalyticsScope = .everything) async throws -> [YearFrequency] {
         // DERIVED from the per-(year, volume) series rather than counted separately (#1305). The
         // chart's bar heights come from the segments and its footnote total from this series; two
         // accumulators could disagree, and one cannot.
-        let segments = try await termOccurrencesByYearAndVolume(term: term, volumeIds: volumeIds)
+        let segments = try await termOccurrencesByYearAndVolume(term: term, scope: scope)
         var byYear: [Int: Int] = [:]
         for segment in segments { byYear[segment.year, default: 0] += segment.count }
         return byYear.map { YearFrequency(year: $0.key, count: $0.value) }
@@ -1043,7 +1066,7 @@ public actor CorpusAnalyticsService {
     }
 
     /// Total occurrences of `term`'s stem per (year, volume) — the occurrence twin of
-    /// ``termFrequencyByYearAndVolume(term:volumeIds:)``, and the source of the By-Year and
+    /// ``termFrequencyByYearAndVolume(term:scope:)``, and the source of the By-Year and
     /// By-Decade bar SEGMENTS when the Measure picker is on Occurrences (#1305).
     ///
     /// ## Why this exists
@@ -1063,11 +1086,11 @@ public actor CorpusAnalyticsService {
     /// The year rule is the document numerator's, one function: `date_iso`'s first four characters,
     /// or the volume's first year for an undated document. Bucketing in SQL instead would silently
     /// drop every undated document's occurrences while its *document* stayed in the other series.
-    public func termOccurrencesByYearAndVolume(term: String, volumeIds: Set<String>? = nil) async throws
+    public func termOccurrencesByYearAndVolume(term: String, scope: CorpusAnalyticsScope = .everything) async throws
         -> [YearVolumeFrequency] {
         guard let stem = await occurrenceAvailability(for: term).stem else { return [] }
         // A cache of the occurrence series' own, so no documents query can be keyed into it (#1913).
-        let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
+        let cacheKey = scopedCacheKey(term: term, scope: scope)
         if let cached = yearVolumeOccurrenceCache[cacheKey] { return cached }
 
         let perDocument = try await fts5Store.termOccurrencesByDocument(stem: stem)
@@ -1075,8 +1098,7 @@ public actor CorpusAnalyticsService {
 
         // The matched population — the same keys the document series counts, so an exclusion,
         // a volume scope or any other narrowing applies to both.
-        guard let (matchedKeys, dates) = try await matchedDocsAndDates(term: term,
-                                                                       volumeIds: volumeIds)
+        guard let (matchedKeys, dates) = try await matchedDocsAndDates(term: term, scope: scope)
         else { return [] }
         let matched = Set(matchedKeys.map { "\($0.volumeId)/\($0.documentId)" })
 

@@ -2426,6 +2426,9 @@ While this suite passed on both devices, every stop stood in its chart's corner 
 (L188, 2026-12-29). `ChartsOverYearsTests`, in the unit target, holds the source to the mend, and only a walk of the Mac app
 that prints each element's frame shows it.
 
+**On an iPad `ChartStopsTests` leaves its window in front,** and the next suite of the same run opens there: its first test
+fails with *Could not reach the 'Settings' tab*. Run it last in its group (row L194, 2026-12-31, on the iPad Pro 13-inch).
+
 Measured on 2026-12-29: **iPhone 17, iOS 27.0, 4 tests, 4 passed; iPad Pro 13-inch (M5), iOS 27.2, 4 tests, 4 passed.**
 ```bash
 # one build, then the iPhone under 27.0 and the iPad under 27.2
@@ -2856,12 +2859,30 @@ this device*, whatever real volumes the simulator holds besides.
 - **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
   iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
   has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+- **A chart and a search kept to the corpus (row L194), two tests more.** `testAChartCountsTheCorpusAndItsLinkSearchesInsideIt`
+  charts *synthetic* in Corpus Analytics, chooses the corpus in the scope's menu under *Your Research*, and reads the line
+  under the chips by its identifier (`analytics.countedSet`): *Counts 3 of the working corpus’s 4 documents. The other one is
+  in a volume you haven’t indexed.* Then the link counts three and opens Search, and Search's *Visualize in Corpus Analytics*
+  opens a chart of the same three, with nothing left in its term field.
+  `testAWordOfTheCloudIsSearchedInsideTheCorpus` opens the corpus's cloud, turns to its list, since the cloud itself is one
+  drawing, and takes *Search within this corpus* from the menu of the same word. Both end in Search, which reads *Inside “UI
+  Test Working Corpus”* over the corpus's three documents, and lists the fixture's others once the ✕ has left the corpus.
+  Every document of the fixture has the word, three in the corpus and three out of it, so a scope that was dropped on the way
+  lists six. The code before the row has neither menu item, so each fails there at its menu.
+- **The word is looked for as a button.** Until row L194 each row of the list had another accessibility element in its
+  button's place, and `app.buttons["synthetic"]` found nothing on an iPhone SE, an iPhone 17 or an iPad Pro with the word
+  on screen. So this query is also what holds the rows to being buttons.
 
 Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
 run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
 03:22 UTC). **iPad: the two rows passed** (Settings 158 s, Browse 259 s) and the screen's test failed at the bar, before
 the overflow was read (186 s); with it, the screen's test passed alone on both, reaching *Word Cloud* through More on the iPad and in the bar on the iPhone (iPad 240 s, iPhone 157 s, 03:39 to 03:47 UTC). There is no control run: the suite is the row's feature, which the
 code before it does not have.
+
+Measured on 2026-12-31 with row L194's two (04:37 to 05:33 UTC): **iPhone 17 under iOS 27.0, 5 tests, 5 passed; iPad Pro 13-inch
+(M5) under 27.2, 5 tests, 5 passed.** On each, four ran together (165 s and 135 s) and the chart's test alone (89 s and 91 s),
+after a first run in which its last step looked for Search where an iPhone shows Browse, and on the iPad opened in a window that
+`ChartStopsTests` had left in front.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

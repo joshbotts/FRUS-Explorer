@@ -258,8 +258,8 @@ struct SavedSearchFreshnessEvaluatorTests {
 
         // The recall, as the Saved Searches list makes it, on a screen with a corpus of one document applied.
         let vm = SearchViewModel(searchService: service)
-        vm.appliedWorkingCorpusKeys = ["frus1969-76v01/d1"]
-        vm.appliedWorkingCorpusName = "One"
+        vm.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "One",
+                                         documentKeys: ["frus1969-76v01/d1"])
         vm.searchMode = .keywords
         vm.applyParameters(search.searchParameters)
         await vm.search()

@@ -60,7 +60,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly.
-# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
+# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by.
 # FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer also matched the volumes to the Office of the Historian’s working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
@@ -79,7 +79,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 9 | `analytics.export.preamble.method` |
 | 10 | `analytics.export.caveat.corpus %@` |
 | 11 | `personAnalytics.export.caveat.dated` |
-| 12 | `personAnalytics.export.caveat.identity` |
+| 12 | `personAnalytics.export.caveat.identity.v2` · `personAnalytics.export.caveat.identity.entry` |
 | 13 | `personAnalytics.export.sparseTagging` |
 | 14 | `provenance.method.frusText.amongOthers` |
 | 15 | `provenance.method.joined %@` · `provenance.partner.ohPeople` |
@@ -151,9 +151,17 @@ Line 3 of its CSV · `analytics.export.field.figure` · `personAnalytics.relatio
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `analytics.axis.year`
 
+```text
+# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person.
+```
+
+Line 12 of its CSV · `personAnalytics.export.caveat.identity.v2`
+
 Its CSV does not print: `# Figure: Most-Mentioned People`
 
 Its CSV does not print: `# Grouped by: Ranked by documents that name them`
+
+Its CSV does not print: `# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by.`
 
 ## 2. By decade, as a share of documents
 
@@ -205,7 +213,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # Values: % of documents. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents.
 # Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly.
-# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
+# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by.
 # FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer also matched the volumes to the Office of the Historian’s working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
@@ -226,7 +234,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `analytics.export.caveat.corpus %@` |
 | 12 | `personAnalytics.export.caveat.values %@` |
 | 13 | `personAnalytics.export.caveat.dated` |
-| 14 | `personAnalytics.export.caveat.identity` |
+| 14 | `personAnalytics.export.caveat.identity.v2` · `personAnalytics.export.caveat.identity.entry` |
 | 15 | `personAnalytics.export.fewVolumes.decade` |
 | 16 | `provenance.method.frusText.amongOthers` |
 | 17 | `provenance.method.joined %@` · `provenance.partner.ohPeople` |

@@ -61,6 +61,26 @@ struct PersonAnalyticsQueryTests {
         return (dir, dbURL, store)
     }
 
+    /// The entry that a table's last column gives, and an axis tells two people of one name apart by (row L194).
+    @Test("A person's main entry is the one that most documents name them by, and the first volume's among equals")
+    func mainEntries() async throws {
+        let (dir, dbURL, store) = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        insertRollup(dbURL, rollupId: 1, canonicalName: "Fish, Hamilton", mentionCount: 3, members: [("v1", "p_A"), ("v2", "p_B")])
+        insertRollup(dbURL, rollupId: 2, canonicalName: "Fish, Hamilton", mentionCount: 2, members: [("v4", "p_D"), ("v3", "p_C")])
+        insertRollup(dbURL, rollupId: 3, canonicalName: "Nobody", mentionCount: 0, members: [("v5", "p_E")])
+        for (volume, document, ref) in [("v1", "d1", "p_A"), ("v2", "d1", "p_B"), ("v2", "d2", "p_B"), ("v3", "d1", "p_C"), ("v4", "d1", "p_D")] {
+            insertMention(dbURL, volumeId: volume, documentId: document, ref: ref)
+        }
+        let entries = try await store.mainEntries(of: [2, 1, 3, 1, 99])
+        #expect(entries == [1: PersonRollupAnchor(volumeId: "v2", ref: "p_B"), 2: PersonRollupAnchor(volumeId: "v3", ref: "p_C"),
+                            3: PersonRollupAnchor(volumeId: "v5", ref: "p_E")], "a number no one has is left out")
+        #expect(try await store.mainEntries(of: []).isEmpty)
+        // With no outline to say where a volume prints its list, the address is the volume's.
+        let addresses = await PersonAnalyticsExport.entryAddresses(of: [1, 99], people: store, structures: nil)
+        #expect(addresses == [1: "https://history.state.gov/historicaldocuments/v2"])
+    }
+
     // MARK: - Raw insert helpers
 
     private func withDB(_ dbURL: URL, _ body: (OpaquePointer?) -> Void) {
@@ -1972,10 +1992,10 @@ struct PersonAnalyticsMathTests {
         let table = AnalyticsChartTables.personTrajectoryTable(
             title: "T", periodColumn: "Year", series: [(rollupId: 185, name: "Lansing, Robert", points: rows)],
             isNormalized: true, locale: us)
-        #expect(table.columns[4] == "Dated documents in volumes that tag people")
-        #expect(table.rows.first?.cells == ["Lansing, Robert", "185", "1911", "1", "3", ""])
-        #expect(table.rows[3].cells == ["Lansing, Robert", "185", "1916", "339", "1307", "25.9"])
-        #expect(table.rows.last?.cells == ["Lansing, Robert", "185", "1920", "3", "7", ""])
+        #expect(table.columns[3] == "Dated documents in volumes that tag people")
+        #expect(table.rows.first?.cells == ["Lansing, Robert", "1911", "1", "3", "", ""])
+        #expect(table.rows[3].cells == ["Lansing, Robert", "1916", "339", "1307", "25.9", ""])
+        #expect(table.rows.last?.cells == ["Lansing, Robert", "1920", "3", "7", "", ""])
         // VoiceOver's graph plays what the chart draws.
         #expect(table.audioGraph?.series.first?.points.compactMap(\.x) == (1914...1919).map(Double.init))
     }
@@ -2050,6 +2070,83 @@ struct PersonAnalyticsMathTests {
 /// Version history:
 ///   1.0 — 2026-12-23 (row L176): initial implementation
 ///   1.1 — 2026-12-29 (row L206): the sentences on shares
+/// The owner's answer 1022: what stands in the two saved tables of people, and on the ranking's axis, where the index's
+/// number for a person did.
+@Suite("L194: a person in a saved table is an entry in a volume's list of persons")
+struct PersonEntryTests {
+
+    private func section(_ id: String, _ kind: String, _ inner: [VolumeSection] = []) -> VolumeSection {
+        VolumeSection(sectionId: id, divType: kind, title: "", documentIds: [], subsections: inner)
+    }
+
+    @Test("The list of persons is the section the parser marks so, whatever its id and however deep, but in three volumes")
+    func theSection() {
+        func found(_ volumeId: String, _ sections: [VolumeSection]) -> String? {
+            VolumeStructure(volumeId: volumeId, sections: sections).personsSectionId
+        }
+        #expect(found("frus1969-76v25", [section("front", "front", [section("sources", "sources"), section("persons", "persons")])]) == "persons")
+        #expect(found("frus1958-60v01", [section("ch1", "chapter"), section("index", "persons")]) == "index")
+        #expect(found("frus1861", [section("index", "index")]) == nil)
+        #expect(found("frus1873p1v1", [section("correspondents", "correspondents")]) == "correspondents")
+        #expect(found("frus1945Berlinv02", [section("persons", "persons"), section("persons-mentioned", "index")]) == "persons-mentioned")
+    }
+
+    @Test("An entry's address is its place in the list on history.state.gov, or the volume's where that can't be told")
+    func theAddress() {
+        let kissinger = PersonRollupAnchor(volumeId: "frus1969-76v25", ref: "p_KHA_1")
+        #expect(FRUSCanonicalURL.personEntry(kissinger, inSection: "persons")
+                == "https://history.state.gov/historicaldocuments/frus1969-76v25/persons#p_KHA_1")
+        #expect(FRUSCanonicalURL.personEntry(kissinger, inSection: nil) == "https://history.state.gov/historicaldocuments/frus1969-76v25")
+    }
+
+    @Test("Both tables end with the address, and neither has the index's number")
+    func theTables() throws {
+        let entries = [1261: "https://example.org/persons#p_KHA_1"]
+        let ranking = AnalyticsChartTables.personRankingTable(
+            title: "T", rows: [(rollupId: 1261, name: "Kissinger, Henry A.", axisLabel: "Kissinger, Henry A.", documents: 9)], entries: entries)
+        #expect(ranking.columns == ["Rank", "Person", "Chart label", "Dated documents that name the person", "Entry in a list of persons"])
+        #expect(ranking.rows.map(\.cells) == [["1", "Kissinger, Henry A.", "Kissinger, Henry A.", "9", "https://example.org/persons#p_KHA_1"]])
+        let lines = AnalyticsChartTables.personTrajectoryTable(
+            title: "T", periodColumn: "Year",
+            series: [(rollupId: 1261, name: "Kissinger, Henry A.", points: [(period: 1972, documents: 1_810, datedTotal: 2_800, plotted: 1_810)])],
+            entries: entries, isNormalized: false)
+        #expect(lines.columns.first == "Person"); #expect(lines.columns.last == "Entry in a list of persons")
+        #expect(lines.rows.map(\.cells) == [["Kissinger, Henry A.", "1972", "1810", "2800", "1810", "https://example.org/persons#p_KHA_1"]])
+        #expect(!(ranking.columns + lines.columns).contains("Person id"))
+    }
+
+    @Test("Two people of one name are told apart on the ranking by the volume that names each most")
+    func twoOfOneName() throws {
+        let ranking = [PersonMentionRanking(rollupId: 7, canonicalName: "Fish, Hamilton", mentionCount: 9),
+                       PersonMentionRanking(rollupId: 8, canonicalName: "Fish, Hamilton", mentionCount: 3),
+                       PersonMentionRanking(rollupId: 9, canonicalName: "Rusk, Dean", mentionCount: 1)]
+        let labels = PersonAnalyticsMath.rankingLabels(ranking, volumes: [7: "1873, pt. 1, vol. I", 8: "1977–1980, vol. XI, pt. 1"])
+        #expect(labels == ["7": "Fish, Hamilton · 1873, pt. 1, vol. I", "8": "Fish, Hamilton · 1977–1980, vol. XI, pt. 1", "9": "Rusk, Dean"])
+        // Until the volumes are read, and where both are in one volume, no two bars share a name.
+        #expect(Set(PersonAnalyticsMath.rankingLabels(ranking, volumes: [:]).values).count == 3)
+        #expect(Set(PersonAnalyticsMath.rankingLabels(ranking, volumes: [7: "1873", 8: "1873"]).values).count == 3)
+        // The volume as the axis names it: the short citation, without the series that every one of them is of.
+        let short = FRUSShortCitation(volumeId: "frus1977-80v11p1", subseries: "1977-80",
+                                      title: "Foreign Relations of the United States, 1977–1980, Volume XI, Part 1, Iran: Hostage Crisis, November 1979–September 1980")
+        #expect(short.volume(in: .historyAtState, namesSeries: false) == "1977–1980, vol. XI, pt. 1")
+        #expect(short.volume(in: .historyAtState) == "_FRUS_, 1977–1980, vol. XI, pt. 1")
+    }
+
+    @Test("The method says what the last column gives, for the two tables that have it")
+    func theStatement() {
+        func identity(_ figure: PersonAnalyticsExport.Figure?) -> String? {
+            PersonAnalyticsExport.provenance(
+                figureTitle: "T", periodGrain: nil, valueMode: nil, scopeLabel: nil,
+                indexedVolumes: .init(indexedVolumeIds: ["v1"], catalog: .init(offeredVolumeIds: ["v1"], listing: nil)),
+                yearRange: 1952...1992, figure: figure).extraCaveats.first { $0.hasPrefix("Identity:") }
+        }
+        let column = "The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by."
+        #expect(identity(.ranking)?.hasSuffix(" count as one person. " + column) == true)
+        #expect(identity(.trajectories(byDecade: false, isNormalized: false, leavesOutShares: false))?.hasSuffix(column) == true)
+        #expect(identity(nil)?.hasSuffix(" count as one person.") == true, "the relationship's table has no such column")
+    }
+}
+
 @Suite("The years before 1952 have few volumes that tag people")
 struct PersonTaggingTests {
 

@@ -153,6 +153,33 @@ struct WholeDecadesTests {
     }
 }
 
+// MARK: - YearAxisTests
+
+/// A chart over years has half a year of room at each end, and a place for each year when it has few (row L194).
+///
+/// Version history:
+///   1.0 — 2026-12-30: row L194
+@Suite("A chart over years has room for the whole of its first bar and its last (L194)")
+struct YearAxisTests {
+
+    /// A bar stands on its year, a year wide. On an axis of the years alone, half of the first bar and of the last fell
+    /// outside it, and a chart of one year had no width at all.
+    @Test("Each year has a whole year of the axis, one year shown alone included")
+    func halfAYearAtEachEnd() {
+        #expect(YearAxis.domain(for: 1946...1988, byDecade: false) == 1945.5...1988.5)
+        #expect(YearAxis.domain(for: 1862...1862, byDecade: false) == 1861.5...1862.5)
+        #expect(YearAxis.domain(for: 1861...1992, byDecade: false) == 1860.5...1992.5)
+        // By decade it had its room already.
+        #expect(YearAxis.domain(for: 1953...1961, byDecade: true) == 1945...1965)
+    }
+
+    @Test("Ten years or fewer have a line and a label each, as VoiceOver has a stop at each")
+    func aLabelForEachYear() {
+        #expect(YearAxis.marksEachYear(1948...1948) && YearAxis.marksEachYear(1948...1957))
+        #expect(!YearAxis.marksEachYear(1948...1958) && !YearAxis.marksEachYear(1861...1992))
+    }
+}
+
 // MARK: - PeriodNumberTests
 
 /// A month and a day as numbers (row L176), against the calendar's own.

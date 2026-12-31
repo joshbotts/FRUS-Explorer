@@ -8160,23 +8160,6 @@ public actor IndexingPipeline {
         return result
     }
 
-    /// Returns **every** indexed document — including undated ones — as a
-    /// `(volumeId, documentId, dateISO?)` triple.
-    ///
-    /// Unlike `allDocumentDates()`, which omits documents whose `date_iso` is
-    /// `NULL` (or absent from `document_dates`), this enumerates the canonical set of
-    /// indexed documents (`document_cache`) and LEFT JOINs their stored `date_iso`.
-    /// Undated documents appear with a `nil` `dateISO`, letting analytics apply the
-    /// same volume-start-year fallback the term-frequency numerator uses so the
-    /// normalization denominator counts exactly the same document population as the
-    /// numerator.
-    ///
-    /// The result is intended for the same analytics workloads as
-    /// `allDocumentDates()` (316,839 rows, measured 2026-07-30), and callers should cache it and
-    /// invalidate on index change.
-    ///
-    /// - Returns: One `(volumeId, documentId, dateISO)` triple per indexed document,
-    ///   with `dateISO == nil` for undated documents.
     /// Returns every indexed document's `rowid` alongside its `(volumeId, documentId)` key.
     ///
     /// The map that lets an occurrence count be dated without joining `document_cache`.
@@ -8206,19 +8189,39 @@ public actor IndexingPipeline {
         return result
     }
 
-    public func allDocumentKeysWithDates() throws -> [(volumeId: String, documentId: String, dateISO: String?)] {
+    /// Returns **every** indexed document, including undated ones, with its date and whether it is
+    /// the editors' own front matter.
+    ///
+    /// Unlike `allDocumentDates()`, which omits documents whose `date_iso` is
+    /// `NULL` (or absent from `document_dates`), this enumerates the canonical set of
+    /// indexed documents (`document_cache`) and LEFT JOINs their stored `date_iso`.
+    /// Undated documents appear with a `nil` `dateISO`, letting analytics apply the
+    /// same volume-start-year fallback the term-frequency numerator uses so the
+    /// normalization denominator counts exactly the same document population as the
+    /// numerator.
+    ///
+    /// The mark is read since row L194, for the years a chart opens on
+    /// (`CorpusAnalyticsService.documentYears(scope:within:)`). The index that serves the key holds it,
+    /// so the pass takes as long as it did: 0.17 to 0.19 s over the whole series' 321,749 rows.
+    ///
+    /// The result is intended for the same analytics workloads as
+    /// `allDocumentDates()`, and callers should cache it and invalidate on index change.
+    ///
+    /// - Returns: One row per indexed document, with `dateISO == nil` for undated documents.
+    public func allDocumentKeysWithDates() throws -> [IndexedDocumentDate] {
         let sql = """
-            SELECT dc.volume_id, dc.document_id, dd.date_iso
+            SELECT dc.volume_id, dc.document_id, dd.date_iso, dc.is_front_matter
             FROM document_cache dc
             LEFT JOIN document_dates dd
               ON dd.volume_id = dc.volume_id AND dd.document_id = dc.document_id
             """
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
-        var result: [(volumeId: String, documentId: String, dateISO: String?)] = []
+        var result: [IndexedDocumentDate] = []
         while sqlite3_step(stmt) == SQLITE_ROW {
             if let v = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
-                result.append((volumeId: v, documentId: d, dateISO: auxColumnString(stmt, 2)))
+                result.append(IndexedDocumentDate(volumeId: v, documentId: d, dateISO: auxColumnString(stmt, 2),
+                                                  isEditorsFrontMatter: sqlite3_column_int(stmt, 3) == 1))
             }
         }
         return result
