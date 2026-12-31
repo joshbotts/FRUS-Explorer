@@ -7,8 +7,8 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import UIKit
-import notify
 import XCTest
+import notify
 
 // MARK: - ArchivesVisitPlanTests (row L175)
 
