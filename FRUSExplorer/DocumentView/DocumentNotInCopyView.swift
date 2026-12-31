@@ -26,6 +26,8 @@ import SwiftUI
 ///   1.1 — 2026-12-29 (row L211): a document of a chapter that came out after the app was made says so too
 ///   1.2 — 2026-12-30 (row L210): an update that fails says why, with **Retry**, as the volume's own page does
 ///          (`DownloadFailureNotice`). The page had gone back to *Update Volume* without a word
+///   1.3 — 2026-12-31 (row L218): the button, the update as it goes and why one failed are `ReaderVolumeDownload`'s, which
+///          the Mac's *Volume Not Downloaded* draws too
 struct DocumentNotInCopyView: View {
 
     /// The document's volume.
@@ -52,18 +54,8 @@ struct DocumentNotInCopyView: View {
                 } description: {
                     Text(DocumentNotInCopyCopy.olderDetail(volume: volume))
                 } actions: {
-                    if isUpdating {
-                        ProgressView(DocumentNotInCopyCopy.updating)
-                    } else if let failure = appState.downloadFailures[volumeId] {
-                        DownloadFailureNotice(failure: failure) { update(entry) }
-                            #if os(macOS)
-                            .frame(maxWidth: 320)
-                            #endif
-                    } else {
-                        Button(DocumentNotInCopyCopy.update) { update(entry) }
-                            .buttonStyle(.borderedProminent)
-                            .accessibilityIdentifier("document.notInCopy.updateButton")
-                    }
+                    ReaderVolumeDownload(volumeId: volumeId, title: DocumentNotInCopyCopy.update, underWay: DocumentNotInCopyCopy.updating,
+                                         identifier: "document.notInCopy.updateButton") { update(entry) }
                 }
             } else {
                 ContentUnavailableView {
@@ -84,17 +76,63 @@ struct DocumentNotInCopyView: View {
                 reload()
             }
         }
-        // Said as it arrives, as on the volume's page: nothing else here changes that VoiceOver would hear.
-        .onChange(of: appState.downloadFailures[volumeId]) { previous, failure in
-            guard previous == nil, let failure else { return }
-            AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()
-        }
     }
 
     /// Asks for the volume's file again, over the copy that's here.
     private func update(_ volume: VolumeManifestEntry) {
         guard let downloads = appState.downloadManager else { return }
         Task { await downloads.enqueueDownload(volume, force: true) }
+    }
+}
+
+// MARK: - ReaderVolumeDownload
+
+/// How a reader's page gets its volume's file: the button that asks for it, the download as it goes, or why the last one failed,
+/// with **Retry**.
+///
+/// *Not in Your Copy* asks for a volume's update with it, and since row L218 the Mac's *Volume Not Downloaded* for the volume.
+/// The Mac's page had kept its button up while the download ran, and said nothing when one failed. The page draws the document
+/// when the file arrives (`DocumentLoadFollower`).
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L218, the owner's answer 1100): out of `DocumentNotInCopyView`
+struct ReaderVolumeDownload: View {
+
+    /// The volume.
+    let volumeId: String
+    /// The button's words.
+    let title: String
+    /// What stands in the button's place while the file is on its way.
+    let underWay: String
+    /// The button's identifier.
+    let identifier: String
+    /// Asks for the file. The button does, and **Retry**.
+    let ask: () -> Void
+
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        // One view, whichever of the three is in it, so that what hears a failure is there before the failure is. On a `Group` it
+        // would belong to each of the three, and the notice's would begin with the failure already there, and say nothing.
+        VStack {
+            if appState.downloadQueue.contains(volumeId) {
+                ProgressView(underWay)
+            } else if let failure = appState.downloadFailures[volumeId] {
+                DownloadFailureNotice(failure: failure, onRetry: ask)
+                    #if os(macOS)
+                    .frame(maxWidth: 320)
+                    #endif
+            } else {
+                Button(title, action: ask)
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier(identifier)
+            }
+        }
+        // Said as it arrives, as on the volume's page: nothing else here changes that VoiceOver would hear.
+        .onChange(of: appState.downloadFailures[volumeId]) { previous, failure in
+            guard previous == nil, let failure else { return }
+            AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()
+        }
     }
 }
 

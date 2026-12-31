@@ -229,6 +229,29 @@ struct FailedReadScreenTests {
         #expect(!said.words.contains("update volume"), "it offers the update as though nothing had happened: \(said.words)")
     }
 
+    /// Row L218: the Mac's *Volume Not Downloaded* kept its button up while the download ran, and said nothing when it failed. The
+    /// Mac's page is no part of this target, but what it draws is (`ReaderVolumeDownload`), and `MacChromeHonestyTests` has it there.
+    @Test("A volume that isn't here is offered, shown on its way, and said to have failed, with Retry in the button's place")
+    func aFailedDownloadIsSaid() async throws {
+        let volumeId = "frus1969-76v01", appState = AppState()
+        let page = try DrawnScreen(ReaderVolumeDownload(volumeId: volumeId, title: "Download Volume", underWay: "Downloading…",
+                                                        identifier: "document.notDownloaded.downloadButton", ask: {}), in: appState)
+        defer { page.close() }
+        let offered = try await page.wait(for: "Download Volume")
+        #expect(offered.isDrawn, "precondition: before the download it reads \(offered.words)")
+
+        appState.downloadQueue = [volumeId]
+        let running = try await page.wait(for: "Downloading")
+        #expect(running.isDrawn && !running.words.contains("download volume"), "it reads: \(running.words)")
+        let failure = DownloadFailure(URLError(.notConnectedToInternet))
+        appState.recordDownloadOutcome(volumeId, outcome: .failed(failure))
+        appState.downloadQueue = []
+        let said = try await page.wait(for: "Retry")
+        #expect(said.isDrawn && said.words.contains(DrawnScreen.plain(String(DownloadFailureNotice.line(for: failure).prefix(24)))),
+                "it reads: \(said.words)")
+        #expect(!said.words.contains("download volume"), "it offers the download as though nothing had happened: \(said.words)")
+    }
+
     /// On the first launch after an install the app loads its bundled files after the first screen is drawn. Until then it said
     /// that this version of the app can't match documents by subject, and it went on saying so for as long as the page was open.
     @Test("Match Files and Meaning Search wait for the app's files, and say Not available only where there are none")
