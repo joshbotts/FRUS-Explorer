@@ -1388,8 +1388,10 @@ struct LargeTextRenderTests {
         let harness = OffsetEngineTestHarness()
         harness.webView.frame = CGRect(origin: .zero, size: Screen.iPhone17.size)
         try await harness.load(ReaderPage.build(model: try await ListShapeFixtures.renderModel(Self.document)))
-        let below = try await cards(with: "end", in: harness).filter { $0.bottom > 762 + 1 }
-        #expect(below.count > 7, "\(below.count) of 15 cards open below the view")
+        // The first numbers stand too near the document's top to be brought to the view's last line.
+        let last = try await cards(with: "end", in: harness).filter { $0.numberBottom > 762 - 2 }
+        try #require(last.count > 4, "precondition: only \(last.count) numbers stand on the view's last line")
+        #expect(last.allSatisfy { $0.top > 762 - 2 }, "a card has room without the style: \(last)")
         #expect(try await cards(with: "center", in: harness).contains { $0.right - $0.left < 160 && $0.bottom - $0.top > 90 })
         let mended = try await cards(with: "center", in: try await open(at: nil, on: .iPhone17))
         #expect(mended.allSatisfy { $0.right - $0.left > 370 }, "a card isn't as wide as the page")
