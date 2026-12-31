@@ -132,6 +132,7 @@ private func until(_ what: String, _ condition: @Sendable () async throws -> Boo
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L199): initial implementation
+///   1.1 — 2026-12-31 (row L195): what a list of citations reads
 @Suite("FRUSCoreKit — a search reads beside the pipeline (L199)", .serialized)
 struct SearchBesideWritesTests {
 
@@ -278,6 +279,8 @@ struct SearchBesideWritesTests {
         Question(testDescription: "a timeline's dates") { try await $0.datesByDocumentKey(keys).count },
         Question(testDescription: "the documents a question finds where words found none") {
             try await $0.candidateRecords(forKeys: keys.map { DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }).count },
+        Question(testDescription: "what a list of citations says of its documents") {
+            try await $0.citedDocuments(keys.map { DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }).count },
         Question(testDescription: "a document by its number") { try await $0.document(byNumber: "7", inVolume: volume) == nil ? -1 : 1 },
         Question(testDescription: "a document by its id") { try await $0.document(withId: "d7", inVolume: volume) == nil ? -1 : 1 },
         Question(testDescription: "whether a volume is whole") { try await $0.hasFinishedIndexing(volume) ? 1 : -1 },
@@ -774,6 +777,27 @@ struct SearchBesideWritesTests {
         #expect(taken.isRaised, "the dates were never taken out, so this shows nothing")
         #expect(during == before)
         #expect(try await library.beside.resultSetFacets(parameters: Self.words, request: request).years.isEmpty)
+    }
+
+    /// Row L195: a document's date and its title are two statements.
+    @Test("A list of citations has each document's date and title of one moment, though its volume is stored again between the two")
+    func aListOfCitationsReadsOneState() async throws {
+        let library = try await Library()
+        let index = library.index, asked = Self.keys.map { DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+        let before = try await library.beside.citedDocuments(asked)
+        #expect(before.count == asked.count && before.values.allSatisfy { $0.firstDay != nil })
+        let stored = Flag()
+        await library.reader.setStatementTraceForTesting(StatementTraceForTesting { statement in
+            // After the dates have been read, and before the rows are.
+            guard statement.contains("SELECT volume_id, document_id, header, dateline"), !stored.isRaised else { return }
+            stored.raise()
+            _ = try? DamagedIndexFile.rows("UPDATE document_cache SET header = 'Stored again'", in: index)
+        })
+        let during = try await library.beside.citedDocuments(asked)
+        await library.reader.setStatementTraceForTesting(nil)
+        #expect(stored.isRaised, "nothing was stored between the two, so this shows nothing")
+        #expect(during == before)
+        #expect(try await library.beside.citedDocuments(asked).values.allSatisfy { $0.header == "Stored again" })
     }
 
     @Test("No question leaves a read open, one that fails among them", arguments: questions)

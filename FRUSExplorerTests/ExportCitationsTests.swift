@@ -50,7 +50,7 @@ struct ExportCitationsTests {
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("volumes"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let (_, search) = try await ScopeFixture.make(in: dir)
-        let writer = CitationListWriter(manifestStore: ManifestStore(bundledEntries: Self.catalogue), pipeline: await search.pipeline)
+        let writer = CitationListWriter(manifestStore: ManifestStore(bundledEntries: Self.catalogue), searchService: search)
         let file = try await writer.file(of: Self.corpus, as: .csv, style: .historyAtState)
         #expect(file.name == "Embargo.csv" && file.count == 3)
         let lines = String(decoding: file.data.dropFirst(3), as: UTF8.self).split(separator: "\n").map(String.init)
@@ -68,7 +68,7 @@ struct ExportCitationsTests {
     /// A file written with no index open would call every document one that isn't indexed.
     @Test("With no index open there is no file, and the sentence is the one every export gives")
     func noIndex() async throws {
-        let writer = CitationListWriter(manifestStore: ManifestStore(bundledEntries: Self.catalogue), pipeline: nil)
+        let writer = CitationListWriter(manifestStore: ManifestStore(bundledEntries: Self.catalogue), searchService: nil)
         for format in CitationList.Format.allCases {
             await #expect(throws: CitationListWriter.NoIndex.self) { _ = try await writer.file(of: Self.corpus, as: format) }
         }

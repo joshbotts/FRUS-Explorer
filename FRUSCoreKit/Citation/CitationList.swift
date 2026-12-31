@@ -376,16 +376,21 @@ public struct CitationList: Sendable {
     }
 }
 
-// MARK: - IndexingPipeline + a list of citations
+// MARK: - The index, for a list of citations
 
 extension IndexingPipeline {
 
     /// What the index holds of the documents given that a list of citations needs (``CitationList/file(_:reading:)``).
     ///
+    /// Its dates and its rows are one read (``beginReading()``). So where another connection is writing their volume, a document
+    /// has the date and the title of one moment.
+    ///
     /// - Parameter keys: The documents.
     /// - Returns: The ones it holds.
     /// - Throws: What reading the index throws.
     public func citedDocuments(_ keys: [DocumentKey]) async throws -> [DocumentKey: CitationList.Document] {
+        try beginReading()
+        defer { endReading() }
         let dates = try dateMetadataByDocumentKey(keys.map { ($0.volumeId, $0.documentId) })
         return try await Dictionary(uniqueKeysWithValues: candidateRecords(forKeys: keys).map { key, record in
             let days = dates[key.compositeString]
@@ -393,5 +398,14 @@ extension IndexingPipeline {
                 header: record.header, dateline: record.dateline, printedNumber: record.documentNumber,
                 isEditorialNote: record.isEditorialNote, firstDay: days?.dateISO, lastDay: days?.dateISOMax))
         })
+    }
+}
+
+extension SearchService {
+
+    /// The same, asked as a search is (row L199): beside the pipeline where there is a reader, so that a list of citations doesn't
+    /// wait while the pipeline groups the index's people (``IndexingPipeline/citedDocuments(_:)``).
+    func citedDocuments(_ keys: [DocumentKey]) async throws -> [DocumentKey: CitationList.Document] {
+        try await asking { try await $0.citedDocuments(keys) }
     }
 }

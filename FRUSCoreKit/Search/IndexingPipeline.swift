@@ -16973,13 +16973,13 @@ public actor IndexingPipeline {
     /// and a volume removed or added between two of them could have left a rowid to no document, or to another. While the app
     /// had one connection its actor saw to that, since nothing else wrote while a question ran. So a pipeline that writes
     /// begins none.
-    private func beginReading() throws {
+    func beginReading() throws {
         if readsBesideAWriter { try auxExec("BEGIN") }
     }
 
     /// Ends the read that ``beginReading()`` began. Nothing is written by it but a question's own temporary table. A statement
     /// that failed can have ended it already, so an error here says nothing new.
-    private func endReading() {
+    func endReading() {
         guard readsBesideAWriter else { return }
         if (try? auxExec("COMMIT")) == nil { try? auxExec("ROLLBACK") }
     }

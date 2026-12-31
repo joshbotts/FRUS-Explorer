@@ -28,8 +28,9 @@ struct CitationListWriter {
 
     /// The catalogue, which describes the volumes.
     let manifestStore: ManifestStore
-    /// The index, which has the titles and the dates, or `nil` where the app has none open.
-    let pipeline: IndexingPipeline?
+    /// The app's search, which reads the titles and the dates from the index and doesn't wait while the app groups its people
+    /// (row L199), or `nil` where no index is open.
+    let searchService: SearchService?
 
     /// The index isn't open, so nothing can be said of any document: a file written then would call them all not indexed.
     struct NoIndex: Error {}
@@ -54,11 +55,11 @@ struct CitationListWriter {
     /// - Returns: The file.
     /// - Throws: ``NoIndex``, what the index throws, and `CancellationError`.
     func file(of corpus: WorkingCorpusSource, as format: CitationList.Format, style: CitationStyle = .current, on date: Date = .now) async throws -> File {
-        guard let pipeline else { throw NoIndex() }
+        guard let searchService else { throw NoIndex() }
         var volumes: [String: VolumeManifestEntry] = [:]
         for id in CitationList.volumeIds(of: corpus) { volumes[id] = manifestStore.entry(forVolumeId: id) }
         let list = CitationList(of: corpus, style: style, volumes: volumes, appVersion: AnalyticsProvenance.Host.app.appVersion ?? "", date: date)
-        let data = try await list.file(format) { try await pipeline.citedDocuments($0) }
+        let data = try await list.file(format) { try await searchService.citedDocuments($0) }
         return File(name: CollectionExportNaming.fileName(title: corpus.name, untitled: CorporaAxis.untitled, suffix: ".\(format.fileExtension)"),
                     data: data, count: list.count)
     }
@@ -160,7 +161,7 @@ private struct ExportCitationsModifier: ViewModifier {
 
     private func export() async {
         guard let asked = request else { return }
-        let writer = CitationListWriter(manifestStore: appState.manifestStore, pipeline: appState.indexingPipeline)
+        let writer = CitationListWriter(manifestStore: appState.manifestStore, searchService: appState.searchService)
         let written: Result<CitationListWriter.File, any Error>
         do { written = .success(try await writer.file(of: asked.corpus, as: asked.format)) } catch { written = .failure(error) }
         // Another list was asked for meanwhile.

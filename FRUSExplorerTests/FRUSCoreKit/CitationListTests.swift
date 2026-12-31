@@ -256,7 +256,7 @@ struct CitationListTests {
             let first = ScopeFixture.first, second = ScopeFixture.second
             let asked = [DocumentKey(first, "d1"), DocumentKey(first, "d4"), DocumentKey(first, "preface"), DocumentKey(second, "d1"), DocumentKey(second, "d99"),
                          DocumentKey("frus9999v01", "d1")]
-            let given = try await search.pipeline.citedDocuments(asked)
+            let given = try await search.citedDocuments(asked)
             #expect(Set(given.keys) == Set(asked.prefix(4)))
             #expect(given[DocumentKey(first, "d1")]?.firstDay == "1945-12-01" && given[DocumentKey(first, "d1")]?.lastDay == "1945-12-01")
             #expect(given[DocumentKey(first, "d4")]?.firstDay == nil, "it has no date")

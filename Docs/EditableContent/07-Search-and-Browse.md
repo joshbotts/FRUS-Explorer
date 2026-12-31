@@ -1907,7 +1907,7 @@ Running the saved search…
 
 #### The menu
 
-<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsMenu.body | lines: 108–108 | key: corpora.exportCitations -->
+<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsMenu.body | lines: 109–109 | key: corpora.exportCitations -->
 
 Export Citations
 
@@ -1915,7 +1915,7 @@ Export Citations
 
 #### Tooltip — the toolbar's menu, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsMenu.body | lines: 110–111 | key: corpora.exportCitations.help -->
+<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsMenu.body | lines: 111–112 | key: corpora.exportCitations.help -->
 
 Export this corpus’s documents as a list of citations
 
@@ -1947,7 +1947,7 @@ Export this corpus’s documents as a list of citations
 
 #### At the top of the screen, while a long list is written
 
-<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsModifier.writing | lines: 157–158 | keys: corpora.exportCitations.writing.one %@, corpora.exportCitations.writing %@ -->
+<!-- SOURCE: FRUSExplorer/Citation/ExportCitations.swift | ExportCitationsModifier.writing | lines: 158–159 | keys: corpora.exportCitations.writing.one %@, corpora.exportCitations.writing %@ -->
 
 **One:** Writing %@ citation…
 
