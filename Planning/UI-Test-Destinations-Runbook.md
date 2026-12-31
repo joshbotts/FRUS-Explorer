@@ -335,14 +335,17 @@ there too: the fixed code passes. **On the code before R6a** it fails at the add
 `NoteEditorUnsavedChangesTests`' three, which guard L19's delete path, passing beside it on each.
 
 **`CollectionFollowsOtherDevicesTests` (L212, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
-nothing skips.** It opens the seeded parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), then has the app change its
-heading and its note on a Darwin signal (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL=1`;
+nothing skips.** Each of its two tests opens the seeded parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), then has the app
+change its heading and its note, and add a heading under them, on a Darwin signal (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL=1`;
 `UITestBrowseSeams.Signal.changeCollection`), through a second `ModelContext` on the app's container, as an iCloud import
-writes; and requires the open editor to show both within 10 s. Then it types a letter in the note, and on a second signal
+writes; and requires the open editor to show it within 10 s. The first test then types a letter in the note, and on a second signal
 (`.answerCollection`) the app saves what the screens hold and writes the stored note over the heading, where the test reads
-it: the letter must be in the new note and not in the old one. **It's the one test that fails if the app's launch stops
-starting `OtherWriters`** (`bootDownloadManager`): `AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start
-one themselves. *Not run yet: written on 2026-12-31, before its row's turn on the Mac.*
+it: the letter must be in the new note and not in the old one. The second adds a heading as a reader does, leaves the
+collection and opens it again: the row that the other device added must still be there. **For that row the iPhone's run is
+the guard, under iOS 27.0:** a save of a changed collection put its whole list of rows back as it was last read until Apple
+mended it in iOS 27.2, which the iPad here runs. **They're the only tests that fail if the app's launch stops starting
+`OtherWriters`** (`bootDownloadManager`): `AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start one
+themselves. *Not run yet: written on 2026-12-31, before their row's turn on the Mac.*
 
 **`AddToCollectionAnnouncementTests` (#1919, A11Y-3, in `ResearchReadingStaysInTabTests.swift`) runs on an iPhone and an
 iPad under iOS 27, alone, on a simulator shut down before it.** It opens the seeded note's document, `d2`

@@ -4010,16 +4010,19 @@ final class CollectionTemplateActionNamesTests: XCTestCase {
 /// ## What went wrong
 /// The editor went on showing the note and the heading it had opened with. And SwiftData saves every property of a model that
 /// changed, so one letter typed in the note, or a setting of the same row, put the old note back over the new one, on this
-/// device and then on the other.
+/// device and then on the other. Before iOS 27.2 it also puts the collection's whole list of rows back, once the collection itself
+/// changes: a row that another device had added was then in no collection, on either device.
 ///
 /// ## How the other device is played
-/// The app changes the seeded collection's heading and note through a second context on its container, as an iCloud import writes
-/// (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL`, on a Darwin signal, as `AllNotesFollowsOtherDevicesTests` has it). A second signal saves
-/// what the screens hold and writes the stored note over the heading, where the test reads it. The app is launched whole, so
-/// this also holds that its launch starts `OtherWriters`: nothing else does. `AnOpenCollectionTests`, in the unit target, has the
-/// cases, and `OtherWritersTests` the rules.
+/// The app changes the seeded collection's heading and note, and adds a heading under them, through a second context on its
+/// container, as an iCloud import writes (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL`, on a Darwin signal, as
+/// `AllNotesFollowsOtherDevicesTests` has it). A second signal saves what the screens hold and writes the stored note over the
+/// heading, where the first test reads it. The second test reads the row where a reader would: in the collection, opened again.
+/// The app is launched whole, so these also hold that its launch starts `OtherWriters`: nothing else does. `AnOpenCollectionTests`,
+/// in the unit target, has the cases, and `OtherWritersTests` the rules.
 ///
-/// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s.
+/// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s. For the row, the iPhone's is the one
+/// that guards: Apple mended the list in iOS 27.2.
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation
@@ -4030,9 +4033,10 @@ final class CollectionFollowsOtherDevicesTests: XCTestCase {
     private static let collectionName = "UI Test Parts Collection"
     private static let heading = "The first weeks"
     private static let note = "Read this before the document."
-    /// `UITestProjectSeeder.otherDeviceHeading` and `otherDeviceNote`.
+    /// `UITestProjectSeeder.otherDeviceHeading`, `otherDeviceNote` and `otherDeviceRow`.
     private static let otherHeading = "The last weeks"
     private static let otherNote = "Read this on the way home."
+    private static let otherRow = "After the summit"
     /// `UITestBrowseSeams.Signal.changeCollection`'s name, and `answerCollection`'s.
     private static let changeSignal = "bottsywattsy.FRUS-Explorer.uitest.change-collection"
     private static let answerSignal = "bottsywattsy.FRUS-Explorer.uitest.answer-collection"
@@ -4052,20 +4056,8 @@ final class CollectionFollowsOtherDevicesTests: XCTestCase {
     }
 
     func testAnOpenCollectionFollowsAnotherDeviceAndKeepsItsWords() throws {
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        app = XCUIApplication()
-        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "parts"
-        app.launchEnvironment["FRUS_UI_TEST_COLLECTION_ON_SIGNAL"] = "1"
-        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
-        app.launch()
-        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
-        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
-        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
-        collection.tap()
-        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: Self.patience), "Its editor did not open")
+        launch()
+        openCollection()
         XCTAssertTrue(block("value == %@", Self.note).waitForExistence(timeout: Self.patience), "The editor has no note block: \(blocks())")
         XCTAssertTrue(field("value == %@", Self.heading).exists, "The editor has no heading: \(fields())")
 
@@ -4094,7 +4086,55 @@ final class CollectionFollowsOtherDevicesTests: XCTestCase {
         XCTAssertEqual(stored.replacingOccurrences(of: "!", with: ""), Self.otherNote, "The letter was saved with the note as it had been")
     }
 
+    func testARowThatAnotherDeviceAddedStaysThroughAChangeHere() throws {
+        launch()
+        openCollection()
+        XCTAssertTrue(field("value == %@", Self.heading).waitForExistence(timeout: Self.patience), "The editor has no heading: \(fields())")
+
+        XCTAssertEqual(notify_post(Self.changeSignal), UInt32(NOTIFY_STATUS_OK), "The system refused to post \(Self.changeSignal)")
+        XCTAssertTrue(field("value == %@", Self.otherRow).waitForExistence(timeout: Self.follow), """
+            The open collection does not show the row that another device added. The fields hold \(fields())
+            """)
+
+        // The reader's own row, which changes the collection and is saved at once.
+        CollectionEditorAddMenu.open(in: app)
+        let add = app.buttons["Add Section Heading"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: Self.patience), "The Add menu has no Add Section Heading")
+        add.tap()
+        XCTAssertTrue(add.waitForNonExistence(timeout: Self.patience), "The Add menu did not close")
+
+        CollectionSettingsDriver(app: app).back(from: Self.collectionName)
+        openCollection()
+        XCTAssertTrue(field("value == %@", Self.otherHeading).waitForExistence(timeout: Self.patience), "The editor has no heading: \(fields())")
+        attachScreenshot("The collection opened again, after a row from each device")
+        XCTAssertTrue(field("value == %@", Self.otherRow).exists, """
+            The row that another device added is not in the collection after one was added here. The fields hold \(fields())
+            """)
+    }
+
     // MARK: - Steps
+
+    /// Launches the app over the seeded collection, listening for both signals, on the Collections tab.
+    private func launch() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "parts"
+        app.launchEnvironment["FRUS_UI_TEST_COLLECTION_ON_SIGNAL"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+    }
+
+    /// Opens the collection from the list, and waits for its editor.
+    private func openCollection() {
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: Self.patience), "Its editor did not open")
+    }
 
     /// The first note block whose value matches `format`.
     private func block(_ format: String, _ value: String) -> XCUIElement {

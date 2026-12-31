@@ -126,7 +126,7 @@ enum UITestBrowseSeams {
         case addNote = "bottsywattsy.FRUS-Explorer.uitest.add-note"
         /// Delete the seeded note as another device's import would (the same seam).
         case deleteNote = "bottsywattsy.FRUS-Explorer.uitest.delete-note"
-        /// Change the parts collection's heading and note as another device's import would
+        /// Change the parts collection's heading and note, and add a heading, as another device's import would
         /// (`UITestProjectSeeder.changeCollectionOnSignalIfRequested`).
         case changeCollection = "bottsywattsy.FRUS-Explorer.uitest.change-collection"
         /// Write the note, as it's stored after a save of the screens', over the heading, where the test can read it (the same

@@ -690,7 +690,8 @@ struct BrowseSeamSignalTests {
         for line in ["changeSignal = \"\(UITestBrowseSeams.Signal.changeCollection.rawValue)\"",
                      "answerSignal = \"\(UITestBrowseSeams.Signal.answerCollection.rawValue)\"",
                      "\"\(UITestProjectSeeder.collectionOnSignalKey)\"", "collectionName = \"\(UITestProjectSeeder.partsCollectionName)\"",
-                     "otherHeading = \"\(UITestProjectSeeder.otherDeviceHeading)\"", "otherNote = \"\(UITestProjectSeeder.otherDeviceNote)\""] {
+                     "otherHeading = \"\(UITestProjectSeeder.otherDeviceHeading)\"", "otherNote = \"\(UITestProjectSeeder.otherDeviceNote)\"",
+                     "otherRow = \"\(UITestProjectSeeder.otherDeviceRow)\""] {
             #expect(collections.contains(line), "the collection's suite on another device's changes does not have \(line)")
         }
         #expect(spoken.contains("searchSignal = \"\(UITestBrowseSeams.Signal.search.rawValue)\""),

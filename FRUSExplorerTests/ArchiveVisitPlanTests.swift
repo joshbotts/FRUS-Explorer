@@ -130,6 +130,23 @@ struct ArchiveVisitPlanTests {
         let stored = try #require(try store.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)
         #expect(stored.targets?.first?.userNote == "newer" && stored.targets?.first?.tierId == tier)
         #expect(stored.name == "Berlin, 1948" && stored.inquiryText == "The airlift's arithmetic." && stored.documents?.count == 2)
+
+        // Before iOS 27.2 a save of a changed visit puts both of its lists back as they were last read here.
+        plan.name = "Berlin"
+        try two.elsewhere(.anotherContainer) { other, _, _ in
+            let theirs = try #require(try other.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)
+            let added = ArchiveVisitDocument(planId: theirs.id, documentKey: "frus1948v02/d5")
+            let file = ArchiveVisitTarget(planId: theirs.id, targetKey: "lot|74D379")
+            other.insert(added)
+            other.insert(file)
+            added.plan = theirs
+            file.plan = theirs
+        }
+        #expect(await TwoWriters.settle { plan.documents?.count == 3 && plan.targets?.count == 2 })
+        try context.save()
+        let after = ModelContext(try TwoWriters.open(two.url))
+        #expect(try after.fetch(FetchDescriptor<ArchiveVisitDocument>()).count { $0.plan?.name == "Berlin" } == 3)
+        #expect(try after.fetch(FetchDescriptor<ArchiveVisitTarget>()).count { $0.plan?.name == "Berlin" } == 2)
     }
 
     // MARK: - Duplication (§4a)

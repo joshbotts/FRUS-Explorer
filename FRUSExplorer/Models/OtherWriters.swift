@@ -133,10 +133,15 @@ extension WorkingCorpus: TellsObservers {
 /// before there's a copy, theirs is taken.
 ///
 /// **A row added or deleted elsewhere comes in too,** by the collection it belongs to: the history says that the collection's list
-/// of entries changed. A save here never put such a list back, since a relation is written only where it changed here (measured).
-/// With something unsaved in the collection, its list is the store's after the save, and whoever watches it is told then.
-/// The other end of a relation is one of the model's own values, though: an entry with something unsaved that another writer moves to
-/// another collection in that same moment is moved back by the save here.
+/// of entries changed. With something unsaved in the collection, the row is put into the list here, or taken out of it. A save would
+/// otherwise put the whole list back as it was last read here, on every system before 27.2, and the row that another device added
+/// would be in no collection, on every device (measured under iOS 26.3, 26.4, 26.5 and 27.0; 27.2 and macOS 27.3 write a list only
+/// where it changed here).
+///
+/// A row that another writer *moves* to another collection is put into that one's list and left in this one's. To take it out here
+/// would clear the row's own end, and it would be in neither (measured on them all). So with something unsaved in the row or in
+/// the collection it leaves, in that same moment, the save here can move it back. Only the pass that merges duplicate collections
+/// moves a row.
 ///
 /// It writes nothing in answer to another's save, so two devices left open can't answer each other forever.
 ///
@@ -210,10 +215,16 @@ final class OtherWriters {
     private var noted: Set<PersistentIdentifier> = []
     /// Calls ``noteChanges()`` at the end of each pass of the main run loop.
     private var endOfPass: CFRunLoopObserver?
-    /// What it tells once the save now due is done: a list that another writer changed in a model with something unsaved.
-    private var afterSave: [() -> Void] = []
     /// Whether it's reading now. A fetch of its own must not start it again.
     private var isTakingIn = false
+
+    /// The rows that one look finds in others' saves.
+    private struct Rows {
+        /// All of them.
+        var saved: Set<PersistentIdentifier> = []
+        /// Those that were deleted.
+        var deleted: Set<PersistentIdentifier> = []
+    }
 
     /// Creates one that looks after nothing yet. The app has ``shared``. A test makes its own, and can give it a `read` that counts
     /// or fails, and a `say` that listens.
@@ -264,17 +275,12 @@ final class OtherWriters {
         token = nil
         stored = [:]
         noted = []
-        afterSave = []
     }
 
-    /// After a save of the screens' context: nothing the reader has changed is unsaved now, and a list left alone until now is the
-    /// store's.
+    /// After a save of the screens' context: nothing the reader has changed is unsaved now.
     private func saved() {
         stored = [:]
         noted = []
-        let due = afterSave
-        afterSave = []
-        for tell in due { tell() }
     }
 
     /// At the end of a pass, reads what the store has of each model that the pass was the first to change.
@@ -337,11 +343,19 @@ final class OtherWriters {
         guard let last = others.last else { return }
         token = last.token
         // Sorted once by kind: an import's save has hundreds of changes, and there are two dozen kinds.
-        var updates: [String: [any HistoryUpdate]] = [:]
+        var updates: [String: [any HistoryUpdate]] = [:], rows = Rows()
         for change in others.lazy.flatMap(\.changes) {
-            if case .update(let update) = change { updates[update.changedPersistentIdentifier.entityName, default: []].append(update) }
+            let id = change.changedPersistentIdentifier
+            rows.saved.insert(id)
+            switch change {
+            case .update(let update): updates[id.entityName, default: []].append(update)
+            case .delete: rows.deleted.insert(id)
+            default: break
+            }
         }
-        for model in Self.models { if let updates = updates[Schema.entityName(for: model)] { take(model, updates, reader: reader) } }
+        for model in Self.models {
+            if let updates = updates[Schema.entityName(for: model)] { take(model, updates, among: rows, reader: reader) }
+        }
     }
 
     /// What others have saved since the last look, in the order they saved it. The screens' own saves aren't read: after one of
@@ -367,8 +381,9 @@ final class OtherWriters {
         }
     }
 
-    /// Takes in what `updates` changed in the models of one kind that the context holds.
-    private func take<Model: TellsObservers>(_ type: Model.Type, _ updates: [any HistoryUpdate], reader: ModelContext) {
+    /// Takes in what `updates` changed in the models of one kind that the context holds. `rows` are all that this look found.
+    private func take<Model: TellsObservers>(_ type: Model.Type, _ updates: [any HistoryUpdate], among rows: Rows,
+                                             reader: ModelContext) {
         guard let context else { return }
         var changed: [PersistentIdentifier: Set<PartialKeyPath<Model>>] = [:]
         for update in updates.lazy.compactMap({ $0 as? DefaultHistoryUpdate<Model> }) {
@@ -378,7 +393,7 @@ final class OtherWriters {
         for (id, fields) in changed {
             guard let held: Model = context.registeredModel(for: id), !held.isDeleted else { continue }
             if held.hasChanges {
-                merge(fields, into: held, reader: reader)
+                merge(fields, into: held, among: rows, reader: reader)
             } else {
                 unchangedHere.insert(id)
                 // A copy from before a change that was taken back and never saved.
@@ -394,10 +409,11 @@ final class OtherWriters {
     }
 
     /// Copies `fields`, as another writer left them, into `held`, which has something unsaved. What the reader has changed here stays.
-    private func merge<Model: TellsObservers>(_ fields: Set<PartialKeyPath<Model>>, into held: Model, reader: ModelContext) {
+    private func merge<Model: TellsObservers>(_ fields: Set<PartialKeyPath<Model>>, into held: Model, among rows: Rows,
+                                              reader: ModelContext) {
         let id = held.persistentModelID
         guard let theirs = fetched(Model.self, [id], in: reader).first else { return }
-        for field in fields.subtracting(changedHere(among: fields, of: held)) { copy(field, from: theirs, to: held) }
+        for field in fields.subtracting(changedHere(among: fields, of: held)) { copy(field, from: theirs, to: held, among: rows) }
         stored[id] = theirs
         // The two together are later than either, and an import keeps whichever copy has the later date.
         (held as? any LastModifiedStamping)?.lastModified = .now
@@ -407,7 +423,7 @@ final class OtherWriters {
     private func changedHere<Model: TellsObservers>(among fields: Set<PartialKeyPath<Model>>,
                                                     of held: Model) -> Set<PartialKeyPath<Model>> {
         guard let before = stored[held.persistentModelID] as? Model else { return [] }
-        /// Whether `held` and the store's copy have different values. A relation is never copied, and so never kept back.
+        /// Whether `held` and the store's copy have different values. A relation isn't compared: a list is followed row by row.
         func differs(_ field: PartialKeyPath<Model>) -> Bool {
             guard Swift.type(of: field).valueType is any Encodable.Type, let ours = held[keyPath: field] as? any Equatable
             else { return false }
@@ -416,15 +432,26 @@ final class OtherWriters {
         return Model.together.filter { $0.contains(where: differs) }.reduce(into: fields.filter(differs)) { $0.formUnion($1) }
     }
 
-    /// Copies one property. A relation is left as it is, since a model of another context can't be put into this one, and whoever
-    /// watches it is told after the save, when a list is the store's.
-    private func copy<Model: TellsObservers>(_ field: PartialKeyPath<Model>, from theirs: Model, to held: Model) {
+    /// Copies one property. A list of rows is brought up to theirs, row by row, since a model of another context can't be put into
+    /// this one. A row's own end of the relation is left as it is.
+    private func copy<Model: TellsObservers>(_ field: PartialKeyPath<Model>, from theirs: Model, to held: Model, among rows: Rows) {
+        /// Puts in the rows that others have added to the list or moved into it, and takes out those they've deleted.
+        func follow<List: RowList>(_ type: List.Type) {
+            guard let context, let list = field as? ReferenceWritableKeyPath<Model, List> else { return }
+            let here = held[keyPath: list].rows
+            let staying = here.filter { !rows.deleted.contains($0.persistentModelID) }
+            let new = Set(theirs[keyPath: list].rows.map(\.persistentModelID)).intersection(rows.saved)
+                .subtracting(here.map(\.persistentModelID))
+            // A row that the reader has deleted here isn't among what's fetched, and so doesn't come back.
+            let coming = new.isEmpty ? [] : fetched(List.Row.self, new, in: context)
+            if !coming.isEmpty || staying.count < here.count { held[keyPath: list] = List(rows: staying + coming) }
+        }
         func copy<Value>(_ type: Value.Type) {
-            guard type is any Encodable.Type, let writable = field as? ReferenceWritableKeyPath<Model, Value> else {
-                afterSave.append { [weak self] in self?.tellObservers(of: field, in: held) }
-                return
+            if let list = type as? any RowList.Type {
+                follow(list)
+            } else if type is any Encodable.Type, let writable = field as? ReferenceWritableKeyPath<Model, Value> {
+                held[keyPath: writable] = theirs[keyPath: writable]
             }
-            held[keyPath: writable] = theirs[keyPath: writable]
         }
         _openExistential(Swift.type(of: field).valueType, do: copy)
     }
@@ -437,6 +464,20 @@ final class OtherWriters {
         }
         _openExistential(Swift.type(of: field).valueType, do: tell)
     }
+}
+
+/// The rows that belong to a model, as it stores them: an optional array, since iCloud asks that a relation be optional.
+private protocol RowList {
+    associatedtype Row: PersistentModel
+    /// The rows, or none where there's no list.
+    var rows: [Row] { get }
+    /// A list of `rows`.
+    init(rows: [Row])
+}
+
+extension Optional: RowList where Wrapped: RangeReplaceableCollection, Wrapped.Element: PersistentModel {
+    fileprivate var rows: [Wrapped.Element] { if let self { Array(self) } else { [] } }
+    fileprivate init(rows: [Wrapped.Element]) { self = Wrapped(rows) }
 }
 
 private extension Equatable {

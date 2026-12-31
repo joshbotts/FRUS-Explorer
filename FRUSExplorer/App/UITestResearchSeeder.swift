@@ -347,37 +347,46 @@ enum UITestProjectSeeder {
     /// The launch-environment key that listens for the signals that change the parts collection (L212).
     static let collectionOnSignalKey = "FRUS_UI_TEST_COLLECTION_ON_SIGNAL"
 
-    /// What ``UITestBrowseSeams/Signal/changeCollection`` makes of the parts collection's heading and its note.
+    /// What ``UITestBrowseSeams/Signal/changeCollection`` makes of the parts collection's heading and its note, and the heading that
+    /// it adds under the note.
     static let otherDeviceHeading = "The last weeks", otherDeviceNote = "Read this on the way home."
+    static let otherDeviceRow = "After the summit"
 
-    /// Changes the parts collection's heading and note when the test signals, as another device's changes arrive (L212): through a
-    /// second context on the app's container, never through a screen.
+    /// Changes the parts collection's heading and note, and adds a heading under them, when the test signals, as another device's
+    /// changes arrive (L212): through a second context on the app's container, never through a screen.
     ///
     /// On the other signal it saves what the screens hold, as the app would within seconds, and writes the note over the heading
     /// as the store has it then, which is how the test reads what's stored. Each signal runs once.
     @MainActor
     static func changeCollectionOnSignalIfRequested(container: ModelContainer) {
         guard ProcessInfo.processInfo.environment[collectionOnSignalKey] == "1" else { return }
-        func change(_ change: (_ heading: CollectionEntry, _ note: CollectionEntry) -> Void) {
+        /// Calls `change` with the collection's rows in order, of which the first is its heading and the second its note.
+        func change(_ change: (_ collection: Collection, _ rows: [CollectionEntry]) -> Void) {
             let context = ModelContext(container), name = partsCollectionName
-            let collection = try? context.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.name == name })).first
-            let entries = collection?.documentEntries ?? []
-            guard let heading = entries.first(where: { $0.entryKind == .heading }),
-                  let note = entries.first(where: { $0.entryKind == .prose }) else { return }
-            change(heading, note)
+            guard let collection = try? context.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.name == name })).first
+            else { return }
+            let rows = (collection.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+            guard rows.count > 1, rows[0].entryKind == .heading, rows[1].entryKind == .prose else { return }
+            change(collection, rows)
             try? context.save()
             print("[UITestProjectSeeder] Changed the parts collection through a second context")
         }
         UITestBrowseSeams.onSignal(.changeCollection) {
-            change { heading, note in
-                heading.text = otherDeviceHeading
-                note.text = otherDeviceNote
-                note.richText = nil
+            change { collection, rows in
+                rows[0].text = otherDeviceHeading
+                rows[1].text = otherDeviceNote
+                rows[1].richText = nil
+                for row in rows.dropFirst(2) { row.sortOrder += 1 }
+                let added = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: 2)
+                added.entryKind = .heading
+                added.text = otherDeviceRow
+                collection.modelContext?.insert(added)
+                added.collection = collection
             }
         }
         UITestBrowseSeams.onSignal(.answerCollection) {
             try? container.mainContext.save()
-            change { heading, note in heading.text = "Stored: " + (note.text ?? "") }
+            change { _, rows in rows[0].text = "Stored: " + (rows[1].text ?? "") }
         }
     }
 

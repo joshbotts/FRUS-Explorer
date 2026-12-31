@@ -101,6 +101,14 @@ struct TwoWriters {
         return entries.compactMap { mine in all.first { $0.id == mine.id } }
     }
 
+    /// The documents that the file has in the collection now, in order, and any that it has in none.
+    func storedDocuments() throws -> (listed: [String], inNone: [String]) {
+        let context = ModelContext(try Self.open(url))
+        let all = try context.fetch(FetchDescriptor<CollectionEntry>(sortBy: [SortDescriptor(\.sortOrder)]))
+        return (all.filter { $0.collection?.id == collection.id }.map(\.documentId),
+                all.filter { $0.collection == nil }.map(\.documentId))
+    }
+
     /// How many collections and entries the file has now.
     func rowsLeft() throws -> Int {
         let context = ModelContext(try Self.open(url))
@@ -212,11 +220,17 @@ struct OtherWritersTests {
         #expect(stored.map(\.text) == ["newer 0", "newer 1", "older 2"] && stored[2].titleOverride == "The meeting")
     }
 
-    @Test("A row that another writer adds is in the collection a moment later, one it deletes is out, and the list's watcher is told")
-    func rowsComeAndGo() async throws {
+    // The rows of a list. Before iOS 27.2 and macOS 27.2, a save of a collection that has changed puts its whole list back as it was
+    // last read here, and a row added since is left in no collection. So on those systems each of these fails without the mend, and
+    // on a later one, where Apple has mended it, they'd pass (measured under iOS 26.3, 26.4, 26.5, 27.0 and 27.2, and macOS 27.3).
+
+    @Test("A row that another writer adds is in the collection a moment later, one it deletes is out, and a change saved here leaves it so",
+          arguments: [false, true])
+    func rowsComeAndGo(besideAChange: Bool) async throws {
         let two = try TwoWriters(), others = OtherWriters()
         others.start(observing: two.screens)
         defer { others.stop() }
+        if besideAChange { two.collection.numbersDocuments = true }
         let told = Told()
         withObservationTracking { _ = two.collection.documentEntries } onChange: { told.times += 1 }
         try two.elsewhere(.anotherContainer) { context, collection, theirs in
@@ -224,32 +238,105 @@ struct OtherWritersTests {
             context.insert(added)
             added.collection = collection
             context.delete(theirs[1])
-        }
-        let expected = ["d1", "d3", "d9"]
-        #expect(await TwoWriters.settle { two.documents == expected }, "the collection holds \(two.documents)")
-        #expect(told.times == 1 && !two.screens.hasChanges, "told \(told.times) times")
-    }
-
-    @Test("With something unsaved in the collection, a row added elsewhere stays in it, and the list's watcher is told at the save")
-    func aRowAddedInTheSameMoment() async throws {
-        let two = try TwoWriters(), others = OtherWriters()
-        others.start(observing: two.screens)
-        defer { others.stop() }
-        two.collection.numbersDocuments = true
-        let told = Told()
-        withObservationTracking { _ = two.collection.documentEntries } onChange: { told.times += 1 }
-        try two.elsewhere(.anotherContainer) { context, collection, _ in
-            let added = CollectionEntry(collectionId: collection.id, documentId: "d9", volumeId: "frus1961-63v06", sortOrder: 3)
-            context.insert(added)
-            added.collection = collection
             collection.subtitle = "June 1961"
         }
-        #expect(await TwoWriters.settle { two.collection.subtitle == "June 1961" })
+        let expected = ["d1", "d3", "d9"]
+        #expect(await TwoWriters.settle { two.documents == expected && two.collection.subtitle == "June 1961" },
+                "the collection holds \(two.documents)")
+        #expect(told.times == 1 && two.screens.hasChanges == besideAChange, "told \(told.times) times")
+        two.collection.numbersDocuments = true
         try two.screens.save()
-        #expect(two.documents == ["d1", "d2", "d3", "d9"] && told.times == 1, "told \(told.times) times, of \(two.documents)")
+        let stored = try two.storedDocuments()
+        #expect(stored.listed == expected && stored.inNone.isEmpty && two.documents == expected,
+                "the store has \(stored.listed), and \(stored.inNone) in no collection")
         let context = ModelContext(try TwoWriters.open(two.url))
-        let stored = try #require(try context.fetch(FetchDescriptor<Collection>()).first)
-        #expect(stored.numbersDocuments && stored.subtitle == "June 1961" && stored.documentEntries?.count == 4)
+        let collection = try #require(try context.fetch(FetchDescriptor<Collection>()).first)
+        #expect(collection.numbersDocuments && collection.subtitle == "June 1961")
+    }
+
+    @Test("Rows added here and elsewhere in the same moment are all in the collection, and those deleted in either place are out",
+          arguments: TwoWriters.Writer.allCases, [false, true])
+    func rowsFromBothPlaces(writer: TwoWriters.Writer, afterALook: Bool) async throws {
+        let two = try TwoWriters([.document, .document, .document, .document]), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        let mine = CollectionEntry(collectionId: two.collection.id, documentId: "d8", volumeId: "frus1961-63v06", sortOrder: 4)
+        two.screens.insert(mine)
+        mine.collection = two.collection
+        two.screens.delete(two.entries[2])
+        try two.elsewhere(writer) { context, collection, theirs in
+            let added = CollectionEntry(collectionId: collection.id, documentId: "d9", volumeId: "frus1961-63v06", sortOrder: 5)
+            context.insert(added)
+            added.collection = collection
+            context.delete(theirs[1])
+        }
+        let expected = ["d1", "d4", "d8", "d9"]
+        if afterALook { #expect(await TwoWriters.settle { two.documents == expected }, "the collection holds \(two.documents)") }
+        try two.screens.save()
+        let stored = try two.storedDocuments()
+        #expect(stored.listed == expected && stored.inNone.isEmpty && two.documents == expected,
+                "the store has \(stored.listed), and \(stored.inNone) in no collection; the screens have \(two.documents)")
+        #expect(try two.rowsLeft() == 5)
+    }
+
+    /// What has something unsaved here as another writer moves a row from one collection to another.
+    enum Unsaved: String, CaseIterable, Sendable {
+        /// The collection that the row leaves.
+        case left
+        /// The one it goes to.
+        case entered
+        /// The row.
+        case moved
+    }
+
+    @Test("A row that another writer moves to another collection is never left in neither", arguments: Unsaved.allCases)
+    func aRowMovedElsewhere(unsaved: Unsaved) async throws {
+        let two = try TwoWriters(), others = OtherWriters(), here = two.screens
+        let paris = Collection(name: "Paris")
+        here.insert(paris)
+        try here.save()
+        _ = (paris.documentEntries?.count, two.entries[1].collection?.name)
+        others.start(observing: here)
+        defer { others.stop() }
+        switch unsaved {
+        case .left: two.collection.numbersDocuments = true
+        case .entered: paris.numbersDocuments = true
+        case .moved: two.entries[1].includeFootnotesOverride = true
+        }
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            let row = try #require(try context.fetch(FetchDescriptor<CollectionEntry>(predicate: #Predicate { $0.documentId == "d2" })).first)
+            row.collection = try context.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.name == "Paris" })).first
+        }
+        if unsaved == .entered { #expect(await TwoWriters.settle { paris.documentEntries?.count == 1 }) }
+        try here.save()
+        let context = ModelContext(try TwoWriters.open(two.url))
+        let names = try context.fetch(FetchDescriptor<CollectionEntry>(sortBy: [SortDescriptor(\.documentId)])).map { $0.collection?.name }
+        #expect(!names.contains(nil), "the store has the rows in \(names)")
+        if unsaved == .entered { #expect(names == ["Vienna", "Paris", "Vienna"]) }
+    }
+
+    /// As the pass that merges duplicate collections moves its rows, before it saves.
+    @Test("A row moved here stays moved, though another writer adds one to the collection it left")
+    func aRowMovedHere() throws {
+        let two = try TwoWriters(), others = OtherWriters(), here = two.screens
+        let paris = Collection(name: "Paris")
+        here.insert(paris)
+        try here.save()
+        others.start(observing: here)
+        defer { others.stop() }
+        // The first look reads the saves that made the store, before the screens' saves had a name.
+        others.takeIn()
+        two.entries[1].collection = paris
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            let vienna = try #require(try context.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.name == "Vienna" })).first)
+            let added = CollectionEntry(collectionId: vienna.id, documentId: "d9", volumeId: "frus1961-63v06", sortOrder: 3)
+            context.insert(added)
+            added.collection = vienna
+        }
+        try here.save()
+        let context = ModelContext(try TwoWriters.open(two.url))
+        let names = try context.fetch(FetchDescriptor<CollectionEntry>(sortBy: [SortDescriptor(\.documentId)])).map { $0.collection?.name }
+        #expect(names == ["Vienna", "Paris", "Vienna", "Vienna"], "the store has the rows in \(names)")
     }
 
     @Test("Nothing is saved in answer to another's save, so two devices left open can't answer each other")
@@ -845,11 +932,13 @@ struct AnOpenCollectionTests {
         #expect(await TwoWriters.settle { host.note?.isFirstResponder == true }, "the reader has to tap the note again")
     }
 
-    @Test("A row that another device adds comes on the screen, and one it deletes goes")
-    func rowsComeAndGo() async throws {
+    @Test("A row that another device adds comes on the screen, and one it deletes goes, with something unsaved beside them or not",
+          arguments: [false, true])
+    func rowsComeAndGo(besideAChange: Bool) async throws {
         let host = try Self.editor()
         defer { host.close() }
         try #require(await host.shows("older 1"), "the editor opened without its note")
+        if besideAChange { host.two.collection.numbersDocuments = true }
         try host.two.elsewhere(.anotherContainer) { context, collection, theirs in
             let added = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: 0)
             added.entryKind = .heading
@@ -860,6 +949,7 @@ struct AnOpenCollectionTests {
         }
         #expect(await TwoWriters.settle { host.fields.contains("Geneva") && !host.fields.contains("older 0") },
                 "the fields hold \(host.fields)")
+        #expect(host.two.screens.hasChanges == besideAChange, "the row waited for a save")
     }
 }
 #endif
