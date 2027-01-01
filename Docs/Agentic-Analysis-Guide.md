@@ -78,14 +78,16 @@ covers however many you have indexed. There is no row anywhere that says "and 41
 missing." Every count you compute is conditional on your library, and it is your job — not the
 agent's — to say so. Start every session with the coverage query in [§6.1](#61-establish-coverage-first).
 
-**The volume count is 553, with two cautions.** The manifest lists **553** volumes, in the
+**The volume count is 553, with three cautions.** The manifest lists **553** volumes, in the
 repository and in the installed app, and a full device index holds all 553. The subject artifacts
 still cover 552: they lack FRUS 1981–1988 vol. XVI, because the upstream tagging drop has not
 caught up, so note it in any subject count that reaches that volume. And three volumes are
 published only in part: 1969–1976 vol. E–10, 1977–1980 vol. XXVII and 1981–1988 vol. XVI are
 `partiallyPublished` in the manifest, and each one's TEI `revisionDesc` names the chapters still
 being cleared, so a count over them is a count of what the Office of the Historian has released
-so far.
+so far. Last, 553 is what the Office has published and put online, and not all that it has planned:
+180 more volumes are in preparation, and ten published ones aren't digitized
+([§10](#10-what-frus-is-as-evidence)).
 
 **It contains your own writing.** `document_cache.summary_text` and `document_cache.note_text` hold
 your AI-generated summaries and your research notes, mirrored out of SwiftData so search can reach
@@ -743,6 +745,29 @@ every one, before it) is not a row: `SUM(raw_text LIKE '%RG 40%')` = 0 against 1
 occurrences in the TEI. Nor is a designation with no number (`Central Files, POL US–USSR`), which the
 class grammar does not read in a footnote. A zero in this channel for a record group, an accession or a
 subject-numeric file is a grammar limit, not an absence.
+
+**It reads footnotes alone, so what an editorial note cites isn't in it.** An editorial note names the
+files behind it in its own text, usually in parentheses. The one at `frus1958-60v12` d205 has
+`(Department of State, NEA Files: Lot 61 D 43, Baghdad)`. A full index at version 81 has 8,476 editorial
+notes outside front matter. Of those, 4,404 name an archival file by an exact form (a decimal or
+Subject-Numeric number, the Central Foreign Policy File, a lot, a record group, a library), and 4,377 of
+the 4,404 have no row here. Search their text instead:
+
+```sql
+SELECT volume_id, document_id, header, body_text
+FROM document_cache
+WHERE is_editorial_note = 1 AND is_front_matter = 0
+  AND (body_text GLOB '*Central File*' OR body_text GLOB '*Central Foreign Policy File*'
+       OR body_text GLOB '*National Archives, *' OR body_text GLOB '*Library of Congress*'
+       OR body_text GLOB '*Library, *' OR body_text GLOB '*Lot [0-9MF]*'
+       OR body_text GLOB '*[0-9][0-9][0-9]*.[0-9][0-9]*/[0-9]*');
+```
+
+On that index it returns 4,704 notes in under a second: 4,342 of the 4,404, and 362 others. Of 40 drawn at
+random, 39 cite an archival file. Keep `GLOB`, which minds capitals: with `LIKE`, *a lot of* is a lot file.
+And read a note before you count it. Its citation often says where the record it quotes or summarizes is
+kept, so these aren't all documents that FRUS left out. `research_documents` has no editorial notes, so
+this search needs `document_cache`.
 
 **These two tables must never be blended into one provenance count.** A `document_sources` row says
 a document *came from* an archive. An `external_citations` row says an editor *mentioned* one. The
@@ -1461,6 +1486,9 @@ collapsing them is the most common analytical error available here:
 | What did the editors cite in a footnote (usually unprinted)? | `external_citations` |
 | What did the editors say they consulted for this volume? | `volume_sources` |
 
+What an editorial note cites in its own text is in none of the three.
+[§4.4](#44-archival-provenance) has a search for it.
+
 ---
 
 ## 9. Verification: how to check the agent
@@ -1552,22 +1580,92 @@ wrong number. In three scoping runs that pass found a hyphen fold that had two a
 The technical caveats above are about the database. These are about the corpus, and they constrain
 what any query over it can mean.
 
-**FRUS is a selection.** Historians at the Office of the Historian choose which documents to print
-from vastly larger archival files. The series is deliberately compiled to be a "thorough, accurate,
-and reliable" record of major foreign policy decisions — which is a selection principle, not an
-absence of one. Frequency in FRUS measures **editorial attention**, and only through it the
-underlying activity. "The word X appears more often after 1961" may be a fact about diplomats, about
-the editors who compiled those volumes, or about which files were available to them.
+**FRUS is a selection, and who made it has changed.** Until the 1920s, clerks at the Department of State
+chose what to print, by what the Department needed then. Professional historians have chosen since, from far
+larger files. The "thorough, accurate, and reliable" record that people quote is the aim set by a statute
+of 1991, so don't hold an earlier volume to it. In every era, frequency in FRUS measures **editorial
+attention**, and only through it the underlying activity. "The word X appears more often after 1961" may be
+a fact about diplomats, about the editors who compiled those volumes, or about which files were available to
+them.
 
-**Coverage is uneven by construction.** Volumes are compiled decades after the events, by different
-teams, under changing editorial standards, and at different levels of density. Nineteenth-century
-volumes are thinner and encoded differently from Cold War volumes. Comparisons across eras are
-comparisons across editorial regimes as much as across periods.
+**What it prints has changed too.** The early volumes print the letters that passed between Washington, its
+posts and foreign governments. They show how policy was carried out, and little of how it was decided. Recent
+volumes are the other way around: they follow the decision, with papers from the White House and other
+agencies, and print much less from the posts. So when a subject grows or fades between eras, ask first
+whether the kind of document did.
 
-**Declassification shapes the record.** Documents are withheld or redacted; some volumes carry
-formal statements about material that could not be printed. Silence in FRUS is not silence in the
-archives, and the intelligence-related material in particular is systematically under-represented in
-ways that vary by period.
+| Documents dated | Number | Headed as an internal paper | With a source note |
+|---|---|---|---|
+| to 1905 | 39,795 | 0.5% | 0.0% |
+| 1906–19 | 34,176 | 2.9% | 92.1% |
+| 1920–32 | 28,909 | 4.9% | 99.9% |
+| 1933–44 | 63,844 | 12.7% | 100.0% |
+| 1945–60 | 85,228 | 28.8% | 99.9% |
+| 1961–68 | 22,743 | 52.4% | 100.0% |
+| 1969–80 | 26,337 | 60.0% | 100.0% |
+| from 1981 | 4,415 | 61.6% | 100.0% |
+
+The third column counts headings with a word such as *memorandum*, *minutes*, *report* or *study*. That's a
+rough test, since a memorandum handed to an ambassador counts too, so trust the trend and not the decimals.
+The table is from a full index at version 81. It leaves out editorial notes, and the first editions of the two
+volumes that the index has twice. Run it on your own library to see what kind of record you hold:
+
+```sql
+WITH d AS (
+  SELECT dc.header AS h, dc.source_note AS s, CAST(substr(dd.date_iso, 1, 4) AS INTEGER) AS y
+  FROM document_cache dc JOIN document_dates dd USING (volume_id, document_id)
+  WHERE dc.is_front_matter = 0 AND dc.is_editorial_note = 0
+    AND (dc.document_id GLOB 'd[0-9]*'
+         OR EXISTS (SELECT 1 FROM page_ranges p
+                    WHERE p.volume_id = dc.volume_id AND p.document_id = dc.document_id
+                      AND p.is_start = 1))
+    AND dc.volume_id NOT IN ('frus1951-54Iran', 'frus1969-76ve15p2'))
+SELECT CASE WHEN y < 1906 THEN 'to 1905' WHEN y < 1920 THEN '1906–19'
+            WHEN y < 1933 THEN '1920–32' WHEN y < 1945 THEN '1933–44'
+            WHEN y < 1961 THEN '1945–60' WHEN y < 1969 THEN '1961–68'
+            WHEN y < 1981 THEN '1969–80' ELSE 'from 1981' END AS dated,
+       COUNT(*) AS documents,
+       ROUND(100.0 * SUM(h LIKE '%memorand%' OR h LIKE '%minutes%' OR h LIKE '%paper prepared%'
+                         OR h LIKE '%record of%' OR h LIKE '%notes of%' OR h LIKE '%study%'
+                         OR h LIKE '%report%') / COUNT(*), 1) AS internal_paper,
+       ROUND(100.0 * SUM(s IS NOT NULL) / COUNT(*), 1) AS source_note
+FROM d GROUP BY dated ORDER BY MIN(y);
+```
+
+**How soon it was printed has changed.** Of the 72 volumes for 1861–1905, 68 came out by the year after the
+last one they cover, and the other four within three years. The median wait since is 17 years for the volumes
+that end in 1906–45, 31 for 1946–68, and 34 from 1969. An early volume was compiled while its business was
+still going on, and a recent one by people who knew how it ended.
+
+**Coverage is uneven by construction.** The volumes are the work of different teams, under changing
+editorial standards, at different levels of density. The median volume for 1861–1905 prints 536 documents.
+For 1920–45 it prints 857, and from 1969 it prints 292, which on average run nearly three times as long as
+those of 1920–45. So compare shares rather than counts. Comparisons across eras are comparisons across
+editorial regimes as much as across periods.
+
+**Declassification shapes the record.** Documents are withheld or redacted; some volumes carry formal
+statements about material that could not be printed. How a page shows a cut depends on when its volume was
+made: a row of asterisks before 1925, an ellipsis after that, and words since the statute of 1991, such as
+`[less than 1 line not declassified]`. An asterisk or an ellipsis doesn't say whether an editor cut the
+text for length or the government withheld it. So a search for `"not declassified"` finds the cuts in
+newer volumes and misses them in older ones. Of the volumes that begin in 1945 or later, 188 of the 191
+published since 1992 use the phrase, and 20 of the 132 published before then. Silence in FRUS is not
+silence in the archives, and the intelligence-related material in particular is systematically
+under-represented in ways that vary by period.
+
+**Some of the series isn't out yet.** The 553 volumes are the ones that the Office has published and put
+online. On December 31, 2026, it had 180 more in preparation: 54 being cleared, 45 being researched and 81
+planned. Of the 180, 169 are for the years from 1981: the 1981–1988 subseries has 13 volumes out, and 39 to
+come. Ten more are published but not yet digitized: eight microfiche supplements to the volumes for
+1958–63, and the general indexes for 1861–99 and 1900–18. When a question falls in one of these, the
+answer is "not yet published" or "on microfiche", and not "FRUS has nothing". The Office's
+[status page](https://history.state.gov/historicaldocuments/status-of-the-series) lists them all. An agent
+can read the same from its [public repository](https://github.com/HistoryAtState/frus), where each has a
+small file in `volumes/` whose `<revisionDesc status="…">` reads `being-cleared`, `being-researched`,
+`planned` or `being-digitized`.
+
+**It's the American side.** Another government's notes to the United States are here, and so is what its
+ministers told an American. What they wrote to one another mostly isn't.
 
 **The editors' voice is in the corpus.** Editorial notes, footnotes, headnotes, and source notes are
 all present, and (per [§7.2](#72-footnotes-are-inside-body_text)) partly inseparable from document
@@ -1657,8 +1755,8 @@ COVERAGE
 - Before anything else, run the coverage query and report it:
   SELECT COUNT(DISTINCT volume_id), COUNT(*), SUM(is_front_matter > 0), SUM(is_editorial_note)
   FROM document_cache;
-- The full series is 553 volumes. This database has only what I downloaded. Every count is
-  conditional on that; say so in every summary, with the volume count.
+- FRUS has 553 volumes published and digitized; more aren't out yet. State this database's volume
+  count in every summary. Where it is below 553, say that every count is conditional on that.
 
 IDENTITY
 - Documents are keyed (volume_id, document_id). ALWAYS join on both. Never on document_id alone.
@@ -1843,8 +1941,7 @@ ARCHIVAL SCOPE — do not stop at what FRUS printed
   decimal-class-labels.json gates itself: read `coverage.glossableYears` and gloss a key ONLY
     when the DOCUMENT's own date falls inside a listed span. Outside them the file has no gloss
     (`coverage.keyOutsideGlossableYears` says so) — composing anyway returns a plausible WRONG
-    reading, not a miss, because the classification was renumbered in 1950. `coverage.notShipped`
-    names the eras it could not parse, with the counts that fell short.
+    reading, not a miss, because the classification was renumbered in 1950.
 - A CORPUS-SCOPING NEGATIVE IS NOT A RESEARCH NEGATIVE. "FRUS does not print this" is an
   invitation to answer "and here is the series that does". Never publish the first without
   having attempted the second.
@@ -1852,8 +1949,9 @@ ARCHIVAL SCOPE — do not stop at what FRUS printed
   set. Two channels over one scope are two different numbers.
 - NARA's creator attribution is a decoy surface like any other — measured at 56% precision on
   one route. Verify a series' creator heading before calling it on-topic.
-- The offline stack barely reaches before 1940 (11 of 695 bundled series). Say so rather than
-  reporting an empty pre-war roadmap as an archival absence.
+- Before 1940, look for central files and not lots. central-files-index.json has the microfilm
+  rolls of 1783–1910, and series-facts-index.json the decimal file of 1910–1963 (302021).
+  Through August 14, 1906, FRUS prints almost no source notes: infer the series, and label it so.
 - The pointed-at channel (external_citations) has no row before 1910-12-06, stores the citation
   fragment, not the sentence, and holds lot, library and central-file anchors only. Say so before
   ranking anything on it.
@@ -1964,8 +2062,11 @@ option — the omission was invisible from inside the work and had to be found b
 
 A research question rarely maps onto the corpus the way its prose suggests. Measured:
 
-- A question about U.S.–Cuba contacts "after 1961" has a hard ceiling at **January 1981** — the
-  1981–1988 subseries has twelve volumes and none on Cuba, the Caribbean, or the American Republics.
+- A question about U.S.–Cuba contacts "after 1961" has no volume of its own past **January 1981**.
+  The 1981–1988 subseries has thirteen volumes out, and the two on the Caribbean, vol. XVII, parts 1
+  and 2, aren't among them: they're being cleared. Later documents do mention Cuba, 241 of them, but
+  in volumes on other subjects, and none has it in its heading. So the answer past that date is "not
+  yet published", and not "nothing" ([§10](#10-what-frus-is-as-evidence)).
 - A question about wartime supply chains touches **99 volumes and 84,664 documents**.
 - A question about Foreign Service reform is served by roughly **five volumes and 1,850 documents**,
   0.59% of the corpus.
@@ -2416,8 +2517,9 @@ from — and every one is also committed to the public repository under `FRUSExp
 an agent on a machine with no app installed can still read them. Take them from the build that wrote
 your index, for §5's versioning reason.
 
-Every artifact in this table is a projection of NARA's catalogue, and a negative in the bundle is a
-negative in the projection. In one run a record group returned 0 hits in eight bundled artifacts
+Every artifact in this table is a projection, of NARA's catalog, the volumes' own notes or the
+Department's filing manuals, and a negative in the bundle is a negative in the projection.
+In one run a record group returned 0 hits in eight bundled artifacts
 and resolved to 232 series, all Unrestricted, from the record-group harvest the artifacts are built
 from — and two fields the projection dropped at the time, `recordsCenterTransferNumbers` (the FRC
 accession a series was retired under; 240,929 occurrences in the RG 59 shard) and NARA's wider
@@ -2431,8 +2533,8 @@ assuming a record group sits under one finding aid (197 of those 232 carried PI-
 another). The harvest is an owner-local store described in
 `Planning/nara-record-group-catalog-runbook.md`; its depth is uneven (RG 256 has a 178 MB shard, RG 429
 none; RG 182 has no file units described); counts from it are labelled [HARVEST], carry the snapshot
-date (2026-04-09 against the stamps of the artifacts in the table below, 2026-08-04 to 2026-10-01),
-and are never summed with bundled counts.
+date (2026-04-09, against the `generated` stamp in each artifact below), and are never summed with
+bundled counts.
 
 The stack, and the question each artifact answers:
 
@@ -2440,9 +2542,9 @@ The stack, and the question each artifact answers:
 |---|---|---|
 | `collection-usage-index.json` | how many documents in volume X came from archival unit Y — **the join that turns any volume scope into a ranked archival target list** | 263,644 notes; 1,797 collections reached; 11,094 class keys |
 | `external-citation-index.json` | what the editors cited and did **not** print | 19,612 lot/library refs + 47,986 class refs (7,078 of them Subject-Numeric, decision 191) + 8,312 Central Foreign Policy File refs, which join no axis, 438 volumes |
-| `central-files-index.json` | cited lot number → record group, series NAID, HMS/MLR entry number — as a **candidate**. The key is a folded control number, and a match is an identity claim only when both sides mean a lot by it: a Federal Records Center accession (`65 A 987`) and a file label fold the same way and are not lots. Two cheap screens before the date-span rule: does the series' extent hold the box FRUS cites (five inches cannot hold a Box 104), and does its title fit the document type. **One answer in this file does not mean one answer at NARA**: it stores a single NAID per lot, so a divided lot arrives here looking settled. `72 D 192` resolves to a series titled *Speeches and Statements*, which fits almost nothing a Rusk Files citation names — and the reason is that NARA divides that lot across **six** series, including *General Correspondence of Dean Rusk* and *Transcripts of Telephone Calls*. Check `lot-claimants-index.json` before treating any single answer as unchallenged; 123 lots are divided and this file conceals every one of them. | 1,070 lot files, all carrying a NAID |
+| `central-files-index.json` | cited lot number → record group, series NAID, HMS/MLR entry number — as a **candidate**. The key is a folded control number, and a match is an identity claim only when both sides mean a lot by it: a Federal Records Center accession (`65 A 987`) and a file label fold the same way and are not lots. Two cheap screens before the date-span rule: does the series' extent hold the box FRUS cites (five inches cannot hold a Box 104), and does its title fit the document type. **One answer in this file does not mean one answer at NARA**: it stores a single NAID per lot, so a divided lot arrives here looking settled. `72 D 192` resolves to a series titled *Speeches and Statements*, which fits almost nothing a Rusk Files citation names — and the reason is that NARA divides that lot across **six** series, including *General Correspondence of Dean Rusk* and *Transcripts of Telephone Calls*. Check `lot-claimants-index.json` before treating any single answer as unchallenged; 123 lots are divided and this file conceals every one of them. **It also has the central files from before 1910, roll by roll**, each roll with its own identifier and a link to its catalog page: `countrySeries`, the twelve series kept by country or by date until August 14, 1906, and `numericalFile`, the Numerical File by case number. The end of this section says how to use them. | 1,070 lot files, all carrying a NAID; 12 series of 6,654 rolls, 1783–1908, 86 of them without both dates; 1,261 rolls of the Numerical File (Microfilm Publication M862) |
 | `collection-authority.json` | which collection is this note naming, under every spelling | 3,874 collections, 1,016 with a NAID |
-| `series-facts-index.json` | the pre-travel facts: creator, extent, date span, access status, facility. **Schema 3 (#1202) carries BOTH of NARA's date pairs** — `y0`/`y1` inclusive and `cy0`/`cy1` coverage, the latter on 174 of 698 rows — and a top-level **`legend`** giving, per wire key, its field name and the vocabulary it dereferences through. Read the legend rather than inferring: the pairing is asymmetric, `as` and `us` both resolving through `statuses` while `ar` uses `restrictions` and `ur` uses `useRestrictions`, and reading `as` through `restrictions` reproduces a plausible wrong value on every row. **Neither date pair contains the other** (naId 604801 is inclusive 1963–1973, coverage 1947–1964), so a date screen takes the UNION — see rule 3 below. | 698 series, 398 creator headings, 174 with a coverage pair |
+| `series-facts-index.json` | the pre-travel facts: creator, extent, date span, access status, facility. **Schema 3 (#1202) carries BOTH of NARA's date pairs** — `y0`/`y1` inclusive and `cy0`/`cy1` coverage, the latter on 216 of 883 rows — and a top-level **`legend`** giving, per wire key, its field name and the vocabulary it dereferences through. Read the legend rather than inferring: the pairing is asymmetric, `as` and `us` both resolving through `statuses` while `ar` uses `restrictions` and `ur` uses `useRestrictions`, and reading `as` through `restrictions` reproduces a plausible wrong value on every row. **Neither date pair contains the other** (naId 604801 is inclusive 1963–1973, coverage 1947–1964), so a date screen takes the UNION — see rule 3 below. **The four central files that source notes cite are here too**: the Numerical File of 1906–1910 (`654171`), the Central Decimal File of 1910–1963 (`302021`), the Subject-Numeric Files of 1963–1973 (`580618`) and the Central Foreign Policy Files from 1973 (`654098`). | 883 series, 430 creator headings, 216 with a coverage pair |
 | `lot-claimants-index.json` | when a lot has several correct NARA answers, which — and, run the other way over your resolved set, which NAIDs several lots converge on | 123 divided lots, up to 13 claimants |
 | `presidential-library-catalog.json` | the collections that sit outside every record group | 11 libraries, 3,837 collections, 14,656 series |
 | `volume-sources-index.json` | what the editors say they consulted, per volume | 2,400 rows, 252 volumes |
@@ -2526,7 +2628,8 @@ it:
 
 That last case is the general lesson: **a corpus-scoping negative is not a research negative.** The
 answer to "FRUS does not print this" is frequently "and here is the shelf that does" — but only if
-the second half of scoping ran.
+the second half of scoping ran. Check first that the volume which would print it is out: 180 aren't yet
+([§10](#10-what-frus-is-as-evidence)).
 
 The answer takes the form of a reference query a researcher can send unchanged: what is known (the
 citation as FRUS prints it, box and folder), what is inferred (the nearest resolved neighbours and
@@ -2540,13 +2643,30 @@ NARA does not index at all is asked for by the editors' description — office, 
 feet — which are handles NARA does hold. Say which units the lever does not reach: a lot named
 only inside a document's text has no accession statement to send.
 
-Two cautions, both measured. NARA's creator attribution is itself a decoy surface in the sense of
+One caution, measured. NARA's creator attribution is itself a decoy surface in the sense of
 [§14.5](#145-the-false-friend-test-compare-a-terms-concentration-to-the-corpus-baseline) — it ran at
 56% precision on one route here, and the adversarial pass that caught this whole omission
 nevertheless mis-filed NAID 27022913 (Bureau of International Organization Affairs) as a Foreign
-Service management series. And the offline stack has a hard reach: 11 of 698 bundled series begin
-before 1940, so a pre-war archival roadmap is largely unavailable regardless of how well the corpus
-covers the period.
+Service management series.
+
+**For the years before 1940, start from the Department's central files.** Few lots are that old: of the 883
+series in `series-facts-index.json`, 16 begin before 1940 by their inclusive dates, and 30 by either pair. The
+Department filed centrally instead, and the bundle has those files from 1783 on:
+
+| A document dated | Its file number | What the bundle has |
+|---|---|---|
+| to August 14, 1906 | Almost never one: of these 41,087 documents, 16 have a source note. Infer the series from who wrote to whom, the country and the date | `central-files-index.json`, `countrySeries`: the roll, by country and dates |
+| August 15, 1906, to 1910 | A case number in the source note, such as `File No. 3767/5`. The two volumes for 1906 print no source notes, so 420 of the 462 documents from the rest of 1906 give no number | `numericalFile` in the same file: the roll, by case number. `roll-scans-index.json` has scans of 1,218 of the 1,261 |
+| 1910 to January 1963 | A decimal number in the source note, such as `File No. 763.72119/1000` | `series-facts-index.json`, `302021`: extent and access. `digitized-ranges-index.json`: the 624 ranges of numbers already scanned |
+
+Here is one inferred. *Mr. Seward to Mr. Adams*, April 10, 1861 (`frus1861` d39), is an instruction to the
+American minister in London, so its series is Diplomatic Instructions (593313), and its roll is *Volume 17:
+Great Britain: July 26, 1856 - Aug. 13, 1861* (149311708). Call it an inference, since no volume says so. Four
+things mislead here. A heading doesn't say whether a writer is an American minister or a foreign one, so read
+the dateline. A roll titled *Register* matches nearly any date, and doesn't hold the letter. An enclosure was
+often filed apart from the letter that carried it. And two of the twelve series are here only in part, Consular
+Instructions to 1834 and Letters Received for some months from 1793 to 1817, so for a later letter name the
+series and not a roll.
 
 ### 14.12 Contest your own agent
 
@@ -3564,6 +3684,18 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.68 — 2026-12-31: corrections to what the guide says about the series and the archives, after a review of it against what an
+  overview has to tell a reader. **§10** says who chose the documents, what each era prints, how soon it came out and how it
+  marks a cut, with a table and its query. It had said that every volume was compiled decades after the events, that the
+  Office's historians chose the documents in every era, and that nineteenth-century volumes are thinner, and none of the three
+  is so. It now counts the volumes not yet published and not yet digitized, and §1, §14.1 and §14.11 point to it. **§4.4** and
+  **§8**: `external_citations` reads footnotes alone, with a search for what editorial notes cite. **§14.11**: the bundle has
+  the Department's central files from 1783, where the guide had said that it held little from before 1940;
+  `series-facts-index.json` has 883 series; and not every artifact comes from NARA's catalog. **§14.1**: the 1981–1988 subseries
+  has thirteen volumes out. No change of version or floor. **§12's block** has four lines corrected at the owner's word, and is
+  still 222 lines: FRUS has 553 volumes *published and digitized*, and a count is conditional only where a database has fewer; a
+  question from before 1940 starts from the central files; and the sentence on `coverage.notShipped`, a list that is now empty,
+  is gone. No run has tested the new wording.
 - 1.67 — 2026-12-30: §15.1a lists `numbersDocuments`, whether a collection numbers its own documents in its exports (plan of
   record row L193). No change of version or floor.
 - 1.66 — 2026-12-30: §14.11's row for `provenance-flow-index.json` has the references between a collection and a
