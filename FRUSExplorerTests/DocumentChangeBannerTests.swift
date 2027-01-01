@@ -8,6 +8,10 @@
 
 import Testing
 import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - DocumentChangeBannerTests
@@ -21,6 +25,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — R-5 P2: initial implementation
+///   1.1 — 2027-01-01 (row L217): over an iPhone's page the banner is one line at iOS's text sizes for accessibility
 @Suite("Document change banner — every cell of the truth table")
 struct DocumentChangeBannerTests {
 
@@ -119,4 +124,33 @@ struct DocumentChangeBannerTests {
         #expect(DocumentChangeBanner.line(revision: row(kind: "renumbered"), highlightsStale: false) == nil)
         #expect(DocumentChangeBanner.line(revision: row(kind: "renumbered"), highlightsStale: true) == Self.hedge)
     }
+
+    #if canImport(UIKit)
+    /// Row L217 (the owner's answer @N@). At the largest size an iPhone SE showed "Some highli…" and "R…", since the sentence and the
+    /// button shared a row that had no room for either.
+    @Test("Over an iPhone's page the banner is its sign and Review… on one line at the text sizes for accessibility, and what it was at the others")
+    @MainActor
+    func theBannerIsOneLineOverAnIPhonesPage() throws {
+        func size(_ text: DynamicTypeSize, short: Bool, opens: Bool = true, in width: CGFloat) -> CGSize {
+            UIHostingController(rootView: DocumentChangeBanner(revision: nil, highlightsStale: true, onReview: opens ? {} : nil,
+                                                               isShortAtLargeText: short).dynamicTypeSize(text))
+                .sizeThatFits(in: CGSize(width: width, height: 10_000))
+        }
+        for width in [375, 402] as [CGFloat] {
+            for text in DynamicTypeSize.allCases where text.isAccessibilitySize {
+                let short = size(text, short: true, in: width), whole = size(text, short: false, in: width)
+                #expect(short.height < 110 && short.width < width + 0.5, "\(text), \(width) wide: the banner is \(short)")
+                #expect(whole.height > short.height * 1.8, "\(text), \(width) wide: the sentence takes no more than the line, so this says nothing")
+                #expect(size(text, short: true, opens: false, in: width) == size(text, short: false, opens: false, in: width), "with nothing to open, the sentence stays")
+            }
+            for text in DynamicTypeSize.allCases where !text.isAccessibilitySize {
+                #expect(size(text, short: true, in: width) == size(text, short: false, in: width), "\(text), \(width) wide: the banner isn't what it was")
+            }
+        }
+        // The iPhone's and iPad's reader asks for it where its rail is a sheet, and the Mac's never does.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+        #expect(try String(contentsOf: root.appendingPathComponent("DocumentView/DocumentView.swift"), encoding: .utf8).contains("isShortAtLargeText: railIsSheet)"))
+        #expect(try !String(contentsOf: root.appendingPathComponent("App/MacDocumentView.swift"), encoding: .utf8).contains("isShortAtLargeText"))
+    }
+    #endif
 }
