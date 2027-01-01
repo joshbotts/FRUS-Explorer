@@ -5087,11 +5087,11 @@ struct AuxWindowOriginModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if republishesSceneID {
-                // Row L196: the Help menu opens the guide over this window, which has the window's own identity.
-                content.modifier(OffersResearchGuide())
+                // Row L196: the menu bar acts on this window while it's in front, and the guide has the window's own identity.
+                content.modifier(OffersMenus())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content.modifier(OffersResearchGuide())
+                content.modifier(OffersMenus())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

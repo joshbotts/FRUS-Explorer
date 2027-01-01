@@ -70,6 +70,8 @@ import Foundation
 ///          volumes, and a derivation that a newer one has replaced writes nothing
 ///          (``aReplacedDerivationWritesNothing()``)
 ///   2.11 — 2026-12-28 (row L182): what a group says under its heading is a row on the Mac (``theMacsGroupSentenceIsARow()``)
+///   2.12 — 2026-12-31 (row L210): a replaced derivation's test reads its rule, that nothing waits between the question
+///          and the write, since what the run couldn't read is now asked about there
 @Suite("Archives Visit entry-point parity (#830 / Phase 3)")
 struct TripPacketEntryPointParityTests {
 
@@ -1088,8 +1090,9 @@ struct TripPacketEntryPointParityTests {
 
     /// **A derivation that a newer one has replaced writes nothing** (row L162, the owner's answer 732). A key that
     /// moves cancels the run before it, and that run still ends its queries, so an old run that ended last would leave
-    /// the plan's old targets on screen. Each of `derive()`'s three writes asks first, and so does the flag that
-    /// clears the placeholder.
+    /// the plan's old targets on screen. Each of `derive()`'s writes asks first, and nothing waits between the question
+    /// and the write, since a newer run can start only while this one waits. What this run couldn't read is asked about
+    /// there too (row L210), which takes no wait. The flag that clears the placeholder asks as well.
     ///
     /// A source scan, comments stripped: the same answer on every test destination.
     @Test("A derivation that a newer one has replaced writes nothing over it")
@@ -1099,12 +1102,25 @@ struct TripPacketEntryPointParityTests {
         let body = try #require(Self.body(after: "private func derive() async", in: editor),
                                 "the editor no longer declares derive()")
         let derive = editor[body].split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        for write in ["derived = latest", "sparsity = measured.map", "seedFacts = facts"] {
-            #expect(derive.contains("guard !Task.isCancelled else { return } \(write)"),
+        for write in ["isUnread = true", "derived = latest", "sparsity = measured.map",
+                      "isUnread = dataSource.reads.failure != nil", "seedFacts = facts"] {
+            #expect(Self.asksFirst(before: write, in: derive),
                     "derive() writes «\(write)» without asking whether it is still the run wanted: \(derive)")
         }
+        // The rule can fail: where something waits after the question, and where nothing asks.
+        #expect(!Self.asksFirst(before: "a = b", in: "guard !Task.isCancelled else { return } let b = await c() a = b"))
+        #expect(!Self.asksFirst(before: "a = b", in: "let b = await c() a = b"))
         #expect(derive.contains("defer { if !Task.isCancelled { isDeriving = false } }"),
                 "a replaced run says the newer one has ended: \(derive)")
+    }
+
+    /// Whether `code`, its words one space apart, asks if its run is still the one wanted before `write`, with nothing
+    /// that waits between the last such question and the write.
+    private static func asksFirst(before write: String, in code: String) -> Bool {
+        guard let written = code.range(of: write),
+              let asked = code.range(of: "guard !Task.isCancelled else { return }", options: .backwards,
+                                     range: code.startIndex..<written.lowerBound) else { return false }
+        return !code[asked.upperBound..<written.lowerBound].contains("await ")
     }
 
     /// **The Archives Visits list's row re-derives its summary when its plan's inputs change**

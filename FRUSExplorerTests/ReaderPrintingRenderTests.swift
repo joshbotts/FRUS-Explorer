@@ -1,0 +1,329 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+import WebKit
+@testable import FRUSExplorer
+
+// MARK: - ReaderPrintingRenderTests
+
+/// What the reader's page prints, in WebKit itself (row L207; the owner's answer 1084): the copy that `ReaderPrinting`'s script
+/// adds to the page, the page beside it, and the paper. `ReaderPrintingTests` reads the copy's stylesheet.
+///
+/// Each test draws a document and its highlights as the reader does, with `HTMLTemplate.build` and `renderHighlights(on:)`. The
+/// paper is the web view's own print formatter, drawn into a PDF. No iPhone or iPad prints a document, but WebKit lays its page
+/// out for paper as it does for the Mac's *File ▸ Print…*, whose panel no test can open. `DocumentPrinter`, which opens it, is
+/// walked in the hidden Mac copy.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L207): initial implementation
+@Suite("The reader's page prints each highlight in its color, and stays as it was (L207)")
+@MainActor
+struct ReaderPrintingRenderTests {
+
+    /// A document with what a highlight can cross: a person's name, a footnote's number, a line break, and an item's label.
+    private static let fixture = """
+    <div type="document" subtype="historical-document" n="7" xml:id="d7">
+      <head>7. Telegram From the Embassy in France</head>
+      <opener><dateline>Paris, October 22, 1962.</dateline></opener>
+      <p>The Ambassador saw <persName corresp="#p_BG1">Bidault</persName> this morning<note n="1" xml:id="d7fn1">Not printed.</note> and spoke of the quarantine.<lb/>He asked for an early answer.</p>
+      <p>Two matters remain: <list>
+          <label>(1)</label>
+          <item>the date of the meeting;</item>
+          <label>(2)</label>
+          <item>the text of the note.</item>
+        </list></p>
+      <p>The allies were told of it. No record of a reply has been found.</p>
+    </div>
+    """
+
+    /// A passage in each of the seven colors, the first of them over a person's name.
+    private static let sevenColors: [(words: String, color: HighlightColor)] = [
+        ("The Ambassador saw Bidault", .yellow), ("spoke of the quarantine", .green), ("an early answer", .blue),
+        ("the date of the meeting", .pink), ("the text of the note", .purple), ("The allies were told", .teal),
+        ("No record of a reply", .gray)]
+
+    /// The rendering version the page is drawn at.
+    private static let version = "0123456789abcdef"
+
+    /// The reader's page of the fixture, with a highlight on each of `marks`' words in its color, the oldest first. One whose
+    /// words are in `stale` was made at another version, so it needs review.
+    private static func page(marking marks: [(words: String, color: HighlightColor)], stale: Set<String> = [],
+                             in scheme: ColorScheme = .light) async throws -> (harness: OffsetEngineTestHarness, flat: String) {
+        let model = try await ListShapeFixtures.renderModel(fixture)
+        let harness = OffsetEngineTestHarness(), flat = buildFlatText(from: model)
+        harness.webView.frame.size.height = 200   // shorter than the page, so that a reader can be partway down it
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: scheme))
+        harness.coordinator.currentRenderingVersion = version
+        harness.coordinator.pendingHighlights = try marks.map {
+            try highlight($0.words, $0.color, in: flat, version: stale.contains($0.words) ? "an older version" : version)
+        }
+        await harness.coordinator.renderHighlights(on: harness.webView)
+        return (harness, flat)
+    }
+
+    /// A highlight on `words`, which stand once in `flat`.
+    private static func highlight(_ words: String, _ color: HighlightColor, in flat: String,
+                                  version: String = version) throws -> DocumentHighlight {
+        let found = flat.ranges(of: words)
+        try #require(found.count == 1, "\"\(words)\" stands \(found.count) times in the text")
+        let start = flat.utf16.distance(from: flat.utf16.startIndex, to: found[0].lowerBound)
+        return DocumentHighlight(volumeId: "v1", documentId: "d7", startOffset: start, endOffset: start + words.utf16.count,
+                                 colorTag: color.rawValue, renderingVersion: version)
+    }
+
+    /// The copy's marks, in order: each one's class and words.
+    private static func marks(_ harness: OffsetEngineTestHarness) async throws -> [[String]] {
+        let answer = try #require(try await harness.evaluateString("""
+            JSON.stringify(Array.from(document.querySelectorAll('.frus-paper mark')).map(m => [m.className, m.textContent]))
+            """), "the page returned nothing")
+        return try JSONDecoder().decode([[String]].self, from: Data(answer.utf8))
+    }
+
+    /// Adds the copy, as `DocumentPrinter` does, and answers how many marks it has.
+    @discardableResult
+    private static func addCopy(to harness: OffsetEngineTestHarness) async throws -> Int? {
+        try await harness.webView.callAsyncJavaScript("return await \(ReaderPrinting.script())",
+                                                      arguments: [:], in: nil, contentWorld: .page) as? Int
+    }
+
+    /// Takes the copy away, and answers how many are left.
+    private static let undo = ReaderPrinting.undoScript + "; '' + document.querySelectorAll('.frus-paper').length"
+
+    // MARK: The marks
+
+    /// On the screen WebKit tints every word that stands between a highlight's first letter and its last, an item's label too,
+    /// which is no part of the text that a highlight's place counts, but not a footnote's number.
+    @Test("The copy marks each highlight's words as the page shows them: a name, a line break and an item's label inside it, and no footnote's number")
+    func eachHighlightsWordsAreMarked() async throws {
+        let (harness, _) = try await Self.page(marking: [
+            ("October 22, 1962", .purple), ("saw Bidault this morning and spoke", .yellow), ("quarantine.\nHe asked", .teal),
+            ("date of the meeting;the text", .blue), ("The allies were told of it.", .gray)], stale: ["The allies were told of it."])
+        let count = try await Self.addCopy(to: harness)
+        #expect(try await Self.marks(harness) == [
+            ["frus-purple", "October 22, 1962"],
+            ["frus-yellow", "saw "], ["frus-yellow", "Bidault"], ["frus-yellow", " this morning"], ["frus-yellow", " and spoke"],
+            ["frus-teal", "quarantine."], ["frus-teal", "He asked"],
+            ["frus-blue", "date of the meeting;"], ["frus-blue", "(2)"], ["frus-blue", "the text"],
+            // Needs review, so it's in the amber that the page has for it, whatever its color.
+            ["frus-stale", "The allies were told of it."],
+        ])
+        #expect(count == 11, "the script answers \(count.map(String.init) ?? "nothing")")
+        // The words are the page's, letter for letter, the footnote's number among them.
+        #expect(try await harness.evaluateString("""
+            document.querySelector('.frus-paper .frus-document').textContent === document.querySelector('.frus-document').textContent ? 'same' : 'different'
+            """) == "same")
+    }
+
+    /// The screen lays one see-through tint over the other. Paper has the upper one alone, which is the color a tap there is on
+    /// (`HighlightTapTests.aTapIsOnTheColorTheReaderSees`, whose cases these are).
+    @Test("Where highlights overlap, the words print in the color that is drawn on top")
+    func theUpperColorPrints() async throws {
+        for (name, marks, printed) in [
+            ("a word marked again inside a longer passage", [("The allies were told", .blue), ("allies", .pink)],
+             [["frus-blue", "The "], ["frus-pink", "allies"], ["frus-blue", " were told"]]),
+            ("a longer passage marked over a word", [("allies", .pink), ("The allies were told", .blue)],
+             [["frus-blue", "The allies were told"]]),
+            ("the same words marked twice", [("allies", .green), ("allies", .purple)], [["frus-purple", "allies"]]),
+            // Pink is drawn before blue here, by the first of its highlights, so blue is on top though the pink word is newer.
+            ("a color begun earlier elsewhere", [("early", .pink), ("The allies were told", .blue), ("allies", .pink)],
+             [["frus-pink", "early"], ["frus-blue", "The allies were told"]]),
+            ("two in one color", [("The allies were", .teal), ("were told", .teal)], [["frus-teal", "The allies were told"]]),
+            ("one that begins inside another", [("The allies were", .green), ("were told", .gray)],
+             [["frus-green", "The allies "], ["frus-gray", "were told"]]),
+        ] as [(String, [(String, HighlightColor)], [[String]])] {
+            let (harness, _) = try await Self.page(marking: marks.map { (words: $0.0, color: $0.1) })
+            try await Self.addCopy(to: harness)
+            let found = try await Self.marks(harness)
+            #expect(found == printed, "\(name): \(found)")
+        }
+    }
+
+    // MARK: The page beside the copy
+
+    /// What the page is like: where its letters stand, which nodes they're in, what's selected, what's highlighted, and its place.
+    private static let state = """
+    (() => {
+      const map = window.FRUSOffsets.charToNode, kept = window.kept || (window.kept = map.map(at => [at.node, at.node.nodeValue]));
+      const letters = map.every((at, i) => at.node === kept[i][0] && at.node.nodeValue === kept[i][1] && at.node.isConnected);
+      const drawn = Array.from(CSS.highlights.keys()).map(name => name + ': ' + Array.from(CSS.highlights.get(name)).map(range => range.toString()).join(' | '));
+      return JSON.stringify([letters, window.scrollY, document.documentElement.scrollHeight, window.getSelection().toString(), drawn,
+                             document.querySelectorAll('aside:popover-open').length]);
+    })()
+    """
+
+    /// The owner's answer 1084: the page is as it was afterwards. It is so all along, since a reader can wait at the print panel
+    /// for as long as they like, and a highlight made in another window is drawn on the page behind it.
+    @Test("The page keeps its letters, its place, a selection, its highlights and an open note, while the copy is there and once it's gone")
+    func thePageStaysAsItWas() async throws {
+        let (harness, flat) = try await Self.page(marking: Self.sevenColors)
+        let selected = try await harness.selectionPayload {
+            _ = try await harness.evaluateString("""
+                (() => {
+                  window.scrollTo(0, 40);
+                  document.querySelector('aside[popover]').showPopover();
+                  const range = buildRanges(\(flat.utf16.count - 20), \(flat.utf16.count - 5))[0];
+                  window.getSelection().removeAllRanges();
+                  window.getSelection().addRange(range);
+                  return 'selected';
+                })()
+                """)
+        }
+        try #require(selected?.start == flat.utf16.count - 20 && selected?.end == flat.utf16.count - 5)
+        let before = try #require(try await harness.evaluateString(Self.state))
+        try #require(before.contains("frus-teal: The allies were told"), "the page draws no highlights: \(before)")
+        #expect(before.hasPrefix("[true,40,"), "the reader isn't partway down the page: \(before)")
+
+        try await Self.addCopy(to: harness)
+        #expect(try await harness.evaluateString(Self.state) == before, "the page changed when the copy came")
+
+        // Run again, the script makes the one copy anew.
+        try await Self.addCopy(to: harness)
+        #expect(try await harness.evaluateString("'' + document.querySelectorAll('.frus-paper').length") == "1")
+        #expect(try await Self.marks(harness).count == 8, "seven passages, one with a name in it")
+
+        // A selection made beside the copy is read at the right letters, so a highlight made of it stands on them.
+        let words = try Self.highlight("asked for", .gray, in: flat)
+        let meanwhile = try await harness.selectionPayload {
+            _ = try await harness.evaluateString("""
+                (() => {
+                  window.getSelection().removeAllRanges();
+                  window.getSelection().addRange(buildRanges(\(words.startOffset), \(words.endOffset))[0]);
+                  return 'selected';
+                })()
+                """)
+        }
+        #expect(meanwhile?.start == words.startOffset && meanwhile?.end == words.endOffset && meanwhile?.text == "asked for")
+        harness.coordinator.pendingHighlights.append(words)
+        await harness.coordinator.renderHighlights(on: harness.webView)
+        #expect(try await harness.evaluateString(Self.state)?.contains("frus-gray: No record of a reply | asked for") == true)
+
+        // And once it's gone, the page has nothing of it and is otherwise the same.
+        let last = try await harness.evaluateString(Self.state)
+        for when in ["when the copy went", "though there was no copy"] {
+            #expect(try await harness.evaluateString(Self.undo) == "0")
+            #expect(try await harness.evaluateString(Self.state) == last, "the page changed \(when)")
+        }
+    }
+
+    // MARK: The paper
+
+    /// US Letter with one-inch margins.
+    private final class LetterPages: UIPrintPageRenderer {
+        override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 612, height: 792) }
+        override var printableRect: CGRect { paperRect.insetBy(dx: 72, dy: 72) }
+    }
+
+    /// A printed page's pixels, two to a point, over white.
+    private struct Sheet: Equatable {
+        /// Red, green, blue and an unused byte for each pixel.
+        let pixels: [UInt8]
+
+        /// How many pixels are the color `hex`, each channel to within 1.
+        func count(of hex: String) throws -> Int {
+            let color = try #require(Int(hex, radix: 16)), channels = [color >> 16 & 255, color >> 8 & 255, color & 255]
+            return stride(from: 0, to: pixels.count, by: 4).count { at in
+                (0..<3).allSatisfy { abs(Int(pixels[at + $0]) - channels[$0]) <= 1 }
+            }
+        }
+    }
+
+    /// The page as `harness`'s web view prints it: its own print formatter, drawn into a PDF, whose one page is drawn over white.
+    private static func paper(_ harness: OffsetEngineTestHarness) throws -> Sheet {
+        let pages = LetterPages()
+        pages.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
+        try #require(pages.numberOfPages == 1, "the document prints on \(pages.numberOfPages) pages")
+        pages.prepare(forDrawingPages: NSRange(location: 0, length: 1))
+        let data = UIGraphicsPDFRenderer(bounds: pages.paperRect).pdfData { context in
+            context.beginPage()
+            pages.drawPage(at: 0, in: pages.paperRect)
+        }
+        let page = try #require(CGDataProvider(data: data as CFData).flatMap { CGPDFDocument($0) }?.page(at: 1))
+        let width = 612 * 2, height = 792 * 2, colors = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: colors, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: 2, y: 2)
+        context.drawPDFPage(page)
+        let bytes = try #require(context.data)
+        return Sheet(pixels: Array(UnsafeRawBufferPointer(start: bytes, count: width * 4 * height)))
+    }
+
+    /// Measured on the Mac first, with the operation that `DocumentPrinter` runs: none of a highlight's color without the copy,
+    /// and with it from 2,981 pixels of the blue to 5,111 of the yellow; and no black, then 3,874 pixels of it.
+    @Test("Paper has each highlight in the color a collection's PDF has it in, with black words over it, and none of them without the copy")
+    func paperHasEveryColor() async throws {
+        let (harness, _) = try await Self.page(marking: Self.sevenColors)
+        let name = "00796B", black = "000000"
+        let bare = try Self.paper(harness)
+        for color in HighlightColor.allCases {
+            // The day WebKit prints a page's highlights itself, this says so, and the copy may no longer be needed for them.
+            #expect(try bare.count(of: color.tint.onWhiteHex) < 20, "WebKit prints \(color) by itself")
+        }
+        #expect(try bare.count(of: name) > 50, "the person's name has another color")
+
+        try await Self.addCopy(to: harness)
+        let marked = try Self.paper(harness)
+        for color in HighlightColor.allCases {
+            let count = try marked.count(of: color.tint.onWhiteHex)
+            #expect(count > 1_000, "\(color) is \(count) pixels of the paper")
+        }
+        // The words over a highlight are black, the person's name among them, where the rest of the text is 85% of it.
+        #expect(try bare.count(of: black) == 0 && marked.count(of: black) > 1_000)
+        #expect(try marked.count(of: name) == 0, "the person's name keeps its color over the highlight")
+
+        #expect(try await harness.evaluateString(Self.undo) == "0")
+        #expect(try Self.paper(harness) == bare, "the paper isn't what it was once the copy is gone")
+    }
+
+    /// WebKit leaves the dark background off the paper, and printed the dark page's text at 2.05 to 1 on white.
+    @Test("A page in the dark prints as the page in the light does, pixel for pixel, and so does one with no highlights")
+    func aDarkPagePrintsAsALightOne() async throws {
+        for marks in [Self.sevenColors, []] {
+            let light = try await Self.page(marking: marks).harness, dark = try await Self.page(marking: marks, in: .dark).harness
+            let plain = try Self.paper(light)
+            #expect(try Self.paper(dark) != plain, "WebKit prints the dark page as the light one by itself")
+            for harness in [light, dark] { try await Self.addCopy(to: harness) }
+            let paper = try Self.paper(light)
+            #expect(try Self.paper(dark) == paper, "\(marks.count) highlights")
+            // With no highlight, the light page's copy prints as the page itself does.
+            if marks.isEmpty { #expect(paper == plain) }
+        }
+    }
+
+    /// A document can be printed while its images are still coming. The copy asks for each of them again, and the paper had none
+    /// of the four charts of `frus1977-80v04` d95 when it was printed the moment its text was there, from the copy or without it.
+    @Test("An image that's still coming to the page is on the paper")
+    func anImageStillComingIsPrinted() async throws {
+        try await FigureTestImages.withLibrary { library in
+            try FigureTestImages.seedVolume("frus1946v01", in: library)
+            #expect(library.store(try FigureTestImages.png(width: 200, height: 120, red: 1, green: 0, blue: 1),
+                                  volumeId: "frus1946v01", fileName: "figure_1162.png"))
+            let model = try await ListShapeFixtures.renderModel("""
+                <div type="document" n="1" xml:id="d1"><p>See the map.</p><figure><head>Map 1</head><graphic url="figure_1162"/></figure></div>
+                """, converter: ASTToRenderNodeConverter(volumeId: "frus1946v01"))
+            let harness = OffsetEngineTestHarness(figureImages: FigureImageStore(library: library))
+            try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+            // The page asks for its image again, as it does for one that has just been fetched, and the copy is made at once.
+            // The copy's images are read in the turn the script ends in: a moment later they'd have come by themselves.
+            let widths = try await harness.webView.callAsyncJavaScript("""
+                const map = document.querySelector('img');
+                map.src += '?retry=1';
+                if (map.complete) { throw new Error('the image was there already'); }
+                await \(ReaderPrinting.script());
+                return Array.from(document.querySelectorAll('.frus-paper img')).map(image => image.naturalWidth);
+                """, arguments: [:], in: nil, contentWorld: .page) as? [Int]
+            #expect(widths == [200], "the copy's image isn't there when the panel opens: \(widths ?? [])")
+            #expect(try Self.paper(harness).count(of: "FF00FF") > 10_000, "the map isn't on the paper")
+        }
+    }
+}

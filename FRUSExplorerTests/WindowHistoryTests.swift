@@ -400,7 +400,7 @@ struct MacMenuBarWiringTests {
     func addFilterDrawsItsOutline() throws {
         let menu = try Self.body(of: "private var addFilterMenu: some View {", in: Self.code("App/SearchSheet.swift"))
         #expect(menu.contains("over: searchVM.coverageAtRest)"))
-        let label = try #require(menu.range(of: "} label: { Text(\"\\(Image(systemName: \"plus\")) "), "the label is more than one text")
+        let label = try #require(menu.range(of: "} label: { let plus = Image(systemName: \"plus\") Text(\"\\(plus) "), "the label is more than one text")
         let outline = try #require(menu.range(of: ".overlay(Capsule().strokeBorder("))
         let style = try #require(menu.range(of: ".menuStyle(.button) .buttonStyle(.plain)"), "the outline isn't drawn in another style")
         #expect(label.upperBound <= outline.lowerBound && outline.upperBound <= style.lowerBound)

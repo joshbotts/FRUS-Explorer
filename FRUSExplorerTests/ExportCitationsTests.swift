@@ -15,6 +15,9 @@
 import Foundation
 import SwiftData
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - ExportCitationsTests
@@ -101,16 +104,24 @@ struct ExportCitationsTests {
     }
 
     #if os(iOS)
-    @Test("On iPhone and iPad the file that's shared has the corpus's name and the bytes that were written")
-    func shared() async throws {
-        let data = ChartInspectorData.csvFile("a,b\n")
-        guard case .share(let item) = await AnalyticsExportDelivery.deliverWritten(data, filename: "Embargo.csv", contentType: .commaSeparatedText) else {
+    /// The symbol is the one in the menu. The sheet was made for charts' tables, and showed a table over a file for Zotero.
+    @Test("On iPhone and iPad the file that's shared has the corpus's name, its kind's symbol and the bytes that were written",
+          arguments: CitationList.Format.allCases)
+    func shared(_ format: CitationList.Format) async throws {
+        let data = ChartInspectorData.csvFile("a,b\n"), name = "Embargo.\(format.fileExtension)"
+        guard case .share(let item) = await AnalyticsExportDelivery.deliverWritten(data, filename: name, contentType: format.contentType,
+                                                                                   systemImage: format.systemImage) else {
             Issue.record("nothing to share")
             return
         }
         defer { try? FileManager.default.removeItem(at: item.url.deletingLastPathComponent()) }
-        #expect(item.filename == "Embargo.csv" && item.url.lastPathComponent == "Embargo.csv")
+        #expect(item.filename == name && item.url.lastPathComponent == name)
+        #expect(item.systemImage == format.systemImage)
+        #expect(UIImage(systemName: item.systemImage) != nil, "\(item.systemImage) isn't a symbol, and would be drawn as nothing")
         #expect(try Data(contentsOf: item.url) == data)
+        // The sheet draws what the file says, and the export gives it the kind that was asked for.
+        #expect(try Self.source("Analytics/Export/AnalyticsExportDelivery.swift").contains("Image(systemName: item.systemImage)"))
+        #expect(try Self.source("Citation/ExportCitations.swift").contains("systemImage: asked.format.systemImage) {"))
     }
     #endif
 

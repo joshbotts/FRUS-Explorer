@@ -109,7 +109,7 @@ struct AppStateTests {
         let start = try #require(app.range(of: "private static func bootDownloadManager("))
         let boot = try #require(WindowTargetingTests.balancedBlock(in: app, from: start.lowerBound))
         let set = try #require(boot.range(of: "appState.networkChanged = {"))
-        let told = try #require(WindowTargetingTests.balancedBlock(in: String(boot), from: set.lowerBound))
+        let told = try #require(WindowTargetingTests.balancedBlock(in: app, from: set.lowerBound))
         for step in ["appState.lookForNewVolumes()", "await dm.resumeQueuedDownloads()", "fetchMissingFigureImages(with: dm", "await dm.suspend()"] {
             #expect(told.contains(step), "\(step) isn't among what a change of the network does")
         }
