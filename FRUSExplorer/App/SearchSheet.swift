@@ -655,12 +655,12 @@ struct MacSearchWindowView: View {
             searchVM.settledTagIds = ids
         }
         .task(id: searchVM.searchTrigger) {
-            // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
-            inspectorController.searchSent(parameters: searchVM.liveSearchParameters, service: appState.searchService,
-                                           indexedVolumeCount: appState.indexedVolumeIds.count)
             searchVM.semanticBackend = makeSemanticBackend()
             searchVM.personMentionStore = appState.personMentionStore
             searchVM.readsAsAList = activeReading == .list
+            // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
+            inspectorController.searchSent(parameters: searchVM.liveSearchParameters, service: appState.searchService,
+                                           indexedVolumeCount: appState.indexedVolumeIds.count)
             // A run a later one replaced records nothing and leaves the facets alone: nothing it
             // found reached the window (#1648). This task is the window's only search: every change
             // that runs one changes the trigger.

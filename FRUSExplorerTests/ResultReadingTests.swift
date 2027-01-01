@@ -216,7 +216,7 @@ struct ExamineMenuAuditTests {
     @Test("Each menu's hit twin is off exactly when its menu is, and draws that menu's items")
     func hitTwinsFollowTheirMenus() throws {
         let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
-        let bar = try Self.declaration("private var searchActionsBar: some View {", in: source)
+        let bar = try Self.declaration("private var searchActions: some View {", in: source)
         for (menu, items, gate) in [
             ("private var examineMenu: some View {", "examineMenuItems", "!examineOffered && !showFacetSheet"),
             ("private var sortMenu: some View {", "sortMenuItems", "!sortOffered"),

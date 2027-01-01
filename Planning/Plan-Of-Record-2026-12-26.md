@@ -11,9 +11,10 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-12.md`. It is the record
 **In brief:**
 - **One version, in 24 rows and seven waves.** It holds 80 of the 82 issues filed on 2026-12-26 from what 1.1.1 left, the eight filed since, the six features the owner approved on 2026-12-22 that aren't built yet (decision 1156), and one re-index at the end, if the owner takes it.
 - **Seven rows joined after the approval,** on the owner's answers of December 28 and 29: L205 to L211. §1 has each, and its last part, *What has changed since the approval*, says what the other rows gained.
+- **Seven more joined on December 31,** L212 to L218. The owner asked for a list of what the rows had found and left, "to pack what we can into this one", and took 39 of its 44 items (answer 1100, "1-39"). Three of those need the re-index, so that answer takes it too.
 - **The worst faults come first.** Wave 1 has the five that the owner's page put at its head: a visit that joins two unrelated boxes (#2347), the search log's false zeros (#2348), Kennedy's description (#2349), Chou En-lai (#2350), and the concordance and Collocates over an exact word (#2352).
 - **Then by screen, faults before features.** The features are in Waves 2 to 4, after the faults in the same files.
-- **What needs a re-index comes last, as one row** (L204). The owner is asked before it starts.
+- **What needs a re-index comes last, as one row** (L204). The owner took it on December 31 (answer 1100).
 - **It doesn't wait for the Office.** If the Office publishes first, whatever has merged goes out with its documents (§3). So `v2` is kept fit to release at every merge.
 - **The nine ideas that weren't filed** are the owner's to decide, each with the row that opens its files (§1).
 - **The calendar is arithmetic, not a promise.**
@@ -686,6 +687,226 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1794. **Where the line on a set would take the chart's room, it scrolls in a strip two rows tall,** as the word cloud's note does. At the largest text size it takes five rows of an iPhone SE's screen, and the chart had 13 points left. It has 108 now.
 
+### L210's, 2026-12-31
+
+*The owner's answers 984, 1068 and 1069 are what this row was made on. These are its own. The owner can change any of them.*
+
+1795. **Each store of the index has one function that steps a statement, and it throws where a row can't be read.** A scan holds that, with a list of the ten places that may step one themselves, each with its reason. *Rejected:* a check at each of the 83 places, which the next statement to be written wouldn't have.
+
+1796. **A table or a column that an index hasn't got is "none," and no failure,** where SQLite says so as it prepares the statement. Every other error is one. *Rejected:* taking that for a failure too, since a page can open an index that an earlier version made, and would call it damaged.
+
+1797. **Where a place wasn't on the owner's page and an approved sentence says exactly what failed there, it takes that sentence.** A read that only leaves a gap goes on, with a line in the log. A gap is a failure where a reader would take it for an answer.
+
+1798. **A page link whose page can't be read asks the bundled map all the same where it's a citation,** and not where it's a line of a volume's Contents. A volume on the device with no index open counts as one that can't be read.
+
+1799. **A suggestion is judged gone only by a device whose index holds the suggestion's own volume, whole.** An addition to answer 1068, whose words are about the documents that led to it. Every candidate comes from this device's index, so without it a phone that has the project's volumes and not that one would go on deleting what a Mac found.
+
+1800. **A suggestion that is in the project now goes wherever its volume is, unless it was dismissed. A document that has left the project has no more say in what it led to.** So a device with few volumes can list more than 24.
+
+1801. **A collection's blocks and a visit's packet go on asking through functions that don't throw.** What asks for them remembers the first failure and refuses the whole (`IndexReads`). *Rejected:* making the functions throw, since a hundred places conform to them, the web edition's among them.
+
+1802. **A collection with documents in it isn't resolved where the index wouldn't open.** The Zotero file's mark for an editorial note doesn't stop an export.
+
+1803. **A write of an indexing pass that fails stops the pass, as a read does.**
+
+1804. ***Meaning Search* waits for the app's files as *Match Files* does.** It had the same fault, on the same page.
+
+1805. **A volume waiting to be tried again is in the queue that every page reads.** The manager's own list says which ones wait.
+
+1806. **The one-time move of tags out of the index is done when they've been read and saved,** and no sweep of the index's tags runs before.
+
+1807. **A table of people whose addresses can't be read isn't saved,** as a collection isn't made of what could be read (answer 1069's text 65). The page's alert has the people's sentence.
+
+1808. **Where the index can't say whether a volume, or a list of its, is in it, what the app last knew stands, and the page goes on to ask for what it shows.** Only that read says what is wrong. *Rejected:* the sentence at the question too, which would stand over a chapter that can be read.
+
+### L193's, 2026-12-31
+
+*The owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075 are what this row was made on. These are its own. The owner can change any of them.*
+
+1809. **A document's number is counted in one place,** `CollectionDocumentNumbering`, over the collection's entries before its repeats are dropped. So a document added twice has two numbers, and a preview that shows part of a collection gives the whole collection's.
+
+1810. **The number is said once.** Where a title or the citation leads, it's inside that heading. Where the volume's heading leads, it's in the name of the document's region, and the printed line is hidden from VoiceOver.
+
+1811. ***Items* prints the word given to *Item* until it has one of its own,** and the Note lists that word once.
+
+1812. **A click or a tap on a number, with *Show Parts* on, opens the collection's settings at the switch,** and never the document's, since the number is the collection's to change.
+
+1813. **In a list across volumes, a volume's documents share its name,** at the place of the first of them, and semicolons part the volumes.
+
+1814. **Every source note's dot goes to the heading's end,** one under the heading too, and so does a numbered note's mark that stands over it (83 documents). A space parts it from a mark that ends the heading already. A number goes before that mark and a dot after it: in each of the 46 headings that have a number at their end too, the one over the heading is the lower. This goes further than answer 1050's words, by the same rule.
+
+1815. **A PDF's marks are raised by 0.28 of the text's size,** the most that makes no line taller at any size the exporter uses. *Rejected:* the third in the owner's picture, at which a heading's line grows by a point and pages move.
+
+1816. **An opening and a closing are the volume's lines in the PDF as in Word,** by one rule, `CollectionPageText.letterParts`.
+
+1817. **A table's box is the outermost table's alone.** It takes the keyboard's focus, so that it can be scrolled without a pointer, and does nothing on paper. The word cloud's tables stand in it too.
+
+1818. **The setting is no template's, and isn't in *Same Settings for Others*.** A template holds how documents are presented, and this is how the collection names them.
+
+1819. ***Opening, as it prints* draws the number too.**
+
+1820. **The research export's version 9 is the version after 1.1.1's,** and a later row of that version adds its fields there.
+
+1821. **Both manuals take the words of answers 1074 and 1075 where they describe the import,** though they don't quote a whole text. They had repeated the old ones, and said *record* where the screen now says *items*.
+
+1822. **A headnote's draft is kept under the collection's entry,** and not under the document, which may be summarized in its own page meanwhile.
+
+1823. **A headnote is drafted from the volume's file where the index can't be read,** since the file has the same text. Only where neither can be read does the card say so.
+
+1824. **On paper a number asks for the room that a section's heading asks for,** 16rem, in Safari's engine, so that it goes to the next page with the document's heading where that doesn't fit. *Rejected:* 20rem, at which none of 182 heads was left alone at a page's foot, where 16 leaves 1: it's over a quarter of a page, and a short document would leave all of that blank.
+
+### L196's, 2026-12-31
+
+*1825 to 1831 and 1837 rest on the owner's answers. The rest are this row's own, and the owner can change any of them.*
+
+1825. **Back and Forward are the Document menu's first two items on the Mac,** over a divider (answer 1029, "Yes as drawn"). Chosen over the View menu, and over a menu of their own.
+
+1826. **People and Subjects are rows of the Corpus Browser's sidebar, and the order and the filter are on the *Subseries* heading** (answer 1031, "And add Subjects").
+
+1827. **An iPad's View menu has the five tabs, ⌥⌘F leaves the cursor in Search, and Help has the Mac's items in the Mac's words** (answer 1030, "Yes, all of it").
+
+1828. **The five small things in the Mac's menus** (answer 1035, "Yes, all five").
+
+1829. **Settings, Chronology, Related Documents and Archival Neighbors come back as they were left** (answer 1036, "Yes, all four"). A window's own state is kept with the window, so one that the reader closed starts afresh.
+
+1830. **A copy from the App Store opens its own version's manual, under the release's tag. Every other copy opens the branch's** (answer 1040). Which it is, the app tells from its own copy, with nothing asked of the network, and where it can't tell it says that it isn't.
+
+1831. **The words** (answer 1041, "Yes").
+
+1832. **Forward is read from what a window's path does, not from the menu.** So the toolbar's ‹ leaves something to go forward to, and a page opened by any other way lets go of it. Another choice in a sidebar, and an editor closed with *Done*, are no steps back.
+
+1833. **A menu's key leaves the page alone while another screen is over it.** Chosen over changing the tab beneath a sheet, which ⌥⌘F did and still does. It no longer goes back to the results or takes the cursor there.
+
+1834. **What a reader changes in a window is kept beside the window's value, and never put into it.** The value finds the window again (#357), and on the Mac it finds the window that a list was opened from.
+
+1835. **An iPad's guide is presented over whatever its window shows,** a sheet included. SwiftUI's own sheet would wait, and open by itself once the reader had closed the other.
+
+1836. **A menu that is one picker lists its choices on the Mac alone** (`listedInMacMenu()`): an iPhone and an iPad list them already, and in that style they'd put a name over them.
+
+1837. **Every search in the Mac's History menu ends with its count** (answer 1081, "Yes, every line"). The words go in whole: macOS lets a menu take 60% of its display's width and cuts a longer line in the middle, so a long question keeps its count, and VoiceOver reads all of it. Chosen over shortening the words in the app.
+
+1838. **An iPad's menus ask the app which of its windows is in front,** where the Mac's read a focused value. With a keyboard attached as the app opens, iPadOS has the app write its menus once, and a focused value that changes later doesn't have them written again. In front is the app's only window on the screen or, of several, the one that UIKit says has the keyboard. As a window opens or closes, iPadOS changes the windows' states, their looks and the keyboard one after another, in another order in each of its two modes, and says nothing of the keyboard. So after each change the menus look at once, and again in a quarter of a second, in half a second and in one. The question is `UIApplication.keyWindow`, which UIKit deprecates because it answers for all of an app's windows at once, as is wanted here. *Rejected:* items that never dim, which would look as if they could be chosen in a document's window; and leaving the five keys out.
+
+### L199's, 2026-12-31
+
+*The last two are the owner's. The others are this row's own, and the owner can change any.*
+
+1839. **Searches are put to a second pipeline over the same file, and not to a connection of the first one's.** The pipeline's actor does one thing at a time, so a search has to be somebody else's work. The kit could open such a pipeline already, for the web edition. Chosen over moving the search's code out of `IndexingPipeline`, which would have been thousands of lines for the same effect, and over running it off the actor on `auxDb`, where it would read what the grouping hasn't committed.
+
+1840. **A question that the second pipeline can't answer is put to the first.** So whatever goes wrong with the new connection, a search does no worse than it did. The log says when that happens.
+
+1841. **A search waits for what someone has just done, and for nothing else that the pipeline does.** That is a note, a summary, a tag, a corrected type, or the removal of a volume, counted from the moment it's asked for. It waits for those before it and for none after. What a launch or an iCloud import writes again isn't waited for.
+
+1842. **It also waits while the index is emptied, while the text index is made again, and while the documents' subjects are numbered again by a new version's list.** Each leaves the index wrong or empty until it ends, and a search waited for each of them before.
+
+1843. **A search during a grouping reads the people as they were grouped before.** The new grouping comes as one commit, so no search reads half of it.
+
+1844. **A question of several statements reads one state of the index.** It holds for the app's reader and for the web edition's live connection. The pipeline that writes has no need of it.
+
+1845. **A pass puts a table's new rows in the place of the old ones in one commit, one table at a time, and a removal is one commit.** One commit for all of a pass's tables was ruled out long ago: it would hold the index for half a minute.
+
+1846. **Past 64 MB the index's log is emptied after each volume, and new questions wait meanwhile.** Behind one search after another SQLite can't empty it at all, and trying held each volume up for five seconds. A question that takes longer than a second is left alone, and the next volume tries again.
+
+1847. **A reset waits up to two minutes for the search being answered,** where five seconds is the rule. A search for an exact word as common as *government* takes a minute over the whole series, and a reset that gave up would leave what it erased in the file.
+
+1848. **The reader isn't among the stores that are opened again after a rebuild.** Everything that replaces the index writes into the same file, and the reader keeps no read open between two questions.
+
+1849. **On every device, Return on the words already searched searches them again, unless their search is under way.** *Search Error* tells the reader to try again, and on the Mac Return did nothing. A search under way is left alone, since it would only begin again, and one for a common exact word takes a minute. On iPhone and iPad it's the same search only with the same filters and engine, since Return can be what sends a change of those.
+
+1850. **`CLAUDE.md` says how a search reads** (answer 1076, "Add it"): by a second pipeline over the same file, so each table it reads is rewritten in one transaction. The orchestrator wrote the commit.
+
+1851. **The line under *Compact Database* says that you can go on searching while it runs** (the owner's "Yes, change it" of December 31, at 16:45:57 UTC, in this session). It reads: "Rewrites the search index to return its unused space to your device. It usually takes a few seconds, longer on a large library, and you can go on searching while it runs. Nothing you’ve written changes." Both manuals: "You can go on searching while it runs, which usually takes seconds; nothing you have written is touched". The key stays. A test holds a compaction as it begins and asks each question a search asks.
+
+### L195's, 2026-12-31
+
+*The last but one rests on the owner's answers 1077 and 1120. The others are this row's own, and the owner can change any.*
+
+1852. **Which documents each set gives.** A collection gives each of its documents once, with the ones it only quotes from. A tag gives the documents that are tagged themselves, as Search, the maps and the word clouds count it, and not those with the tag only on a note. The item is dimmed for a set that gives none. Documents in volumes that aren't indexed are kept.
+
+1853. **A saved search's corpus takes everything it finds, up to the 15,000 a corpus holds.** So does a smart collection's, though the collection itself prints only its search's first 1,000.
+
+1854. **Where a search can't run, Search's own words say why,** for one that has nothing to look for or a *NEAR* that can't be searched. For anything else the sentence says to try again. A read of the reader's records that fails says that the corpus couldn't be saved, and never that there's nothing to save.
+
+1855. **A line says what the app is doing only after 0.4 seconds.** Most searches are done sooner, and a line that came and went under a closing menu would only flash.
+
+1856. **The menus of Research's and Saved Searches' rows are VoiceOver actions too,** as the collections' are.
+
+1857. **Nothing new is stored to say which corpus a search was saved in.** The search already holds the corpus's documents, and a corpus's documents never change, so the corpus with exactly those is the one. Of two with the same documents, the newest is named. Chosen over a new field, which would have needed an iCloud schema change and said nothing of the searches already saved.
+
+1858. **A search saved inside a corpus keeps the whole corpus's list,** and not only the part indexed on that device, so it opens by name on another device and once more volumes are indexed. With the project's *History* on as well, it keeps what the whole corpus and the *History* both hold. The count in *Inside 282 documents saved with this search* is of all of them, for the same reason.
+
+1859. **What a saved search leaves out has a line of its own over the results and a row in Filters.** Its ✕ takes it off, and a project's scope chosen in Filters takes its place. If the search is saved again from there, the new one keeps the same list under its own day.
+
+1860. **In a list of citations, a page with no number comes after its volume's numbered documents,** by its place in the volume.
+
+1861. **A list is recorded once it's saved or handed to the share sheet,** and not when the reader cancels. Its kind is kept as *Citations (RIS)*, words that an app which doesn't know it shows as they are.
+
+1862. **A file that took a moment to write opens its save panel from the run loop** (`AnalyticsExportDelivery.deliverWritten`), so the rest of the app goes on while the reader chooses a place.
+
+1863. **Two CSV files keep no mark:** the broken cross-references' report, which matches the Office's own byte for byte, and the map film's sidecar, which a script reads by its first column's name.
+
+1864. **A line at the top of the screen stays up 0.3 seconds for each word, and never under 2.6,** the time every line had. A line too tall for the screen, at the largest text size on the smallest iPhone, is made smaller until the whole of it shows.
+
+1865. **The seven texts that say what History keeps name lists of citations too** (the owner's answer 1077, "Yes"): five in *Research Sessions*, *Export as JSON*'s footer and *Erase Everything*'s list. The approved sentences in the singular were named with them. **Browse's help text for *Working Corpora* says what they’re for,** on an iPhone and an iPad, where it named two of the places they come from (answer 1120, "Yes, as written"). **One sentence is gone from the iPhone's manual,** by this row: that a corpus is a snapshot of an actual result, and that Browse makes none from nothing. A tag's documents are no result, and a cluster in Browse makes one.
+
+1866. **A list of citations asks the index as a search does,** through the app's search service, and what it asks of one volume is one read. So a list doesn't wait while the app groups its people, and no document has the date of one moment and the title of another. Where there is no service, which is where no index is open, there is no list.
+
+### L209's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1867. **What follows a second country is a subject only where all of its figures are a heading's.** `312.52611` is `312.52/611` with its slash lost, so it names Spain and Mexico and stops. By the longest heading that fits, it would have been on cemeteries.
+
+1868. **In the manual's classes on claims and extradition, two countries stand alike where the smaller number comes first and no case's mark follows,** since that's where it files a treaty and letters on the claims of both. A mark, as in `422.11G93`, makes it one country's claim against the other.
+
+1869. **A letter after a second country is the country's only where nothing, a figure or initials follow it.** So `793.94Commission` is Japan's and not Kwantung's, and in claims `11G` is a case of the United States' and not the Virgin Islands'.
+
+1870. **The plain `740.0011` and `740.00111` aren't World War II's.** They hold Locarno, the Four Power Pact and the neutrality of 1936 to 1939, and keep the manual's heading. Every other number under `740.0011` was read by its documents' years.
+
+1871. **A World War's file lists no other places.** "World War I, and 1 other" would have been Austria-Hungary.
+
+1872. **A country printed twice is said once in relations and in trade,** where it's a misprint, and twice in a claim or a protection, which can be a country's own citizens'.
+
+1873. **Where a file's years reach two manuals that agree on both countries and not on the subject, it has both countries.** It had the first alone.
+
+1874. **`51K` is Vietnam in the table for the 1950s too,** though that decade's manual gives it to French Oceania. The number changed hands in 1960, and ten files, with 277 documents, begin in volumes from before that. None of them is about Oceania. The link beside the name still says that the number was Oceania's.
+
+1875. **A search's other names for a file aren't counted as other places,** so "and 1 other" doesn't grow by them.
+
+1876. **The chart's rows are as tall as their type,** measured in the reader's own size, and a name beside the bars takes two lines at most. A saved picture has the names beside the bars at the standard size, whatever the page shows.
+
+1877. **A tap is read by the middle of a name and its bar,** 7.5 points over the bar's own, so that a tap on the top of a name doesn't open the file above it.
+
+1878. **At the five largest text sizes the ranking is a list of buttons,** and each opens what its bar would.
+
+1879. **An older table reads as it did.** The three new lists are optional in the reader, so a host that keeps the older file has the older names, and nothing fails.
+
+1880. **VoiceOver still says "the State Department's decimal classification schedule" of the source label in Source Explorer.** That label stands beside decimal files alone, so it's exact there, and the owner's answer 1082 was about a picture and its tables. The two were one string in the code, and are two now.
+
+### L207's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1881. **A tap where two highlights overlap is on the one whose color is on top,** and of two in one color on the later. The card says a color and can change it, so it has to be the one the reader sees.
+
+1882. **All text in an exported highlight is black,** as on the reader's page. On the web page only links were until now: a person's name on purple would be 2.47 to 1, and a dateline 4.34. In Word a highlighted dateline kept its style's gray, 3.47 to 1 on purple. The PDF's text was black already.
+
+1883. **A color that this version doesn't know is gray,** on the page, in every list, and in an export, and *Gray* chooses it in *Add Highlighted Passages…*. What's stored stays as it is.
+
+1884. **The two dots and ⇧⌘H go by when each highlight was made.** Nothing is stored for them, and a highlight made on another device counts. A passage that moves to another color keeps its time, so only the newest one's move counts. The two dots stand in the colors' usual order.
+
+1885. **The card closes once a color or *Remove Highlight* is chosen,** so that the passage is seen as it is now, and *Remove Highlight* asks nothing more: it's two taps, as the question was.
+
+1886. **A name can be anything, of any length, and two colors can share one.** A menu shows its first 40 characters. A name with nothing in it, or the color's own, is no name.
+
+1887. **The names stay through *Erase Everything*,** with the app's other preferences, as its text says. They go with *Export as JSON*, and an older file leaves them alone.
+
+1888. **On iPhone and iPad at an accessibility text size, the colors in *Add Highlighted Passages…* fold under one row, *By Highlight*,** which is Research's word for them. At the largest size three of them and *Choose All* filled an iPhone SE's first screen (L192's looks). The count goes under a name that leaves it no room. The owner has it as question 1141, as it's built, with two pictures, and hasn't answered yet. If they want it otherwise, L216 changes it.
+
+1889. **In Settings a name is kept a moment after the last letter, and at once when the field or the page is left.** A save at each letter would have every open list read its records again.
+
+1890. **A passage that needs review prints in amber,** as the page shows it, and not in its own color: its words may not be the ones that were highlighted. Where two highlights overlap, paper has the upper color alone, where the screen shows a mixture of the two.
+
 ---
 
 ## 1. The rows, in landing order
@@ -728,10 +949,19 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 | L211 | answer 994 | A new chapter on the Office's own day | Its words; one sentence of the Privacy Policy covers both this and L205 | L205 |
 | **Wave 6** | | **Sweeps, last because they open many files** | | |
 | L201 | #2428 | Accessibility, tried and mended | A walk with VoiceOver; the reader's page, from pictures | Waves 1 to 5 |
-| L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | Waves 1 to 5 |
-| L203 | #2413, #2414 | Unused code, and texts with no key | Whether the editing files are made from the code (D4) | Waves 1 to 5 |
+| **Added on December 31** | | **What the rows had found, and had no row** (answer 1100) | | |
+| L212 | — | A collection that another device changed, and what prints | How a collection's number looks in a PDF's bookmarks and in Word's list of headings | L193, L207 |
+| L213 | — | What still waits while the app groups its people | — | L199 |
+| L214 | — | Eleven small finds in Source Explorer, Archives Visits and Archival Analytics | A sentence for letters whose rolls have no title; three countries' names; two layouts, from pictures | L209 |
+| L215 | — | What the files of 1955 to 1959 are called | Whether it's worth it, from a count; the names | L214 |
+| L216 | — | A list of a document's highlights in the Research rail | A design, from pictures; its words | L207 |
+| L217 | — | Accessibility, the rest of what was found | The semantic map's key without color, and a dark blue word in the dark, from pictures | L201 |
+| L218 | — | People, downloads and Search, seven small faults | The words of three chips and two sentences | L200 |
+| **Wave 6, the rest** | | | | |
+| L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | L212 to L218 |
+| L203 | #2412's last part, #2413, #2414 | Unused code, texts with no key, and what's ours alone | Whether the editing files are made from the code (D4) | L202 |
 | **Wave 7** | | **What needs a re-index, in one batch** | | |
-| L204 | #2360, #2361, #2363, #2364, #2377, #2386, #2402 | What the app reads from the volumes' notes | **Whether this version re-indexes** | Every other row, and the owner's word |
+| L204 | #2360, #2361, #2363, #2364, #2377, #2386, #2402 | What the app reads from the volumes' notes | Whether this version re-indexes: yes (1100) | Every other row |
 
 **Where rows meet.** Most rows change files that no other row does, so a wave's rows can be developed side by side, five at a time. The last column has the orders that matter. 30 files are opened by two rows, and these by three or more, where landing one at a time settles the rest:
 - `SearchSheet.swift`: L184, L194, L196, L200, L201, L203
@@ -753,7 +983,7 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **First, because later rows need the room.** `.claude/rules/ui-tests.md` is 64 characters under the 40,000 that a rules file may hold, so the next row to add a UI suite would fail the test that guards it.
 - **The map's packer** can't run on the layout in the repository, for want of two entries in its record. A new layout has both (`tools/semantic-map/build_layout.py:196–197`), so the Office's next documents don't wait for this.
 - The eleven items are the issue's. The app's code changes in one comment (`FRUSExplorer/Models/SavedSearch.swift:302`).
-- **With it, from January 1:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 then (answer 903).
+- **With it, from January 1:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 then (answer 903). Replaced on 2026-12-31: it says *130 years* (answer 999c).
 - **Shows:** each test failing, or passing for the wrong reason, before its change; and the packer's run giving the shipped files byte for byte.
 
 **L181's record, 2026-12-28.** Built on `claude/l181-tests-and-records` from `v2` at `c43039b7` (#2434), in its own session and in the worktree `l166-test-timing-ae6401`. Tests, tools and records. In the app's own code one comment changes. No bundled file, index version, stored property or shared code does, and nothing a reader sees.
@@ -814,7 +1044,7 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **Not run:** CI. `ci.yml`'s change can only be tried by GitHub, so the test it lets back in ran on the Mac's iPhone 17 simulator instead.
 - **For the TestFlight notes:** none. **For the device pass:** nothing. **Pictures it makes stale:** none.
 - **Offered** (`L181-findings.md` in the orchestrator's notes, part 2), and given to row L200: 20 other UI suites ask for a test volume and show no step that closes the guide, so any of them could lose its first test on a new simulator. L184 has found three more since. A few lines of the app's test-only code would cover them all.
-- **Owed:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 from January 1 (answer 903). This row came to its head on December 29, so the line goes to a row that lands after that day. No note to the web edition, since no shared code changed.
+- **Owed:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 from January 1 (answer 903). This row came to its head on December 29, so the line goes to a row that lands after that day. Settled on 2026-12-31, by 1.1.1's orchestrator: it says *130 years*, the history the documents cover, and not 166 (answer 999c). No note to the web edition, since no shared code changed.
 - **At the head (2026-12-29):** `v2` at `efde71d5` (#2440, R17's records and this plan) merged in as `ee268594`, with no conflict. It changes documents alone, so outside `Planning/` and `Docs/` the tree is the landing set's. On the result, hygiene passes. The 209 text and source scans passed at 14:54 UTC over a rehearsal of it, which had this record but neither #2440's last corrections nor the last lines of the plan's update. Two things go in with this record:
     - **This plan's own update,** written by the orchestrator's script: the rows that joined after the approval, what the owner decided of the nine ideas, and *What has changed since the approval*, at the end of §1.
     - **One sentence of this row's in the runbook, which was too sure** (`VolumeAnnotationsSectionTests`' entry). It said that a launch which prepares no test volume keeps the guide from opening at the next. That holds only if the launch lasts until the app has recorded its first pass as done. One of 5.8 seconds didn't (L184). After two of 6.9 and 7.4 seconds, the next suite passed (L185).
@@ -1615,6 +1845,55 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Asks the owner:** how a claim's, an extradition's and a protection file's name reads, and the ⓘ's sentence on what the app names.
 - **Shows:** every other file's name as it was, by a dump before and after.
 
+**L209's record, 2027-01-01.** Built on `claude/l209-central-files-names` from L194's head (`05b696a43`), in L187's session and worktree. It took L195's head in twice, `8f3b35119` and then the tested one, `35e7b2193`, with L196's, L193's, L210's and L199's in it. The owner's answers 970, 971, 976, 985, 1051, 1053 to 1057 and 1082. Shared code: nine files of `FRUSCoreKit`, one of them new (`Analytics/DecimalFileNames.swift`). No index version, no stored property and no iCloud change. One bundled file is made again, `decimal-class-labels.json`.
+
+**Shown first:**
+
+- **The reader took a number's second country only where nothing follows it.** `724.3415`, the Chaco dispute's, read "Bolivia". The brief had this of class 7. It was so of trade between two countries too, 745 files with 9,521 documents, and the owner took those in (1055).
+- **Two of the brief's examples were read against the manual, and it says otherwise.** `411.12` is the file of the claims of the United States and Mexico against each other, by the manual's rule for a treaty, and not a claim of Mexico's. `211.65` is an extradition treaty.
+- **The manual of 1950 was revised in 1955,** and renumbered trade. The app reads the first edition for all ten years. A name read from it alone would have been wrong for 1955 to 1959, so a subject in trade is given only where both editions have it.
+
+**What it does now:**
+
+- **2,168 of the 9,158 decimal files that *FRUS* cites read differently, with 51,563 documents, and none loses its name.** A file on two countries has both, with its subject. Protection, claims and extradition say what each country is there. The World Wars' files go by the war.
+- **The ranking of central files shows the names,** over the bars on an iPhone and under the numbers elsewhere, in the picture saved from it and in its table. At the five largest text sizes it's a list, a file to a row.
+- **A picture of that ranking says in one line where its names come from** (answer 1082). It would have taken 75 words, as 1.1.1's does where it counts unprinted pointers. The saved tables name the Department's filing manuals, where they named the decimal schedule alone.
+- **A search in *Flows* finds a file by the name *FRUS* prints for it,** and by either of its countries.
+- **On the Mac, *Classes* gives each filing period its own count and name** (L187's find 17, in 1.1.1 too).
+- **A page of a volume's front matter goes by its numeral** in a document's graph (from L190).
+- **Four small mends from L208:** two lists say when a search finds nothing; a block in *Flows* says who holds it once; and at the largest text sizes the Network's slider and *Your Library*'s keys are whole.
+
+**Checked:**
+
+- **The table:** the base's own code gives the file it ships, byte for byte. The new one is the rule's in all 24 comparisons, and the subject-numeric table over it comes out as it ships.
+- **The suites, while developing:** the source scans (212 tests), the kit's (4,800), both generators' (59 and 92), 170 of the app's tests on a Mac, and 281 suites on an iPhone 17 under iOS 27.0 (2,510 tests). Two tests failed, and the app was right both times. One expected a file to be found by the name that *FRUS* prints, where the manual's own name has the same words; it's mended. The other is an iPad's, run on a Mac by mistake.
+- **Mistakes put in, one at a time:** 22, each caught, 16 in the kit, three in the app on a Mac and three on an iPhone. With a 23rd, five of 20 taps on the chart opened the wrong file, and without it none did.
+- ***Flows* as a reader comes to it:** its UI suite's four tests passed.
+- **The pictures:** 206, all looked at: an iPhone 17, an iPad Pro 13-inch under 27.2 and a hidden Mac copy, and windows of an iPhone SE's size, in the light and in the dark, up to the largest text size. Nothing of the Mac copy was on a display.
+- **The landing set,** on `f44cf092f` over `35e7b2193`, all passing (00:39 to 01:19 UTC on 2027-01-01): `swift test`, 7,220 tests in 843 suites; the unit target on an iPhone 17 under iOS 27.0, 11,557 tests in 1,470 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks.
+
+**Found, and left** (`L209-findings.md`):
+
+- **1955 to 1959 could have a table of its own,** from the revised manual. I haven't read its classes 7 to 9 for changes.
+- **78 numbers have a slash that fell out in print,** and each makes a file of its own. The index could know them, and that's an index version.
+- **Three countries' names have two spellings and a slash,** such as *Argentine Republic/ Argentina*. They're on about 2,400 documents' files now.
+- **"and 1 other" can follow a subject,** though it's about the country: about 1,000 files.
+- **About ten documents of the 1950s have a subject in trade that both editions print,** and that the typed table leaves out.
+- **Counted by *Unprinted pointers*, a file that none of the era's documents comes from has no name:** 1,503 decimal files that the manuals do name, with 2,016 pointers. They're in *All Classes* and none is on the chart. It's so in 1.1.1.
+- **Both manuals still say that a saved figure prints the table's whole method,** which most have not done since row Copy-5.
+- **At the largest text sizes the Network's first controls can't be reached on an iPhone,** and *Your Library*'s second chart draws its counts over each other. Both were so before this row, which gave that chart its bars back. For L202.
+- ***About the Series ▸ Archival Sourcing* may have its key cut at the largest text sizes,** as *Your Library* had. By the code; not seen.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1057): "Central files have fuller names. `724.3415` is *Bolivia and Paraguay — Boundary questions. Composition of differences*, where it was *Bolivia*. The app names the World Wars' files for the war. Claims, extradition, and the protection of citizens have names for the first time. The names are on the ranking's chart too."
+- **For the owner's device pass:** the ranking of central files on the iPhone, a tap on a name, and the same page at the largest text size.
+- **Pictures it makes stale:** one, `ipad/browse-archives.png`, for four of its ten names. No website picture and no App Store frame shows one.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `5b3e01ee9` (#2470), merged from L195's tested head, `35e7b2193`, which both sides hold. Two documents conflicted, the analysis guide and the captures' ledger, and both keep both sides. Then `v2` at `cbdaaeb13` (#2471), two documents. Outside the documents the tree is the tested one, `f44cf092f`.
+- **Merged** as #2472, `63b3b0549`, a squash onto `cbdaaeb13` (#2471) at 02:26:47 UTC on 2027-01-01, by the orchestrator, from its head `2b8a42e04`, whose tree, `096d0d1bf`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B on the push before it, `b14930675`, in an hour; only documents changed between the two. Its landing set ran at `f44cf092f`. Recorded by L207, at its head.
+- **The analysis guide's third change merged after it,** as #2473, `b49bb881c`, a squash onto `63b3b0549` (#2472) at 03:13:11 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `7d8bf161c`, whose tree, `81a261924`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, and nothing that a test reads had changed. Two documents. Recorded by L207, at its head.
+
 ### Wave 3: collections
 
 **L191. What a collection prints** (#2373, #2374, #2395, #2396, #2397, #2426). Medium to large; shared code.
@@ -1750,6 +2029,54 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - It also changes both editors, every export, `.fruscollection`, the research export, templates and *Duplicate*.
 - **Asks the owner:** how the number looks, from pictures, since nobody should mistake it for the volume's own; and, with the setting off, whether an index that spans volumes names them by the short form and not by their ids.
 
+**L193's record, 2026-12-31.** Built on `claude/l193-a-collections-own-numbers` from L192's head, `254fb5cf4`, with L210's `3ea20a42b` merged on December 31, which holds L190, L208 and L194 too. No issue. The owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075. Shared code. **One new stored property and one new iCloud field, `CD_Collection.CD_numbersDocuments`, a Boolean,** which waits for the owner's deploy with L207's. The research export goes to version 9. No index version and no bundled file changes.
+
+- **What it adds.** *Number the documents*, under *Citations & wording*, off until someone turns it on. An export then prints *Item 1*, *Item 2* and so on over each document, in the collection's own word where it has one, and every list names a document by the same number. They are the contents list's numbers, which it has printed since #1993.
+- **With it off, an export is what it was, to the byte,** but for the owner's answers 1048 to 1050 and the mends below. Two of the seven pins moved, for the box a table stands in: 322 bytes of style on a page that has a table, and 45 for each box. The everything page grew by 502 and the plain page by 367. The preview's page, the Word files, BibTeX and RIS hold.
+- **Lists that cross volumes named each one by its file's name,** *Document 330 (frus1964-68v29p1)*. They name it as a citation does, *(1964–1968, vol. XXIX, pt. 1)*, with or without the setting (1048).
+- **The Note on the Text says which numbers it uses** (1047, 1049). It called documents by the contents list's numbers and didn't say so, and its proof had the volumes' numbers in it, which the app never gives.
+- **A dot no longer stands alone over a heading** in a PDF and in Word (1050). It goes to the heading's end, where the volumes from 1955 on have theirs. 188,958 documents of 267 volumes have such a mark over the heading. 1,411 have one under the heading, the opening or the dateline, 305 of them both, and that one moves too.
+- **A PDF's note marks are raised.** They never were: Helvetica ignores the request that the exporter made. They're raised by 0.28 of the text's size and not by the third in the owner's picture, because at a third a heading's line grows by a point, and pages would move.
+- **A signature prints as the volume's lines,** in Word and in the PDF. This was wider than L191's finding, an empty line in Word. Each piece of an opening or a closing was a paragraph, so *J. W. G[erard]* stood on three lines, and a title stood apart from the name over it. 53,910 of the volumes' 279,852 closings are in more than one piece, and 13,443 of their 386,670 openings.
+- **A wide table scrolls in a box of its own** on a web page, a document's and the word cloud's alike, so a phone's page stays put. The owner's own export *R12 L112* was 302 points wider than a phone's 393. With its documents' nine tables boxed it was still 104 too wide, because of the word cloud's, and with those two boxed as well it's 0, at 320 points too. The second kind was found by measuring the whole page, after my own test had asked about documents' tables alone. On the finished code a page of thirteen real documents is no wider than its window at 320, 393 or 1,000 points, with the numbers off and on.
+- **The export sheet's warning mark is part of its words** at the accessibility text sizes, so it no longer runs into the line under it.
+- **A headnote's draft says which part it's on, and can be stopped** (981). The line is the reader's own, from L197, and stands in the place of the card's three buttons. The draft goes on if the settings close, and they find it again.
+- **And it says when the document's text couldn't be read.** Over an index that couldn't be read, with the volume's file not on the device, or over a damaged file, the card said *This document has no text available to summarize*. It says what couldn't be read now, in sentences the owner had approved for the same things. Found by looking for L210's fault, a failed read taken for nothing, in this row's own files (decision 1823). The row's new code asks the index nothing: a collection's numbers come from its entries.
+- **An import's report says what an older file lacks in the owner's words** (1074). Version 9 has one field more, so every file made with 1.1 or 1.1.1 now meets the sentence: “This file is from an earlier version of the export, which doesn’t include whether a collection numbers its documents. Anything the import replaces keeps what it has here, and anything new takes the app’s defaults.” It said *cannot carry*, *a record* and *keeps them as they are here*. Its own commit, `8629d61d7`. The owner asked what *record* meant, so the screen's four other texts lost it too (1075, `05292c824`): *This library already has everything in the file*, *Anything already here is replaced only by a newer copy*, *Importing 5 of 20 items…* and *What you imported reaches your other devices*.
+- **A blank line isn't lost between two runs** (L192's finding 9). A bold title, a Return, Bold turned off and another Return made one paragraph of the title and the text under it. Its own commit, `b3915b830`.
+- **Three things differ from the approved page,** and the orchestrator found each right (20:24 UTC on 2026-12-30): a PDF's marks are raised by 0.28 of the text's size, not a third (decision 1815); a dot under a heading moves to its end too (decision 1814); and a signature is mended in the PDF as well as in Word (decision 1816).
+- **Shown first** (decision 183): over a copy of the kit with this row's seven mends undone, 14 of the 72 tests that hold them fail, at least one for each.
+- **Checked before the landing set:** the kit's suites, whole, on the Mac (4,728 tests in 565 suites), with the text scans. The first run found one test's own mistake, two pins to take again and one proof to write again. Then 434 of the app's suites on an iPhone 17 (3,597 tests), which are those that name something this row changed and the 81 that search the sources, and five UI tests on an iPhone and an iPad. Four of this row's own new tests failed there, each because it asked the wrong thing: for a date before the save that sets it, for a source note's dot with the notes left out, through a selector that its own quotes broke, and for *Item 1* where WebKit names the element as it's drawn, *ITEM 1*. The app was right in each, and mended they pass. Last, eight UI suites whole, those that drive the screens this row changed: 20 tests on an iPhone 17, 13 on an iPad and 3 on an iPhone SE, all passing.
+- **Read whole:** one collection of thirteen real documents from nine volumes, made by the app's own resolver with the setting off and on: the PDF (28 pages, and 33 with the word cloud in it), the Word file's paragraphs, and the web page, at a phone's width and printed from Safari's engine at three margins. Every list has the approved forms, but for the *Thematic Index*, which was empty, since these documents have no tags: its form is in the proof of the generated blocks. No dot stands alone, and each signature is on its line. **Reading them found two faults in this row's own code,** both mended. 1947, vol. I, document 36 ended its heading with the marks 2 and 1: the volume's note 1 stands over the heading, and it had been put after the heading's own (decision 1814). And a printed page could end on a number, its citation and its address, with the document's heading on the next (decision 1824).
+- **Looked at:** the settings, *Wording*, a document's drawn opening and the export sheet, on an iPhone SE, an iPhone 17 and an iPad, at text sizes from L to AX5. The Mac, hidden: the switch and the two fields in the popover; a click on the number in the preview, which opens it with the switch in view, twice over; a document's drawn opening, from a click on its citation; and the settings and the opening in dark.
+- **The landing set,** on `44ed6c5fb` over `3ea20a42b`, all passing: `swift test`, 7,141 tests in 836 suites; the unit target on an iPhone 17 under iOS 27.0, 11,376 tests in 1,450 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8.
+- **Not run:** a physical device, VoiceOver by ear, and Microsoft Word, which isn't on this Mac.
+- **For testers:** "A collection can number its documents in an export: turn on **Number the documents** in its settings, and *Item 1*, *Item 2*, and so on appear over each document and in the indexes."
+- **For the owner's device pass:** on an iPhone, open a collection, turn on **Number the documents**, and share its PDF. Then, on the iPad with **Show Parts** on, tap a number: *Collection settings* opens with the switch in view.
+- **Pictures it makes stale:** none. No picture in the manuals shows *Collection settings*, and the two that show a preview have the setting off.
+
+**The owner's iCloud step, once L207 is in too** (`CLAUDE.md`, *CloudKit schema-deploy gate*):
+
+1. Run a Development build of `v2` on a device that is signed in to iCloud, and turn on **Number the documents** in any collection. That creates `CD_numbersDocuments` in the Development schema. L207's step creates its own.
+2. In the CloudKit Dashboard, choose the container, then **Schema** ▸ **Deploy Schema Changes to Production**, and check that the list is those two fields and nothing else.
+3. Tell the orchestrator. `identifiersAwaitingDeploy` is then cleared, the suite's count and digest are pasted, and `check_cloudkit_schema.py` reads Production before the archive.
+
+Until step 2, a build with the field must not ship: a collection saved with it wouldn't sync.
+
+**Found on the way, and left:**
+
+1. **A PDF's bookmarks and a Word file's headings don't carry the number.** The owner's page has it on a line of its own, and a bookmark lists headings.
+2. **BibTeX, RIS and Zotero records leave the numbers out,** as the page says. A record's *note* field could carry one.
+3. **Printed from Safari, a page can end on a document's citation and address with the numbers off too:** 10 of 182 documents set at random heights of a page. The rule that this row gives its number would do for the citation. A *Source:* line can also be alone on a page.
+4. **In a PDF whose documents run on, a section's heading can end a page,** and so can a volume's heading of two lines.
+5. ***Archival Files Cited* can list one note twice for one file,** where the note cites the file and then says *Ibid.* of it: 1969–1976, vol. XLI, document 101, note 4.
+
+**What's left:**
+
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** `v2` at `7a9387807` (#2465, documents alone, over L210's squash, `12c2c11fc`, #2464) merged in as `7d07fd5f8`, from what both sides hold: L192's pushed head, `254fb5cf4`, and L210's tested head, `3ea20a42b`, merged from L192's own merge of `v2`, `e9fd7b24e`. There was no conflict. What came in is records, the website's pages and one line of the analysis guide, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2466, `70d8742f2`, a squash onto `7a9387807` (#2465) at 16:00:34 UTC on 2026-12-31, by the orchestrator, from its head `9741b0564`, whose tree, `4338c631c`, it keeps; auto-merge was off, and it closed no issue. A passed, and B passed in 63 minutes, both on its one push. Its landing set ran at `44ed6c5fb`, and only documents changed after it. Recorded by L196, at its head. Three of its numbers are put right there too, in decision 1824, in its log entry and in a comment.
+
 ### Wave 4: working corpora, and what they open
 
 **L194. Corpus Analytics takes a scope, and a cloud's word is searched inside its documents** (answers 748, 749 and 751). Large; shared code.
@@ -1815,12 +2142,57 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Owed to L195:** Search goes back inside the corpus that a saved search was saved in (1037). `L194-notes.md` has the hand-over: `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` takes a `NamedDocumentSet`, by its kind, its id and its name, or the documents alone where the corpus has been deleted.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-31):** `v2` at `34940a285` (#2462) merged in as `c565b62f7`, from L208's tested head, `b0afe3847`, by name. The session log and the plan are `v2`'s, with these records added. What came in is records, the website's pages, the manuals' first lines and the website's page script, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2463, `5dcca492`, a squash onto `34940a28` (#2462) at 07:21:18 UTC on 2026-12-31, by the orchestrator, from its head `437042d3`, whose tree, `54559b859`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Its landing set ran at `a29c056b`. Recorded by L210, at its head.
 
 **L195. Working corpora from more places, and out to a list of citations** (answers 753 and 755). Medium to large; shared code.
 - ***Save as Working Corpus…*** (answer 753) on a collection, a tag and a saved search, on every platform. The rule is a kit type beside `ChronologyRangeSave`: the name, where it came from and on what day, the cut, and what it left out. A saved search is read past 1,000 results, and a collection's documents go in once each. **No schema change.**
 - **A corpus exports as a list of citations** (answer 755): CSV, BibTeX and RIS. It's headed by its name, where it came from and the day it was saved, and each document has its address on history.state.gov. One in a volume this device hasn't indexed is cited by volume and number alone, and the file says how many are.
 - **Four texts say where a corpus comes from,** and change with it: `CorpusBrowseView.swift:305` and `:315`, `WorkingCorporaView.swift:134` and `BackgroundSummarizationSettingsView.swift:367`.
 - **Shows:** the time at 15,000 documents, and the files opened in Numbers, Excel and Zotero.
+
+**L195's record, 2026-12-31.** Built on `claude/l195-working-corpora` from L194's head (`fa66cd3a3`), in L184's session and worktree. It landed with L199, in one pull request, on this branch, which took L199's head `0410b4373` on 2026-12-31 (`6cfb1266a`), with L196's, L193's, L210's and L194's code in it; L196's last head, `65f76402a`, came by a small merge of its own (`5faff7f8b`). The owner's answers 755, 1025 to 1027, 1032 to 1034, 1037 to 1039, 1042, 1077, 1078 and 1120. Shared code: twelve files of `FRUSCoreKit`, two of them new (`Models/WorkingCorpusSetSave.swift`, `Citation/CitationList.swift`). No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first:**
+
+- **One saved search gave two answers.** *withdraw*, saved inside a corpus of 282 documents, had a word cloud of 68 and opened on 26,600. The saved search holds the corpus's documents, and Search dropped them where the cloud, the maps, the *NEW* mark and a smart collection kept them.
+- **A line at the top of an iPhone's screen could touch both edges where it wrapped,** and at the largest text sizes its letters ran out of its round ends. As it was drawn then, this row's longest line would have touched them on an iPhone SE, and stood 9.5 points off on an iPhone 17. Drawn at four sizes and two widths.
+- **A save panel opened from the task that had written its file held the rest of the app still.** Another task on the main actor ran 0 times in the 0.6 seconds that the panel's loop was open, and 23 times when it was opened as a button opens one. This was in the row's own first draft, and never in a build.
+
+**What it does now:**
+
+- **A collection, a tag and a saved search can each be kept as a working corpus,** from the menu of its row and, on the Mac, from the *Collection* menu. The question says where the documents come from, how many are indexed here, and that the corpus keeps them. A tag's documents are the ones tagged themselves, and the question counts those that have it only on a note. A saved search is run first, and the corpus takes what it finds, up to 15,000.
+- **A search opens inside the set it was saved in:** its corpus by name, renamed or not; the documents alone, where the corpus is gone or the set was a project's *History*; and without what *Only new to this project* left out that day. A search saved outside any set runs inside the corpus that's applied, as before.
+- **A corpus's documents go out as a CSV, a BibTeX file or an RIS file,** by volume and then by number, with a citation or a record each and an address on history.state.gov. History keeps each list that's saved or shared, and its section is *Exports*. A list is asked for as a search is, so it doesn't wait while the app groups the people in its index (L199).
+- **The app's CSV files begin with the byte order mark that Excel needs.** Both manuals give R's setting for it.
+- **A line at the top of the screen** has a margin, holds its letters, shows whole at every text size, and stays up for 0.3 seconds a word, never under 2.6.
+- **One year reads "year 1948".**
+
+**Checked:**
+
+- **The files:** the six approved ones byte for byte. 15,000 records of RIS and of BibTeX read by Zotero 9.0.6's own import code. **The owner then imported the RIS file of 282 documents into Zotero itself, and it looks right** (answer 1078, 2026-12-31): the collection named for the file, the count, and the fields of a numbered document, an editorial note and one that isn't indexed. The BibTeX file was read by that code alone.
+- **A list of 15,000,** from 468 volumes of the kept full index: 1.7 seconds at first and about one after, on the M5, with 25 to 50 MB of memory. Not timed on an iPhone.
+- **Mistakes put in, one at a time:** 26 in the list's writer, each caught. And 39 in the row's other code, 20 of them for the kit, 16 for the app and three for the Mac alone: a test fails for every one.
+- **While developing:** every suite of the kit once, 4,785 tests, over `325270f56`, where two of this row's failed and four of L193's, all mended since. Then this row's own over `15b552e05`, 48 tests of the kit and 97 on the Mac, and all pass. **The app's whole unit target once,** 11,521 tests on an iPhone 17 (iOS 27.0), over `15b552e05`: 21 failed. Twenty are mended by the rows before this one, whose last heads weren't in yet. The other was this row's: an export's proof holds the function that names a corpus by its digest, and the function had changed without its answer. Mended in `6b4e59521`. Both apps build with no warning.
+- **The walks, the first time** (`WorkingCorpusSetsUITests`, over `15b552e05`): two of three passed on an iPhone 17 (iOS 27.0) and one of three on an iPad Pro 13-inch (27.2). Each failure was the walk's own. It looked for a smart collection in Research, which lists none, and on the iPad it pressed the project's menu for *Back*. Mended in `6b4e59521`. **The second time,** over that: all three pass on the iPad, and two on the iPhone, where the third measured the plate of the line at the top by a number meant for the words inside it. Mended in `3972fa0ba`. **The third time,** over the merged tree at `35e7b2193`: the iPhone's third walk passes too (31 seconds), and with it the 171 unit tests of every type that had failed in the first run, or that a mend touched. So all six walks have passed: the iPad's three and two of the iPhone's over `6b4e59521`, and this one.
+- **Looked at:** the pictures of all three runs, and one thing was wrong, in the first. The sheet that hands a file over on iPhone and iPad was made for a chart's table, and drew a table over a RIS file. It shows the symbol of the file's kind now.
+- **The landing set, both rows together,** on `35e7b2193` over `65f76402a`, all passing (22:47 to 23:21 UTC on 2026-12-31): `swift test`, 7,198 tests in 840 suites; the unit target on an iPhone 17 under iOS 27.0, 11,530 tests in 1,466 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks. No proof was written anew.
+- **Not run:** a device, iOS 26, EndNote, LaTeX, Excel, R and pandas. None of the last five is on this Mac.
+- **Read whole by the orchestrator** at `c5b8f225f`. It found one thing: a corpus that holds a document twice, as *Import from JSON* can leave it, was never found by its name. Mended in `54e86cae4`.
+- **Found by its own test, at the first run:** a search saved inside a corpus, with the project's *History* on, kept the whole corpus where every document of it that's indexed was in the *History*. One that isn't indexed, and isn't in the *History*, came with it. Mended in `15b552e05`, before anything was built for a device.
+
+**Found, and left:**
+
+- **The Privacy Policy and the website's tour say what History keeps, and leave out lists of citations** (`Docs/Privacy-Policy.md`, *Your research trail*; `Docs/Website/tour/tour.html`, line 878). Both gain the words on this version's release day, by the owner's answer 1077.
+- **The tour's passage on where a corpus comes from** (line 618) gains a collection, a tag and a saved search on the same day, in words the owner approves then. It also calls a corpus "a snapshot of one set of results", which one from a tag or a collection isn't.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1042): "Keep the documents of a collection, a tag, or a saved search as a working corpus, from its row's menu, and export any working corpus as a list of citations for a spreadsheet, LaTeX, or Zotero. A search that you saved inside a working corpus now opens inside it. Excel now shows the accents and dashes in the app's CSV files."
+- **For the owner's device pass:** keep a tag as a corpus, export it as RIS to Files, and open the search saved inside a corpus. On an iPhone, look at the bar over a corpus's documents, which has a third item.
+- **Pictures it makes stale:** six of the iPad's captures and one of the website's tour, by the words of all 150 pictures, read by machine, and by looking. `Docs/screenshots/README.md` has a section on them. `browse-working-corpora` and `browse-working-corpora-select` have the old words under the list, and so has `working-corpus-combine-question`, behind its question. `browse-corpus-drill` lacks the third item in its bar. `research-history` has the heading *Collections Exported*, and `data-recovery-export` the old words under *Export as JSON*. The tour's `browse.jpg` is cut from the first.
+- **Owed:** the web edition's note, one for both rows, after the merge.
+- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
+- **Merged** with L199, in #2470 (its line has the facts).
 
 ### Wave 5: the app around them
 
@@ -1829,6 +2201,50 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **#2415 is nine jumps to press** in long lists. Where one stops short, `scrollList(to:)` is the mend.
 - **#2425 starts with a press of Escape,** since it may work already.
 - **Asks the owner:** the menu items' names; and idea 9, whether Chronology's days and Related Documents' settings outlast a relaunch (`FRUSExplorer/App/FRUSExplorerApp.swift:1620` and `:1931`).
+
+**L196's record, 2026-12-31.** Built on `claude/l196-the-macs-menus-and-windows` from L190's head, `a12ac0770`, in its own session. L193's heads are merged in, `20708a38d`, `f7fbaae1e` and `44ed6c5fb`, which hold L208, L194 and L210 too. Issues #2376, #2405, #2415, #2418, #2423, #2424 and #2425, and the owner's answers 1029, 1030, 1031, 1035, 1036, 1040, 1041 and 1081. No index version, stored property, iCloud change or bundled file. In the shared code, two comments.
+
+**What it does now:**
+
+- **On the Mac, *Back* (⌘[) and *Forward* (⌘]) are in the Document menu,** for the main window, a document's own window and the Corpus Browser (#2423). *Forward* returns to what *Back* left, and to what the toolbar's ‹ left. In a graph, a network and a compared word cloud, *Back* does what the button on the screen does (1029).
+- ***Show Sidebar* (⌃⌘S)** is in View. *Show Research Rail*, *Show Preview* and *Show Parts* are named *Hide …* while the thing is showing.
+- **People and Subjects are rows in the Corpus Browser's sidebar,** and the order and the filter stand on the *Subseries* heading. The three buttons had been behind a » until the reader made the sidebar wider (1031).
+- **On an iPad with a keyboard, ⌥⌘F puts the cursor in Search,** and ⌘1 to ⌘5 open the five tabs (#2418). They act on the window in front, and are dimmed in a document's or a tool's window, which has no tabs. *Help* has the Mac's five items (1030).
+- **The user manual is in Help, and a released copy opens its own version's** (1040).
+- **Each search in *Research ▸ History ▸ Searches Executed* ends with its count,** as the History window words it: *berlin airlift (282 results)*, *how did Kennedy answer Khrushchev on Berlin (93 closest matches)* (1081).
+- **Chronology comes back on the days you last showed** (#2424), in their order and with or without the chart. Related Documents keeps its scope and weights, Archival Neighbors its scope, and the Mac's Settings their page (1036).
+- **Five small things** (#2405, 1035): *Chart colors* and *Add Documents*' preview length open to their choices, **+ Filter** has its outline and offers a question no *Front matter*, *Set tier* has one arrow, and two lines of help that no menu drew are gone.
+- **What another device hands over opens on a Mac with no main window open,** and an iPad pauses its downloads as the network goes, whichever of its windows is open (#2376).
+
+**Found while building, and mended:**
+
+- **With a keyboard attached as the app opens, an iPad's menu keys were dead, and 1.1.1's are.** iPadOS has the app write its menus then, once, before a window has a tab or a document to give them. SwiftUI doesn't write them again when a focused value changes, and a dim item takes its key and does nothing. So this row's ⌘1 to ⌘5 did nothing, and on 1.1.1's menus ⌘⇧N, ⌘F, ⌥⌘↓ and ⌘⇧R do nothing over an open document (measured on this row's app with 1.1.1's menus put back). No issue had it. An iPad's menus follow the window in front now (decision 1838).
+- **A tool's window that was closed kept the menus.** Their first form did so in Windowed Apps, and once that was mended, in Full Screen Apps, where iPadOS changes the windows' states and the keyboard in another order. Both were found in the simulator, before anyone met them.
+- **⌥⌘F goes back to Search's results, and a menu's key works under a sheet.** A note half written over a document would have gone with the document. While another screen is over the page, neither ⌥⌘F nor a tab's key changes it.
+- **What a window keeps stands beside its value, never in it.** A row in Related Documents finds the window that it was opened from by that value.
+
+**Two issues needed no code,** and the pull request closes them with the rest. Escape already closes the sheets of a person and of an abbreviation, and a person's record in People (#2425). Of the nine jumps (#2415), five were pressed on the Mac, in long lists, and each stopped with its line in view, in a hidden copy where a list built as Chronology's was in 1.1 does stop short. The research rail isn't a list and knows its rows' heights, and three are an iPhone's or an iPad's alone. Both were tried on the code before this row's, and again on this row's own: the jumps, and Escape in a person's sheet.
+
+**Checked before the landing set:**
+
+- **The suites:** the text scans (212 tests), the 81 suites that search the sources (821), and the 434 others that name what this row changed (3,593). Three failed, each a test that reads the sources, and none for what the app does. They're mended, and passed when run again.
+- **On the Mac, in a copy that is never on the display:** Back and Forward by their keys in every window that has them, 51 checks of 51, twice; the History menu's lines against Search and the History window, 14 of 14; the Corpus Browser; **+ Filter** in light and dark; Settings' page; a document handed over with no main window; and #2415's jumps.
+- **On an iPad Pro 13-inch under iPadOS 27.2:** `IPadMenuBarUITests`, 6 of 6 in Windowed Apps, on a calm fresh boot with a keyboard there from the start, and its two tests of the keys in Full Screen Apps; and Chronology after a quit, with a window that floats and in Full Screen Apps. Two suites were run before the menus' last form: `ChronologyFirstRangeTests`, and `AuxWindowCloseTests` whole, at `0c7f51c17`, where 14 of 16 passed and one was skipped, as it should be. The sixteenth, this row's own, had ended the app before iPadOS had saved anything of its window. It opens another app first now, and passes.
+- **The landing set,** on `65f76402a` over `44ed6c5fb`, all passing: `swift test`, 7,141 tests in 836 suites; the unit target on an iPhone 17 under iOS 27.0, 11,443 tests in 1,459 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8. The suites that read the sources had been run again just before it: 893 tests, all passing.
+- **Not run:** a physical device, VoiceOver by ear, a relaunch of the Mac app, which a hidden copy can't show, the way back to a window by the app switcher, whose rule a unit test has, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.
+- **What a floating window keeps** on an iPad is saved once the reader opens another app, as was tried, or locks the iPad, which wasn't. Home alone only uncovers the Home Screen there, and the app stays in front.
+
+**For what comes next:**
+
+- **For testers, on the Mac** (approved, 1041): "Menus and windows: *Back* (⌘[) and *Forward* (⌘]) are in the Document menu, and the manual is in Help. In the Corpus Browser, People and Subjects are rows in the sidebar. Settings open on the page you used last. Chronology and Related Documents come back as you left them, if your Mac keeps windows when you quit."
+- **For testers, on the iPad** (approved, 1041): "With a keyboard on an iPad, ⌥⌘F puts the cursor in Search, and ⌘1 to ⌘5 open the five tabs. The menu bar's Help has the quick start, the manual, and the Research Guide. Chronology and Related Documents windows come back as you left them."
+- **For the owner's device pass:** attach the iPad's keyboard first, then open the app, press ⌘2, open a result, and press ⌘⇧N. Close the note, press ⌥⌘F, and type. Then leave Chronology open on other days than it opened with, restart the iPad, and look at it again.
+- **Pictures it makes stale, all on the Mac:** `browser`, `browse-all-volumes`, `browse-annotations`, `search`, `search-meaning`, `search-tips`, `search-zero-result-meaning` and `saved-searches`. Each is on an earlier list too. The store's frames 01 and 12, the quick start and the repository's README use some of them.
+- **Owed at the release:** the version's tag before it goes on sale, or the link to the manual opens a page that isn't there; and *People* and *Subjects* in the Mac's quick start.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** L193's pushed head, `9741b0564`, merged in, and then `v2` at `70d8742f2` (#2466), whose tree is that head's. Outside the documents, the tree is this row's tested head, `65f76402a`.
+- **Merged** as #2468, `98e0b2a59`, a squash onto `70d8742f2` (#2466) at 23:01:58 UTC on 2026-12-31, by the orchestrator, from its head `e40c9c428`, whose tree, `b7e328b81`, it keeps; auto-merge was off, and it closed #2376, #2405, #2415, #2418, #2423, #2424 and #2425. A passed. GitHub had no machine for B ("The job was not acquired by Runner of type hosted even after multiple attempts", 22:57:54), so it merged on the Mac's landing set (answer 648), which ran at `65f76402a`. Only documents changed after it. Recorded by L195, at its head.
+- **The analysis guide's corrections merged after it,** as #2469, `35ada8a42`, a squash onto `98e0b2a59` (#2468) at 00:14:17 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `ff24602e8`, whose tree, `6471192b1`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B on the push before it, `1985dd004`. Two documents. Recorded by L195, at its head.
 
 **L197. The reader and its rail** (#2370, #2375, #2417, #2422). Medium; shared code.
 - **#2370** changes the reader's selection script, so its pin is taken again (`ReaderAnnotationScriptTests`), and the web edition hears of it in the merge's note.
@@ -1958,6 +2374,56 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - What a search must not miss on its own connection: a note saved a moment ago, and an index just replaced.
 - **Shows:** a search sent during the grouping, timed before and after, on an iPhone simulator and in the check copy.
 
+**L199's record, 2026-12-31.** Built on `claude/l199-a-search-right-after-indexing` from L210's head (`4f8afd6ab`), in L184's session and worktree. It landed with L195, in one pull request, on `claude/l195-working-corpora`, which took this branch's head `0410b4373` on 2026-12-31 (`6cfb1266a`). L196's head `e522e3bf1` was in it by then, with L194's, L210's and L193's code; L196's last head, `65f76402a`, came by a small merge of its own (`5faff7f8b`). Issue 2410, and the owner's answers 921 and 1076. Shared code, three files under `FRUSCoreKit/Search/`: `IndexingPipeline.swift`, `SearchService.swift` and `SearchService+Collocation.swift`. No index version, no table or column, no stored property, no iCloud change and no bundled file. One sentence of the app's has other words (decision 1851).
+
+**Shown first** (decision 183), over L198's compiled kit and a clone of the full index:
+
+- **A search sent while the app groups the index's people waited for all of it.** Sent 0.2 seconds into a grouping of 10.3, it answered after 11.4. With the grouping held half way, it never answered.
+- **A connection of its own wouldn't have helped it.** The grouping and the search were two calls of one actor, and the grouping never pauses, so the search couldn't begin. A second pipeline over the same file answered in 0.87 seconds in the middle of three, where the same search takes 0.8 with nothing else going on.
+- **A volume whose file is a link was indexed again at every launch.** The size of the link was compared with the size of the file.
+- **On the Mac, Return on the words already searched did nothing,** under *Search Error* as well, which says to try again and has no button for it. In a hidden window with the app's two pieces, the field reported all eight Returns, and the search ran for the first alone.
+- **On iPhone and iPad a second Return sent a search that was still running back to its beginning,** its first page gone. One for *=government* takes a minute.
+
+**What it does now:**
+
+- **A search doesn't wait for a grouping,** after a download, after a volume comes or goes, or after two people are joined or split. Nor does anything else Search shows: the count, the lines under the results, the facets, the tags' counts, the concordance, the collocates, the timeline and *Semantic matches*.
+- **It finds what the reader has just written,** a note, a summary, a tag or a corrected type, and nothing of a volume they've just removed, even where a grouping stands before the write.
+- **During a grouping it reads the people as they were grouped before,** and during a pass the documents as they come in, as always.
+- **A cancelled search still stops,** and a question that has no stop is answered, as it was.
+- **A linked file is indexed once.**
+- **Return has one rule on every device:** it searches again for the words already searched, and leaves their search alone while it's under way. On iPhone and iPad a filter or an engine that has changed since counts as another search.
+
+**Checked:**
+
+- **The old behaviors put back.** 20 of them, one at a time, and tests fail for every one (18:06 to 18:30 UTC on 2026-12-31).
+- **Return, on this Mac.** The Mac's own suite, 17 tests that the unit target doesn't compile, passes. With either of two old behaviors put back, it fails.
+- **The same answers.** L184's 71 searches over the full index, both ways: 917,716 rows with the same order and scores, the same counts and first lines, and the same facets for the 12 that were asked for them.
+- **Timed.** On the M5, a release build, over the full index, a search sent 0.2 seconds into a grouping of three seconds (7.4 the first time): *berlin airlift* 7.2 seconds before and 7 ms now, *treaty* 3.5 and 0.37, *government* 4.1 and 1.1. By themselves they take 6 ms, 0.34 and 1.1. **On an iPhone 17 simulator** (iOS 27.0), a debug build over the same index, where a grouping takes 5.3 seconds and took 9.9 the first time: *treaty* 10.0 seconds before and 0.41 now, *berlin airlift* 5.2 seconds and 40 ms. By themselves they take 0.34 seconds and 37 ms there.
+- **Ordinary searches, by instructions.** Six of them take between 3.6% fewer and 0.4% more than put to the pipeline. The first list from a file nobody has read takes 1.5 to 1.7 seconds either way. The second connection takes 0.4 MB: 38.0 MB at the peak after a list, against 37.6.
+- **The index's log.** Twenty volumes indexed again over the full index, in an iPhone's batches of 50: 28.1 and 29.0 seconds with no search going, 28.8 with one every two seconds, 31.0 with four a second, and 32.3 with one after another. The log at its longest was 6, 37, 66 and 71 MB. The merge that ends a whole library's pass is one write of 655 MB, as it always was, and the log is empty after it.
+- **While developing:** every suite of the kit once, 4,785 tests, over `325270f56`. Six failed and none was this row's: four were L193's, which its branch had mended by then, and two were L195's, mended since. **The app's whole unit target once,** 11,521 tests on an iPhone 17 (iOS 27.0), over `15b552e05`: 21 failed, and none was this row's. Twenty are mended by the rows before it, whose last heads weren't in yet, and one was L195's, mended since. Both apps build with no warning.
+- **The landing set, both rows together,** on `35e7b2193` over `65f76402a`, all passing (22:47 to 23:21 UTC on 2026-12-31): `swift test`, 7,198 tests in 840 suites; the unit target on an iPhone 17 under iOS 27.0, 11,530 tests in 1,466 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks. No proof was written anew.
+- **Not run:** a device, iOS 26, and the Mac app itself with a whole library.
+
+**Found, and left:**
+
+- **Browse, Corpus Analytics, word clouds, Chronology and a document's own page still wait for a grouping.** L213 has them.
+- **A document opened from a search's results no longer waits while the panel beside them is counted.** Nobody had asked for it, and it was seen while L213 was written: in 1.1.1 both asked one pipeline. The document's first read came after 1.1 seconds for *treaty* and 4.0 for *government*, as long as the panel took, and comes in under a millisecond now.
+- **One sentence of the app's stopped being true:** *Compact Database* said that you can't search while it runs. It was seen while L213 was written, and nobody had looked for it here. The owner answered "Yes, change it" (decision 1851), and it's mended in this row, on L195's branch (`325270f56`). An index of the whole series took 26 seconds to compact, and 144 searches were answered meanwhile, the slowest in 0.28 seconds.
+- **In the first launch after an update that brings a new list of subjects,** a search by subject reads the old list's numbers until the launch comes to that pass. It was so in 1.1.1, by its code, and hasn't been seen.
+- **L184's words sent in a launch's first moment** can't be lost: the Mac's Search window has no field until the index is open.
+
+**For what comes next:**
+
+- **For testers:** "After a download, or after you join two people, a search no longer waits a few seconds while the app groups the people in its index." And among the fixes: "On the Mac, Return searches again for the words you've already searched, after a Search Error for one. On any device, pressing Return again no longer sends a search that's still running back to its beginning."
+- **For the owner's device pass:** in People, join two people, and search for *treaty* at once. Then save a note with a rare word in it, and search for that word.
+- **Pictures it makes stale:** none.
+- **`CLAUDE.md`:** one sentence on how a search reads, at the end of *Key Data Flows*' **Search** paragraph, on the owner's answer 1076 ("Add it"). The orchestrator wrote that commit, `c4cc0cd6d`, since the owner's word was given to it.
+- **Owed:** the web edition's note, one for both rows, after the merge.
+- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
+- **Merged** as #2470, `5b3e01ee9`, a squash onto `35ada8a42` (#2469) at 00:35:11 UTC on 2027-01-01, by the orchestrator, from its head `d008d4e24`, whose tree, `9e2e2896c`, it keeps; auto-merge was off, and it closed #2410. A passed on that head, and B on the push before it, `cf20d6aa9`, in 64 minutes; only documents changed between the two. Its landing set ran at `35e7b2193`. Recorded by L209, at its head.
+- **The analysis guide's second change merged after it,** as #2471, `cbdaaeb13`, a squash onto `5b3e01ee9` (#2470) at 01:48:59 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `a72b8b971`, whose tree, `64ae08548`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Two documents. Recorded by L209, at its head.
+
 **L200. Search's room, and three more on iPhone and iPad** (#2365, #2387, #2388, #2419, #2420). Medium, partly unknown.
 - **Look again first** at #2365: its page has changed in six pull requests since it was seen.
 - **Cause first** for #2387. #2243 is another band, and isn't this row's.
@@ -2028,6 +2494,53 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - Before L201 and L202, which measure what it draws.
 - **Asks the owner:** how seven dots fit in an iPhone's menu, and its words.
 
+**L207's record, 2027-01-01.** Built on `claude/l207-seven-highlight-colors` from L193's head (`05292c824`), in L197's session and worktree, and merged with L209's head twice, which holds every row before it: `f1bf83992` with its `5ff001d8f`, and `6e0dbce4d` with its `f44cf092f`, which has L195's tested head in it. The owner's answers 963, 1058 to 1064, 1074, 1084, 1098, and 1099. Shared code: fourteen files of `FRUSCoreKit`, one of them new (`ReaderPrinting.swift`). No index version and no bundled file. **One stored property, `SyncedPreferences.highlightNamesJSON`,** in the one iCloud deploy with L193's.
+
+**Shown first, in 1.1.1:**
+
+- **A color's list in Research could show none of that color.** A document's row has its three newest passages, of any color.
+- **On the Mac a blue dot can't be seen in a chosen row,** which is blue too.
+- **In Word a quotation's bar was always gray,** though both manuals say that an export gives it its highlight's color, and blue came out as cyan, which is nearer the app's new teal than its blue.
+- **A tap where two highlights overlap was on the older,** whichever color was on top.
+- **On the Mac, *File ▸ Print…* printed a document without its highlights.** WebKit leaves what the CSS Custom Highlight API draws off the paper. A page with twelve highlights had 0 pixels of any of their colors in the PDF.
+- **A document read in the dark printed in a pale gray,** 2.05 to 1 on white, and its dateline at 1.50. WebKit leaves out the dark background and prints the light text nearly as it is. Found while the first was being mended.
+- **A footnote's card left open printed over the text.** Found the same way.
+- **A document printed while its images were still coming had none of them on paper:** 0 of the 4 charts of `frus1977-80v04` d95. The orchestrator asked for that moment. The panel waits for them now, and for the highlights, which the reader paints once a page has loaded.
+- **A color that a version doesn't know wasn't painted on the page, and was yellow in the lists.** So a passage highlighted in purple on an updated iPhone looks unmarked on an iPad with 1.1.1. The manuals say so.
+
+**What it does now:**
+
+- **Seven colors.** Purple, teal, and gray stand apart from the first four and from the amber of a passage that needs review, on the page and in an editorial note, light and dark, for a reader who sees every color and for one who can't see red or green. With *Differentiate Without Color*, each color but gray has a line of its own under the words.
+- **A name of the reader's own for each,** given in *Settings ▸ Research ▸ Highlight Colors* or with *Rename* on the color in Research. It shows wherever the color does, and VoiceOver says both where there's only a dot. No export prints one.
+- **On iPhone and iPad the menu over a selection has two dots and *Highlight*.** The Mac's bar has seven, *Document ▸ Highlight Selection* has all seven by name, and ⇧⌘H is on the color used last.
+- **A tap on a highlight opens its card:** the color's name, the seven colors, and *Remove Highlight*.
+- **Every export paints with the reader's own tints,** Word's by shading, and a quotation's bar has the color at full strength.
+- **On the Mac, *File ▸ Print…* prints the highlights in their colors** (answer 1084), with black words over them and with the lines where *Differentiate Without Color* is on. **It always prints in light mode** (answer 1098), so a document read in the dark prints exactly as in the light, and a note's open card stays off the paper. A copy of the page prints, which only paper shows and which goes once the panel has closed, so the page keeps its place, a selection, its highlights and a tap on one, while the panel is open too. A document printed the moment it opens has its charts and its highlights as well. **No iPhone or iPad prints a document.**
+
+**Checked:**
+
+- **Before any build:** every changed file type-checks on both platforms, and every suite against the sources. The reader page's eight pins and the script's were worked out from the source, by a reading that gives the old ones exactly (`l207/tools/headpins.py`), and so were the bytes each exported page and Word file gains (`exportbytes.py`): 490, 337 and 337 for the three pages, and 256 for the package. WebKit drew the page and an exported page from the code as written, with no window. In five cases of overlapping highlights the color it paints on top is the one the script takes. And a small program with the real menu, card and anchor over the reader's page, hidden, showed that the dots keep their colors in the Mac's menu, that ⇧⌘H moves to the color used last, and that the card points at the letter that was clicked (23 checks, all right). **Printing** was run in such a program too, by the app's own code, with the print panel answered and never shown: 32 checks, all right, over a real document. Its paper was read from the PDF's pixels: of each color 0 before, and from 10,674 of gray to 30,447 of green after. A page with no highlights and one with a figure print pixel for pixel as they did.
+- **While developing,** on `6e0dbce4d` and the commits after it. Every suite of the kit, 4,813 tests in 572 suites: the only failures were the four export pins that waited for this run, each at the size worked out (55,471, 36,183 and 35,481 bytes for the pages, and 49,994 for the Word package). 309 tests that read the sources. 135 of the app's tests on the Mac, and 4,679 on an iPhone 17 (iOS 27.0). Two failed by the test's own fault and were put right: one of this row's, and one that read an alert up to the next alert in the file, which this row had taken away. A third read test data that is in no branch. The edit menu's six UI tests and L192's, on the iPhone 17 and an iPad Pro 13-inch (27.2), 7 of 7 on each. **34 mistakes put back one at a time, and each was caught,** one of them only once its test had been mended. Four walks of a hidden Mac copy, 77 checks, all right, with what it printed read from the PDFs' pixels. And one collection with all seven colors as a Word file, a web page and a PDF.
+- **Looked at:** every picture, on the iPhone 17, an iPhone SE, the iPad and the Mac, from the usual text size to the largest, in light and dark. **That found what no test had.** The 27 systems leave a menu item's picture out unless the app asks for it, so *Highlight Selection* had no dots in an iPad's menu bar, nor, by AppKit's own header, on a Mac with macOS 27. At the largest size on an iPhone SE the count beside a color's name broke *Policy* and *Letters* in two. Once the dots were asked for, the iPad's menu bar drew them in black, since it fills a system symbol with the menu's ink: they're drawn as pictures now. And behind the edit menu's › on an iPhone, at an accessibility size, iOS leaves the pictures out, so the two untitled dots were two blank rows (1.1.1 has four, by its code): each has its name there now, from iOS 27 on. Each form was seen once in one build before one was kept.
+- **The landing set,** on `c3e45d86a` over `f44cf092f` (05:50 to 06:30 UTC on January 1): `swift test`, 7,233 tests in 844 suites, none failed; the unit target on an iPhone 17 under iOS 27.0, 11,596 tests in 1,475 suites, 17 skipped and one failed; both apps, with no new warning; and the repository's eight checks. **The one that failed is a test of this row's, and the fault was the test's:** it reads the page beside its paper copy. It had passed in its first large run, and then failed in the next two, L200's and this one. L200 repeated it by itself on an idle iPhone 17, and it failed in ten runs of twenty. The page said that it was at the top, before any copy was made, or it had said 40 and didn't stay as it was. The test scrolled with the page's own script straight after the load, and until the scroll view has made such a scroll, it can put the page back. `6867e36ba` mends the test alone: it scrolls in the scroll view, where a finger does, and waits until the two agree. The orchestrator merges once that suite has passed twenty times by itself.
+- **Not run:** a device, and iOS 26. **Not seen:** an iPad's menu bar in the dark. L216, which has this row in it, looks at the last two.
+
+**Found, and left:**
+
+- **An import doesn't bring a moved passage's new color** to a library that has the passage. A highlight has no date of change, so the library's copy stays, as it does for a highlight confirmed after an update. iCloud brings it.
+- **Without red, today's green looks like the amber of a passage that needs review** (1.0 to 1.4 apart). It's so in 1.1.1. The banner over the page says that something needs review.
+- **On an iPad at the largest text size, a collection's *Contents* column breaks nearly every word,** since it's as narrow as at any other size. Seen behind the passages sheet. Not this row's.
+- **On paper a chart's heading can stand at the foot of a page, with its chart on the next** (`frus1977-80v04` d95, *Chart 2* and *Chart 3*). In 1.1.1 too.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1064), on iPhone and iPad: "Highlights have seven colors, and you can give each a name of your own, such as Policy, in Settings ▸ Highlight Colors or by touching and holding the color in Research. The menu over a selection starts with the two colors you used last, and Highlight lists all seven." On the Mac: "Highlights have seven colors, and you can give each a name of your own, such as Policy, in Settings ▸ Highlight Colors or by right-clicking the color in Research. ⇧⌘H highlights in the color you used last." And for printing (approved, answer 1099): "File ▸ Print… always prints a document in light mode, with your highlights in their colors."
+- **For the release day,** each for the owner's word then: both Quick Starts' "four color dots", the website's copies of them, the tour's "highlighting in four colors", and the marketing frames' "Highlights come in four colors" (`tools/marketing/shots.json`, three lines, and `Planning/Launch-Marketing-Kit-2026-10-13.md`). **And one the page didn't have:** the Privacy Policy lists what syncs through iCloud under *Your research*, and says that the app's settings sync only if you turn that on. The names of the colors are given in Settings and sync all the same. **The owner's words, answer 1083:** "Notes, highlights and the names you give their colors, tags, collections and the collection templates you save, projects, …" (`Docs/Privacy-Policy.md`, line 35, and `Docs/Website/privacy.html`). It goes in on the release day, and not from this row.
+- **For the owner's device pass:** highlight in teal from *Highlight*; name a color on the iPhone and find the name on the iPad; and turn on *Differentiate Without Color*.
+- **Pictures it makes stale:** one, `macos/settings-working-corpora-combine`, which is stale already.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `b49bb881c` (#2473), merged as `1cef56b0c` from L209's tested head, `f44cf092f`, which both sides hold, with no conflict. Outside the documents the tree is the tested one, `c3e45d86a`, but for the one test that `6867e36ba` mends.
+
 **L210. A read of the index that fails says so** (answer 984). Medium; shared code.
 - L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
 - **The worst run inside a volume's store pass.** If one stops early, some of the volume's cross-references stay unresolved, and the volume is marked finished.
@@ -2036,6 +2549,158 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **A project no longer forgets the suggestions its reader dismissed** (answer 1068, "Mend both"). Opening it makes *Suggested Next* again from this device's index, and deletes what isn't found there this time, dismissed ones too. The deletion syncs. It takes a failed read, or only a device that hasn't indexed the project's volumes. A suggestion goes only when the documents that led to it could be looked at again, and a dismissal is never forgotten.
 - Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
 - **Asks the owner:** its sentences, in the form they've approved.
+
+**L210's record, 2026-12-31.** Built on `claude/l210-a-read-that-fails` from L205's and L211's head, `b7c1738b0`, with L194's `a29c056ba` merged, which holds L192, L190 and L208 (`d97c301a7` and `49714ec95`). No issue. The owner's answers 984 ("Yes, in this version"), 1068 ("Mend both") and 1069 ("As written"). Shared code, both apps' screens, both manuals. No index version, bundled file, stored property or iCloud schema changes.
+
+- **The fault.** SQLite ends a statement with one code when it has no more rows, and with others when it can't read the next one. 83 places took them all for the end. A page that couldn't be read then made a volume with no sources, a person nobody mentions, or a day on which nothing happened. Each store of the index has one step now, which throws (decision 1795), and `RawStepScanTests` fails on the next statement that is stepped by itself.
+- **What a reader meets:** 27 places. 26 say what couldn't be read, where they said that there was nothing, or nothing at all. The other goes by what the app knows of the volume. Nine sentences are new, all the owner's (1069). **Ten of the places weren't on the owner's page:** seven were found when the app's dropped errors were gone through one by one, two by the walk on an iPhone, and one at the merge with L194. None needed a new sentence: each has one that the owner had approved for the same thing (decision 1797). The table is below, every read in it.
+- **A volume isn't finished that couldn't be read back.** A pass stores a volume's page links and then settles each one from the volume's pages. Where those couldn't be read it stored a part of them, or none, and marked the volume as finished, so nothing ever indexed it again. It stops now, and the volume is in *Needs Attention*, with its amber mark, until it's indexed again. Five writes of the same passes were lost in the same way.
+- **Suggested Next (66).** The leads sync, and each device ranks over its own index alone. One that wasn't found again was deleted whatever the reason. So an index that couldn't be read emptied the list on every device, and so did a phone without the project's volumes, each time the project was opened there. A dismissal went with it, and the document came back as a new lead. Now a dismissed lead stays. Another goes only where this device could judge it: **its own volume is in this index, whole, and so is each of the project's documents that led to it, and each was read.** The first of these is the row's own addition to the answer's words (decision 1799): every candidate comes from this device's index, so a lead in a volume that isn't in it can't be found again here, and without the condition a phone would still have deleted a Mac's list.
+- **The reader's oldest tags.** Versions before the tag model kept a document's tags in the index alone. A launch copies them into the model once, notes that it has, and then sweeps the index. A copy that couldn't read the index was noted as done too, and the sweep took the only ones there were. Found on the way. Everyone who had such tags was moved long ago, so no reader is known to have lost any.
+- **A collection isn't made of what could be read (65),** and no packet of an Archives Visit is. The preview has **Retry**: until now it was made again only by an edit.
+- **An index from an earlier version isn't a damaged one** (decision 1796). A host can open one to read it, and what it hasn't got is still "none."
+- **Match Files, and Meaning Search beside it,** said *Not available* until a launch had loaded its files. It was worse than L198 saw: nothing read the section again, so it said so for as long as the page was open. Each has a spinner until then, with no new words. **How long a launch takes to load them:** 0.11 to 0.19 seconds after it lets the reader in, 0.13 on average, over 92 launches of an iPhone 17 simulator, the first after an install no slower than the rest. So the spinner is hardly seen. What stood there before was: opened in that moment, the page went on saying *Not available*, 12 seconds later and until it was opened again.
+- **Two from L205's walk.** *Not in Your Copy* says why an update failed, with **Retry**, as the volume's page does. And a volume whose attempt has failed is still in the queue for the 5 or 10 seconds before the next one, so no page offers to download it meanwhile. Where the device had gone offline by the last failure, nothing said that the volume had left the queue, and its page went on saying that it was downloading. That was in the same function, and is mended with it.
+- **The walk found what the tests had missed.** A volume's list of persons, or of sources, whose table can't be read said *Not Indexed Yet* on its own page, with **Index Now**. The page asks the index first whether it has the list, and took a failure for no, so the approved sentence behind it could never be read. The tests drew each list by itself; they draw the page now. The same question stood behind a chapter, a volume's page on the Mac and the volumes in Volumes & Storage: what the app knows of the volume stands there now (decision 1808).
+- **The four rows before it were gone through for the same fault** when they were merged. Two reads of L194's hid it. One matters: a table of people saved from Person Analytics ends with the address of each person's entry, and where those couldn't be read it was saved with that column empty, under a method that says what the column gives. No file is made now, and the page says that the app couldn't read the people (decision 1807).
+- **A read that is passed over leaves a line in the log,** with the error's domain and code, and what the app was doing.
+- **Shown first** (decision 183), in the kit: `UnreadIndexTests` asks 123 questions of the index's readers, each over a copy with one table ruined. On L194's head, 100 of them hid the failure, 99 by saying that there was nothing and one by giving a part, and 23 threw already. The pass over a volume whose pages can't be read back said that it had finished, with its page link unresolved. Here all 123 throw, and that volume is left unfinished. **In the app,** a throwaway stage wrote over the first page of one table of the app's own index while it ran, as a disk that fails leaves it, and put it back when the walk asked: 31 places on an iPhone 17 and an iPad Pro 13-inch, L194's head and this one. Each says what failed, where L194's said that there was nothing. **Retry** brought each list back once its table was sound. The messages were looked at up to the largest text size. Each failure leaves a line in the log, such as *Reading the people failed: SQLite 11*, where L194's left none. **On the Mac,** in a hidden copy with nothing on the owner's display, 23 pages were looked at, and all but one were reached: the same there. L194's showed *Abbreviations* as a blank page, and exported a collection whose dates couldn't be read as *Export Complete*, a PDF without them. The one is the page behind Research's *Changed by an update*, which the tool that drives the copy didn't open. Its row stands in the sidebar now, where L194's had none, and the page is the one looked at on the iPad. **Retry** was pressed on eight of the Mac's pages and brought each back. On six others it stands where the tool couldn't press it, so there it was only looked at. A click on the same kind of button in a list's row, **Add the 60 citing documents…**, was taken.
+- **What it costs:** nothing that shows. A Release build of the kit read the whole index at version 81, 321,749 documents, eight times by turns, L194's head and this one, on the owner's Mac. The middle of seven passes, before and after: `allDocumentRowidKeys` 20.9 and 20.7 ms; `allDocumentDates` 60.7 and 60.9; `allDocumentKeysWithDates` 113.2 and 114.3; every dated document from 1861 to 1992, 152.4 and 152.1; `datesByDocumentKey` for 2,000 documents, 5.1 and 5.2. In instructions, which don't move with what else the Mac is doing, the most any of them grew is 0.15%.
+- **Checked before the landing set:** the kit's suites by themselves, 4,691 tests in 559 suites; the 212 text scans, of which one failed, on a comment that named a caller this row had moved; and the app's changed suites on the Mac, of which two failed. One read 700 characters of a function that now takes 713. The other was this row's own, and worth the telling: it opened the index in a way that couldn't read the sound one either, so its half over a damaged index had passed for the wrong reason. The app's code was right, and the test names the failure it wants now. **The whole unit target on an iPhone 17,** 11,323 tests in 1,440 suites: 11,303 passed, 17 were skipped, as they are wherever the files they need aren't given, and three failed. Each of those reads the app's source, and pinned the shape of a line that this row had changed, while the rule behind it held: a visit's derivation that a newer one has replaced writes nothing, a failed send to Zotero offers the file, and the places that log an error's own text only grow fewer. They read the rule now, and passed when they ran again, on the Mac, with the scans. **13 UI suites on the iPhone,** 45 tests passed and 6 skipped, **and 6 on the iPad,** 16 passed, each with the counts that `ui-tests.md` gives. By hand: every string of a test that quotes a changed line was looked up (`litcheck.py`), and five suites were brought to the new text.
+- **What can't be made to happen:** an index that fails as its tables are looked at on opening (the statements before it fail first); a version that can't be read in a file that opens; a check of an exported copy that breaks off. Each is mended by reading the code.
+- **The landing set,** on `3ea20a42b` over `a29c056ba`, all passing: `swift test`, 7,104 tests in 830 suites; the unit target on an iPhone 17 under iOS 27.0, 11,323 tests in 1,440 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8.
+- **Not run:** a device, iOS 26, and VoiceOver by ear.
+
+**Every read, what a reader saw when it failed, and what became of it.** *Tested* is by the unit suites this row adds. The numbers 57 to 66 are the owner's page (1068, 1069).
+
+**The rule each was judged by:** would a reader take the gap for an answer? *Not found in indexed documents* is an answer. A row without its second line isn't one. The first kind says that it couldn't be read. The second goes on as it did, with a line in the log (`FailureWords.passingOver`, `FailureCause.note`).
+
+***Reads whose answer decides something***
+
+| Read | What it decides | When it failed | Now |
+|---|---|---|---|
+| `resolvePageBasedCrossReferences` (3), `resolveCrossVolumePageReferences` (1) | which document a page link in the text names | A part of them, in a volume marked as finished | **Mended.** The pass throws before it writes the volume's record, so the volume is unfinished and is indexed again. Tested. |
+| `markBrokenCrossReferences`, `applyBrokenRefsIndex`, `resolvePageBasedCrossReferences`: five writes | which links are dead, and what a page link names | The write was lost without a word | **Mended.** They throw. Found on the way. |
+| `applyDocumentSubjects` (2) | which volumes' subject rows are made | Volumes were made again, or all skipped | **Mended.** It throws; a pass goes on without them, as it always has, and the launch comes back to it. |
+| `documentsWithUserTags`, at the launch's one-time move of tags out of the index | whether the reader's oldest tags are copied before the index is swept of them | "None," noted as done, and the sweep then took them | **Mended.** Found in this pass. It isn't noted as done until they've been read and saved, and no sweep runs before. Tested. Everyone who had such tags has long been moved, so no reader is known to have met it. |
+| `RelatedDocumentsEngine.rank` for Suggested Next | which leads are deleted, on every device | The list and its dismissals went | **66, mended both ways.** Tested on a small library, a damaged index and no index. |
+| `columnExists`, `tableExists`, as an index opens | whether a table of an old form is dropped and made again | The table was dropped | **Mended.** The index doesn't open. *Can't be made to happen in a test:* the statements before it fail first. |
+| `FTS5Connection.userVersion`, `tableExists` | whether the search table is dropped and made again | It was | **Mended,** the same. *Can't be made to happen either:* the version stands in the file's first page, without which nothing opens. |
+| `allIndexedVolumeIds`, `volumesWithUnfinishedStore`, `isVolumeIndexed`, `isStoreUnfinished`, `indexedVolumeFiles` | what a launch or the background task indexes | A short list, so hours of indexing again | **Mended.** They throw, and no work is begun on a list that couldn't be read. |
+| `vanishedDocumentKeys` and the four other reads of `document_revisions` | nothing that is deleted | see 63 | They throw. *Mark as Reviewed* for new documents puts none away where they can't be read: put away here alone, they'd have stayed on the other devices. |
+| `documentsWithNoteText`, `documentsWithUserTagIds` | which rows of the index are cleared | Fewer were | Harmless. The next launch or sync does it. |
+| `IndexRemainingSelection` | which volumes **Index Remaining** takes | One that can't be asked about is taken | Kept, as #1689 decided: indexing it again is what mends it. |
+| `verify` in the export of the index | whether a copy is called whole | A check that broke off passed | **Mended,** with the text it had for a check that couldn't run. *Not made to happen.* |
+
+***Screens that said something untrue***
+
+| Where | What it said | What it says now |
+|---|---|---|
+| Browse ▸ People, and the Mac's window | No People Indexed | 57 over the people's sentence. Tested on the screen. |
+| Merge With…, and a scope's Person… | nothing, or No Results | the same. Tested. |
+| A volume's list of persons | …did not publish a list of persons | the people's sentence, a row with **Retry**. Tested. |
+| Someone on that list, their page | *0 documents*, and that only the list names them | the people's sentence, with **Retry**. **Found in this pass.** Tested. |
+| The same page, **Merge** | nothing happened | the people's sentence under the button, spoken too. **Found in this pass.** |
+| Someone selected in a document | *Not found in indexed documents* | the people's sentence. **Found in this pass.** Tested on the rule. |
+| A volume scope, Add Volumes By ▸ Person… | no volume was added, without a word | the people's sentence under the menu. **Found in this pass.** |
+| Person Analytics: ranking, trajectories, relationship, network, search | No People in These Years, No Dated Mentions, …never co-mentioned…, no one | the people's sentence; over a chart, under *This Chart Didn't Load*. The rule tested. |
+| A volume's Sources | No Sources Listed | 58. Tested. |
+| Abbreviations | No Results | 57 over 59. Tested. |
+| Search's Timeline, and a collection's | No Dated Documents | 60, under *These Dates Didn't Load*. Tested. |
+| The rail's Meanwhile | This document has no date… | 61. The rule tested. |
+| Related Documents | No Related Documents | 57 over 62, where nothing was found and an axis failed. Over documents beyond the library it's a row, with **Retry** too. Tested. |
+| After an Update, in Settings | No changes waiting, with a check mark | 63 and its label. Tested. |
+| Research ▸ Changed by an update | none has changed | 57 over 63. The sidebar row has no number. |
+| A page link | No document or section… is printed on that page | 64. Tested, over the four kinds of link. |
+| A collection's preview and its files | parts missing, *has anything to list here*, all under *Undated* | 65, and no file; **Retry** in the preview. Tested. |
+| A document's settings in a collection | No archival source note indexed | the source notes' sentence. **Found in this pass.** |
+| An Archives Visit, and its packet | This document carries no source note | 57 over the source notes' sentence, and no packet. The rule tested. |
+| A collection of the archives', **Add the N citing documents…** | nothing happened | the source notes' sentence under the button. **Found in this pass.** |
+| A batch over a saved search | Nothing to summarize | the search's own sentence, and no run starts. The form's order tested. |
+| Cross-Reference Analytics, a chart's names | documents "not on this device" | the chart's own sentence (L176's) |
+| The meaning list under a keyword search | documents here offered for download | *Semantic search could not run. Try again.* |
+| The graph, past its first circle | a document here drawn as one that isn't | *The Graph Didn't Load*, as for the first circle. **Found in this pass.** |
+| A volume's Persons and its Sources, on their own page | *Not Indexed Yet*, with **Index Now**, over a volume that is indexed: the page asks first whether the index has the list, and took a failure for no | the list, whose own read says that it failed. **Found by the walk on an iPhone.** Tested on the page, and as a rule. |
+| A chapter's page, a volume's page on the Mac, and the volumes in Volumes & Storage | the same of the volume | what the app knows of the volume stands. **Found with it.** |
+| A table of people, saved from Person Analytics | nothing: its last column, the address of each person's entry, was empty, under a method that says what it gives | no file, and the people's sentence under *Export Failed*. **Found at the merge:** the column is L194's. Tested. |
+
+**The seven marked "found in this pass," the two that the walk found and the one found at the merge weren't on the owner's page.** Each takes a sentence that the owner had approved for the same thing (the people, 838; source notes, 973), so no new text was needed.
+
+***Lists cut short, whose caller had a sentence already***
+
+Chronology, word clouds, Corpus Analytics, Archival Neighbors and Source Explorer's list, Your Library, a volume's documents, Browse's sections, the country series, a saved search's list. Each of these reads throws now, where it gave what it had read, so the sentence its screen already had is reached. No code of theirs changed.
+
+***Harmless, with a line in the log***
+
+| Read | Why |
+|---|---|
+| `spellings`, `rollupIdsWithCandidates`, `candidates`, `members`, `volumeMentionCounts` | extras on a person's page or row; none says that there are none. The search field goes on finding people by the names in the rows. |
+| `documentSnippets`, and the lines of a search's results | a row without its lines |
+| `documentHeader`, `personName` in the two Corrections lists | the row shows the key |
+| `effectiveIsEditorialNote` | the block isn't shown |
+| `connectionCounts`, `externalCitations` in the graph | the dots' sizes, and the archive markers |
+| `dateBucketVolumeCounts` | Chronology's chart falls back to the list's own days, and says so already |
+| `archivalNeighborCounts` in Sources | no number on the row's button |
+| `externalCitationSparsity` | the line isn't shown |
+| `documentDates` for one document's year | the document's own dateline is used |
+| `allPersons`, `allTerms`, `cachedVolumeStructure`, `readingSequence` in the reader | the file is read instead, or the two buttons aren't there |
+| `documentRevision` | no banner; 63 says it for the list. An excerpt "could not be checked". |
+| Titles and dates in Clusters, Corpora, a collection's outline, Add Documents, Research | the row shows "Document 12", and opens it |
+| `mainEntries(of:)` for the ranking's namesakes (L194's) | two people of one name have one name, as they had before L194 |
+| `excludedBrokenCount`, `referencesToNoDocumentCount` | a caption without one sentence. The charts are whole without it, and read the same rows, so one of them says so. |
+| `documentDatesInDateRange` from Series Maps | the whole year opens |
+| `searchCount` for a subject, a saved search's badge, a batch's line | *Not counted*, no badge, no line |
+| `applyAnnotationReviews`, `reviewedDocumentRevisions`, the reconciles | taken up at the next launch or sync |
+| `holder(ofPageBreak:)` in a collection | the link goes to the page on history.state.gov |
+| The research state's two lists, a note's citation in its Markdown | an empty list there "is visibly not an answer," by its own comment; the note is written without the citation, as for a volume that isn't indexed |
+| `documentBodyTextsByKey` for the shared-word chips | rows without the chips |
+| `hasUngroupedPeople` | a list that can't be read has its own sentence |
+| The debug build's probes | no reader |
+
+***The statements stepped by themselves***
+
+At `b7c1738b0`, 98 statements were stepped in the shared code and the app (by script, and each line read):
+
+- **83 reads** took a failure for the end. One of them is the step behind 28 reads of the people.
+- **5 writes** of the indexing passes lost theirs.
+- **1** is ignored on purpose, as a function is registered.
+- **9** handled it already.
+
+Now ten places call SQLite's own step, each on `RawStepScanTests`' list with its reason.
+
+***What the four rows before this one added***
+
+Gone through on 2026-12-31, at the merge: every line they added, for a raw step, a `try?`, an empty answer in a failure's place, and a call to anything that throws since this row.
+
+| Row | What it reads of the index | What was found |
+|---|---|---|
+| L192, a collection's editor | nothing: `KeptReading` keeps what a view worked out from stored records | nothing |
+| L190, the two graphs | `CrossReferenceStore.holdsDocuments(ofVolume:)`, for an edition the catalog leaves out | It goes by the store's one step, and throws. The graph has its sentence. |
+| L208, *Flows* | nothing: bundled files | nothing |
+| L194, Corpus Analytics takes a scope | `mainEntries(of:)`, `documentKeysAllowed(by:)`, `documentYears(scope:within:)`, and the dates of every document with a type of their own | They throw. **Two callers hid it:** `PersonAnalyticsExport.entryAddresses`, mended, and the ranking's namesakes, harmless. |
+
+- **A saved search that a chart or a cloud is of** has L194's own sentence where it can't run. The one `try?` in `CloudWordPlace.handover` can hide a stop and nothing else, since what it calls throws only that.
+- **No raw step.** `RawStepScanTests`' ten places are the same.
+
+**Found on the way, and offered:**
+
+1. **On the Mac, the reader's *Volume Not Downloaded* page** shows nothing while its **Download Volume** runs, and doesn't say why it failed. `App/MacDocumentView.swift`, about line 246. The volume's page and *Not in Your Copy* do both.
+2. **A volume waiting to be tried again isn't in the saved queue.** An app closed in those 5 or 10 seconds forgets it. `DownloadManager.persistQueue()`.
+3. **Deleting a project leaves its leads in the store,** where nothing shows them. `ProjectAdminService.delete` removes the project alone, on purpose, for what's the reader's own.
+4. **A device without match files takes away a lead that only the meaning axis found.** Not mended: a reader who keeps those downloads off would keep stale leads for good.
+5. **A project whose own records can't be read reads as an empty one** in `ProjectLeadsService.gatherSeed`, and its leads that aren't dismissed are cleared. It's SwiftData's store and not the index.
+6. **`CrossReferenceError.queryFailed` carries SQLite's message and not its code,** so the log says only that a query failed.
+7. **An export whose volumes have to be downloaded waits its five minutes out** where the index can't say whether they're indexed (`CollectionContentResolver.prepareVolumesForExport`), and is refused after.
+8. **Related Documents, over *Beyond your library*,** says "as close to this one as the matches ranked above" where there are none above: where the library has no match, and now where it couldn't be looked in. `RelatedDocumentsView.offIndexSection`.
+
+**For what comes next:**
+
+- **For testers:** *When the app can't read its index, it says so and offers Retry. It used to say that there was nothing there.* And: *A suggestion you dismiss in a project stays dismissed, and a device without a project's volumes no longer clears what your other devices found.*
+- **For the owner's device pass:** in a project, dismiss a suggestion on the Mac, open the project on the phone, and look on the Mac again: it's still gone, and the others are still there.
+- **Pictures it makes stale:** none.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** `v2` at `5dcca4920` (#2463, L194) merged in as `1c9341892`, from what both sides hold: L205's and L211's pushed head, `b7c1738b0`, and L194's tested head, `a29c056ba`, merged. From `a29c056ba` alone git stops at records that both sides have. There was no conflict. What came in is records and the website's pages, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2464, `12c2c11f`, a squash onto `5dcca492` (#2463) at 13:17:14 UTC on 2026-12-31, by the orchestrator, from its head `3999dd79`, whose tree, `47b590e5`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B in 53 minutes on GitHub's machine. Its landing set ran at `3ea20a42`. Recorded by L193, at its head.
 
 **L211. A new chapter on the Office's own day** (answer 994). Small; shared code.
 - Three volumes come out in parts: `frus1981-88v16`, `frus1977-80v27` and `frus1969-76ve10`. L205 announces a whole new volume alone, and the Office's own file marks the *Argentina* chapter of Volume XVI as due in 2026, so a chapter may well come first.
@@ -2081,6 +2746,32 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Then the reader's text follows the system's size.** It doesn't today, and stops at 19 points (`FRUSCoreKit/TEI/TextSizePreference.swift:38`). It changes the kit, its pinned pages and both manuals.
 - **Asks the owner:** the walk; and the reader's page at the largest sizes, from pictures, before it's built.
 
+**L212. A collection that another device changed, and what prints** (answer 1100, items 1 and 29 to 34). Medium; shared code. By L193's session.
+- **First, a note that another device changed.** L192 found, in a small program with two contexts over one store, that such a change doesn't reach a collection that's open. A save there could then send the older text back over the newer. It's shown in the app before anything is mended, and then asked of a research note, a project's page and an Archives Visit.
+- **What prints:** a page that ends on a citation or a heading, from Safari, in a PDF and from the Mac; one note listed twice in *Archival Files Cited*; a collection's own numbers in a PDF's bookmarks and Word's headings; and a shared collection that keeps its choice of a standard summary prompt.
+
+**L213. What still waits while the app groups its people** (answer 1100, item 2). Medium; shared code. By L199's session.
+- About ten seconds over a whole library on a Mac, after volumes are indexed. A search no longer waits for it, since L199. Browse, Corpus Analytics, word clouds, Chronology and a document's page still do.
+
+**L214. Eleven small finds in Source Explorer, Archives Visits and Archival Analytics** (answer 1100, items 10 to 20). Medium; shared code. By L209's session.
+- **Two give a wrong answer or none:** 1,146 of the Secretary's own notes to a legation are offered as instructions too, and 88 letters from Central America have no roll, though the untitled rolls stand in order.
+- The rest: a key asked for that isn't needed; one series listed twice in a visit; names for 1,503 files that only unprinted documents cite; *and 1 other* after a subject; three countries with two names at once; two lists of pairs; a list that opens on the last search; the ranking's controls on an iPad held upright; and a sentence in both manuals.
+
+**L215. What the files of 1955 to 1959 are called** (answer 1100, item 39). Small to medium; shared code. By L209's session, after L214.
+- The Department revised its manual for the 1950s in 1955, and the app reads the 1950 edition for all ten years. **It's read whole and counted first,** and the owner sees what it would gain before any code.
+- **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 155 numbers, most of them across 1950, with 25,504 documents. *Flows*' data file is made again. L214 and L215 run and land as one.
+
+**L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
+- A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.
+- With it, a mark that tells the amber of a passage that needs review from the green, without red.
+
+**L217. Accessibility, the rest of what was found** (answer 1100, items 22 to 26 and 28). Medium; shared code. By L201's session.
+- *Provenance* on the semantic map without color; the cross-reference graph's dates, its card and its list button; comparisons by month and by day in VoiceOver; and a dark blue word in the dark appearance.
+- **On the Mac, *File ▸ Print…* cuts a table that's too wide for the paper** (L201's finding 5, December 31). 82 tables in 58 documents of 37 volumes lose their last columns, and nothing says so: WebKit shrinks a page to half its size at most. 1.1.1 does the same. It lands after L207 and L212, whose rules for paper it goes into.
+
+**L218. People, downloads and Search, seven small faults** (answer 1100, items 3 to 9). Small to medium; shared code. By L200's session.
+- Eight pairs that a person's page offers to merge back; the name after a reader's merge; the Mac's *Volume Not Downloaded*; a download forgotten between two tries; filters with no chip; a sentence in Related Documents that isn't always true; and a word on the two fingers that narrow a chart's years.
+
 **L202. Gray lines, and the largest text sizes** (#2379, #2381). Medium, by count.
 - **Late, because the two issues open at least 15 files** that other rows change.
 - **#2379:** `CaptionStyle`, and a scan that fails on the next line drawn in `Color.secondary`.
@@ -2089,21 +2780,25 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 **L203. Unused code, and texts with no key** (#2413, #2414). Small to medium; shared code.
 - After the rows that open the same four Mac files.
 - #2413's last piece is checked at today's index before it goes.
+- **What's ours alone goes with it** (answer 1100, item 35): the five types whose tests write the app's real settings, which is #2412's last part; two tests that can fail by timing; the guide's steps that a dozen UI suites no longer need; and four small things that L210 left.
 - **Asks the owner:** D4, whether `Docs/EditableContent/` is made from the code (`App-Copy-Strategy-2026-12-04.md`, Copy-7). If so, it's a row of its own after this one.
 
 ### Wave 7: what needs a re-index, in one batch
 
-**L204. What the app reads from the volumes' notes** (#2360, #2361, #2363, #2364, #2377, #2386, #2402). Large; shared code.
+**L204. What the app reads from the volumes' notes** (#2360, #2361, #2363, #2364, #2377, #2386, #2402). Large; shared code. **The owner took it on December 31** (answer 1100, whose items 36 to 38 need it).
+- **Three more pieces go in:** 40 documents of 1948 to 1951 whose page is wrong, since two papers stand in the wrong order in the Office's files (the note to the Office lists them); 78 file numbers whose slash fell out in print, 121 documents; and eight volumes that describe their sources in the front matter.
 - **Index version 82, once.** Four of the seven need it (#2360, #2361, #2363 and #2386). The other three need the archival files made again, which #2361 owes anyway.
 - **Measure #2386 before writing it.** The rule for the space also joins every document's stored text, and a note's text is part of some keys in an Archives Visit.
 - **What it costs a reader:** each device indexes its volumes again at the first launch. For the whole series 1.1.1 takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac.
 - **What it costs the web edition:** its server refuses exports at a new index version until its sessions move its pin.
 - **Shows:** a full index at 82 against the kept one at 81 (`~/Library/Caches/FRUS-Explorer/l171/idx81/frus.db`), where every change is one of these; and each file it makes, beside a control.
-- **A new issue that needs a re-index joins this row.** If the owner leaves it out, it goes to the version after whole.
+- **A new issue that needs a re-index joins this row.**
+- **It also reads what an editorial note cites in its own text** (the owner's answer 1123, December 31): 4,404 of 8,476 editorial notes name an archival file there, and 4,377 of those have no row today. Its words may need the owner.
+- **It also stores six things that the volumes mark** (answer 1125, "Store, no screens"): who wrote a document and to whom, a memo's subject line, who was at a meeting, where it was written, what a passage belongs to, and the hour. No screen shows them in this version. The re-index itself is settled in the owner's own words (1124).
 
 ### What has changed since the approval
 
-As of December 30. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
+As of December 31. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
 
 - **L188** draws a file that was cited both before and after 1950 by what its manuals agree on, in *Flows* and in the ranking (answer 970).
 - **L190** starts once L188 has landed, as before.
@@ -2119,8 +2814,8 @@ As of December 30. The orchestrator placed each of these with the row that has i
 - **L203** gains `accession-series-index.json`, 619 KB that the app ships and never reads (L182).
 - **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182). And the bundled lists of collections gain the holders of the papers that L208 places, so that the analytics and Browse say the same (L208).
 - **L210** also shows a spinner in *Match Files* until the app has loaded its files, where it says for some seconds after an install that this version can't match documents by subject (L198).
-- **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
-- **Five more finds with no row,** for the owner after the submission. From L183: a person's page offers to merge back eight pairs that the app's data holds apart, and a merge that a reader makes names each person by their first record and not their main one. From L182: one series under two names, 37 times in 24 volumes. From L185: a long phrase takes its room from the far ends of a concordance's lines. From L191: a • stands alone over a document's heading where a volume's notes print.
+- **What had no row has one since December 31** (answer 1100, "1-39"). The rows' records call these finds left, or offered and not taken: L212 to L218 have them now, L203 what's ours alone, and L204 what needs the re-index. L183's, L187's, L188's, L190's, L192's, L193's, L199's, L200's, L201's, L207's, L208's, L209's and L210's are among them.
+- **Five stayed out,** as the orchestrator advised: §6 has them.
 - **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
 - **And the line at the top of both user manuals comes off that day** (the owner's answer of December 29, 1040). It says that the manual on `v2` is the next version's, and links to 1.1.1's own at the tag `1.1.1-release`: the released apps' About opens `blob/HEAD/Docs/…`, which is `v2`. The website's 39 links to the manuals name the tag as well, since the same evening, so they take the new one then: `RELEASED_TAG` in `Scripts/build_website_pages.py`, the two links in `Docs/Support.md`, and the same lines on the site. When the work on the version after begins, the line goes back, with the new tag. Row L196 has About and Help open a version's own manual from this version on.
 
@@ -2288,7 +2983,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 | #2409 | On the Mac, typing in a long collection’s settings still costs 0.2 seconds a letter | Speed | L192 |
 | #2410 | The first search after indexing waits while the app groups its people | Speed | L199 |
 | #2411 | Nobody has timed the first word cloud on a new iPhone or iPad | Speed | §6: it waits for a device |
-| #2412 | Tests and records: eleven small fixes found while building 1.1.1 | Ours | L181 |
+| #2412 | Tests and records: eleven small fixes found while building 1.1.1 | Ours | L181, and L203 for its last part |
 | #2413 | Eight pieces of code that nothing uses, or that only tests use | Ours | L203 |
 | #2414 | About 50 texts in the Mac’s windows have no key for a translation | Ours | L203 |
 | #2415 | Nine animated jumps in the Mac’s lists, to be walked | Ours | L196 |
@@ -2339,14 +3034,20 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 **Packs of newer data between the app's updates** (answer 937, "Decide later"). It's asked again once the Office has published a new volume while readers have L205's listing.
 
-**The re-index row,** if the owner leaves it out. It goes to the version after whole, since a re-index should be spent once.
+**What the owner left out on December 31** (answer 1100; items 40 to 44 of the list they chose from):
+- **An import that brings a moved highlight's new color.** A highlight has no date of change, so the library's own copy stays. It would take a new field in iCloud.
+- **A tap on a group in a document's timeline that narrows the dates to it.** It's a new design (L190).
+- **More room for a long phrase in a concordance.** It takes its room from the ends of the lines, on purpose (L185).
+- **Small misses that touch a few documents each:** fourteen memoranda and two letters from the Hanseatic cities with no roll; seven letters offered two towns' consulates; 25 references to two first editions that no volume graph draws; a lot cited through two agencies that is two entries in a visit (#1692's design); and a search by subject in the first seconds after an update that brings a new list of subjects.
 
 ---
 
 ## 8. What only the owner does
 
-- **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
-- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
+- **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words (R17's record of the release, §9), Home's since 2026-12-31.
+- **The promotional text, on both version pages:** enter the one in `app-store-connect/paste/promotional-text.txt`, with *130 years* for *165*. Answer 999c, of 2026-12-31, replaced the 166 that was to come on January 1 (answers 512 and 903), since the volumes cover 1861 to 1991. Home has it since 13:50 UTC that day, `2bc0ccfb`.
+  - **Merged** as #2465, `7a938780`, a squash onto `12c2c11f` (#2464) at 14:41:01 UTC on 2026-12-31, by 1.1.1's orchestrator, from its head `1f65d605`, whose tree, `caceb2c6`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Recorded by L196, at its head.
+  - **Done:** the owner had put it in by 13:57 UTC on 2026-12-31, and the App Store's public pages have *130 years* since 14:02:46 (iPhone), 14:02:57 (the Mac) and 14:13:05 UTC (iPad).
 - **Once the Office of the Historian answers:** posting the findings of the note to it (`OH-Note-2026-12-22.md`) as issues, if it wants them. The owner sent it a link on December 30, 2026, and offered that (answer 999a). `OH-Note-2026-12-22-Owner-Notes.md` says in B.1 what to do then. The Office has the link, so the note, its folder, and `v2` keep their names and places, and the note never goes to `Completed/`.
   - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
   - **Merged** as #2462, `34940a28`, a squash onto `9d7e0d3b` (#2461) at 04:14:03 UTC on 2026-12-31, by 1.1.1's orchestrator, from its head `58332106`, whose tree, `f368d2605`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L194, at its head.
@@ -2378,10 +3079,10 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **The pictures there are 1.1.1's.** The orchestrating session had looked at iPhone and iPad's by 15:03 UTC on 2026-12-29, for what only 1.1.1's show. On the iPad, the reader's rail has eight tiles, *Meanwhile* among them, Chronology's list stands at October 22, 1962, and the citation found has its document's title. On the iPhone, Chronology counts 1,155 documents. The same session looked at the Mac's ten between 18:46 and 18:48 UTC on 2026-12-30, on the page in Great Britain, whose pictures have the US page's addresses. It compared each, as it showed on the screen, with the two kept sets, where 1.1's and 1.1.1's differ: nine are 1.1.1's, and the sixth, *Keep track*, is the same picture in both. None was compared pixel for pixel, as 1.1's were.
 - **The website has 1.1.1's words since 2026-12-29, but for Home.** The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Each block was read back whole from the live page by 14:49 UTC: Privacy `465811d5`, Support `5566695a`, the quick starts `7dac3012` and `542dff20`, and the tour's two large blocks, `ee4c9e07` and `46a30e95`. The Mac's quick start went up with the rest, ahead of the Mac's 1.1.1, as the owner knew when they said yes. **Support and the quick starts changed again that day,** on the owner's word: at 19:02 UTC Support gained how to add a new volume by hand (answer 992), and by 22:52 UTC the site's 39 links to the two user manuals opened 1.1.1's own, at the tag `1.1.1-release`, since `v2`'s manuals describe the next version (answer 1040). Support is now `db035512`, and the quick starts are `0a237e3f` and `9541f676`.
 - **The Privacy Policy is dated December 29, 2026,** the day 1.1.1 went out on iPhone and iPad (decision 1541). The site and the repository have the same page.
-- **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027, so it waits for that day. The site keeps 1.1's, `25a52140`, until then.
+- **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027, so it waits for that day. The site keeps 1.1's, `25a52140`, until then. (It never went up. Home is `2bc0ccfb` since 2026-12-31, with *130 years*: answer 999c.)
 - **`v2` opened to this plan's rows** when #2440 merged as `efde71d5f` at 15:59:55 UTC on 2026-12-29 (answer 928).
 - **R17 took no decision of its own here,** and nothing was posted.
-- **Left after this:** the promotional text's *166 years*, Home's paste, and the note to the Office (§8).
+- **Left after this:** the promotional text's *166 years*, Home's paste, and the note to the Office (§8, where the first two are *130 years* since 2026-12-31).
 - **Merged** as #2458, `d29ec4f6`, a squash onto `d627a40a` (#2457) at 19:32:03 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `2988f3d6`, whose tree, `9e606d304`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A and the Mac's text scans (answer 648). Recorded by L190, at its head.
 
 **Kept for the new session,** in the notes folder of 1.1.1's orchestrator: `Issues-filed-after-1.1.1.md` (each issue, its number and the row that found it), `After-1.1.1-findings-gathered.md` (what became of the other findings), and the handover.

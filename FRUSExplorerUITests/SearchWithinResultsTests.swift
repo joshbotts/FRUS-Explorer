@@ -304,6 +304,17 @@ enum SearchResultRoom {
     /// What has to show of a result, in points: a line of its heading at every text size.
     static let least: CGFloat = 44
 
+    /// The most that shows of any one result, in points.
+    ///
+    /// - Parameters:
+    ///   - rows: The results listed.
+    ///   - foot: Where what stays at the top ends.
+    ///   - bannerTop: Where the tab shell's banner begins.
+    /// - Returns: The points, under zero where every result is out of sight.
+    static func room(of rows: XCUIElementQuery, under foot: CGFloat, above bannerTop: CGFloat) -> CGFloat {
+        rows.allElementsBoundByIndex.map(\.frame).map { min($0.maxY, bannerTop) - max($0.minY, foot) }.max() ?? 0
+    }
+
     /// Requires a result to have ``least`` points between what stays at the top and the banner, moving the page by a finger beside
     /// the rows' controls where it takes that, and then puts the page back at its top.
     ///
@@ -314,9 +325,7 @@ enum SearchResultRoom {
     ///   - place: The text size and what is on the screen, for the failure and the record.
     static func require(_ rows: XCUIElementQuery, in app: XCUIApplication, under foot: CGFloat, above bannerTop: CGFloat,
                         at place: String, file: StaticString = #filePath, line: UInt = #line) {
-        func room() -> CGFloat {
-            rows.allElementsBoundByIndex.map(\.frame).map { min($0.maxY, bannerTop) - max($0.minY, foot) }.max() ?? 0
-        }
+        func room() -> CGFloat { self.room(of: rows, under: foot, above: bannerTop) }
         /// A finger at the window's left edge, up for more than zero, that lets go at rest.
         func move(_ points: CGFloat) {
             let from = app.coordinate(withNormalizedOffset: .zero)
@@ -741,7 +750,8 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 ///   1.2 — 2026-10-18: AX3 and AX5 measured with Swap too, since the Meaning strip's fix
 ///   1.3 — 2026-12-10, row 1.1's copy pass: the strip is one row from XXXL up on an iPhone (answer 474)
 ///   1.4 — L152: launches as a reader with iCloud off, and requires their banner
-///   1.5 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`)
+///   1.5 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`), and the row's
+///         glyph is no larger than its own text size, in the list too
 @MainActor
 final class SearchLayerBaseRowFitTests: XCTestCase {
 
@@ -750,6 +760,10 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
 
     /// The search field's height at the default text size, measured once per run.
     private static var defaultFieldHeight: CGFloat = 0
+    /// The furthest from the window's edge that the row's sentence begins, in points: its padding, its glyph at XXXL, the largest
+    /// that the row is drawn at, and a space come to 51 or 52. With the glyph at the reader's own size it began at 73 at AX3 and
+    /// at 88 at AX5, where the row stands in the list.
+    private static let sentenceStart: CGFloat = 56
     private static let phoneOnlyReason =
         "iPhone-only: at iPad width the row fits either way, so a pass there is not evidence"
 
@@ -832,6 +846,7 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
             XCTAssertGreaterThan(frame.width, 0, "\(identifier) has no width at \(size)")
         }
         XCTAssertLessThanOrEqual(baseFrame.maxX, leaveFrame.minX + 0.5, "The sentence runs under its close button at \(size)")
+        XCTAssertLessThanOrEqual(baseFrame.minX, Self.sentenceStart, "The row's glyph is drawn past the row's own text size at \(size)")
         XCTAssertGreaterThanOrEqual(leaveFrame.width, 44 - 0.5, "The close button is under 44 points wide at \(size)")
         XCTAssertGreaterThanOrEqual(leaveFrame.height, 44 - 0.5, "The close button is under 44 points tall at \(size)")
         // Under the search field, and above the actions bar.
@@ -908,6 +923,8 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
             XCTAssertGreaterThan(frame.width, 0, "\(identifier) has no width at \(size)")
         }
         XCTAssertLessThanOrEqual(baseFrame.maxX, swapFrame.minX + 0.5, "The sentence runs under Swap at \(size)")
+        XCTAssertLessThanOrEqual(baseFrame.minX, Self.sentenceStart,
+                                 "The row's glyph is drawn past the row's own text size at \(size), with Swap on the row")
         XCTAssertLessThanOrEqual(swapFrame.maxX, leaveFrame.minX + 0.5, "Swap runs under the close button at \(size)")
         XCTAssertGreaterThanOrEqual(swapFrame.width, 44 - 0.5, "Swap is under 44 points wide at \(size)")
         XCTAssertGreaterThanOrEqual(swapFrame.height, 44 - 0.5, "Swap is under 44 points tall at \(size)")
@@ -1198,18 +1215,18 @@ final class SearchOnItsSideTests: XCTestCase {
         }
 
         // By a finger beside the rows' controls, until a result stands under the field. Beside the field and not at the screen's edge,
-        // which on its side is the strip along a phone's camera.
-        let row = screen.fixtureRows.firstMatch, beside = app.searchFields.firstMatch.frame.minX - 8
+        // which on its side is the strip along a phone's camera. It lets go at rest, since a list that runs on goes past the result
+        // it was to bring.
+        let beside = app.searchFields.firstMatch.frame.minX - 8, reach = min(120, bannerFrame.minY - fieldFoot + 40)
         var moves = 0
         func room() -> CGFloat {
-            guard row.exists else { return 0 }
-            let foot = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch.frame.maxY : fieldFoot
-            return min(row.frame.maxY, banner.frame.minY) - max(row.frame.minY, foot)
+            let field = app.searchFields.firstMatch
+            return SearchResultRoom.room(of: results, under: field.exists ? field.frame.maxY : fieldFoot, above: banner.frame.minY)
         }
         while room() < Self.least, moves < 8 {
             let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12 - min(120, bannerFrame.minY - fieldFoot + 40))))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -reach)), withVelocity: 400,
+                       thenHoldForDuration: 0.2)
             moves += 1
         }
         print("[#2365] \(place): window \(app.frame.size), field foot \(Int(fieldFoot)), banner \(Int(bannerFrame.minY))-\(Int(bannerFrame.maxY)), "

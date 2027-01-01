@@ -27,7 +27,14 @@ extension DocumentHighlight.Color {
         dot.isTemplate = false
         return Image(nsImage: dot)
         #else
-        return Image(uiImage: SelectionEditMenu.dot(self) ?? UIImage())
+        // Drawn, where the edit menu's own dots are symbols: an iPad's menu bar fills a symbol with the menu's ink, whatever color
+        // it was given, and seven black dots say nothing (seen in iPadOS 27.2).
+        let size = CGSize(width: 14, height: 14)
+        let dot = UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor(swiftUIColor).setFill()
+            UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5)).fill()
+        }
+        return Image(uiImage: dot.withRenderingMode(.alwaysOriginal))
         #endif
     }
 }
@@ -72,6 +79,9 @@ struct HighlightSelectionMenu: View {
         Button { commands.highlightSelection(color) } label: {
             Label { Text(verbatim: commands.highlightNames.inMenu(color)) } icon: { color.menuDot }
         }
+        // Without it the 27 systems leave the dot out, in the Mac's menu and in an iPad's menu bar: they show a menu item's image
+        // only where the app asks for it.
+        .labelStyle(.titleAndIcon)
     }
 }
 

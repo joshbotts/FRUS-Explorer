@@ -60,7 +60,7 @@ import SwiftUI
 ///   1.4 — 2026-12-10: row 1.1's copy pass — one row from XXXL up on an iPhone (the owner's answer 474)
 ///   1.5 — row L172 (the owner's answer 744): where it is one row, its sheet says what the percentages mean (``scoreNote``)
 ///   1.6 — 2026-12-31 (row L200): the screen presents the sheet (``openingWholeCaption(_:)``), since this row is made anew when
-///         a phone is turned, and a sheet of its own closed with it
+///         a phone is turned, and a sheet of its own closed with it; the glyph keeps the row's cap in a list too
 struct SemanticModeStrip: View {
     /// The last run's disclosure, or `nil` before the first Meaning run.
     let disclosure: SemanticSearchBackend.Disclosure?
@@ -164,7 +164,10 @@ struct SemanticModeStrip: View {
     /// - Returns: The row.
     private func row(parts: [String]) -> some View {
         HStack(alignment: .center, spacing: 8) {
+            // Its font is named: a list's row, which this is where the rows scroll, draws a glyph without one at the reader's own
+            // size, past the cap below. At AX5 it was 55 points wide, and on an iPhone SE the words took two lines beside it.
             Image(systemName: SemanticGlyph.feature)
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text(Self.rowTitle)

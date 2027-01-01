@@ -167,8 +167,9 @@ struct SemanticScoreCopyTests {
             try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8).split(separator: "\n")
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined().filter { !$0.isWhitespace }
         }
+        // After the rows over the results, where those scroll with them (row L200).
         #expect(try squeezed("FRUSExplorer/Search/SearchView.swift")
-            .contains("List{ifletnote=vm.scoreNote{SemanticScoreNote(text:note)}resultRows"))
+            .contains("List{#ifos(iOS)ifrowsScroll{movingRows}#endififletnote=vm.scoreNote{SemanticScoreNote(text:note)}resultRows"))
         #expect(try squeezed("FRUSExplorer/App/SearchSheet.swift")
             .contains("List(selection:$selectedResultId){ifletnote=searchVM.scoreNote{SemanticScoreNote(text:note)"
                       + ".listRowInsets(EdgeInsets(top:10,leading:16,bottom:10,trailing:16))"
