@@ -61,12 +61,13 @@ import XCTest
 /// ## One kind of source (row L217)
 /// `testOneKindOfSourceIsShownAlone` colors the map by *Provenance*, chooses *Presidential and Other Libraries* in the menu beside it, and
 /// reads the kind in the key's place, by the shape of its count. *Timeline* and *Cross-References* then draw a scope, and *All
-/// Sources* brings the whole key back. No device skips it.
+/// Sources* brings the whole key back. No device skips it, nor `testOneKindOfSourceLeavesTheMapItsRoomAtTheLargestTextSize`, which reads
+/// the map's share of the page with that menu on it.
 ///
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, where the map is a window of its own (CW-9a) and a window
 /// narrows; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone 17, `OS=27.0`, and the iPhone SE
-/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad six of the eight tests run, each alone on a
+/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad seven of the nine tests run, each alone on a
 /// fresh boot, and the iPhone's two, held sideways and with a slice, skip; on an iPhone the narrowed window's case skips.
 /// The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
 ///
@@ -108,7 +109,8 @@ import XCTest
 ///          (`testASliceKeepsItsWayBackUnderItOnAnIPhone`)
 ///   1.14 — 2026-12-29 (row L189): the timeline's strips found where its line is folded away (`timelineStrips`), and
 ///          *Administration*'s menu swiped up where it opens downward; a sheet's line is told from the same words on the page
-///   1.15 — 2026-12-31 (row L217, the owner's answer 1126): one kind of source shown alone (`testOneKindOfSourceIsShownAlone`)
+///   1.15 — 2026-12-31 (row L217, the owner's answer 1126): one kind of source shown alone (`testOneKindOfSourceIsShownAlone`), and the map's
+///          third of the page with its menu there, which the case for the largest text size never had on (#2380)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -549,6 +551,40 @@ final class SeriesMapsViewsTests: XCTestCase {
         all.tap()
         XCTAssertTrue(key.waitForNonExistence(timeout: Self.patience), "All Sources left one alone: \(key.label)")
         XCTAssertEqual(kinds.value as? String, "All Sources")
+    }
+
+    /// At the largest text size the menu of the kinds of source takes none of the map's third (row L217, #2380), with *Provenance* chosen and then
+    /// with one kind alone. `testEveryMapHasRoomAtTheLargestTextSize` has *Regions* on, which has no such menu.
+    func testOneKindOfSourceLeavesTheMapItsRoomAtTheLargestTextSize() throws {
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
+        try openTheMap(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        let folded = app.buttons[Self.controlsLine].firstMatch, kinds = app.buttons[Self.kinds].firstMatch
+        for (identifier, choice) in [(Self.lens, "Provenance"), (Self.kinds, "Central Decimal File")] {
+            let inSheet = folded.exists
+            if inSheet { touch(folded) }
+            let menu = app.buttons[identifier].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 10) && scrollsIntoReach(menu), "The menu of \(choice) is out of reach. Buttons: \(buttonLabels())")
+            menu.tap()
+            let item = app.buttons[choice].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "The menu has no \(choice). Buttons: \(buttonLabels())")
+            item.tap()
+            let shown = identifier == Self.lens ? "All Sources" : choice
+            XCTAssertTrue(waitUntil(timeout: Self.patience) { kinds.exists && kinds.value as? String == shown },
+                          "\(choice) was chosen, and the menu of kinds doesn't say \(shown). Buttons: \(buttonLabels())")
+            if inSheet { closeTheSheet(over: kinds, of: "the line under the map") }
+            expectAThirdOfThePage(for: "Meaning, with \(shown)", "map")
+            keepScreenshot(named: "\(shown) at the largest text size")
+        }
+    }
+
+    /// Brings a control into reach where the controls scroll, in the sheet or in the part of the page they have under a map. The drag stays low: from
+    /// the middle of an iPad's page it would move the map.
+    private func scrollsIntoReach(_ control: XCUIElement) -> Bool {
+        for _ in 0..<6 where !control.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        }
+        return control.isHittable
     }
 
     /// The half-extent a camera's readout gives, *camera x, y · half-extent*.

@@ -4909,21 +4909,21 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// The menu that shows one kind of volume alone (row L217, the owner's answer 1126), where the lens tells kinds apart and the scope has
-    /// documents of two or more.
+    /// The menu that shows one kind of volume alone (row L217, the owner's answer 1126), where the scope has two or more that the lens tells apart.
     @ViewBuilder
     private var kindMenu: some View {
         let kinds = offeredKinds
-        if kinds.count > 1 || model.shownKind != nil {
+        if !kinds.isEmpty {
             SemanticMapKindMenu(lens: lens, kinds: kinds, shown: model.shownKind) { model.show($0) }
         }
     }
 
-    /// The kinds the menu offers: those that the scope has documents of, and the one shown, which a change of scope can leave with none.
-    /// No document on the map is in a volume whose source notes name foreign archives most, though the key has that color.
+    /// The kinds the menu offers, or none where there's no menu: those the scope has documents of, and the one shown, which a change of scope can
+    /// leave with none. No document on the map is in a volume whose source notes name foreign archives most, though the key has that color.
     private var offeredKinds: [SemanticMapKind] {
         guard lens == model.appliedLens, !model.kindCounts.isEmpty else { return [] }
-        return lens.kinds.filter { $0 == model.shownKind || model.kindCounts[Int($0.slot)] > 0 }
+        let kinds = lens.kinds.filter { $0 == model.shownKind || model.kindCounts[Int($0.slot)] > 0 }
+        return kinds.count > 1 || model.shownKind != nil ? kinds : []
     }
 
     /// The row's name.
@@ -4979,7 +4979,7 @@ struct SemanticMapSpikeView: View {
 
     /// What stands under the map shown besides its own line and the controls.
     private var additions: SeriesMapsRoom.Additions {
-        var additions: SeriesMapsRoom.Additions = []
+        var additions: SeriesMapsRoom.Additions = textSize.isAccessibilitySize && !offeredKinds.isEmpty ? .kinds : []
         if showsScopeLine { additions.insert(.scope) }
         if shownView == .map, axisStandsUnderTheMap { additions.insert(.slice) }
         if hasReaderSets { additions.insert(.sets) }

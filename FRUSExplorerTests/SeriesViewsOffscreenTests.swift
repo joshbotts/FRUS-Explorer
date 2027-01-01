@@ -1113,6 +1113,7 @@ struct SeriesMapsHeaderTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189): initial implementation
+///   1.1 — 2027-01-01 (row L217): the line that the menu of the kinds of source takes at an accessibility text size
 @Suite("Series views — a third of the page for each map (L189)")
 @MainActor
 struct SeriesMapsRoomTests {
@@ -1280,6 +1281,22 @@ struct SeriesMapsRoomTests {
             return (page.size.height - over - page.under[map]) / page.size.height
         }.min() ?? 0
         #expect(least < SeriesMapsRoom.leastShare + 0.03, "Whole, they would leave every map \(least) of the page.")
+    }
+
+    /// At an accessibility text size the menu that shows one kind of source alone has a line of its own under *Color by* (row L217), and no page
+    /// above had it when it was measured. It's measured here. An iPhone 17 Pro Max's page is 82 points taller than an iPhone 17's, so at the first
+    /// of those sizes its controls stay whole, and *Timeline*, which has the least, keeps 36 percent of it. With the menu it would keep 32.
+    @Test("The menu of the kinds of source counts among the controls, which fold where it would take a map's third (L217)")
+    func theMenuOfTheKindsTakesALine() {
+        for (text, line) in [(DynamicTypeSize.accessibility1, 27.0), (.accessibility3, 39), (.accessibility5, 51)] as [(DynamicTypeSize, CGFloat)] {
+            let menu = UIHostingController(rootView: SemanticMapKindMenu(lens: .provenance, kinds: SemanticMapLens.provenance.kinds, shown: nil) { _ in }
+                .environment(\.dynamicTypeSize, text)).sizeThatFits(in: CGSize(width: 370, height: CGFloat.greatestFiniteMagnitude)).height
+            #expect(menu >= line && menu <= 1.3 * line, "\(text): the menu is \(menu) points tall, and a line of the controls' text \(line)")
+        }
+        let proMax = CGSize(width: 440, height: 790), iPad = CGSize(width: 1_376, height: 921)
+        #expect(!SeriesMapsRoom.foldsControls(at: .accessibility1, in: proMax, line: 27, with: []), "they fold with no menu to make room for")
+        #expect(SeriesMapsRoom.foldsControls(at: .accessibility1, in: proMax, line: 27, with: .kinds), "the menu takes some of Timeline's third")
+        #expect(!SeriesMapsRoom.foldsControls(at: .accessibility3, in: iPad, line: 39, with: .kinds), "they fold on an iPad, which has the room")
     }
 
     /// The first six are as the app drew them: three chips in a row on an iPhone 17 at the standard size, and two rows on an
