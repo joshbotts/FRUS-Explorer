@@ -69,6 +69,7 @@ is the index, not the entry.
 | `ResearchReadingDepthTests` | iPad mini (A17 Pro), `OS=27.0` | skips on an iPad whose portrait is already two-pane |
 | `AnalyticsKeyboardTests`, `KeyboardDismissBarReachTests`, `ToolbarOverflowAccessibilityTests` | iPad mini (A17 Pro), `OS=27.0`; `KeyboardDismissBarReachTests`' year-range test on `OS=26.5` as well | 9 tests, 0 skipped; four skip on a mini that draws no software keyboard; green on iPhone 17 and iPad Pro 13-inch too, but only the mini guards #1279 |
 | `SearchActionsBarFitTests` | iPhone 17 and iPhone SE (3rd generation), iOS 27 | iPhone-only; self-skips at iPad width |
+| `SearchTipsSheetTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 5 passed on the iPhone; 2 skipped on the iPad, the two at the largest text size; allow 600 s a test |
 | `SearchHitAreaTests` (in `SearchTipsSheetTests.swift`) | iPhone 17, iPhone SE (3rd generation) and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; the menus' four are the guard; allow 600 s a test |
 | `AuxWindowCloseTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, made for the run | 16 tests, 15 passed and 1 skipped: `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, which is run alone on the iPad erased again; iPad-only; the floating window's case skips in Full Screen Apps; which cases guard depends on the multitasking mode; allow 720 s |
 | `IPadMenuBarUITests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, on a fresh boot left to settle, the whole suite; and `testAKeyboardFromTheStartOpensEachTab` and `testTheMenusComeBackAsAToolsWindowCloses` again in Full Screen Apps | 6 tests, 6 passed; an iPhone skips; allow 600 s a test |
@@ -84,6 +85,7 @@ is the index, not the entry.
 | `BrowseRootSelectionTests` (in `TwoPaneDocumentTests.swift`) | the same 13-inch iPads | 4 tests, 0 skipped; an iPhone run is a skip |
 | `ClusterPageNameTests` (in `TwoPaneDocumentTests.swift`) | iPad Pro 13-inch (M5) and iPhone 17 | 2 tests, 1 passed and 1 skipped on each: each device skips the other's case, so one device alone is not the guard; the iPad's case skips where Browse, in either tab-bar representation, has under 820 pt; allow 600 s a test |
 | `BrowsePageNameTests` (in `TwoPaneDocumentTests.swift`) | iPad Pro 13-inch (M5) and iPhone 17 | 6 tests: 6 passed on the iPad; on the iPhone 5 passed and 1 skipped, the era's list; the iPad's run is the guard, and the iPhone's a control; on the iPad a case skips as `ClusterPageNameTests`' does; allow 600 s a test |
+| `TwoPaneDocumentTests` | iPad Pro 13-inch (M5) | 1 test, 1 passed; skips on an iPhone, and where Browse has one column; allow 600 s |
 | `CrossReferenceMatrixScrollTests` (in `AnalyticsRotationTests.swift`) | iPad Pro 11-inch (M5) and iPhone 17 | 5 tests: 1 skipped on the iPad, 2 on the iPhone |
 | `CrossReferenceRankingChartTests` (same file) | any iPhone or iPad | 4 tests, 4 passed; never skips; the bars' counts are guarded on iOS 27 alone |
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
@@ -91,7 +93,7 @@ is the index, not the entry.
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
 | `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
-| `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the iPad; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
+| `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the 11-inch, and 2 on a 13-inch, whose lists end above the banner; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |
 | `SearchResultVoiceOverTests` | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests; nothing skips under iOS 27 (three skip below it); run each test alone, on a simulator shut down before it: 1 passed each; a run of the whole suite passes its first test and skips the other three; allow 600 s a test |
 | `MeaningResultsSeamTests` | iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0` or `27.2` | 5 tests, 5 passed on each; never skips; needs no search model; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first, and leave the app installed |
@@ -125,6 +127,7 @@ is the index, not the entry.
 | `ScreenTextCensusTests` | iPhone 17 and iPad Pro 13-inch (M5), booted first; once a release | 4 tests, 4 passed on each, all 18 stops reached; a record, not a guard; export its attachments into `Docs/EditableContent/Census/<release>/`; allow 600 s a test |
 | `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 9 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
 | `EditingWhileIndexingTests` (in `ArchivesVisitPlanTests.swift`) | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 6 tests, 6 passed on each; never skips; needs no library; allow 600 s a test |
+| `ProjectHomePlanVisitGateTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 1 test, 1 passed on each; never skips; needs no volume and no index; allow 600 s |
 | `WordCloudLensTests`, `NaturalLanguageReadinessWarmUpTests` (unit target) | iPad Pro 13-inch (M5), `OS=27.0` | a guard only on iOS 27.0; a control elsewhere |
 
 Five rules hold for every UI run, and the runbook gives the measurement behind each:
