@@ -90,6 +90,7 @@ import SQLite3
 ///          exists to report has tests of its own.
 ///   1.3 — row L175: front matter with a list of sources and a list of persons, on request (``frontListsKey``)
 ///   1.4 — row L186 (#2356): an update of the fixture that adds a chapter, on request (``updateKey``)
+///   1.5 — row L216: the third document in sixty paragraphs, on request (``highlightsKey``)
 enum UITestVolumeSeeder {
 
     /// The launch-environment key a UI test sets to request seeding. The value is the volume ID.
@@ -150,6 +151,14 @@ enum UITestVolumeSeeder {
     /// (row L175). Off for every other suite, whose walks count the sections on the volume's page.
     static let frontListsKey = "FRUS_UI_TEST_SEED_FRONT_LISTS"
 
+    /// The launch-environment key that gives the fixture's third document sixty numbered paragraphs, when it is `1`, for the
+    /// highlights that ``UITestHighlightSeeder`` puts on it (row L216): several screens, so that a page has somewhere to go. Off for
+    /// every other suite, whose documents are two lines long.
+    static let highlightsKey = "FRUS_UI_TEST_SEED_HIGHLIGHTS"
+
+    /// How a paragraph of that document begins, the first being 1.
+    static func paragraphOpening(_ number: Int) -> String { "Paragraph \(number) of a UI-test telegram" }
+
     /// The `<head>` of the fixture's list of persons, and the one name in it.
     static let personsListTitle = "UI Test List of Persons", listedPerson = "Fixture, Frances"
 
@@ -198,7 +207,9 @@ enum UITestVolumeSeeder {
     @discardableResult
     static func seed(volumeId: String, in volumesDirectory: URL) -> SeedResult? {
         let url = volumesDirectory.appendingPathComponent("\(volumeId).xml")
-        let fixture = fixtureXML(volumeId: volumeId, withFrontLists: ProcessInfo.processInfo.environment[frontListsKey] == "1")
+        let environment = ProcessInfo.processInfo.environment
+        let fixture = fixtureXML(volumeId: volumeId, withFrontLists: environment[frontListsKey] == "1",
+                                 withLongDocument: environment[highlightsKey] == "1")
         // Compared BEFORE the write: `write(to:atomically:)` replaces the file unconditionally, so
         // afterwards there is nothing left to compare against.
         let changed = (try? String(contentsOf: url, encoding: .utf8)) != fixture
@@ -287,7 +298,8 @@ enum UITestVolumeSeeder {
     /// - Parameters:
     ///   - volumeId: The volume ID, which is its title too.
     ///   - withFrontLists: Whether it opens with a list of sources and a list of persons, as the volumes of 1961 to 1963 encode them.
-    static func fixtureXML(volumeId: String, withFrontLists: Bool = false) -> String {
+    ///   - withLongDocument: Whether its third document has sixty paragraphs (``highlightsKey``).
+    static func fixtureXML(volumeId: String, withFrontLists: Bool = false, withLongDocument: Bool = false) -> String {
         let front = !withFrontLists ? "" : """
         <front>
             <div type="section" subtype="sources" xml:id="sources">
@@ -302,11 +314,14 @@ enum UITestVolumeSeeder {
           </front>
         """
         let docs = documentTitles.enumerated().map { index, title in
-            """
+            let long = !withLongDocument || index != 2 ? "" : (1...60).map {
+                "<p>\(paragraphOpening($0)), which goes on for a line or two, so that sixty of them fill several screens.</p>"
+            }.joined(separator: "\n")
+            return """
                   <div type="document" xml:id="d\(index + 1)">
                     <head>\(title)</head>
                     <dateline>Washington, January \(index + 1), 1962</dateline>
-                    <p>Synthetic UI-test content for \(volumeId), document \(index + 1).</p>
+                    <p>Synthetic UI-test content for \(volumeId), document \(index + 1).</p>\(long)
                   </div>
             """
         }.joined(separator: "\n")

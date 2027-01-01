@@ -1880,6 +1880,7 @@ struct CodingStandardsAuditTests {
     static let destructiveSwipeButtons: [String: Int] = [
         "FRUSExplorer/Browser/ResumeReadingRow.swift": 1,         // Dismiss, at once
         "FRUSExplorer/Browser/WhatsNewRow.swift": 1,              // Dismiss, at once (L133)
+        "FRUSExplorer/DocumentView/RailHighlights.swift": 1,      // a highlight off, at once, as on its card (L216)
         "FRUSExplorer/History/HistoryView.swift": 3,              // a visit, a search, an export, at once
         "FRUSExplorer/ProjectContext/ProjectHomeView.swift": 1,   // a collection out of the project, at once
         "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift": 1 // a document, at once

@@ -715,6 +715,7 @@ private struct CorrectedPage: View {
     let vm: DocumentViewModel
     var footnoteAnchor: String?
     var indexEntry: IndexEntryReveal?
+    var highlightReveal: HighlightReveal?
     let highlights: [DocumentHighlight]
     /// The text size set in iOS's Settings (L201).
     var systemTextSize = DynamicTypeSize.large
@@ -725,7 +726,7 @@ private struct CorrectedPage: View {
         if vm.isLoading {
             ProgressView()
         } else if let model = vm.renderModel {
-            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry)
+            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry, highlightReveal: highlightReveal)
                 .highlights(highlights)
                 .environment(\.dynamicTypeSize, systemTextSize)
                 .environment(\.colorScheme, colorScheme)
@@ -857,6 +858,9 @@ private final class OpenPage {
     /// Brings the reader to an entry of the index on the page, as a *See* reference in it does.
     func follow(toIndexEntry anchor: String) { host.rootView.indexEntry = IndexEntryReveal(anchor: anchor, tap: 1) }
 
+    /// Brings the reader to the document's highlight, as its row in the Research rail does (L216).
+    func followToTheHighlight() { host.rootView.highlightReveal = host.rootView.highlights.first.map { HighlightReveal(id: $0.id) } }
+
     /// Corrects the document's type to `isEditorialNote`, or with `nil` takes the correction back, then has the page
     /// follow, as the rail does.
     func correct(to isEditorialNote: Bool?) async throws {
@@ -973,6 +977,7 @@ private final class OpenPage {
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
+///   1.1 — 2027-01-01 (row L216): and a highlight, whose row can be chosen while its document is still being read
 @Suite("A page asked for a footnote or an index entry before it has loaded comes to it once it has (answer 845)")
 @MainActor
 struct EarlyLandingTests {
@@ -996,6 +1001,24 @@ struct EarlyLandingTests {
             page.follow(toIndexEntry: "in50")
             let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
             #expect(arrived.footnote == "ix-in50", "the index stays at its top, and the entry is never come to")
+        }
+    }
+
+    /// The Research rail opens while its document is still being read, and where the volume isn't on the device. A choice that has
+    /// been answered stays answered when the page is drawn again, here at a larger text size.
+    @Test("A highlight's row chosen before the page is there brings the reader to its passage, and leaves them where they go next (L216)")
+    func aHighlightChosenEarlyIsReached() async throws {
+        try await OpenPage.with("d1", highlighting: "p30w05 p30w06") { page in
+            page.followToTheHighlight()
+            let arrived = try await page.shown("p30w05", when: { $0.scrolled > 0 })
+            let height = Double(try #require(page.webView).bounds.height)
+            #expect(arrived.scrolled > 0 && arrived.top > height * 0.1 && arrived.top < height * 0.5,
+                    "the passage isn't in the upper half of the page: \(arrived.top) of \(height), \(arrived.scrolled) down the document")
+            let left = try await page.scroll(to: 300)
+            page.setSystemTextSize(.xxxLarge)
+            let larger = try await page.shown(when: { $0.textSize > left.textSize && !$0.highlighted.isEmpty })
+            #expect(larger.textSize > left.textSize, "precondition: the page is drawn again")
+            #expect(larger.scrolled < arrived.scrolled / 2, "a larger text size takes the reader back to a highlight they have left")
         }
     }
 

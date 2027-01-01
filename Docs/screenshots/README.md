@@ -763,6 +763,23 @@ in a window of its own, have 44 points each to touch.
 - **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
   *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
 
+### Stale since L216 (2026-12-31)
+
+Row L216 gives the Research rail a section, *Highlights*, between *Notes* and *Tags* (the owner's answers 1100 and 1107), and a passage that
+needs review a line over its words (answer 1109). It looked at every capture with the rail or a highlight in it.
+
+- **In `ipad/`, six:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`, `document-change-review` and
+  `cite-sheet-actions`. They're the six that are stale since L197 and L201 already, so one retake answers all three. The banner's and the
+  review's have a passage in amber, which gets its line.
+- **In `macos/`, two:** `research-strip` and `cite-popover`, in no list above.
+- **For the retake:** the Long Telegram has one highlight in these captures, *so strange to our form of thought*. Open the section, so that its
+  row shows, on the iPad and on the Mac. On a 13-inch iPad and in the Mac's window the sections under it still fit.
+- **Both manuals' and both quick starts' alt text** for `research-rail` and `research-strip` names the sections, so it changes with the frames:
+  *Subjects, Summary, Notes, Highlights, Tags and Collections*.
+- **The App Store's second frame, on the iPad and the Mac, and the tour's `rail.jpg`** are cut from `research-rail` and `research-strip`, and show
+  the sections. They change with the next version's store frames.
+- **Not `macos/document` and `ipad/document`,** whose rail is closed, and nothing on the iPhone: no capture there has the rail's sheet.
+
 ### Stale since L214 (2026-12-31)
 
 Row L214 says what else a central file's number names on a line of its own, where the name used to end *and 1 other*.

@@ -2994,6 +2994,9 @@ struct FRUSExplorerApp: App {
             #if DEBUG
             // #312: research-content seed for UIObstructionTests scenario 5 — see the seeder.
             UITestResearchSeeder.seedIfRequested(context: modelContainer.mainContext)
+            // Row L216: a document's highlights, for the suite that finds them in the Research rail. Inert without
+            // FRUS_UI_TEST_SEED_HIGHLIGHTS.
+            await UITestHighlightSeeder.seedIfRequested(context: modelContainer.mainContext, volumesDirectory: volumesDir)
             // R6a (F4): notes changed from outside All Notes on the test's signals. Inert without
             // FRUS_UI_TEST_NOTES_ON_SIGNAL.
             UITestResearchSeeder.changeNotesOnSignalIfRequested(container: modelContainer)
