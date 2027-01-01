@@ -791,6 +791,16 @@ waits with `wait(for:timeout:)` now. The floating case then passed twice, on the
 still fails with the Home Screen in front. A Browse tab that reads as hittable is no sign that the app is in front: one
 does behind the Home Screen too.
 
+**A sixteenth test, since L196: Chronology comes back as it was left** (`testChronologyLeftOpenAtAQuitComesBackAsItWasLeft`, the owner's
+answer 1036). It lists the fixture's three months, turns the order round, puts the chart away, opens another app, and quits this one
+from the background. The second launch is told a year with no documents to open Chronology on (`FRUS_UI_TEST_CHRONOLOGY_RANGE`), so
+a window that had kept nothing would list nothing. **It has to leave the app
+before it quits it.** iPadOS saves what a window keeps as it goes to the background. With a window of the screen's width Home sends it
+there. With one that floats, as every window does once an earlier case has narrowed one, Home only uncovers the Home Screen: the status
+bar goes on naming the app, and its window in front stays in the foreground. Quit from there, Chronology came back on other days
+(the whole suite, 2026-12-31). It passes both ways now, with a window that floats and in Full
+Screen Apps, in 72 s each. In that whole run the other fifteen did as they should: 14 passed, and 1 was skipped.
+
 **How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
 its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
 (L125's two and the rail-tool case) first reads the switcher's windows by scene, and the teardown swipes away the one
@@ -1405,8 +1415,8 @@ through `CitationPlainText`, as Copy Citation does, and the field has an `access
 **On the code before L109** (`v2` at `5a9e2081`, iOS 27.0) it fails on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s) at its placeholder check, after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The label's check, after it, was not reached. **Measured on L109's code** (`8ea053b5`): on the iPhone 17, 3 passed (470, 108 and 50 s); on the iPad Pro 13-inch (M5), 3 passed (517, 119 and 46 s).
 **Since L193** the first also turns on *Number the documents*, off for a new collection, whose label says what it prints, and
 reads twelve of *Wording*'s fields: *Item* and *Items* are among them, which show only while the documents are numbered. **On
-L193's code** (`e6d1531c6`, 2026-12-31) it passed on the iPhone 17 under 27.0 (63 s) and on the iPad Pro 13-inch (M5) under
-27.2 (97 s).
+L193's code** (`44ed6c5fb`, 2026-12-31), 3 passed on the iPhone 17 under 27.0 (37, 16 and 11 s) and on the iPad Pro 13-inch
+(M5) under 27.2 (51, 18 and 12 s).
 
 ```bash
 xcodebuild test \
@@ -1678,7 +1688,7 @@ tests alone over `v2` at `19b1a665`, the iPhone 17 under 27.0, 2026-12-03), both
 the editor without the caret in it* (224 s), and D5 at *Regenerate replaced the headnote written here without asking*
 (387 s), with Apple Intelligence's new draft already in the headnote's place. **On L94's code** (`f4bfffb8`, test without
 building on one build): 3 tests, 3 passed on the iPhone 17 under 27.0 (459, 532 and 472 s, 1,463 s in all), and
-3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`e6d1531c6`) Regenerate's passed on the iPhone 17 (46 s). **Pass both allowance flags, as the command below
+3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`44ed6c5fb`) 3 passed on the iPhone 17 under 27.0 (44, 47 and 45 s). **Pass both allowance flags, as the command below
 does.** `-maximum-test-execution-time-allowance` only caps the allowance, it never raises it. A run that passed the
 maximum alone at 900 kept the default 600 s, and on the iPad it cut the first two tests at 600 s, each at its last tap,
 the editor's Save. Neither was hung: each was waiting on XCUI's lookups of about 6 s.
@@ -1762,8 +1772,10 @@ and 23 s; 03:46 to 03:50 UTC).
 first screen doesn't show, so it's dragged into view. Then, with *Show Parts* on, it taps the number over the document in the
 preview: the sheet opens again with that switch in view and still on, and not the document's settings. **WebKit names an element
 by its letters as drawn,** and the page draws a number in capitals, so the test asks for *Item 1* in either case; its first run
-(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`1f0d87e95`; 13:25 UTC
-on 2026-12-31) it passed (43 s), and so did the title's test in the first run (18 s). The code before L193 has no such switch.
+(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`44ed6c5fb`; 14:02 to
+14:08 UTC on 2026-12-31), 10 passed in 204 s: beside the page (16 s), the note and the heading (30 s), the number (25 s),
+pointing in landscape (24 s) and in portrait (17 s), the title (18 s), the colophon and the Chronology (22 s), and the sheet at
+AX3 (19 s), at AX5 (19 s) and in portrait (13 s). The code before L193 has no such switch.
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
@@ -2970,6 +2982,8 @@ working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus
   waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
   search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
 
+**Measured on 2026-12-31:** iPad Pro 13-inch (M5) under 27.2, 3 tests, 3 passed (165 s), at `6b4e59521`. iPhone 17 (`80CF0F18…`) under 27.0: *Out* and *Back* passed there (44 and 54 s), and *In* at `35e7b2193` (31 s). The first run, at `15b552e05`, failed three of the six, each by the suite's own mistake: it looked for a smart collection in Research, and on the iPad it took the first button of the first bar for *Back*, which is the project's menu.
+
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -3021,6 +3035,8 @@ Measured on 2026-10-17 under iOS 27.0 at the final code, each frame read once: *
 **Since L152 (2026-12-18) it measures the banner a reader with iCloud off sees**, as `ResultSelectionBarFitTests` does, and fails when the banner reads otherwise. **The control** (`1147f016`, run g1, L152's iPhone SE (3rd generation) under iOS 27.0): 5 tests, 1 failed, at AX5, "The More menu has no "Rank These Results by a Question"". From the first result's top to the banner's head there were 271, 220, 154 and 34 pt at L, XXXL, AX1 and AX3, and 278, 165, 110 and 34 with Swap on the row. **With the banner's text held at AX1** (`862bdb85`, run g2, iOS 27.0): **iPhone SE: 5 tests, 5 passed; iPhone 17: 5 tests, 5 passed.** There were 271, 220, 154, 114 and 72 pt on the SE at L, XXXL, AX1, AX3 and AX5, and 278, 165, 110, 80 and 60 with Swap; on the iPhone 17, 436, 384, 319, 278 and 237, and 443, 329, 275, 163 and 142 with Swap.
 
 **Since row L200 (2026-12-31) the sentence has to begin within 56 points of the window's edge at every size,** which is where the row's padding, its glyph at XXXL and a space put it: 51 or 52. Where the rows over the results scroll with them (the `SearchOnItsSideTests` entry below), this row is a row of the list, and a list draws a glyph that names no font at the reader's own size, past the row's cap. In L200's first run (`ce64c30c3`, iOS 27.0) every test passed, and the sentence began at 58 at AX1 with Swap, 71 and 73 at AX3, and 87 and 88 at AX5 on the SE; on the iPhone 17 at 72 at AX3 with Swap, and 86 and 88 at AX5. The glyph names its font now.
+
+**With that mend** (`35cc00335`, iOS 27.0, 2027-01-01): **iPhone SE (3rd generation): 5 tests, 5 passed; iPhone 17: 5 tests, 5 passed.** The sentence begins at 51 or 52 from XXXL up on both, with Swap and without. From the first result's top to the banner's head there were 271, 220, 154, 110 and 80 pt at rest on the SE at L, XXXL, AX1, AX3 and AX5, and 436, 384, 319, 278 and 245 on the iPhone 17. With Swap there were 278, 165 and 118 on the SE at L, XXXL and AX1. At AX3 and AX5 the result began under the banner there, and one scroll gave it 254 and 98. The iPhone 17 had 443, 329, 275, 133 and 29 with Swap, and 314 at AX5 after a scroll.
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
@@ -3038,6 +3054,10 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
 - **One reads where the title stands.** On its side the field takes the title's place and the title goes to the left. Upright again, it's in the middle.
 
 **What it found.** On an iPhone SE on its side, at the standard size, 15 points were left for the list, which didn't scroll the rows away, and from XXXL up the choice was behind the field as well. An iPhone 17 showed the first heading's first line at L and nothing at AX3.
+
+**Measured** (`35cc00335`, iOS 27.0, 2027-01-01): **iPhone SE (3rd generation): 9 tests, 9 passed (184 s); iPhone 17: 9 tests, 9 passed (180 s).** After one move at most, a result has 112, 144 and 99 points on the SE on its side at L, AX3 and AX5, and 101, 171 and 126 on the iPhone 17. Upright at AX3 and AX5 it has 246 and 141 on the SE, and 139 and 306 on the iPhone 17. **With a mend put away, the test that holds it fails** (iPhone 17, 2026-12-31): the place in the results, the Concordance's, the title in the middle, and the sheet of the Meaning strip.
+
+**It reads any result, and its finger lets go at rest.** The first version read the first result alone, with a finger that let go in motion. At L on the SE the list ran on past that result, and the test said that nothing could be read, with two whole results on the screen (`ce64c30c3`).
 
 **The same rule reaches three older suites.** `SearchLayerBaseRowFitTests`, `MeaningStripFitTests` and `ResultSelectionBarFitTests` had asked that a result begin above the banner, if by a point, at rest. Since row L200 what stands over the results scrolls away with them where it leaves a result no room, so the three ask for 44 points of one, at rest or after a scroll (`SearchResultRoom`), and the record says which. The rooms at rest that their entries give stand where the rows still stay.
 
@@ -3091,6 +3111,8 @@ Measured on 2026-10-18 under iOS 27.0 at the final code, each device alone under
 **Since row L172 (2026-12-23) it also requires what the percentages mean** (the owner's answer 744), in the place each size gives it. At L the list's first row says it, between the strip and the first result: 92 pt tall on the iPhone 17 and 93 on the iPhone SE, which leaves 261 and 79 pt from the first result to the banner. From XXXL up on an iPhone the strip is one row (answer 474), and the two sentences are in what VoiceOver reads of it and in the sheet its ⓘ opens, the second of four paragraphs, after the caption's first sentence, and not in the list. By Core Text they'd have needed 342 and 583 pt at AX3 and AX5 on the iPhone 17, where 292 and 251 are free, and 190 at AX1 on the SE, where 168 are, so no result would have been on the first screen. **With the old behavior put back** in a build of `62c062c25` (iPhone 17, iOS 27.0), `testMeaningStripFitsAtStandardSize` fails at "the list doesn't say what its percentages mean at L", and `testTheWholeCaptionOpensFromTheStripAtLargestAccessibilitySize` at "The sheet does not hold the opening, what the percentages mean and the 2 disclosures as paragraphs". **With the row,** at `87c2a3d4a` under iOS 27.0 (2026-12-23), each device alone under the heavy-job lock: **iPhone 17 (`76597BF9…`): 6 tests, 6 passed; iPhone SE (3rd generation) (`05FA1FE1…`): 6 tests, 6 passed**; and at `7c77d734f` on the iPhone 17, 6 of 6 again. From the first result's top to the banner's head there were 261, 398, 333, 292 and 251 pt at L, XXXL, AX1, AX3 and AX5 on the iPhone 17, and 79, 234, 168, 128 and 73 on the SE.
 
 **Row L200 (2026-12-31) broke the row's height, and this suite found it.** Its rows over the results scroll with them where they leave a result no room, and there the strip is a row of the list. A list draws a glyph that names no font at the reader's own size, past the row's cap: 42 points wide at AX3 and 55 at AX5. At `ce64c30c3` under iOS 27.0 the row was 60 pt tall at AX5 on both phones, and 46 at AX3 on the SE, where its words took two lines beside the glyph: "The row is taller than its ⓘ", two tests of six on the SE and one on the iPhone 17. The glyph names its font now.
+
+**With that mend** (`35cc00335`, iOS 27.0, 2027-01-01): **iPhone SE (3rd generation): 6 tests, 6 passed; iPhone 17: 6 tests, 6 passed.** The row is 44 pt tall from XXXL up on both. From the first result's top to the banner's head there were 79, 234, 168, 124 and 42 pt at rest on the SE at L, XXXL, AX1, AX3 and AX5, with 304 at AX5 after a scroll, and 261, 398, 333, 292 and 259 on the iPhone 17.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
@@ -3463,5 +3485,27 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`IPadMenuBarUITests` (row L196, #2418, the owner's answer 1030) presses an iPad's menu keys, and its first test needs the first launch after a boot.** In that launch alone the simulator has a keyboard as the app opens, as a reader's iPad with one attached has. In every later one XCTest plugs a keyboard in for each `typeKey` and unplugs it a quarter of a second after. iPadOS has the app write its menus as it opens, when a keyboard is there, and until L196 nothing had them written again. So a run on a simulator that is already in use passes on code that is dead for a reader.
+
+- **Shut the iPad down, boot it, and let it settle** before the run: until the Mac's load is under 15, or 90 seconds at least. A busy app can miss XCTest's keyboard, and then the press stays with the system. The suite presses a key up to three times, and says in its log which press did it.
+- **The whole suite in Windowed Apps.** The Help test taps the app's name in the status bar, which only that mode has.
+- **Two of its tests in Full Screen Apps too:** the first, and the one that closes a tool's window. As a window opens or closes, iPadOS changes the windows' states, their looks and the keyboard in another order there, and more slowly. That mode has no app's name in the status bar to tap, so *Help* is tried in Windowed Apps alone.
+- **The FRUS Research Guide opens by itself** when a fresh install indexes its first volumes, and under it the tabs' keys do nothing, by this row's own rule. A test closes it first.
+- **An iPad's window comes back on the tab it was left on,** by the test before as well, whatever the launch asks for. Until this suite's helper went to Search itself, two of its tests failed there on a new simulator, twice.
+- **Ask Search's field, and not the tab bar.** An iPad hides the bar while the field is in use.
+- **Which window has the keyboard** is in the simulator's log, by UIKit: the category `KeyWindow`, "did become application key". Read it with the simulator shut: `/usr/bin/log show -D ~/Library/Developer/CoreSimulator/Devices/<id>/data/var/db/diagnostics --info --predicate '…'`.
+
+**What it measured on the code before.** On 1.1.1's menus all five of its tests of the day failed, and ⌘⇧N, ⌘F, ⌥⌘↓ and ⌘⇧R did nothing over an open document. With the five tabs and the Mac's focused value, ⌘3, ⌘2, ⌘5 and ⌘4 did nothing with a keyboard from the start. On the menus' next form, which named the window whose look had changed, ⌘3 did nothing once Chronology's window was closed. On the one after it, which asked who had the keyboard at each change but only once, the same in Full Screen Apps.
+
+**Measured on 2026-12-31,** on an iPad Pro 13-inch (M5) made for the row, iPadOS 27.2, each time on a calm fresh boot and a fresh install: in Windowed Apps the whole suite, 6 of 6, in 9, 37, 26, 18, 21 and 31 s; in Full Screen Apps the first test and the one that closes a tool's window, 2 of 2, in 11 and 31 s. There the first press of ⌘3 after *Done* was lost and the second worked: the test presses as the window comes forward, before the menus have followed.
+
+```bash
+# after a build for testing: the whole suite in Windowed Apps, on an iPad just booted and left to settle
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/IPadMenuBarUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
