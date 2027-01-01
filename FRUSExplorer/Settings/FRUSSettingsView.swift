@@ -142,6 +142,7 @@ struct FRUSSettingsView: View {
                 case .search:         SearchDefaultsView()
                 case .projects:       SettingsProjectsPane()
                 case .tags:           SettingsTagsPane()
+                case .highlightColors: HighlightColorsView()
                 case .scopes:         SettingsScopesPane()
                 case .workingCorpora: WorkingCorporaView()
                 case .researchSessions: ResearchSessionsView()

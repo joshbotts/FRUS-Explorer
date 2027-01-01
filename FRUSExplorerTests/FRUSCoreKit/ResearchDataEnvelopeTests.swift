@@ -39,6 +39,7 @@ import CSQLite
 ///   1.0 — FRUS Explorer Light: initial implementation, with the envelope moved into the kit
 ///   1.1 — FRUS Explorer Light: format version 7
 ///   1.2 — L193: format version 9
+///   1.3 — L207: version 9's names of the highlight colors
 @Suite("Research data envelope")
 struct ResearchDataEnvelopeTests {
 
@@ -106,18 +107,22 @@ struct ResearchDataEnvelopeTests {
         #expect(ResearchDataEnvelope.currentFormatVersion == 9)
     }
 
-    /// The file a library holding every type exports at version 9 (L193): version 8's, and whether the collection numbers its
-    /// documents. A version-8 file, which 1.1 and 1.1.1 wrote, doesn't say, and reads as not saying rather than as no.
-    @Test("A version-9 file says whether a collection numbers its documents, and a version-8 file doesn't")
+    /// The file a library holding every type exports at version 9 (L193): version 8's, whether the collection numbers its
+    /// documents, and the names of the highlight colors (L207). A version-8 file, which 1.1 and 1.1.1 wrote, doesn't say
+    /// either, and reads as not saying rather than as no.
+    @Test("A version-9 file says whether a collection numbers its documents and what the highlight colors are called, and a version-8 file doesn't")
     func version9Decodes() throws {
         let envelope = try decode(ResearchDataFixtures.version9)
         #expect(envelope.formatVersion == 9 && envelope.collections.map(\.numbersDocuments) == [true])
         let older = try decode(ResearchDataFixtures.version8)
         #expect(older.formatVersion == 8 && older.collections.map(\.numbersDocuments) == [nil])
-        // It is the one field between them.
+        #expect(envelope.syncedPreferences.map(\.highlightNamesJSON) == [#"{"blue":"Policy"}"#])
+        #expect(older.syncedPreferences.map(\.highlightNamesJSON) == [nil])
+        // They are the two fields between them.
         var same = envelope
         same.formatVersion = 8
         same.collections[0].numbersDocuments = nil
+        same.syncedPreferences[0].highlightNamesJSON = nil
         #expect(same == older)
     }
 

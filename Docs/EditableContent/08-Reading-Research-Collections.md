@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 942 blocks · no ⚑ wording issues
+**In this file:** 947 blocks · no ⚑ wording issues
 
 ---
 
@@ -77,14 +77,14 @@ This deletes the whole record of your work: every document you opened, every sea
 <!-- END SOURCE: settings.sessions.manage.footer.whole -->
 
 #### iCloud unavailable (Local Only) detail
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 242–243 | key: settings.icloud.localOnly.detail | shared: iOS only (the macOS status lives in the main window's status bar) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 244–245 | key: settings.icloud.localOnly.detail | shared: iOS only (the macOS status lives in the main window's status bar) -->
 
 The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.
 
 <!-- END SOURCE: settings.icloud.localOnly.detail -->
 
 #### iCloud copy missing — detail
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 278–279 | key: settings.icloud.zoneMissing.detail | shared: iOS only (the macOS status lives in the main window's status bar) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 280–281 | key: settings.icloud.zoneMissing.detail | shared: iOS only (the macOS status lives in the main window's status bar) -->
 
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
@@ -92,7 +92,7 @@ The app can’t find your research in iCloud, so nothing syncs. This device may 
 
 #### The label over it
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 272–272 | key: settings.icloud.zoneMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 274–274 | key: settings.icloud.zoneMissing | shared: iOS+macOS (single edit point) -->
 
 iCloud Copy Missing
 
@@ -100,7 +100,7 @@ iCloud Copy Missing
 
 #### Synced, on iPhone and iPad — the word after how long it has been
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 323–323 | key: settings.icloud.synced.ago | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 325–325 | key: settings.icloud.synced.ago | shared: iOS+macOS (single edit point) -->
 
 ago
 
@@ -189,7 +189,7 @@ This document is no longer in the volume.
 ### Research — Changed by an update (R-5 P2)
 
 #### Sidebar row
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 820–821 | key: research.sidebar.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 844–845 | key: research.sidebar.updated -->
 
 Changed by an update
 
@@ -230,7 +230,7 @@ Review…
 <!-- END SOURCE: document.changed.review -->
 
 #### Research row action
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1255–1255 | key: research.action.reviewChanges -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1292–1292 | key: research.action.reviewChanges -->
 
 Review Changes…
 
@@ -623,14 +623,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2674–2674 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2661–2661 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2675–2676 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2662–2663 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -638,32 +638,52 @@ Send this document to your Zotero library, export a Zotero file, or share its ci
 
 ### Reading — the actions on a selection (#1540)
 
-Selecting text in a document offers seven actions: a highlight in each of the four colours, then
-Excerpt, Look Up in NARA and Note. On the Mac they are the floating selection bar above the
-selection. On iPhone and iPad they lead the system edit menu, before Copy (the bar there was
-retired, since UIKit could draw its menu over it). Each name is written once, in `SelectionVerb`,
-and serves both: on the Mac it is the button's label and VoiceOver name; on iPhone and iPad it is
-the menu item's title. A colour is drawn as a dot in both places, so its block below is only what
-VoiceOver reads. The colour names themselves (*Yellow*, *Green*, *Blue*, *Pink*) are the
-`highlight.color.*` strings the Research tab's By Highlight list also shows. A selection inside a
-footnote offers only Look Up in NARA and Note.
+Selecting text in a document offers a highlight in each of seven colours, then Excerpt, Look Up in
+NARA and Note. On the Mac they are the floating selection bar above the selection, with a dot for
+each colour. On iPhone and iPad they lead the system edit menu, before Copy (the bar there was
+retired, since UIKit could draw its menu over it), with a dot for each of the two colours used last
+and **Highlight**, which lists all seven by name (row L207, your answer 1059). Each name is written
+once, in `SelectionVerb`, and serves both: on the Mac it is the button's label and VoiceOver name; on
+iPhone and iPad it is the menu item's title. For a colour drawn as a dot, the block below is what
+VoiceOver reads, and what the Mac says as the pointer rests on it. The colour names themselves
+(*Yellow*, *Green*, *Blue*, *Pink*, *Purple*, *Teal*, *Gray*) are the `highlight.color.*` strings, and
+a reader can give any of them a name of their own, which every screen shows in its place (the next
+section). A selection inside a footnote offers only Look Up in NARA and Note.
 
 #### A highlight colour — what VoiceOver reads
-<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 32–33 | key: selectionBar.highlightColor.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 58–59 | key: selectionBar.highlightColor.a11y | shared: iOS+macOS (single edit point) -->
 
 Highlight \(color.displayName)
 
 <!-- END SOURCE: selectionBar.highlightColor.a11y -->
 
+#### A highlight colour with a name of the reader's own
+
+*%@ is the name, as in “Highlight as Policy.” VoiceOver says the colour too, as it has only a dot to go by: “Highlight as Policy, blue.”*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.highlight(as:) | lines: 51–51 | key: selectionBar.highlightAs %@ | shared: iOS+macOS (single edit point) -->
+
+Highlight as %@
+
+<!-- END SOURCE: selectionBar.highlightAs %@ -->
+
+#### Highlight — the list of all seven colours
+
+<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1037–1037 | key: selectionBar.highlight | shared: iOS only -->
+
+Highlight
+
+<!-- END SOURCE: selectionBar.highlight -->
+
 #### Excerpt
-<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 35–35 | key: selectionBar.excerpt | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 61–61 | key: selectionBar.excerpt | shared: iOS+macOS (single edit point) -->
 
 Excerpt
 
 <!-- END SOURCE: selectionBar.excerpt -->
 
 #### Look Up in NARA
-<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 37–37 | key: selectionBar.lookUpInNARA | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 63–63 | key: selectionBar.lookUpInNARA | shared: iOS+macOS (single edit point) -->
 
 Look Up in NARA
 
@@ -672,11 +692,45 @@ Look Up in NARA
 *New in #1540. It replaces “Look Up” (`selectionBar.lookUp`), because the iPhone and iPad edit menu has a Look Up of its own, the dictionary, and the two sat in one menu. It hands the selected text to the NARA Catalog lookup.*
 
 #### Note
-<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 39–39 | key: selectionBar.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/FloatingSelectionBar.swift | SelectionVerb.title | lines: 65–65 | key: selectionBar.note | shared: iOS+macOS (single edit point) -->
 
 Note
 
 <!-- END SOURCE: selectionBar.note -->
+
+### Highlight colors — the reader's names for them (row L207)
+
+*Your answers 1061, 1063, and 1064, each “Yes.” A color can have a name of the reader's own, given in Settings (`09-Settings-and-App.md`, §18.13) or with **Rename** on the color's row in Research, and every screen shows it in place of the color's own. **Rename**, **Cancel**, and **Save** are the app's words for these everywhere, and **Remove Highlight**, on the card that a highlight opens, was the question's title before, so none has a block here.*
+
+#### Research, a color's Rename — the question
+
+*%@ is what the color is called now: “Rename Gray,” or “Rename Policy.”*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.title | lines: 285–285 | key: highlight.rename.title %@ | shared: iOS+macOS (single edit point) -->
+
+Rename %@
+
+<!-- END SOURCE: highlight.rename.title %@ -->
+
+#### Research, a color's Rename — under the question
+
+*%@ is the color's own name.*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.message | lines: 290–291 | key: highlight.rename.message %@ | shared: iOS+macOS (single edit point) -->
+
+The name shows wherever the color does. To go back to “%@,” clear the field.
+
+<!-- END SOURCE: highlight.rename.message %@ -->
+
+#### A color with a name, where a dot stands for it — what VoiceOver reads
+
+*The name, then the color: “Policy, blue.”*
+
+<!-- SOURCE: FRUSExplorer/Models/HighlightColorNames.swift | HighlightColorNames.spoken | lines: 81–81 | key: highlight.color.named.a11y %1$@ %2$@ | shared: iOS+macOS (single edit point) -->
+
+%1$@, %2$@
+
+<!-- END SOURCE: highlight.color.named.a11y %1$@ %2$@ -->
 
 ### Research rail — the classification disagreement (R-5 P3b-5)
 
@@ -845,7 +899,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3030–3031 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3017–3018 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -888,7 +942,7 @@ Stop summarizing
 <!-- END SOURCE: summary.run.stop.a11y -->
 
 #### Under a finished summary that was made in parts
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3094–3095 | key: document.summary.chunked | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3081–3082 | key: document.summary.chunked | shared: iOS only -->
 
 Summarized in parts
 
@@ -1223,7 +1277,7 @@ Research Note
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2237–2237 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2243–2243 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
 
 AI draft
 
@@ -1231,7 +1285,7 @@ AI draft
 
 #### The chip — a person's headnote, by name (L69)
 <!-- L69, new: the name the headnote carries, the one it was stamped with, else the collection's author line (decision 234). So your own headnote shows your author line where it read *Yours*, and a colleague's the colleague's name. The name alone, since an author line can be a byline such as "Prepared for HIST 310", which reads badly after "By". -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2239–2239 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2245–2245 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
 
 \(name)
 
@@ -1239,7 +1293,7 @@ AI draft
 
 #### The chip — Apple Intelligence's draft, edited by a person, by name (L69)
 <!-- L69, new: where the export prints *Headnote by Jane Doe, from a draft by Apple Intelligence*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2241–2242 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2247–2248 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
 
 AI · edited by \(name)
 
@@ -1247,7 +1301,7 @@ AI · edited by \(name)
 
 #### The chip — Apple Intelligence's draft, edited, where no one is named
 <!-- 1.0's words, now for an edit that names no one, where the export prints *Headnote drafted by Apple Intelligence and edited*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2244–2244 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2250–2250 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
 
 AI · edited
 
@@ -1255,7 +1309,7 @@ AI · edited
 
 #### The chip — your headnote, where it names no one (L69)
 <!-- L69: 1.0's word, now for one case only: a headnote you wrote while the collection had no author line, which carries no name and has no line under it in an export. Give the collection an author line and the chip and the export both name it by that line. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2246–2246 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2252–2252 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
 
 Yours
 
@@ -1263,7 +1317,7 @@ Yours
 
 #### The chip — a headnote whose collection file named no one (L69)
 <!-- L69, new: a person's headnote that came in a collection file which named no writer for it. No author line of yours claims it, and an export prints no line under it. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2248–2248 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2254–2254 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
 
 Writer not named
 
@@ -1275,7 +1329,7 @@ Writer not named
 
 #### The card's action that opens the editor blank (L83)
 <!-- L83, new: a button beside Edit and Regenerate, with the compose glyph, offered only over Apple Intelligence's draft or an edit of it: over your own headnote, or none, Edit's save is already yours. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2125–2125 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2131–2131 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
 
 Write Your Own
 
@@ -1283,7 +1337,7 @@ Write Your Own
 
 #### Under Edit's editor, over Apple Intelligence's text (L83)
 <!-- L83, new: a small line between the editor and its Cancel and Save, shown only where Edit opened on Apple Intelligence's draft or an edit of it. It names the action above by its label, so keep the two alike. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1277–1278 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1283–1284 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
 
 Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own.
 
@@ -1291,7 +1345,7 @@ Saved as an edit of Apple Intelligence’s draft. To write your own instead, can
 
 #### Regenerate's question, over a headnote you wrote or edited (L94)
 <!-- L94 (D5 of the Mac sitting of 2026-12-03), new: an alert, with Replace and Cancel, before Apple Intelligence's new draft takes the place of a headnote you wrote or your edit of a draft; an untouched draft is redrafted at once, with no question. The words are yours, from your answer (148). -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1327–1328 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1333–1334 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
 
 Replace your headnote with a new draft?
 
@@ -1299,7 +1353,7 @@ Replace your headnote with a new draft?
 
 #### Its button that replaces the headnote (L94)
 <!-- L94, new: the question's destructive button, beside Cancel. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1316–1316 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1322–1322 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
 
 Replace
 
@@ -1311,7 +1365,7 @@ Replace
 *L58 (2026-11-28; the Collections design's §3.6): the Note on the Text, a block of the collection's that says what its documents print beside the volumes' text. Each paragraph prints only where it has something to say, and the Note prints nothing at all where none has. **These are the row's proposal, and the words are yours to choose** (the plan of record's L58): edit any of them here. A document is named by its number in the contents list, `\(names.phrase(…))` giving "document 3", "documents 2 and 5" or "documents 1–4 and 7", or in the collection’s own word where it numbers its documents (L193), "Item 3" or "Items 1–4 and 7"; `\(names.opening(…))` is the same at the start of a sentence, with a capital. A sentence is said for the whole collection where it holds for every document. `_…_` prints in italics.*
 
 #### The Note's row in the outline — the line under its name
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 954–955 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 955–956 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
 
 Written from your overrides on what the collection’s documents print: your titles, dates, headnotes, and numbers, and what is left out. Prints nothing where there is nothing to say.
 
@@ -2798,7 +2852,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All thirteen are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Number (L193)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1894–1894 | key: collection.part.number | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1895–1895 | key: collection.part.number | shared: iOS+macOS (single edit point) -->
 
 *Your answer 1052. The collection’s own number over a document, where it numbers them. It’s the collection’s to change, so a click or a tap on it opens the collection’s settings at **Number the documents**: *Opened the collection’s settings: Number. Citations & wording is in view.**
 
@@ -2807,7 +2861,7 @@ Number
 <!-- END SOURCE: collection.part.number -->
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1896–1896 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1897–1897 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -2816,7 +2870,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1898–1898 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1899–1899 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -2825,7 +2879,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1900–1900 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1901–1901 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -2834,7 +2888,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1902–1902 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1903–1903 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -2843,7 +2897,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1904–1904 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1905–1905 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -2852,7 +2906,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1906–1906 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1907–1907 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -2861,7 +2915,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1908–1908 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1909–1909 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -2870,7 +2924,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1910–1910 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1911–1911 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -2879,7 +2933,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1912–1912 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1913–1913 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -2888,7 +2942,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1914–1914 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1915–1915 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2897,7 +2951,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1916–1916 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1917–1917 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2906,7 +2960,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1918–1918 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1919–1919 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -2928,7 +2982,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1972–1972 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1978–1978 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2937,7 +2991,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2072–2073 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2078–2079 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -2946,7 +3000,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2074–2075 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2080–2081 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -2972,7 +3026,7 @@ Opened the collection’s settings: %1$@. %2$@ is in view.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. Each names the field that sets its line, as a document's part is named as its control is, with *Collection* where a document's part has a like name (*Title*, *Research note*). All five are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Collection name
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1953–1953 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1954–1954 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
 
 *The collection's title, at the head of the title page: its name, which **Name** sets.*
 
@@ -2981,7 +3035,7 @@ Collection name
 <!-- END SOURCE: collection.part.frontMatter.name -->
 
 #### Subtitle
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1955–1955 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1956–1956 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
 
 *The title page's subtitle, under the title.*
 
@@ -2990,7 +3044,7 @@ Subtitle
 <!-- END SOURCE: collection.part.frontMatter.subtitle -->
 
 #### Author line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1957–1957 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1958–1958 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
 
 *The title page's author line, under the subtitle.*
 
@@ -2999,7 +3053,7 @@ Author line
 <!-- END SOURCE: collection.part.frontMatter.authorLine -->
 
 #### Collection note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1959–1959 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1960–1960 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
 
 *The note under the title, which **Note** sets.*
 
@@ -3008,7 +3062,7 @@ Collection note
 <!-- END SOURCE: collection.part.frontMatter.note -->
 
 #### Introduction
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1961–1961 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1962–1962 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
 
 *The introduction, which opens the body after the table of contents and before the first document.*
 
@@ -3030,7 +3084,7 @@ Introduction
 <!-- END SOURCE: collection.preview.pointed.row %@ -->
 
 #### Section heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1985–1985 | key: collection.part.sectionHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1986–1986 | key: collection.part.sectionHeading | shared: iOS+macOS (single edit point) -->
 
 *A section's heading, at any level: what the **Add** menu's **Add Section Heading** makes.*
 
@@ -3039,7 +3093,7 @@ Section heading
 <!-- END SOURCE: collection.part.sectionHeading -->
 
 #### Note block
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1987–1987 | key: collection.part.noteBlock | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1988–1988 | key: collection.part.noteBlock | shared: iOS+macOS (single edit point) -->
 
 *A note between the documents: what the **Add** menu's **Add Note Block** makes. A document's own *Research note* and the title page's *Collection note* are other parts.*
 
@@ -3048,7 +3102,7 @@ Note block
 <!-- END SOURCE: collection.part.noteBlock -->
 
 #### Project
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2035–2035 | key: collection.part.project | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2036–2036 | key: collection.part.project | shared: iOS+macOS (single edit point) -->
 
 *The project's name, and its research question under it, on the title page: two lines, each outlined and named so, which **Stamp active project on export** prints.*
 
@@ -3057,7 +3111,7 @@ Project
 <!-- END SOURCE: collection.part.project -->
 
 #### Query log
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2037–2037 | key: collection.part.queryLog | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2038–2038 | key: collection.part.queryLog | shared: iOS+macOS (single edit point) -->
 
 *The searches of the project, at the page's end, which **Append the query log** prints.*
 
@@ -3066,7 +3120,7 @@ Query log
 <!-- END SOURCE: collection.part.queryLog -->
 
 #### Colophon
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2039–2039 | key: collection.part.colophon | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2040–2040 | key: collection.part.colophon | shared: iOS+macOS (single edit point) -->
 
 *The closing line and the sources under it, last on the page, which **Include colophon** prints.*
 
@@ -3223,7 +3277,7 @@ Left out
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 803–804 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 809–810 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -3232,7 +3286,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
 #### At Selected passages… the passages from the collection file instead (L134)
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 805–806 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 811–812 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
 
 *L134 (#2217, 2026-12-17): the same caption, for a document whose entry keeps passages a collection file brought. Since L134, unselecting every highlight of yours prints those again, as the section under the list says, where it printed the heading only. The owner's answer 594 ("Change the behaviour", 02:46:27 UTC on 2026-12-17), over keeping the behaviour and changing the words.*
 
@@ -3241,7 +3295,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption.fileKept -->
 
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 850–851 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 856–857 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -3250,7 +3304,7 @@ From the collection file
 <!-- END SOURCE: collection.inspector.passages.fromFile -->
 
 #### These passages came with the collection file, and print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 871–873 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 877–879 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
 
 *Under those passages while no passage of yours is checked.*
 
@@ -3259,7 +3313,7 @@ These passages came with the collection file, and print until you select passage
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
 #### These passages came with the collection file. They are kept…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 873–875 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 879–881 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
 
 *Under them once a passage of yours is checked. Since L134 (#2217) it holds: unchecking the last passage of yours returns the document to these, where until then it chose none and printed the heading.*
 
@@ -3547,7 +3601,7 @@ These documents were already in date order.
 *The sheet that puts passages the reader has highlighted into a collection. Since L192 it chooses many at once, by color or with **Choose All**. That button and **Choose None** have the words of *Same Settings for Others*. A passage that the collection has already says **In collection**, as a document does in *Add Documents*. The colors go by the names that the reader's highlighting menus have.*
 
 #### Add Highlighted Passages, the title, and the sheet with nothing to offer
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionAddHighlightsSheet.title, nothingToOffer | lines: 451–461 | keys: collection.addHighlights.title, collection.addHighlights.empty.title, collection.addHighlights.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionAddHighlightsSheet.title, nothingToOffer | lines: 459–469 | keys: collection.addHighlights.title, collection.addHighlights.empty.title, collection.addHighlights.empty.detail | shared: iOS+macOS (single edit point) -->
 
 *The last two are shown where the reader has highlighted nothing in the collection's documents.*
 
@@ -3560,7 +3614,7 @@ These documents were already in date order.
 <!-- END SOURCE: collection.addHighlights.title -->
 
 #### Insert Excerpts, the button
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.insert(_:) | lines: 352–357 | keys: collection.addHighlights.insert.none, collection.addHighlights.insert.one, collection.addHighlights.insert.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.insert(_:) | lines: 353–358 | keys: collection.addHighlights.insert.none, collection.addHighlights.insert.one, collection.addHighlights.insert.many | shared: iOS+macOS (single edit point) -->
 
 *At the bottom of the sheet. With nothing chosen it's dimmed, and until L192 it read “Insert 0 Excerpts.” `%@` is the count.*
 
@@ -3571,7 +3625,7 @@ These documents were already in date order.
 <!-- END SOURCE: collection.addHighlights.insert.none -->
 
 #### What VoiceOver says for a color
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.color(_:_:) | lines: 364–365 | keys: collection.addHighlights.color.one %1$@ %2$@, collection.addHighlights.color.many %1$@ %2$@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.color(_:_:) | lines: 365–366 | keys: collection.addHighlights.color.one %1$@ %2$@, collection.addHighlights.color.many %1$@ %2$@ | shared: iOS+macOS (single edit point) -->
 
 *The screen shows the color's name and a number. `%2$@` is the name, and `%1$@` how many passages it chooses: “Yellow, 6 passages.”*
 
@@ -3580,7 +3634,7 @@ These documents were already in date order.
 <!-- END SOURCE: collection.addHighlights.color.one %1$@ %2$@ -->
 
 #### What VoiceOver says is chosen
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.chosen(_:) | lines: 372–377 | keys: collection.addHighlights.chosen.none, collection.addHighlights.chosen.one, collection.addHighlights.chosen.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExcerpts.swift | CollectionPassageCopy.chosen(_:) | lines: 373–378 | keys: collection.addHighlights.chosen.none, collection.addHighlights.chosen.one, collection.addHighlights.chosen.many | shared: iOS+macOS (single edit point) -->
 
 *After a color, **Choose All** or **Choose None** has changed what's chosen, since the rows it changed say nothing themselves. `%@` is the count.*
 
@@ -5033,14 +5087,14 @@ This figure only counts the volumes in “%@”. *(A paragraph of its own under 
 ### The document reader's person and term popovers
 
 #### This volume was indexed before the app recorded definitio…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 404–405 | key: glossNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 418–419 | key: glossNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded definitions. To add them, re-index the volume in Settings → Volumes & Storage.
 
 <!-- END SOURCE: glossNotFound.detail.v2 -->
 
 #### This volume was indexed before the app recorded details a…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 394–395 | key: personNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 408–409 | key: personNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded details about people. To add them, re-index the volume in Settings → Volumes & Storage.
 
@@ -5206,7 +5260,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2620–2621 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2607–2608 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -5222,7 +5276,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2688–2688 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2675–2675 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -6265,14 +6319,14 @@ Artifact: drawn from the bundled source-provenance aggregate generated %@. Every
 *Text a reader meets while reading: the missing-volume state, the rail's subject and summary notes, the Related list's pool and off-device captions, the Chronology's footers and its overflow chip's VoiceOver label, the cross-reference graph's banners and help, citation lookup, the notice for a link that only works inside a document, and the line a volume's page in Browse shows when a page link opened it.*
 
 #### This is a “%@” link from inside a FRUS document. It works…
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3927–3928| key: deepLink.inAppOnly %@ -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3929–3930| key: deepLink.inAppOnly %@ -->
 
 This is a “%@” link from inside a FRUS document. It works while reading that document in the app, not on its own.
 
 <!-- END SOURCE: deepLink.inAppOnly %@ -->
 
 #### Alert message — The linked document is in %@, which isn’t downloaded yet.… (macOS)
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 437–438 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 451–452 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
 
 The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.
 
@@ -7090,7 +7144,7 @@ Open Page %@ on history.state.gov
 *A button under the line that says why a page link opened the volume's page (#2107), drawn as a link on the Mac (#2231). It opens the Office of the Historian's page for that printed page, the scan of the page with its documents, in the app's built-in browser. It shows for a volume that isn't downloaded, and for a downloaded volume whose copy prints the page; the site has no page for one the volume doesn't print. `%@` is the page as the link names it.*
 
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1834–1835 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1846–1847 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 
@@ -7098,7 +7152,7 @@ Read mode also enables edge-tap navigation to the previous and next document in 
 
 #### The Research rail’s button, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1859–1859 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1871–1871 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
 
 Research rail
 
@@ -7106,7 +7160,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1613–1614 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1578–1579 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail
 
@@ -7114,7 +7168,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1611–1612 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1576–1577 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail (⌘⇧R)
 
@@ -7122,7 +7176,7 @@ Research rail (⌘⇧R)
 
 #### The button that closes the rail over a narrow window — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 514–515 | key: researchRail.overlay.close.a11y | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 503–504 | key: researchRail.overlay.close.a11y | shared: macOS only -->
 
 Close Research rail
 
@@ -7130,7 +7184,7 @@ Close Research rail
 
 #### The button that closes the rail over a narrow window — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 512–513 | key: researchRail.overlay.close.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 501–502 | key: researchRail.overlay.close.help | shared: macOS only -->
 
 Close Research rail
 
@@ -7138,7 +7192,7 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4726–4727 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4722–4723 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
@@ -7146,7 +7200,7 @@ Show Research Rail
 
 #### The same item while the rail is showing
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4725–4725 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4721–4721 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
 
 Hide Research Rail
 
@@ -7439,21 +7493,21 @@ Showing the most recent %1$@ of %2$@ events.
 <!-- END SOURCE: sessionLog.showing %@ %@ -->
 
 #### Research notes, tags, highlights, and collections you add…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 948–949 | key: research.empty.noDocs.allNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 976–977 | key: research.empty.noDocs.allNotes -->
 
 Research notes, tags, highlights, and collections you add from the document view will appear here.
 
 <!-- END SOURCE: research.empty.noDocs.allNotes -->
 
 #### Notes you write on a document will appear here. A document…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 951–952 | key: research.empty.noDocs.hasNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 979–980 | key: research.empty.noDocs.hasNotes -->
 
 Notes you write on a document will appear here. A document you have only tagged, highlighted, or collected appears under All Research Documents instead.
 
 <!-- END SOURCE: research.empty.noDocs.hasNotes -->
 
 #### No document you have annotated has changed since it was…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 963–964 | key: research.empty.noDocs.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 991–992 | key: research.empty.noDocs.updated -->
 
 No document you have annotated has changed since it was indexed on this device.
 
@@ -7498,7 +7552,7 @@ Your changes to this note have not been saved.
 #### The Mac’s Research Note window, when it holds no note
 *Under “No Note Being Composed”. Few readers meet it: nothing opens the window empty, but macOS can reopen one left open. Until row L169 (your answer 738) it named a Research strip and a Research panel.*
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | the Research Note window | lines: 1760–1761 | key: note.composer.empty.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | the Research Note window | lines: 1762–1763 | key: note.composer.empty.detail | shared: macOS only -->
 
 Open a document, then click Add Note under Notes in its Research rail. To edit a note, click it there.
 
@@ -7975,35 +8029,35 @@ Search the index, browse volumes, paste citations or history.state.gov links, or
 <!-- END SOURCE: collection.editor.addDocuments.footer -->
 
 #### Field prompt — Overrides the document title in the table of contents and…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 466–467 | key: collection.inspector.titleOverride.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 472–473 | key: collection.inspector.titleOverride.caption -->
 
 Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title.
 
 <!-- END SOURCE: collection.inspector.titleOverride.caption -->
 
 #### Field caption — Prints under your title, above the words As published…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 499–500 | key: collection.inspector.dateLine.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 505–506 | key: collection.inspector.dateLine.caption -->
 
 Prints under your title, above the words As published: and the volume’s own heading and dateline.
 
 <!-- END SOURCE: collection.inspector.dateLine.caption -->
 
 #### Field caption — Not printed: a date line prints only under a title of yours…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 501–502 | key: collection.inspector.dateLine.withoutTitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 507–508 | key: collection.inspector.dateLine.withoutTitle -->
 
 Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 701–702 | key: collection.inspector.note.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 707–708 | key: collection.inspector.note.selectionCaption -->
 
 Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 818–819 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 824–825 | key: collection.inspector.highlight.selectionCaption -->
 
 Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -8011,7 +8065,7 @@ Selected passages are included when highlights apply to this document. Unselecti
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 969–970 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 975–976 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -8019,7 +8073,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 1012–1013 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 1018–1019 | key: collection.inspector.overrides.caption.v2 -->
 
 “Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
@@ -8027,21 +8081,21 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1036–1037 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1042–1043 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1176–1177 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1182–1183 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1302–1303 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1308–1309 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
@@ -8093,14 +8147,14 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 689–690 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 692–693 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 
 <!-- END SOURCE: collection.headnote.missing -->
 
 #### Volume not on this server — citation only (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 646–647 | key: collection.preview.volumeNotDownloaded.server -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 649–650 | key: collection.preview.volumeNotDownloaded.server -->
 
 *The note on a citation-only card in a collection's preview where the host keeps its volumes on a server, as the web edition does, in place of the app's “Volume not downloaded — citation only” (`collection.preview.volumeNotDownloaded`). An export prints no such card. The app never prints it.*
 
@@ -8260,7 +8314,7 @@ Its settings in this collection go with it, on your other devices too once they 
 <!-- END SOURCE: collection.entry.delete.confirm.message.settings -->
 
 #### Delete Section — the alert’s message
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1565–1572 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1566–1573 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
 
 **None:** Deletes this heading. It contains no entries.
 

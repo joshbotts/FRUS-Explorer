@@ -1139,6 +1139,8 @@ extension SyncedPreferences {
         defaultDocumentModeRaw = record.defaultDocumentModeRaw
         researchLoggingEnabled = record.researchLoggingEnabled
         listOrderJSON = record.listOrderJSON
+        // The plan resolved a file that couldn't carry the names to the library's, or to none.
+        highlightNamesJSON = record.highlightNamesJSON ?? ""
         createdAt = record.createdAt
         updatedAt = record.updatedAt
     }

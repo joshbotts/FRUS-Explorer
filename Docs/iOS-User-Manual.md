@@ -107,7 +107,7 @@ Fifteen minutes, one document, most of the core workflow. This walkthrough assum
 
 2. **Read without clutter.** The document toolbar carries two controls: **Find in Document** (a magnifying glass) and the **Research-rail toggle** (a `doc.text.magnifyingglass` button). On iPad a new install opens a document with the rail already showing beside the text; tap the toggle to hide it. With the rail hidden you are in **Read mode** — a clean page, where tapping near the left or right screen edge turns to the previous or next document in the volume, like paging through a book (Section 4.4). With the rail showing on an iPad, a bar under the text does the same.
 
-3. **Highlight a passage.** Select a sentence with your finger or Apple Pencil. The edit menu that appears beside the selection begins with four **color dots**. Tap one and the passage is highlighted in that color, permanently and across your devices. There is no separate highlight mode to enter or leave.
+3. **Highlight a passage.** Select a sentence with your finger or Apple Pencil. The edit menu that appears beside the selection begins with two **color dots**, for the colors you used last, and **Highlight**, which lists all seven. Tap one and the passage is highlighted in that color, permanently and across your devices. There is no separate highlight mode to enter or leave.
 
 4. **Attach a note.** With text selected, choose **Note** from the same menu — if it is not on the menu's first page, tap **›** to reach it — and type a thought. The note is saved to this document, filed under your active project, and searchable later.
 
@@ -170,12 +170,13 @@ The rail header's **ⓘ** button opens a **Document tools** popover explaining e
 
 Select any passage in the document body and the edit menu that appears beside it begins with FRUS Explorer's own actions, ahead of the system's (Copy, Look Up, Translate and the rest):
 
-- Four **color dots** — tap one to highlight the selection in that color (Section 9.1).
+- Two **color dots**, for the colors you used last — tap one to highlight the selection in that color (Section 9.1).
+- **Highlight** — all seven colors, by name.
 - **Excerpt** — capture the selection as a verbatim quotation into a collection (Section 12.4).
 - **Look Up in NARA** — run a NARA Catalog lookup on the selected text (Section 14.2). The system's own **Look Up**, later in the menu, is the dictionary.
 - **Note** — attach a research note (Section 9.2).
 
-The menu shows as many of its items as fit and puts the rest behind **›**; how many fit depends on the device and the text size. Choosing one of these actions clears the selection. VoiceOver reads each dot by its name, such as "Highlight Yellow".
+The menu shows as many of its items as fit and puts the rest behind **›**; how many fit depends on the device and the text size. Choosing one of these actions clears the selection. VoiceOver reads each dot by its name, such as "Highlight Yellow," or "Highlight as Policy, blue" for a color you've named.
 
 For a selection inside a footnote, the app's actions in the menu are only Look Up in NARA and Note. A list's own heading and the numbers the volume printed beside its items — **SUBJECT**, **PARTICIPANTS:**, **(1)**, **a.** — are drawn on the page but are not part of the text a highlight is anchored to: a selection that starts on one begins at the item's first word, one that ends on one stops just before that item, and a highlight or excerpt of numbered paragraphs keeps their words without the numbers. A table's caption — the title or units line the volume printed above it, such as *Millions of Dollars* — works the same way: a selection that starts on it begins at the table's first cell, and one that ends on it stops just before the table. A footnote's mark in the text works the same way: a selection that ends on one ends where the mark stands, keeping the color dots and **Excerpt**, and its highlight or excerpt holds the words before the mark without the note's number; a selection that starts on one begins at the word after it. A passage that ends at a mark still prints that note when a collection prints *Selected passages* (Section 12.7).
 
@@ -202,7 +203,7 @@ On iPad, FRUS Explorer is a genuinely multi-window app — the closest the iPad 
 
 ### 4.6 Hardware Keyboard, Trackpad, and Apple Pencil
 
-FRUS Explorer adds two menus to the iPadOS menu bar, its five tabs to **View**, and its guides to **Help**. With a keyboard attached their shortcuts also appear when you hold **⌘**. **Document** holds **Previous Document** (⌥⌘↑) and **Next Document** (⌥⌘↓), which turn the page whether or not the rail is open or Edge-Tap Page Turn is on; **Add Note…** (⌘⇧N); **Highlight Selection**, a submenu of the four colors with Yellow on ⌘⇧H; and **Show Research Rail** (⌘⇧R), which reads **Hide Research Rail** while the rail is showing. They act on the document on screen and are dimmed when none is open. **Find** holds **Find in Document** (⌘F), **Search** (⌥⌘F), which opens the Search tab with the cursor in its field, and **Search Tips…**.
+FRUS Explorer adds two menus to the iPadOS menu bar, its five tabs to **View**, and its guides to **Help**. With a keyboard attached their shortcuts also appear when you hold **⌘**. **Document** holds **Previous Document** (⌥⌘↑) and **Next Document** (⌥⌘↓), which turn the page whether or not the rail is open or Edge-Tap Page Turn is on; **Add Note…** (⌘⇧N); **Highlight Selection**, a submenu of the seven colors by name, with ⌘⇧H on the one you used last; and **Show Research Rail** (⌘⇧R), which reads **Hide Research Rail** while the rail is showing. They act on the document on screen and are dimmed when none is open. **Find** holds **Find in Document** (⌘F), **Search** (⌥⌘F), which opens the Search tab with the cursor in its field, and **Search Tips…**.
 
 **View** holds **Browse** (⌘1), **Search** (⌘2), **Research** (⌘3), **Collections** (⌘4), and **Settings** (⌘5). They act on the window in front, and are dimmed in a document's or a tool's window, which has no tabs.
 
@@ -977,11 +978,17 @@ Your annotations are a personal layer of analysis over the primary sources — a
 
 ### 9.1 Highlights
 
-Select a passage (finger or Apple Pencil) and tap one of the four **color dots** at the start of the edit menu — yellow, green, blue, or pink. The highlight appears immediately as a colored overlay in the text. There is no highlight mode to enter; selection *is* the gesture. Highlights survive re-renders and display-preference changes because their positions are tracked by stable text offsets, not on-screen coordinates.
+Select a passage (finger or Apple Pencil) and tap a **color dot** at the start of the edit menu, or **Highlight** for all seven colors: yellow, green, blue, pink, purple, teal, and gray. The highlight appears immediately as a colored overlay in the text. There is no highlight mode to enter; selection *is* the gesture. Highlights survive re-renders and display-preference changes because their positions are tracked by stable text offsets, not on-screen coordinates.
 
-Many researchers assign meanings to the colors — evidence for chapter 2 in yellow, historiographic leads in green — and the Research tab's **By Highlight** grouping (9.4) then works as a filing system. Highlights on a document can later be annotated inline in exports, or frozen as quotable **excerpts** in a collection (Section 12.4).
+Many researchers assign meanings to the colors — evidence for chapter 2 in yellow, historiographic leads in green. Give a color a name of your own, such as *Policy*, and the app shows it in place of the color's own: in the **Highlight** list, under **By Highlight** in the Research tab (9.4), and in **Add Highlighted Passages…** (12.4). Touch and hold the color under **By Highlight** and choose **Rename**, or open **Settings → Research → Highlight Colors**, which lists all seven. To go back to the color's own name, clear the field. There's one set of names for the whole app, and it syncs to your other devices. Exports don't print the names.
 
-To remove a highlight, tap it: a **Remove Highlight** confirmation asks before deleting it, and **Remove** deletes it. A highlight a correction has left in amber does not answer a tap; remove it from the review sheet instead (below). To attach a note to a passage you have just highlighted, use **Add Note to Highlight**, which appears in the rail's **Notes** accordion right after the highlight is made (on iPhone, open the rail first); **Note** in the edit menu makes a note on the document as a whole instead.
+If some of the colors look alike to you, turn on **Differentiate Without Color** in iOS's Settings, under **Accessibility → Display & Text Size**. Each color but gray then has a line of its own under the words: thin for yellow, dashed for green, dotted for blue, wavy for pink, double for purple, and thick for teal.
+
+A device with an earlier version of the app shows no color on a passage in purple, teal, or gray, and its lists count the passage as yellow. Nothing is lost: the color is there again once you update the app on that device.
+
+Highlights on a document can later be annotated inline in exports, or frozen as quotable **excerpts** in a collection (Section 12.4).
+
+Tap a highlight to see its color's name. Tap another dot to move the passage to that color, or tap **Remove Highlight** to delete the highlight. A highlight a correction has left in amber does not answer a tap; remove it from the review sheet instead (below). To attach a note to a passage you have just highlighted, use **Add Note to Highlight**, which appears in the rail's **Notes** accordion right after the highlight is made (on iPhone, open the rail first); **Note** in the edit menu makes a note on the document as a whole instead.
 
 **When a volume is corrected.** The Office of the Historian revises volumes after publication, and FRUS Explorer compares every document against the copy it indexed before. If a document you have marked was corrected, a banner appears at the top of it saying whether the text itself changed or only the footnotes, source note, or heading, and highlights made against the older text show in amber. The banner's **Review…** button opens a sheet for that document.
 
@@ -1026,7 +1033,7 @@ The **Research** tab is the single workspace for everything you've marked. Its r
 - **History** — everything you've *read*, as opposed to marked up (9.5)
 - **By Collection** — documents grouped by the collections containing them
 - **By Tag** — grouped by your tags
-- **By Highlight** — grouped by which highlight colors appear in them
+- **By Highlight** — grouped by which highlight colors appear in them, under your names for the colors. In a color's list, a document's passages in that color come first
 - **Changed by an update** — the documents you have marked that a corrected volume has since changed, and that you have not yet reviewed (9.1). The row appears only when there is something waiting.
 
 Touch and hold a collection or a tag for its Word Cloud, or to save its documents as a working corpus (Section 7.9).
@@ -1238,7 +1245,7 @@ The settings under the templates:
 - **Footnotes** and **Archival source note** — two independent toggles. With both on, a document's source note prints once: among the footnotes where the volume prints it as a note on the heading (the volumes from 1955 on), and as the **Source:** line after the text where it leads the document unnumbered (the earlier volumes). With **Footnotes** off, the numbers the volume prints for its notes stay in the text as plain numbers, so a reader knows a note is there; the mark the app draws for a note the volume printed unnumbered goes with the note.
 - **See also** — the collection-wide default for the *See also* line (12.6): on, each document lists the documents it cites that are also in the collection, unless its section or the document turns it off.
 - **Research notes** — notes render below each document's body (deselect individual notes in the inspector).
-- **Highlights in body** — annotates your highlights inline: colored `<mark>` spans in HTML, background shading in PDF, highlighted runs in DOCX (whose limited palette renders blue as cyan and pink as magenta). Available while **Body depth** is *Full document*, or *Selected passages*, where it says only whether the passages print in their colors.
+- **Highlights in body** — annotates your highlights inline, in the colors they have in the reader: colored `<mark>` spans in HTML, and background shading in PDF and Word. Available while **Body depth** is *Full document*, or *Selected passages*, where it says only whether the passages print in their colors.
 - **Headnotes** — the collection-wide default for the Key takeaway cards (12.6).
 
 Under a setting that sections or documents set for themselves, a button says how many — *2 set their own* — and opens the list of them, each with its value; choose any, and **Clear** returns them to following. Step 1 ends with **Next: Apparatus**.
@@ -1659,6 +1666,7 @@ The **Settings** tab opens with your iCloud sync status — when sync has a prob
 | **Library** | **Volumes & Storage** | The whole corpus on your device: what you have, what to add, what it costs, and the search index (17.2) |
 | **Research** | **Projects** | Active-project picker, Project Home, and the management list (Section 10). **Reorder** (or a long-press ▸ **Move to Top** / **Move Up** / **Move Down**) sets the order, which is also the order of the Active Project picker, the project switcher, and the note editor's project list |
 | | **Tags** | Create, rename, merge, delete — each row shows what's attached before you delete, and a merge moves its notes, documents, and saved searches to the tag you keep. **Reorder** (or a long-press ▸ **Move to Top** / **Move Up** / **Move Down**) sets the order, which is also the order of your tags in the note editor, the document tag picker, and Search |
+| | **Highlight Colors** | A name of your own for each of the seven highlight colors (Section 9.1) |
 | | **Volume Scopes** | Named, reusable volume sets (17.3) |
 | | **Working Corpora** | Your saved fixed document sets, each row showing local coverage and how it was captured (Section 7.9) |
 | | **Summarization** | Apple Intelligence availability, prompts, and background batch runs (Section 13) |
@@ -1802,7 +1810,8 @@ Ready-made demonstrations that need nothing but the app and a screen:
 
 | To do this… | Go here |
 |-------------|---------|
-| Highlight a passage | Select text → a color dot in the edit menu |
+| Highlight a passage | Select text → a color dot, or **Highlight**, in the edit menu |
+| Name a highlight color | **Settings → Research → Highlight Colors** |
 | Write a note on the document you're reading | Select text → **Note** in the edit menu, or Research rail → **Notes** accordion → **Add Note** |
 | Attach a note to a highlighted passage | Highlight it, then Research rail → **Notes** accordion → **Add Note to Highlight** |
 | Capture a quotation for a collection | Select text → **Excerpt** in the edit menu |

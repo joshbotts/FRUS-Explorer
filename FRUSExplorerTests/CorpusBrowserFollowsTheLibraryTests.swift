@@ -1487,6 +1487,9 @@ private final class HostedPage {
     /// The kind of thing that is presented over the page, for a failure to name.
     var presented: String { window?.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing" }
 
+    /// The size that what is presented over the page asks for, or `nil` where nothing is.
+    var presentedSize: CGSize? { window?.rootViewController?.presentedViewController?.preferredContentSize }
+
     /// What the popover over the page points at, in the window's points, or `nil` where there is no popover.
     var popoverAnchor: CGRect? {
         guard let window, let popover = window.rootViewController?.presentedViewController?.popoverPresentationController
@@ -1904,21 +1907,23 @@ struct UnlistedCrossReferenceTests {
 
 // MARK: - RemovalQuestionTests
 
-/// The question before a note or a highlight is deleted points at what the reader is asked about (L173, the owner's
-/// answer 794).
+/// The question before a note or a highlight is deleted, and the card that a tap on a highlight opens, point at what they're
+/// about (L173, the owner's answer 794).
 ///
 /// On iPhone and iPad a confirmation is a popover, whose arrow points at the view that carries it (#1357). These three
 /// hung on the whole page or sheet, so the arrow pointed at no note and at no highlight. A highlight has no button of
-/// its own, so the reader's question hangs on a clear view laid over the letter that was tapped, and its place comes
-/// from the page. The other two hang on the note's row and on the highlight's own **Remove…**.
+/// its own, so what a tap on it opens hangs on a clear view laid over the letter that was tapped, and its place comes
+/// from the page. It was a question until row L207, and has been the highlight's card since (`HighlightCard`, answer 1063).
+/// The other two hang on the note's row and on the highlight's own **Remove…**.
 ///
 /// The reader's page is read, highlighted and tapped here as it runs, and the place is the one UIKit was given for the
-/// popover. Nothing here can press a context menu or a button, so the other two are read from their source. All three
-/// were looked at on an iPhone and an iPad.
+/// popover. Nothing here can press a context menu or a button, so the other two are read from their source, and what the
+/// card's buttons do is the UI suite's (`SelectionEditMenuTests`). All three were looked at on an iPhone and an iPad.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
-@Suite("The question before a deletion points at what it's about (answer 794)")
+///   1.1 — L207: a tap on a highlight opens its card, where it asked whether to remove it
+@Suite("The question before a deletion, and a highlight's card, point at what they're about (answer 794)")
 @MainActor
 struct RemovalQuestionTests {
 
@@ -1998,8 +2003,8 @@ struct RemovalQuestionTests {
             """)
     }
 
-    @Test("Remove Highlight points at the letter that was tapped, wherever the page is", arguments: readings)
-    func theQuestionPointsAtTheHighlight(on reading: Reading) async throws {
+    @Test("A highlight's card points at the letter that was tapped, wherever the page is", arguments: readings)
+    func theCardPointsAtTheHighlight(on reading: Reading) async throws {
         try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
             let text = (1...40).map { p in (1...30).map { String(format: "p%02dw%02d", p, $0) }.joined(separator: " ") }
                 .joined(separator: "</p><p>")
@@ -2042,10 +2047,13 @@ struct RemovalQuestionTests {
                     && anchor.minX > word.minX - 1 && anchor.maxX < word.maxX + 1
             }
             #expect(pointsAtTheWord, """
-                the word is at \(word), and the question points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
+                the word is at \(word), and the card points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
                 \(page.presented)
                 """)
-            #expect(page.alert?.title == "Remove Highlight")
+            // The card and no question: seven places of 44 points and its margins, on every screen that has the room.
+            #expect(page.alert == nil, "a tap on a highlight asks a question again: \(page.alert?.title ?? "")")
+            #expect(await eventually(timeout: .seconds(5)) { page.presentedSize?.width == 332 },
+                    "what the tap opened is \(page.presentedSize.map { "\($0)" } ?? "nothing")")
             #expect(await page.dismissPresented())
             _ = await page.close()
         }
@@ -2649,7 +2657,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
     func theMacsAlertForAnUnlistedVolume() throws {
         let page = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
         let start = try #require(page.range(of: "presenting: crossRefDownloadVolumeId ) { volumeId in"))
-        let end = try #require(page.range(of: ".alert(", range: start.upperBound..<page.endIndex))
+        // It's the last thing in its view, since a highlight's question became a card of its own (L207).
+        let end = try #require(page.range(of: "// MARK: - WebKit document view", range: start.upperBound..<page.endIndex))
         let alert = page[start.upperBound..<end.lowerBound]
         #expect(alert.contains("""
             if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) { \

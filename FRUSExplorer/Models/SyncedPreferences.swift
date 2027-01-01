@@ -32,6 +32,8 @@ import SwiftData
 /// Version history:
 ///   1.0 — Optional iCloud settings sync
 ///   1.1 — #1275: `listOrderJSON`, the reader's own order for the tag and project lists
+///   1.2 — 2026-12-31 (row L207; the owner's answers 963 and 1061): `highlightNamesJSON`, what the reader calls the
+///          highlight colors; and ``canonical(in:create:)``, from `ListOrderPreferences`, which both read the record by
 @Model
 final class SyncedPreferences {
 
@@ -85,6 +87,51 @@ final class SyncedPreferences {
     /// newcomers at the end.
     var listOrderJSON: String = ""
 
+    /// What the reader calls the highlight colors, as JSON: `{"blue": "Policy"}`, by the words that a highlight stores for its
+    /// color (row L207). Empty where they have given none. ``HighlightColorNames`` reads and writes it.
+    ///
+    /// Here for the reason that ``listOrderJSON`` is: what a set of passages is for belongs to the research and not to the
+    /// iPad, so it follows the reader to their other devices, whether or not they sync their settings.
+    ///
+    /// > Important: A field of the version after 1.1.1's one deploy to Production, with L193's
+    /// > `CD_Collection.CD_numbersDocuments` (`CloudKitSchemaInventory.identifiersAwaitingDeploy`).
+    var highlightNamesJSON: String = ""
+
     /// Creates an empty preferences record with default values.
     init() {}
+}
+
+// MARK: - The one record
+
+extension SyncedPreferences {
+
+    /// The one preferences record: the earliest made, so that two devices that each made one before syncing agree on which
+    /// is real.
+    ///
+    /// The same RULE as `SettingsSyncCoordinator.resolveCanonical`, but not the same behaviour — that
+    /// one also deletes the duplicates it passes over, which is its job as the sync owner and not
+    /// this one's. Reading a list's order, or a color's name, is not the moment to delete a record.
+    ///
+    /// - Parameters:
+    ///   - context: The SwiftData context holding the record.
+    ///   - create: Whether to make one where there is none.
+    /// - Returns: The record, or `nil` where there is none and none was to be made.
+    @MainActor
+    static func canonical(in context: ModelContext, create: Bool) -> SyncedPreferences? {
+        let descriptor = FetchDescriptor<SyncedPreferences>(sortBy: [SortDescriptor(\.createdAt)])
+        if let existing = (try? context.fetch(descriptor))?.first { return existing }
+        guard create else { return nil }
+        // **Seeded from this device's own settings, not left at type defaults.**
+        // `SettingsSyncCoordinator` decides between seeding the cloud and adopting from it purely on
+        // whether a record EXISTS: enabling "Sync Settings Across Devices" pulls when one does and
+        // pushes when it does not. Before the lists' order, the only creator was that coordinator, always
+        // under the reader's explicit opt-in. A reorder is not that opt-in, nor is a color's name — so a record
+        // minted here at stock defaults would silently convert the reader's next "turn sync on" from "publish my
+        // settings" into "adopt these blanks", overwriting their word-cloud thresholds, stop lists
+        // and research-logging switch with type defaults. Seeding makes the adopt a no-op instead.
+        let fresh = SyncedPreferences()
+        SettingsSyncCoordinator.seedFromDeviceDefaults(fresh)
+        context.insert(fresh)
+        return fresh
+    }
 }

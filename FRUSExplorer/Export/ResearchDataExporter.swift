@@ -53,6 +53,7 @@ import SQLite3
 ///          with their count in **Contents**
 ///   2.0 — 2026-12-31 (row L195, the owner's answer 1038): `appendixFiles(of:)`, the query log's two files, whose CSV begins with
 ///          the mark that Excel needs
+///   2.1 — 2026-12-31 (row L207): the names of the highlight colors, with the synced preferences (version 9)
 @MainActor
 enum ResearchDataExporter {
 
@@ -869,7 +870,8 @@ extension SyncedPreferencesExport {
             citationStyleRaw: preferences.citationStyleRaw,
             defaultDocumentModeRaw: preferences.defaultDocumentModeRaw,
             researchLoggingEnabled: preferences.researchLoggingEnabled,
-            listOrderJSON: preferences.listOrderJSON
+            listOrderJSON: preferences.listOrderJSON,
+            highlightNamesJSON: preferences.highlightNamesJSON
         )
     }
 }

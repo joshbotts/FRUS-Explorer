@@ -188,6 +188,9 @@ import SourceNoteKit
 ///          stylesheet is what it was
 ///   1.23 — L193 (L191's finding 9): on a collection's page a table stands in a box that scrolls sideways (`boxesTables`).
 ///          The reader's default writes what it wrote
+///   1.24 — 2026-12-31 (row L207; the owner's answer 1062): `highlightCSS` paints the seven colors as the reader's page
+///          does (`HighlightColor.tint`), where it had four of its own, each paler than the reader's, and draws all text
+///          inside a highlight in the highlight's text colour, where it did so for links alone. The markup is unchanged
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -872,18 +875,18 @@ public struct FRUSRenderNodeHTMLSerializer {
         openTagName(tag) == name && !isSelfClosing(tag)
     }
 
-    /// CSS for the export's highlight colours. Embed in the export stylesheet.
-    public static let highlightCSS = """
-    mark.hl-yellow   { background: rgba(255,230, 50,0.45); color: inherit; }
-    mark.hl-green    { background: rgba( 80,200, 80,0.35); color: inherit; }
-    mark.hl-blue     { background: rgba( 80,150,240,0.35); color: inherit; }
-    mark.hl-pink     { background: rgba(240, 80,160,0.30); color: inherit; }
-    /* #1602: a link inside a highlight is drawn in the highlight's text colour, whichever of the
-       two is the outer element. Over these tints a link's own colour is as low as 3.72:1 (a
-       person's name on pink). It keeps its underline. */
-    mark.hl-yellow a, mark.hl-green a, mark.hl-blue a, mark.hl-pink a,
-    a mark.hl-yellow, a mark.hl-green, a mark.hl-blue, a mark.hl-pink { color: var(--color-highlight-text, rgb(0,0,0)); }
-    """
+    /// CSS for the export's highlight colours, each the reader's own (`HighlightColor.tint`). Embed in the export stylesheet,
+    /// after ``ReaderPage/documentCSS``, whose text colours its last rule stands over.
+    ///
+    /// It paints the elements that ``injectHighlights(into:highlights:)`` writes, `<mark class="hl-{color}">`.
+    public static let highlightCSS: String = (HighlightColor.allCases.map {
+        "mark.hl-\($0.rawValue) { background: \($0.tint.css); }"
+    } + ["""
+    /* #1602, L207: all text inside a highlight is drawn in the highlight's text colour, as the reader's
+       page draws it. Over these tints a link's own colour is as low as 2.47:1 (a person's name on
+       purple), and a dateline's 4.34:1. A link keeps its underline. */
+    mark[class^="hl-"], mark[class^="hl-"] * { color: var(--color-highlight-text, rgb(0,0,0)); }
+    """]).joined(separator: "\n")
 
     /// Renders a traditional numbered footnote section for visible display below
     /// the document body. This section is outside `.frus-document` and therefore

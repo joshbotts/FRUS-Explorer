@@ -724,6 +724,16 @@ what they mean.
 - **`archival-analytics`, in both folders, stands:** it ranks named collections. The names on the chart are the ranking of central files', which no
   capture shows.
 - **No capture shows Flows or the Network,** where the other changes are.
+### Stale since L207 (2026-12-31)
+
+Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
+answers 963 and 1061). It looked at every capture that shows Settings' list, a highlight, or a selection.
+
+- **`macos/settings-working-corpora-combine`,** whose list of pages lacks the new one. It's stale since 1.1.1 already, for its menu, so one
+  retake answers both.
+- **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
+  three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
+- **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
 
 ### The three placeholders
 

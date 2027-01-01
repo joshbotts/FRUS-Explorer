@@ -76,7 +76,8 @@ import Foundation
 ///          build has shipped, each optional on its record. L47 adds `collectionTemplates`, the templates the reader
 ///          saved with Save as Template… (decision 195), to version 8, defaulting to empty in the tolerant decoder
 ///   9.0 — L193: whether a collection numbers its documents itself, optional on its record, so version-8-and-earlier files
-///          still decode. Version 8 shipped with 1.1
+///          still decode. Version 8 shipped with 1.1. L207 adds the names a reader gave the highlight colors to version 9,
+///          which no build has shipped, optional on the synced preferences' record
 public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
 
     /// Schema version of this export. See `ResearchDataEnvelope.currentFormatVersion`.
@@ -1473,7 +1474,7 @@ public struct ProjectLeadEntryExport: Codable, Equatable, Sendable {
 // MARK: - SyncedPreferencesExport
 
 /// Export DTO mirroring `SyncedPreferences` — the settings that sync across the researcher's
-/// devices (format version 7). The three JSON lists are exported as the strings the app stores.
+/// devices (format version 7). The JSON texts are exported as the strings the app stores.
 public struct SyncedPreferencesExport: Codable, Equatable, Sendable {
     public var createdAt: Date
     public var updatedAt: Date
@@ -1488,6 +1489,9 @@ public struct SyncedPreferencesExport: Codable, Equatable, Sendable {
     public var defaultDocumentModeRaw: String
     public var researchLoggingEnabled: Bool
     public var listOrderJSON: String
+    /// The names the reader gave the highlight colors, as `{"blue": "Policy"}`, by `HighlightColor`'s words (format version
+    /// 9, L207), or an empty text for none. Optional so a version-8 file still decodes; a file at version 9 always carries it.
+    public var highlightNamesJSON: String?
 
     /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
     public init(
@@ -1503,7 +1507,8 @@ public struct SyncedPreferencesExport: Codable, Equatable, Sendable {
         citationStyleRaw: String,
         defaultDocumentModeRaw: String,
         researchLoggingEnabled: Bool,
-        listOrderJSON: String
+        listOrderJSON: String,
+        highlightNamesJSON: String? = nil
     ) {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -1518,6 +1523,7 @@ public struct SyncedPreferencesExport: Codable, Equatable, Sendable {
         self.defaultDocumentModeRaw = defaultDocumentModeRaw
         self.researchLoggingEnabled = researchLoggingEnabled
         self.listOrderJSON = listOrderJSON
+        self.highlightNamesJSON = highlightNamesJSON
     }
 }
 
@@ -1553,7 +1559,8 @@ extension ResearchDataEnvelope {
     /// collection's page break between documents and its Word page numbers. The bump to 9 (L193) carries whether a
     /// collection numbers its documents: `false` on a v9 collection means it doesn't, where a v8 file could not say, and an
     /// import from one keeps the library's value. No build has shipped a v9 file, so a later row of the version after 1.1.1
-    /// adds its fields to it.)
+    /// adds its fields to it, as L207 adds the names of the highlight colors: an empty text on a v9 record means that the
+    /// reader gave none.)
     ///
     /// Declared here, beside the envelope, since FRUS Explorer Light moved the envelope into
     /// FRUSCoreKit; the app's `ResearchDataExporter.currentFormatVersion` is this value.

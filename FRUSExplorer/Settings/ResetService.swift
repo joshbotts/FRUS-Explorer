@@ -259,7 +259,10 @@ enum ResetInventory {
     ///
     /// `SyncedPreferences` mirrors device settings — word-cloud tuning, citation style, default
     /// document mode, the research-logging toggle, and the user's own custom stopword lists — to
-    /// iCloud. It is retained because deleting it here would not achieve what it appears to:
+    /// iCloud, and holds two that no device setting mirrors: the reader's order for their lists, and
+    /// their names for the highlight colors (row L207), which stay as the stopword lists do, since the
+    /// screen says that the app's preferences are kept. It is retained because deleting it here would
+    /// not achieve what it appears to:
     /// `ResetService.resetLocalData` clears volumes, the index and caches but **not** the
     /// `@AppStorage` keys these values mirror, so the local copies would immediately re-publish a
     /// fresh record. Erasing preferences honestly means clearing the local defaults too, which is

@@ -56,6 +56,10 @@ import Crypto
 ///   1.9 — L146 (#2274, #2275): the heads are re-pinned for the classification chip, which wraps at
 ///          its note's size, and `.visually-hidden`, whose words a test holds hidden on paper as on
 ///          screen; and a rule may not fade its text with `opacity`, which the colour test can't see
+///   1.10 — L207: the heads are re-pinned for the highlights' purple, teal and gray; each highlight's tint
+///          is the one every export paints with (`HighlightColor.tint`); the lines for a reader who can't
+///          go by color are one of a kind each; and an export draws all text in a highlight in the highlight's
+///          text colour
 @Suite("FRUSCoreKit — the reader's page")
 struct ReaderPageTests {
 
@@ -140,15 +144,20 @@ struct ReaderPageTests {
     ///   changed: the stylesheet's diff from v2 at `5455d98a` is those two blocks alone, and v2's heads were the
     ///   R6a pins. `theHiddenWordsStayHiddenOnPaper` below says what the new rule must be, and
     ///   `ClassificationChipRenderTests` (Xcode's alone) what WebKit draws by both.
+    /// - L207 re-pinned them for the three highlight colours it adds (the owner's answer 963): the stylesheet
+    ///   gains `::highlight(frus-purple)`, `(frus-teal)` and `(frus-gray)`, one line each, between pink's and
+    ///   the amber of a stale one. Each head grew by 330 bytes, all of them those three lines; no variable
+    ///   and no other rule changed. The lines under the words are no part of the head
+    ///   (`theLinesAreNoPartOfThePage`).
     static let heads: [String: (sha256: String, bytes: Int)] = [
-        "light small": ("a557c4ea8b99333f6afb2600e9f15c6c7426790634f2ac5e6731ac900a79405d", 24559),
-        "light medium": ("774b503fe773868503703af36f7e17683e76870b1b34a329c1f845fab1464242", 24560),
-        "light large": ("91c0505e0185e2a6b85701df5e4d1eeff3ef603a1a7b858f9c80e7447f842cbe", 24560),
-        "light extraLarge": ("26bb51b79d3f84ef10eb5806bd4467fdf5c18d925d0ad2b99f12f8fd8c08250a", 24560),
-        "dark small": ("5540b0fd182baa46a94e92189471e37d5acaa8f1a5ab797495354eb5eba07b72", 24589),
-        "dark medium": ("720b9e187fd46273de0b00704114176401fa9495d0db5f3d29548e3157ed2c96", 24590),
-        "dark large": ("b1a0dee7999066a3d838d16002f1df85f3568be973377744822513f098ebab5f", 24590),
-        "dark extraLarge": ("9932774e031685594344027d26f0c14e17ce27529f0321d1cc206955fa15ed60", 24590),
+        "light small": ("2da958b1d15097b838c154cb81d9ce5ad17b4ac38815d0573d5198b059c3a75e", 24889),
+        "light medium": ("577e3cae6962aed7769caedf6b83ca8b5b7dce025179a704b0ff80e674b267b7", 24890),
+        "light large": ("c1d8fd3b2bea720f47f5c8db84395616fdacc6746518b2ed5fca7d9f150b0b72", 24890),
+        "light extraLarge": ("6d5eb8a9947cb7b40bda2ba54181de5d53875bd46a2c0a383fa45a243abe3913", 24890),
+        "dark small": ("d5235ad6951c8f9f12e7f9128275617ede03429159c6a8f368153b4fea457d83", 24919),
+        "dark medium": ("8280b6e5e931cb0c740d0426ed804fb199191c3b99b5aee3eab8a4e13eab2a96", 24920),
+        "dark large": ("d6ac0c041aa55ab06217df1bde68a6a4cc47b951eb1a91b25eba7fb6ee753928", 24920),
+        "dark extraLarge": ("3c761ff213634b575a1b937af50bcfc4f5bc8d0980f206bfc987eaac7e6bd78a", 24920),
     ]
 
     /// `frus1946v01/d587`, whose three figures name images.
@@ -432,9 +441,9 @@ struct ReaderPageTests {
         return (page, note.over(page))
     }
 
-    /// The reader's highlight rules, `::highlight(frus-…)`: each one's name and declarations.
-    private static var highlightRules: [(name: String, declarations: [String: String])] {
-        rules(in: ReaderPage.documentCSS).compactMap { rule in
+    /// The `::highlight(frus-…)` rules of `css`: each one's name and declarations.
+    private static func highlightRules(in css: String) -> [(name: String, declarations: [String: String])] {
+        rules(in: css).compactMap { rule in
             guard rule.selectors.count == 1, let selector = rule.selectors.first,
                   selector.hasPrefix("::highlight("), selector.hasSuffix(")") else { return nil }
             return (String(selector.dropFirst("::highlight(".count).dropLast()), rule.declarations)
@@ -443,8 +452,8 @@ struct ReaderPageTests {
 
     @Test("Text inside a highlight is drawn in the highlight text colour, at least 4.5:1 over every tint, on the page and in an editorial note")
     func textInsideAHighlightMeetsAA() throws {
-        let rules = Self.highlightRules
-        #expect(rules.map(\.name) == ["frus-yellow", "frus-green", "frus-blue", "frus-pink", "frus-stale"])
+        let rules = Self.highlightRules(in: ReaderPage.documentCSS)
+        #expect(rules.map(\.name) == HighlightColor.allCases.map { "frus-\($0.rawValue)" } + ["frus-stale"])
         var measured = 0
         var lowest = Double.infinity
         for appearance in ReaderAppearance.allCases {
@@ -474,14 +483,57 @@ struct ReaderPageTests {
                 let onPage = tint.over(grounds.page)
                 if accent.over(onPage).contrast(with: onPage) < 4.5 { linkUnder += 1 }
             }
-            // Four of the five tints in each palette put a link's own colour under 4.5:1 (all but
-            // yellow in light, where it is 4.77; all five in dark). If this stops being true the
-            // tints have changed, and the rule above may no longer be needed.
-            #expect(linkUnder >= 4, "\(appearance): a link's own colour is under 4.5:1 on \(linkUnder) tints")
+            // Seven of the eight tints in each palette put a link's own colour under 4.5:1 (all but
+            // yellow in light, where it is 4.77, and all but purple in dark, where it is 4.62). If this
+            // stops being true the tints have changed, and the rule above may no longer be needed.
+            #expect(linkUnder == 7, "\(appearance): a link's own colour is under 4.5:1 on \(linkUnder) tints")
         }
-        #expect(measured == 20, "two palettes, five tints, two grounds")
+        #expect(measured == 32, "two palettes, eight tints, two grounds")
         // The lowest is white on a yellow highlight inside an editorial note, dark palette: 5.08.
         #expect(abs(lowest - 5.08) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
+    }
+
+    // MARK: - L207: one tint for a colour everywhere, and a line for a reader who can't go by colour
+
+    /// The page writes its own tints, and every export paints with `HighlightColor.tint` (the owner's answer 1062), so the
+    /// two are held together here.
+    @Test("The page paints each highlight in the tint every export paints it in", arguments: HighlightColor.allCases)
+    func thePagePaintsTheKitsTint(_ color: HighlightColor) throws {
+        let rule = try #require(Self.highlightRules(in: ReaderPage.documentCSS).first { $0.name == "frus-\(color.rawValue)" })
+        let onPage = try #require(CSSColour(rule.declarations["background-color"] ?? ""))
+        let kits = try #require(CSSColour(color.tint.css), "\(color.tint.css) is not a colour")
+        #expect([onPage.red, onPage.green, onPage.blue, onPage.alpha] == [kits.red, kits.green, kits.blue, kits.alpha])
+        // What Word shades with is the same tint on white paper, to the nearest whole number.
+        let white = try #require(CSSColour("rgb(255,255,255)"))
+        let paper = try #require(CSSColour.hex("#" + color.tint.onWhiteHex))
+        let laid = kits.over(white)
+        for (written, exact) in [(paper.red, laid.red), (paper.green, laid.green), (paper.blue, laid.blue)] {
+            #expect(abs(written - exact) <= 0.5 + 1e-9, "\(color): Word's \(written) for \(exact)")
+        }
+        let solid = try #require(CSSColour.hex("#" + color.tint.solidHex))
+        #expect([solid.red, solid.green, solid.blue] == [kits.red, kits.green, kits.blue])
+    }
+
+    /// Both manuals tell a reader the lines by name (the owner's answer 1058), so the shapes are pinned here.
+    @Test("With Differentiate Without Color each highlight but a gray one has a line of its own, and nothing else changes")
+    func everyColourHasALineOfItsOwn() {
+        let lines = Self.highlightRules(in: ReaderPage.highlightLinesCSS)
+        #expect(Self.rules(in: ReaderPage.highlightLinesCSS).count == lines.count, "a rule is about something else")
+        #expect(lines.map(\.name) == HighlightColor.allCases.filter { $0 != .gray }.map { "frus-\($0.rawValue)" })
+        #expect(lines.map { $0.declarations["text-decoration"] ?? "" }
+                == ["underline solid 1.5px", "underline dashed 2px", "underline dotted 2.5px", "underline wavy 1.5px",
+                    "underline double 1.5px", "underline solid 3.5px"],
+                "thin for yellow, dashed for green, dotted for blue, wavy for pink, double for purple, thick for teal")
+        #expect(lines.allSatisfy { Set($0.declarations.keys) == ["text-decoration", "text-underline-offset"] },
+                "a line takes the text's own colour, and the tint and the text's colour stay the page's")
+    }
+
+    @Test("The lines are no part of the page's stylesheet: a host adds them to its head, and without them the page is what it was")
+    func theLinesAreNoPartOfThePage() async throws {
+        #expect(!ReaderPage.documentCSS.contains("text-decoration: underline wavy"))
+        #expect(Self.highlightRules(in: ReaderPage.documentCSS).allSatisfy { $0.declarations["text-decoration"] == nil })
+        let page = ReaderPage.build(model: try await model())
+        #expect(!page.contains("::highlight(frus-yellow) { text-decoration"))
     }
 
     @Test("Every text colour is at least 4.5:1 on the wash behind a footnote a cross-reference arrived at")
@@ -520,33 +572,41 @@ struct ReaderPageTests {
         }
     }
 
-    @Test("A link inside an export's highlight is drawn in the highlight text colour, whichever element is outside")
-    func exportHighlightsDrawLinksInTheHighlightTextColour() throws {
+    @Test("All text inside an export's highlight is drawn in the highlight text colour, whichever element is outside")
+    func exportHighlightsDrawTheirTextInTheHighlightTextColour() throws {
         let rules = Self.rules(in: FRUSRenderNodeHTMLSerializer.highlightCSS)
-        let marks = ["mark.hl-yellow", "mark.hl-green", "mark.hl-blue", "mark.hl-pink"]
-        let links = try #require(rules.first { $0.selectors.contains("mark.hl-yellow a") })
-        // Both nestings the injector writes: the link inside the mark, and the mark inside the link.
-        #expect(Set(links.selectors) == Set(marks.map { "\($0) a" } + marks.map { "a \($0)" }))
-        let colour = try #require(links.declarations["color"])
+        // One rule for each colour, in order, that sets its tint and nothing else, then the one that sets the text.
+        #expect(rules.dropLast().map(\.selectors) == HighlightColor.allCases.map { ["mark.hl-\($0.rawValue)"] })
+        #expect(rules.dropLast().map(\.declarations) == HighlightColor.allCases.map { ["background": $0.tint.css] })
+        let text = try #require(rules.last)
+        // The mark, which covers the words inside it and a mark inside a link, and what the injector finds inside a mark: a
+        // link, a person's name, a dateline's words, each of which has a colour of its own on the page. The rule stands
+        // after the page's own, and an attribute counts as a class does, so it wins over `a.pers-name` and `p.dateline`.
+        #expect(text.selectors == ["mark[class^=\"hl-\"]", "mark[class^=\"hl-\"] *"])
+        let colour = try #require(text.declarations["color"])
         #expect(colour.hasPrefix("var(--color-highlight-text,"))
         let fallback = try #require(CSSColour(String(colour.dropFirst("var(--color-highlight-text,".count).dropLast())))
         // An export is drawn in the light palette, on white.
         let white = try #require(CSSColour("rgb(255,255,255)"))
         let variables = Self.variables(.light)
-        let text = try #require(CSSColour(variables["color-highlight-text"] ?? ""))
-        #expect([fallback.red, fallback.green, fallback.blue, fallback.alpha] == [text.red, text.green, text.blue, text.alpha])
+        let drawn = try #require(CSSColour(variables["color-highlight-text"] ?? ""))
+        #expect([fallback.red, fallback.green, fallback.blue, fallback.alpha] == [drawn.red, drawn.green, drawn.blue, drawn.alpha])
         var linkUnder = 0
-        for mark in marks {
-            let tint = try #require(CSSColour(Self.declarations(of: mark, in: FRUSRenderNodeHTMLSerializer.highlightCSS)["background"] ?? ""),
-                                    "\(mark) has no tint").over(white)
-            #expect(text.over(tint).contrast(with: tint) >= 4.5)
+        var datelineUnder: [String] = []
+        for color in HighlightColor.allCases {
+            let tint = try #require(CSSColour(color.tint.css), "\(color) has no tint").over(white)
+            #expect(drawn.over(tint).contrast(with: tint) >= 4.5)
             for link in ["color-accent", "color-pers-name"] {
                 let own = try #require(CSSColour(variables[link] ?? ""))
                 if own.over(tint).contrast(with: tint) < 4.5 { linkUnder += 1 }
             }
+            let dateline = try #require(CSSColour(variables["color-secondary"] ?? ""))
+            if dateline.over(tint).contrast(with: tint) < 4.5 { datelineUnder.append(color.rawValue) }
         }
-        // Green, blue and pink put both link colours under 4.5:1; yellow neither.
-        #expect(linkUnder == 6, "\(linkUnder) link-and-tint pairs are under 4.5:1 in their own colour")
+        // Every tint but yellow puts both link colours under 4.5:1, a person's name on purple as low as 2.47; and purple a
+        // dateline's too, at 4.34, which is why the rule is for all text and not for links alone (L207).
+        #expect(linkUnder == 12, "\(linkUnder) link-and-tint pairs are under 4.5:1 in their own colour")
+        #expect(datelineUnder == ["purple"], "a dateline's own colour is under 4.5:1 on \(datelineUnder)")
     }
 
     @Test("Person and cross-reference links are underlined, so colour is not all that marks them, and a gloss keeps its dotted rule")

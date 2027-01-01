@@ -3282,8 +3282,10 @@ components:
             Exclusive end of the highlighted range (Unicode scalar position).
         colorTag:
           type: string
-          enum: [yellow, green, blue, pink]
-          description: Highlight colour. Rendered via `::highlight(frus-{colorTag})` CSS rules.
+          enum: [yellow, green, blue, pink, purple, teal, gray]
+          description: |
+            Highlight colour. Rendered via `::highlight(frus-{colorTag})` CSS rules. A colour the app does not
+            know is shown as gray.
         selectedText:
           type:
             - string

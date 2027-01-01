@@ -32,6 +32,7 @@ import SwiftData
 ///   1.0 — #1915 (L24): initial implementation
 ///   1.1 — L47: version 8's saved template, written as a `CollectionTemplate`
 ///   1.2 — L193: version 9's file, the report's sentence over a file of version 8, and the progress line
+///   1.3 — L207: the names of the highlight colors, in both
 @MainActor
 @Suite("Import from JSON: the plan written into the app's store")
 struct ResearchDataImporterTests {
@@ -380,6 +381,7 @@ struct ResearchDataImporterTests {
         preferences.createdAt = created
         preferences.updatedAt = created
         preferences.citationStyleRaw = "mla"
+        preferences.highlightNamesJSON = #"{"pink":"People"}"#
         context.insert(preferences)
         try context.save()
 
@@ -394,6 +396,29 @@ struct ResearchDataImporterTests {
         #expect(sets.first?.updatedAt == fileSet.updatedAt)
         #expect(sets.first?.citationStyleRaw == fileSet.citationStyleRaw
                     && sets.first?.wcGlobalStopwordsJSON == fileSet.wcGlobalStopwordsJSON)
+        // A version-7 file can't say what the highlight colors are called, so the reader's names stay (L207).
+        #expect(sets.first?.highlightNamesJSON == #"{"pink":"People"}"#)
+    }
+
+    /// The names come with the rest of the set, into a library with none and over an older set, on the record that every
+    /// screen reads them from (L207).
+    @Test("A file's names for the highlight colors are what the app calls them after the import")
+    func theHighlightColorsNamesComeWithTheFile() async throws {
+        for hadASet in [false, true] {
+            let container = try ModelContainer.makeTestContainer()
+            if hadASet {
+                let preferences = SyncedPreferences()
+                preferences.createdAt = try Self.date("2026-01-01T00:00:00Z")
+                preferences.updatedAt = preferences.createdAt
+                preferences.highlightNamesJSON = #"{"pink":"People"}"#
+                container.mainContext.insert(preferences)
+                try container.mainContext.save()
+            }
+            try await Self.importFile(try Self.file(version: 9), into: container)
+            let sets = try ModelContext(container).fetch(FetchDescriptor<SyncedPreferences>(sortBy: [SortDescriptor(\.createdAt)]))
+            let names = HighlightColorNames(in: sets)
+            #expect(sets.count == 1 && names.shown(.blue) == "Policy" && names.shown(.pink) == "Pink", "had a set: \(hadASet)")
+        }
     }
 
     // MARK: - Batches
@@ -582,11 +607,12 @@ struct ResearchDataImporterTests {
         #expect(ResearchImportCopy.progress(written: 5, total: 20) == "Importing 5 of 20 items…")
         #expect(ResearchImportCopy.progress(written: 0, total: 1) == "Importing 0 of 1 item…")
         #expect(ResearchImportCopy.olderFileFooter(plan.report) == nil, "a version-9 file carries all")
-        // A file 1.1 or 1.1.1 wrote names the one thing it doesn't include, in the owner's words (answer 1074).
+        // A file 1.1 or 1.1.1 wrote names the two things it doesn't include, in the owner's words (answer 1074).
         let eight = ResearchImportPlan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
         #expect(ResearchImportCopy.olderFileFooter(eight.report)
                 == "This file is from an earlier version of the export, which doesn’t include whether a collection numbers its "
-                    + "documents. Anything the import replaces keeps what it has here, and anything new takes the app’s defaults.")
+                    + "documents and the names of your highlight colors. Anything the import replaces keeps what it has here, and "
+                    + "anything new takes the app’s defaults.")
         // A version-7 file names what L43 added, and nothing earlier.
         let seven = ResearchImportPlan(file: try Self.file(version: 7), library: ResearchLibrarySnapshot())
         #expect(ResearchImportCopy.olderFileFooter(seven.report)?.contains("a collection’s citation style") == true)

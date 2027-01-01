@@ -532,6 +532,7 @@ struct CollectionAppendBeforeBackMatterTests {
 ///
 /// Version history:
 ///   1.0 — L192: initial implementation
+///   1.1 — L207: a color by the reader's name for it, and gray for one that this version doesn't know
 @Suite("Add Highlighted Passages: what each color and Choose All choose, and what's in the collection already (answer 962)")
 @MainActor
 struct CollectionPassageListTests {
@@ -580,10 +581,28 @@ struct CollectionPassageListTests {
         let list = Self.list(HighlightColor.allCases.reversed().map { ($0, false) })
         #expect(list.colors.map(\.color) == HighlightColor.allCases)
         #expect(list.colors.allSatisfy { $0.takes.count == 1 })
+        let none = HighlightColorNames(), names = none.naming(.blue, "Policy")
         for color in HighlightColor.allCases {
-            #expect(CollectionPassageCopy.color(color, 1) == "\(color.displayName), 1 passage")
-            #expect(CollectionPassageCopy.color(color, 6) == "\(color.displayName), 6 passages")
+            #expect(CollectionPassageCopy.color(color, 1, names: none) == "\(color.displayName), 1 passage")
+            #expect(CollectionPassageCopy.color(color, 6, names: none) == "\(color.displayName), 6 passages")
         }
+        #expect(CollectionPassageCopy.color(.blue, 6, names: names) == "Policy, blue, 6 passages")
+        #expect(CollectionPassageCopy.color(.blue, 1, names: names) == "Policy, blue, 1 passage")
+    }
+
+    /// A passage in a color that only a later version knows is gray wherever this one shows it, so *Gray* chooses it along with
+    /// the gray ones. It was in no color's list, and had no dot.
+    @Test("A passage in a color this version doesn't know is chosen by Gray")
+    func aLaterVersionsColorIsGray() {
+        let later = CollectionExcerptCapture(text: "A passage", volumeId: "frus1961-63v06", documentId: "d1", start: 0, end: 9,
+                                             renderingVersion: "one", colorTag: "orange")
+        let passage = CollectionPassage(id: UUID(), capture: later, documentLabel: "d1", isInCollection: false)
+        #expect(passage.color == .gray)
+        // Beside a blue one, since a color that would choose everything isn't offered.
+        let others = Self.list([(.blue, false), (.gray, false)]).passages
+        let list = CollectionPassageList(passages: [passage] + others)
+        #expect(list.colors.map(\.color) == [.blue, .gray])
+        #expect(list.colors.map(\.takes) == [[others[0].id], [passage.id, others[1].id]])
     }
 
     /// The reader can choose one themselves that the collection has. The color's mark says that some of it is chosen, and
@@ -602,7 +621,7 @@ struct CollectionPassageListTests {
     func whatIsOffered() {
         let one = Self.list([(Self.b, false), (Self.b, false), (Self.c, true)])
         #expect(one.colors.isEmpty && one.offersChoices)
-        // A color of a later version has no name here. Choose All takes its passages, so the one color isn't everything.
+        // A passage with no color is in none of them. Choose All takes it, so the one color isn't everything.
         let unknown = Self.list([(Self.b, false), (nil, false)])
         #expect(unknown.colors.map(\.color) == [Self.b] && unknown.takenByAll.count == 2)
         #expect(!Self.list([(Self.b, false), (Self.b, true)]).offersChoices)

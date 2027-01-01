@@ -59,7 +59,7 @@ is the index, not the entry.
 | `MenuRowTouchTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests: 3 passed on the iPhone, 2 and 1 skipped on the iPad; allow 600 s a test |
 | `CollectionHighlightChoiceTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume and no index; allow 600 s |
 | `CollectionListRowActionsTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; skips below iOS 27; run it alone, on a simulator shut down before it; allow 600 s |
-| `SelectionEditMenuTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; green on iPhone 17 under 26.5 too |
+| `SelectionEditMenuTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 6 tests, 6 passed on each (4 until L207); never skips; green on iPhone 17 under 26.5 too |
 | `NoteEditorUnsavedChangesTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; on a simulator just booted, run one test first |
 | `AllNotesFollowsOtherDevicesTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `AddToCollectionAnnouncementTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; skips below iOS 27; run it alone, on a simulator shut down before it |

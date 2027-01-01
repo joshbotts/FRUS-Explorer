@@ -191,7 +191,7 @@ struct CollectionPageTextTests {
             header: plain.header, dateline: plain.dateline,
             highlights: [ExportHighlight(startOffset: words.location, endOffset: NSMaxRange(words), color: .yellow)])
         let package = PlanFixtures.package([.document(marked)], options: CollectionExportOptions(applyHighlights: true))
-        let shaded = package.components(separatedBy: "<w:r>").filter { $0.contains("<w:highlight ") }
+        let shaded = package.components(separatedBy: "<w:r>").filter { $0.contains("w:fill=\"\(HighlightColor.yellow.tint.onWhiteHex)\"") }
             .map { $0.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines) }.joined()
         #expect(shaded == "Burton Y. Berry", "\(shaded)")

@@ -132,6 +132,7 @@ import SwiftData
 ///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents. A
 ///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981); and where
 ///          the document's text couldn't be read it says so, and not that there is none (L210's rule)
+///   1.29 — 2026-12-31 (row L207; the owner's answer 1064): VoiceOver says a passage's color by the reader's name for it
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -220,6 +221,11 @@ struct CollectionEntryInspector: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
 
     @State private var header: String?
     @State private var volumeTitle = ""
@@ -750,12 +756,12 @@ struct CollectionEntryInspector: View {
                         String(format: String(localized: "collection.inspector.highlight.include %@",
                                               defaultValue: "Include the passage “%@”"), Self.openingWords($0.text))
                     } ?? String(format: String(localized: "collection.inspector.highlight.includeColour %@",
-                                               defaultValue: "Include the %@ highlight"), choice.color.displayName))
+                                               defaultValue: "Include the %@ highlight"), highlightNames.shown(choice.color)))
                     Circle()
                         .fill(choice.color.swiftUIColor)
                         .frame(width: 10, height: 10)
                         .padding(.top, 5)
-                        .accessibilityLabel(choice.color.displayName)
+                        .accessibilityLabel(highlightNames.spoken(choice.color))
                     if let capture = choice.capture {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(capture.text)

@@ -36,6 +36,7 @@ import Testing
 ///   1.0 — #1915 (L23): initial implementation
 ///   1.1 — L47: version 8's saved template, planned as any record
 ///   1.2 — L193: version 9's one field, whether a collection numbers its documents
+///   1.3 — L207: version 9's other field, the names of the highlight colors
 @Suite("Research import plan")
 struct ResearchImportPlanTests {
 
@@ -306,7 +307,7 @@ struct ResearchImportPlanTests {
                                                  .collectionCitationStyle, .collectionOpening, .collectionWording,
                                                  .collectionSeeAlso, .entryDateLine, .sectionHeadnoteDefault,
                                                  .headnoteWriter, .collectionDocumentBreak, .collectionWordPageNumbers,
-                                                 .collectionDocumentNumbers])
+                                                 .collectionDocumentNumbers, .highlightColorNames])
         #expect(!plan.carries(.noteFormatting) && plan.carries(.summaryAuthorship))
         library.apply(plan)
 
@@ -510,11 +511,11 @@ struct ResearchImportPlanTests {
         older.summaries[1].lastModified = later
         let plan = Plan(file: try ResearchImportFile(envelope: older), library: library.snapshot)
         #expect(plan.collections.map(\.action) == [.replace])
-        #expect(plan.report.fieldsNotCarried.suffix(10) == [.collectionCitationStyle, .collectionOpening,
+        #expect(plan.report.fieldsNotCarried.suffix(11) == [.collectionCitationStyle, .collectionOpening,
                                                            .collectionWording, .collectionSeeAlso, .entryDateLine,
                                                            .sectionHeadnoteDefault, .headnoteWriter,
                                                            .collectionDocumentBreak, .collectionWordPageNumbers,
-                                                           .collectionDocumentNumbers])
+                                                           .collectionDocumentNumbers, .highlightColorNames])
         library.apply(plan)
         let collection = try #require(library.collections[Self.id(6)])
         #expect(collection.name == "Renamed by an older file", "what version 7 carries is written")
@@ -567,10 +568,10 @@ struct ResearchImportPlanTests {
         #expect(fromVersion8.summaries.last?.record.writerName == "A. Researcher")
     }
 
-    // MARK: - Version 9 (L193)
+    // MARK: - Version 9 (L193, L207)
 
-    /// Whether a collection numbers its documents is the one thing a version-8 file, which 1.1 and 1.1.1 wrote, cannot say: a
-    /// newer copy from one keeps the library's, a new record takes the default, and a version-9 copy writes its own.
+    /// Whether a collection numbers its documents is one of the two things a version-8 file, which 1.1 and 1.1.1 wrote, cannot
+    /// say: a newer copy from one keeps the library's, a new record takes the default, and a version-9 copy writes its own.
     @Test("A newer version-8 copy keeps whether the library's collection numbers its documents; a version-9 copy writes it")
     func version9FieldSurvivesAVersion8Copy() throws {
         var library = ImportTestLibrary()
@@ -583,7 +584,7 @@ struct ResearchImportPlanTests {
         older.collections[0].opening = nil
         let plan = Plan(file: try ResearchImportFile(envelope: older), library: library.snapshot)
         #expect(plan.collections.map(\.action) == [.replace])
-        #expect(plan.report.fieldsNotCarried == [.collectionDocumentNumbers])
+        #expect(plan.report.fieldsNotCarried == [.collectionDocumentNumbers, .highlightColorNames])
         library.apply(plan)
         let collection = try #require(library.collections[Self.id(6)])
         #expect(collection.name == "Renamed by an older file" && collection.opening == nil, "what version 8 carries is written")
@@ -598,6 +599,37 @@ struct ResearchImportPlanTests {
         // Into a library without it, the record takes the app's default: no numbers.
         let added = Plan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
         #expect(added.collections.map(\.record.numbersDocuments) == [false])
+    }
+
+    /// The names of the highlight colors are the other (L207). They travel with the synced preferences, of which there is one
+    /// set, so a newer set from a version-8 file must not take them away with the settings it does carry.
+    @Test("A newer version-8 set of preferences keeps the library's names for the highlight colors; a version-9 set writes its own")
+    func theColorsNamesSurviveAVersion8Copy() throws {
+        var library = ImportTestLibrary()
+        library.apply(Plan(file: try Self.file(version: 9), library: ResearchLibrarySnapshot()))
+        #expect(library.syncedPreferences?.highlightNamesJSON == #"{"blue":"Policy"}"#)
+
+        var older = try Self.envelope(version: 8)
+        older.syncedPreferences[0].updatedAt = try Self.later()
+        older.syncedPreferences[0].citationStyleRaw = "mla"
+        let plan = Plan(file: try ResearchImportFile(envelope: older), library: library.snapshot)
+        #expect(plan.syncedPreferences?.action == .replace)
+        library.apply(plan)
+        #expect(library.syncedPreferences?.citationStyleRaw == "mla", "what version 8 carries is written")
+        #expect(library.syncedPreferences?.highlightNamesJSON == #"{"blue":"Policy"}"#, "an older file took the names away")
+
+        // A newer version-9 set says them all, and none is one of the things it can say.
+        for names in [#"{"pink":"People"}"#, ""] {
+            var newer = try Self.envelope(version: 9)
+            newer.syncedPreferences[0].updatedAt = try #require(library.syncedPreferences?.updatedAt).addingTimeInterval(60)
+            newer.syncedPreferences[0].highlightNamesJSON = names
+            library.apply(Plan(file: try ResearchImportFile(envelope: newer), library: library.snapshot))
+            #expect(library.syncedPreferences?.highlightNamesJSON == names)
+        }
+
+        // Into a library with no set, the app's default: no names.
+        let added = Plan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
+        #expect(added.syncedPreferences?.action == .add && added.syncedPreferences?.record.highlightNamesJSON == "")
     }
 
     // MARK: - What an older file does not say
@@ -880,8 +912,9 @@ struct ResearchImportPlanTests {
                                 .collectionEntry, .collectionEntry, .generatedSummary,
                                 // Version 8's too (L48): the page's two choices a collection keeps.
                                 .collection, .collection,
-                                // Version 9's (L193): whether a collection numbers its documents.
-                                .collection])
+                                // Version 9's: whether a collection numbers its documents (L193), and the names of the
+                                // highlight colors (L207).
+                                .collection, .syncedPreferences])
     }
 }
 
@@ -1184,6 +1217,12 @@ struct ResearchImportDefaultsTests {
         #expect(resolvedSearch.scopeSignature == search.scopeSignature)
         #expect(resolvedSearch.appliedCorpusId == search.appliedCorpusId)
         #expect(resolvedSearch.renderedExpression == search.renderedExpression)
+
+        // L207: no names for the highlight colors.
+        let preferences = SyncedPreferencesExport(SyncedPreferences())
+        var older = preferences
+        older.highlightNamesJSON = nil
+        #expect(older.resolvedForImport(fromFormatVersion: 8) == preferences)
     }
 }
 #endif

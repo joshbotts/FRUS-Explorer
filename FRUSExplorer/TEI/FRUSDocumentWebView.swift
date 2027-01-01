@@ -105,8 +105,12 @@ struct HighlightTap: Equatable {
     /// The highlight's `DocumentHighlight.endOffset`.
     let end: Int
 
-    /// The box of the letter that was tapped, in the web view's own points. On iPhone and iPad the question about the
-    /// highlight points at it (L173, the owner's answer 794).
+    /// The color that the page draws the highlight in, by `HighlightColor`'s word: which of two over the same words was
+    /// tapped (row L207).
+    let color: String
+
+    /// The box of the letter that was tapped, in the web view's own points. What the tap opens points at it (L173, the
+    /// owner's answer 794).
     let rect: CGRect
 
     /// Reads a `highlightTapped` message's body, or returns `nil` for one without the offsets or the box.
@@ -115,6 +119,7 @@ struct HighlightTap: Equatable {
               let rect = decodeSelectionRect(body["rect"]) else { return nil }
         self.start = start
         self.end = end
+        self.color = body["color"] as? String ?? ""
         self.rect = rect
     }
 }
@@ -153,8 +158,10 @@ struct HighlightTap: Equatable {
 /// - `measure` — the column's greatest width, from the user's Reading Width (#1665)
 /// - `isEditorialNote` — whether the document is drawn as an editorial note, which the reader can
 ///   correct while it is open (#279, L173)
+/// - `linesUnderHighlights` — whether each highlight color has a line of its own, from the system's
+///   *Differentiate Without Color* (L207)
 ///
-/// A change to any of these five values triggers a full `loadHTMLString` call. This
+/// A change to any of these six values triggers a full `loadHTMLString` call. This
 /// is acceptable because the web view is always displaying a single document; the
 /// reload is imperceptible at human timescales (~10–50 ms for typical FRUS documents).
 /// A document loaded again under its corrected type keeps the reader's place (`ReaderPlace`).
@@ -176,6 +183,9 @@ struct HighlightTap: Equatable {
 ///   1.5 — L173 (the owner's answer 794): a tap on a highlight says where it was (`HighlightTap`)
 ///   1.6 — L173 (the owner's answer 845): a document opened at one of its footnotes comes to it. The note was looked for
 ///          before the page had loaded, and taken for one the document doesn't hold (`revealFootnote(on:)`)
+///   1.7 — 2026-12-31 (row L207; the owner's answers 1058 and 1063): each highlight color but gray has a line of its own under
+///          the words for a reader who turns on *Differentiate Without Color*; and a passage moved to another color is
+///          painted again
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -224,8 +234,8 @@ public struct FRUSDocumentWebView: View {
     var onSelectionScrolled: (() -> Void)? = nil
 
     /// Called when the user taps within a non-stale highlight range.
-    /// The tap's offsets uniquely identify the highlight, so the caller can look
-    /// it up in SwiftData and offer to delete it, where it was tapped.
+    /// The tap says which highlight it is on, by its offsets and its color, so the caller can find it
+    /// (`HighlightReview.tapped(_:in:)`) and show what can be done with it, where it was tapped.
     var onHighlightTapped: ((HighlightTap) -> Void)? = nil
 
     /// Stored highlights to render via the CSS Custom Highlight API after each
@@ -249,6 +259,10 @@ public struct FRUSDocumentWebView: View {
     /// lead (#1540, `SelectionEditMenu`). `nil` adds no items. iOS-only: the Mac offers the same
     /// verbs on its floating selection bar.
     var onSelectionVerb: (@MainActor (SelectionVerb) -> Void)? = nil
+
+    /// The colors that menu begins with, and what the reader calls each. Asked as the menu opens, so that it has the color
+    /// used a moment ago.
+    var selectionColors: @MainActor () -> SelectionEditMenu.Colors = { .init() }
     #endif
 
     // MARK: Environment
@@ -257,10 +271,15 @@ public struct FRUSDocumentWebView: View {
     @AppStorage("frus.display.textSize") private var textSize: TextSizePreference = .medium
     /// Settings ▸ Display's Reading Width (#1665), on this device's ladder (`ReadingWidth`).
     @AppStorage(SettingsKeys.readingWidth) private var readingWidth: ReadingWidth = .standard
+    /// Whether the reader has asked the system not to tell things apart by color alone (the owner's answer 1058).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiatesWithoutColor
 
     // MARK: Body
 
     public var body: some View {
+        // Read here, so that a highlight that changes in place, by a confirmation or a move to another color, on this device or
+        // another, runs this body again; and passed on, so that the web view is told.
+        let painted = HighlightSignature.signature(of: highlights)
         #if os(macOS)
         _FRUSDocumentWebViewMac(
             model:              model,
@@ -269,7 +288,9 @@ public struct FRUSDocumentWebView: View {
             colorScheme:        colorScheme,
             textSize:           textSize,
             measure:            readingWidth.measure,
+            linesUnderHighlights: differentiatesWithoutColor,
             highlights:         highlights,
+            painted:            painted,
             findController:     findController,
             onPersonTap:        onPersonTap,
             onGlossTap:         onGlossTap,
@@ -288,7 +309,9 @@ public struct FRUSDocumentWebView: View {
             colorScheme:        colorScheme,
             textSize:           textSize,
             measure:            readingWidth.measure,
+            linesUnderHighlights: differentiatesWithoutColor,
             highlights:         highlights,
+            painted:            painted,
             findPresenter:      findPresenter,
             onPersonTap:        onPersonTap,
             onGlossTap:         onGlossTap,
@@ -298,7 +321,8 @@ public struct FRUSDocumentWebView: View {
             onSelectionCleared: onSelectionCleared,
             onSelectionScrolled: onSelectionScrolled,
             onHighlightTapped:  onHighlightTapped,
-            onSelectionVerb:    onSelectionVerb
+            onSelectionVerb:    onSelectionVerb,
+            selectionColors:    selectionColors
         )
         #endif
     }
@@ -330,8 +354,13 @@ extension FRUSDocumentWebView {
 
     /// Leads the text-selection edit menu with the app's own actions (#1540) and performs the one
     /// chosen. iOS-only — the Mac's floating selection bar offers the same verbs.
-    func onSelectionVerb(_ handler: @escaping @MainActor (SelectionVerb) -> Void) -> FRUSDocumentWebView {
-        var copy = self; copy.onSelectionVerb = handler; return copy
+    ///
+    /// - Parameters:
+    ///   - colors: The colors the menu begins with, and the reader's names for them. Asked as it opens.
+    ///   - handler: Performs the verb chosen.
+    func onSelectionVerb(colors: @escaping @MainActor () -> SelectionEditMenu.Colors,
+                         _ handler: @escaping @MainActor (SelectionVerb) -> Void) -> FRUSDocumentWebView {
+        var copy = self; copy.selectionColors = colors; copy.onSelectionVerb = handler; return copy
     }
     #endif
 
@@ -355,7 +384,7 @@ extension FRUSDocumentWebView {
 
     /// Registers a callback fired when the user taps inside a rendered highlight.
     /// The tap's offsets match `DocumentHighlight.startOffset`/`endOffset`
-    /// so the caller can fetch and delete the record from SwiftData.
+    /// so the caller can find the record (`HighlightReview.tapped(_:in:)`).
     func onHighlightTapped(_ handler: @escaping (HighlightTap) -> Void) -> FRUSDocumentWebView {
         var copy = self; copy.onHighlightTapped = handler; return copy
     }
@@ -377,7 +406,7 @@ struct IndexEntryReveal: Equatable {
 
 /// Equality key used by the coordinator to decide whether to reload the web view.
 ///
-/// Captures the five inputs that, when changed, require a new `loadHTMLString` call.
+/// Captures the six inputs that, when changed, require a new `loadHTMLString` call.
 struct WebViewSignature: Equatable {
     let documentId:  String
     let colorScheme: ColorScheme
@@ -387,6 +416,8 @@ struct WebViewSignature: Equatable {
     /// Whether the document is drawn as an editorial note (`FRUSDocumentRenderModel.isDrawnAsEditorialNote`). Without
     /// it a corrected document, whose id is the same, was given to the web view and never drawn (L173).
     let isEditorialNote: Bool
+    /// Whether each highlight color has a line of its own under the words (L207).
+    var linesUnderHighlights = false
 
     static let empty = WebViewSignature(
         documentId:  "",
@@ -805,7 +836,11 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
     let textSize:       TextSizePreference
     /// The column's greatest width (#1665).
     let measure:        ReaderMeasure
+    /// Whether each highlight color has a line of its own under the words (L207).
+    let linesUnderHighlights: Bool
     let highlights:     [DocumentHighlight]
+    /// What the page paints of ``highlights``, which says whether they need painting again.
+    let painted:        [HighlightSignature]
     /// Find-in-document controller (#363 #5); receives the live `WKWebView` on creation.
     var findController:     DocumentFindController?
     var onPersonTap:        ((PersonEntry?) -> Void)?
@@ -844,8 +879,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
     func updateNSView(_ webView: WKWebView, context: Context) {
         let renderingVersion = ASTToRenderNodeConverter.renderingVersion(for: model)
         // R-5 P3: id + offsets + renderingVersion, so an in-place confirm (same id, new version)
-        // repaints — an id-only comparison left a confirmed highlight amber until reload.
-        let newHighlightSignature = HighlightSignature.signature(of: highlights)
+        // repaints — an id-only comparison left a confirmed highlight amber until reload. L207: and the color.
+        let newHighlightSignature = painted
         let highlightsChanged = newHighlightSignature != context.coordinator.lastHighlightSignature
 
         // Always sync highlight state before any reload/render decision.
@@ -868,7 +903,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             colorScheme: colorScheme,
             textSize:    textSize,
             measure:     measure,
-            isEditorialNote: model.isDrawnAsEditorialNote
+            isEditorialNote: model.isDrawnAsEditorialNote,
+            linesUnderHighlights: linesUnderHighlights
         )
         // Always sync selection callbacks (lightweight — just closure assignments)
         context.coordinator.onSelectionChanged = onSelectionChanged
@@ -885,7 +921,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.schemeHandler?.onCrossRefTap = onCrossRefTap
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
-                                          measure: measure)
+                                          measure: measure, linesUnderHighlights: linesUnderHighlights)
             context.coordinator.forgetSelection()
             // L173: the reader corrected the type of the document they're reading, and stays where they are.
             if isCorrected {
@@ -922,9 +958,9 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
 
 // MARK: - iOS edit menu (#1540)
 
-/// The reader's own items for the system edit menu on iPhone and iPad (#1540): the four highlight
-/// colours, then Excerpt, Look Up in NARA and Note — the ``SelectionVerb``s the Mac's floating bar
-/// offers.
+/// The reader's own items for the system edit menu on iPhone and iPad (#1540): the two highlight colours used last,
+/// *Highlight*, which lists all seven, then Excerpt, Look Up in NARA and Note — the ``SelectionVerb``s the Mac's floating
+/// bar offers.
 ///
 /// ## Why the menu and not a bar
 /// The iOS reader used to draw the Mac's bar below the selection (Research-rail D3), assuming UIKit
@@ -934,59 +970,98 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
 /// already know how to reach. They lead it, because on iPhone the menu pages behind a chevron and an
 /// item after the system's would be on a later page.
 ///
-/// A colour is drawn as a dot of that colour with no title, so the four read as a palette; its name
-/// ("Highlight Yellow") is the dot IMAGE's accessibility label, which is where the menu reads an
-/// untitled item's name for VoiceOver.
+/// ## Why two dots and a list
+/// The menu's row holds four dots and *Excerpt* on an iPhone, and each item in it is a dot or a word, never both. Seven
+/// would push *Excerpt* and the rest behind the chevron, and tell no color by its name (the owner's answer 1059). The two
+/// are the colours used last (`HighlightColorsUsed`), and *Highlight* has every colour by the reader's name for it.
+///
+/// A colour in the row is drawn as a dot of that colour with no title; its name ("Highlight Yellow", or "Highlight as
+/// Policy, blue") is the dot IMAGE's accessibility label, which is where the menu reads an untitled item's name for
+/// VoiceOver. The list that the arrow opens has the reader's name for it beside the dot.
 ///
 /// Version history:
 ///   1.0 — #1540: initial implementation
+///   1.1 — 2026-12-31 (row L207; the owner's answers 963, 1059 and 1064): two dots and *Highlight*, where it had four dots
 @MainActor
 enum SelectionEditMenu {
 
     /// The identifier of the inline group the app's items are inserted as.
     static let identifier = UIMenu.Identifier("bottsywattsy.FRUS-Explorer.selectionVerbs")
 
-    /// The verbs a selection offers: all seven for one in the document body, and only Look Up in
-    /// NARA and Note for one in a footnote, which has no offsets to anchor a highlight or an excerpt.
+    /// The identifier of the list that *Highlight* opens.
+    static let listIdentifier = UIMenu.Identifier("bottsywattsy.FRUS-Explorer.selectionVerbs.colors")
+
+    /// The colours the menu's row begins with, and what the reader calls each colour.
+    struct Colors {
+        /// The two used last, in the colours' usual order.
+        var used = HighlightColorsUsed.two(last: nil, before: nil)
+        /// The reader's names for the colours.
+        var names = HighlightColorNames()
+    }
+
+    /// The verbs a selection offers besides the colours: Excerpt, Look Up in NARA and Note for one in the document body, and
+    /// only the last two for one in a footnote, which has no offsets to anchor a highlight or an excerpt.
     /// - Parameter hasDocumentOffsets: Whether the selection lies in the document body.
     /// - Returns: The verbs, in menu order.
     static func verbs(hasDocumentOffsets: Bool) -> [SelectionVerb] {
-        SelectionVerb.allInOrder.filter { hasDocumentOffsets || !$0.needsDocumentOffsets }
+        SelectionVerb.allInOrder.filter { verb in
+            if case .highlight = verb { return false }
+            return hasDocumentOffsets || !verb.needsDocumentOffsets
+        }
     }
 
     /// The inline group of the app's items, ready to insert at the start of the menu.
     /// - Parameters:
     ///   - hasDocumentOffsets: Whether the selection lies in the document body.
+    ///   - colors: The colours it begins with, and the reader's names.
     ///   - perform: Called with the chosen verb.
-    /// - Returns: An inline menu, one action per verb.
-    static func menu(hasDocumentOffsets: Bool,
+    /// - Returns: An inline menu: for a selection in the body two dots and the list of colours, then an action for each other
+    ///   verb.
+    static func menu(hasDocumentOffsets: Bool, colors: Colors = Colors(),
                      perform: @escaping @MainActor (SelectionVerb) -> Void) -> UIMenu {
-        UIMenu(title: "", identifier: identifier, options: .displayInline,
-               children: verbs(hasDocumentOffsets: hasDocumentOffsets).map { action(for: $0, perform: perform) })
+        var items: [UIMenuElement] = []
+        if hasDocumentOffsets {
+            items = colors.used.map { dotAction(for: $0, names: colors.names, perform: perform) }
+            items.append(list(names: colors.names, perform: perform))
+        }
+        items += verbs(hasDocumentOffsets: hasDocumentOffsets).map { verb in
+            UIAction(title: verb.title, image: verb.systemImage.flatMap { UIImage(systemName: $0) },
+                     handler: handler(for: verb, perform: perform))
+        }
+        return UIMenu(title: "", identifier: identifier, options: .displayInline, children: items)
     }
 
-    /// One verb's menu action.
-    /// - Parameters:
-    ///   - verb: The verb.
-    ///   - perform: Called with `verb` when the action is chosen.
-    /// - Returns: A titled action, or for a colour an untitled dot carrying its name for VoiceOver.
-    static func action(for verb: SelectionVerb,
-                       perform: @escaping @MainActor (SelectionVerb) -> Void) -> UIAction {
+    /// *Highlight*: every colour, by the reader's name for it, with its dot.
+    private static func list(names: HighlightColorNames,
+                             perform: @escaping @MainActor (SelectionVerb) -> Void) -> UIMenu {
+        UIMenu(title: String(localized: "selectionBar.highlight", defaultValue: "Highlight"),
+               image: UIImage(systemName: "highlighter"), identifier: listIdentifier,
+               children: DocumentHighlight.Color.allCases.map { color in
+                   UIAction(title: names.inMenu(color), image: dot(color),
+                            handler: handler(for: .highlight(color), perform: perform))
+               })
+    }
+
+    /// One colour of the row: an untitled dot, which carries its name for VoiceOver.
+    private static func dotAction(for color: DocumentHighlight.Color, names: HighlightColorNames,
+                                  perform: @escaping @MainActor (SelectionVerb) -> Void) -> UIAction {
+        // The menu names an untitled item from its IMAGE's label. Measured on iPad Pro 13-inch
+        // (M5), iOS 26.5: with the name set on the action instead, the menu's accessibility tree
+        // read every dot as "Circle", the symbol's own description.
+        let image = dot(color)
+        image?.accessibilityLabel = SelectionVerb.highlight(color).spokenTitle(calling: names)
+        let action = UIAction(title: "", image: image, handler: handler(for: .highlight(color), perform: perform))
+        // The arrow opens the whole menu as a list, and at an accessibility text size that list leaves the images out, so an
+        // item with no words was a blank row. The list shows a subtitle, and the row doesn't (seen in iOS 27.0).
+        if #available(iOS 27.0, *) { action.subtitle = names.inMenu(color) }
+        return action
+    }
+
+    /// What an item does when it is chosen.
+    private static func handler(for verb: SelectionVerb,
+                                perform: @escaping @MainActor (SelectionVerb) -> Void) -> UIActionHandler {
         // UIKit runs a menu action's handler on the main thread; the handler type says no actor.
-        let handler: UIActionHandler = { _ in MainActor.assumeIsolated { perform(verb) } }
-        switch verb {
-        case .highlight(let color):
-            // The menu names an untitled item from its IMAGE's label. Measured on iPad Pro 13-inch
-            // (M5), iOS 26.5: with the name set on the action instead, the menu's accessibility tree
-            // read all four dots as "Circle", the symbol's own description.
-            let image = dot(color)
-            image?.accessibilityLabel = verb.title
-            return UIAction(title: "", image: image, handler: handler)
-        case .excerpt, .lookUpInNARA, .note:
-            return UIAction(title: verb.title,
-                            image: verb.systemImage.flatMap { UIImage(systemName: $0) },
-                            handler: handler)
-        }
+        { _ in MainActor.assumeIsolated { perform(verb) } }
     }
 
     /// A filled circle in the highlight's own colour, drawn as is rather than tinted by the menu.
@@ -1023,6 +1098,7 @@ enum SelectionEditMenu {
 ///
 /// Version history:
 ///   1.0 — #1540: initial implementation
+///   1.1 — 2026-12-31 (row L207): asks for the colours the menu begins with as it is built
 final class _FRUSEditMenuWebView: WKWebView {
 
     /// The coordinator receiving this page's selection reports; weak, since the representable owns it.
@@ -1030,6 +1106,9 @@ final class _FRUSEditMenuWebView: WKWebView {
 
     /// Performs a verb chosen from the edit menu, or `nil` to add no items.
     var onSelectionVerb: (@MainActor (SelectionVerb) -> Void)?
+
+    /// The colours the menu begins with, and the reader's names for them, read as it is built.
+    var selectionColors: @MainActor () -> SelectionEditMenu.Colors = { .init() }
 
     override func buildMenu(with builder: any UIMenuBuilder) {
         super.buildMenu(with: builder)
@@ -1040,8 +1119,8 @@ final class _FRUSEditMenuWebView: WKWebView {
 
     /// The app's group for the menu UIKit is building, or `nil` to add nothing: when no handler is
     /// attached, or the page has reported no selection with text.
-    /// - Returns: All seven verbs for a selection in the document body, Look Up in NARA and Note
-    ///   for one in a footnote.
+    /// - Returns: The colours and every other verb for a selection in the document body, Look Up in
+    ///   NARA and Note for one in a footnote.
     func selectionGroup() -> UIMenu? {
         guard let onSelectionVerb else { return nil }
         guard let selection = selectionReports?.liveSelection, !selection.text.isEmpty else {
@@ -1050,7 +1129,8 @@ final class _FRUSEditMenuWebView: WKWebView {
             #endif
             return nil
         }
-        return SelectionEditMenu.menu(hasDocumentOffsets: selection.hasOffsets) { [weak self] verb in
+        return SelectionEditMenu.menu(hasDocumentOffsets: selection.hasOffsets,
+                                      colors: selection.hasOffsets ? selectionColors() : .init()) { [weak self] verb in
             onSelectionVerb(verb)
             self?.clearSelection()
         }
@@ -1076,7 +1156,11 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     let textSize:       TextSizePreference
     /// The column's greatest width (#1665).
     let measure:        ReaderMeasure
+    /// Whether each highlight color has a line of its own under the words (L207).
+    let linesUnderHighlights: Bool
     let highlights:     [DocumentHighlight]
+    /// What the page paints of ``highlights``, which says whether they need painting again.
+    let painted:        [HighlightSignature]
     var findPresenter:  DocumentFindPresenter?
     var onPersonTap:        ((PersonEntry?) -> Void)?
     var onGlossTap:         ((GlossEntry?) -> Void)?
@@ -1088,6 +1172,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     var onHighlightTapped:  ((HighlightTap) -> Void)?
     /// Performs a verb chosen from the edit menu (#1540). See `FRUSDocumentWebView.onSelectionVerb`.
     var onSelectionVerb:    (@MainActor (SelectionVerb) -> Void)?
+    /// The colors the edit menu begins with. See `FRUSDocumentWebView.selectionColors`.
+    var selectionColors:    @MainActor () -> SelectionEditMenu.Colors
 
     // MARK: UIViewRepresentable
 
@@ -1125,8 +1211,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {
         let renderingVersion = ASTToRenderNodeConverter.renderingVersion(for: model)
         // R-5 P3: id + offsets + renderingVersion, so an in-place confirm (same id, new version)
-        // repaints — an id-only comparison left a confirmed highlight amber until reload.
-        let newHighlightSignature = HighlightSignature.signature(of: highlights)
+        // repaints — an id-only comparison left a confirmed highlight amber until reload. L207: and the color.
+        let newHighlightSignature = painted
         let highlightsChanged = newHighlightSignature != context.coordinator.lastHighlightSignature
 
         context.coordinator.pendingHighlights        = highlights
@@ -1148,13 +1234,15 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             colorScheme: colorScheme,
             textSize:    textSize,
             measure:     measure,
-            isEditorialNote: model.isDrawnAsEditorialNote
+            isEditorialNote: model.isDrawnAsEditorialNote,
+            linesUnderHighlights: linesUnderHighlights
         )
         context.coordinator.onSelectionChanged = onSelectionChanged
         context.coordinator.onSelectionCleared = onSelectionCleared
         context.coordinator.onSelectionScrolled = onSelectionScrolled
         context.coordinator.onHighlightTapped  = onHighlightTapped
         (webView as? _FRUSEditMenuWebView)?.onSelectionVerb = onSelectionVerb
+        (webView as? _FRUSEditMenuWebView)?.selectionColors = selectionColors
 
         if context.coordinator.lastSignature != sig {
             let isCorrected = context.coordinator.lastSignature.isCorrected(by: sig)
@@ -1165,7 +1253,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.schemeHandler?.onCrossRefTap = onCrossRefTap
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
-                                          measure: measure)
+                                          measure: measure, linesUnderHighlights: linesUnderHighlights)
             context.coordinator.forgetSelection()
             // L173: the reader corrected the type of the document they're reading, and stays where they are.
             if isCorrected {

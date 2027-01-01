@@ -179,6 +179,9 @@ import Foundation
 ///          heading does. A page without numbers is unchanged to the byte. A table, a document's or the word cloud's, stands in
 ///          a box that scrolls by itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways
 ///          on a phone
+///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
+///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
+///          of its own
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -1530,8 +1533,8 @@ public struct CollectionItemHTMLRenderer {
     """
 
     /// Excerpt styles (v1.5, Authoring Phase 5) — the quoted-passage figure and its
-    /// source-citation caption, with per-colour accent borders matching the app's
-    /// highlight palette (`FRUSRenderNodeHTMLSerializer.highlightCSS` hues). Emitted by
+    /// source-citation caption, with per-colour accent borders: each highlight color at its full
+    /// strength (`HighlightTint.solidHex`), as Word's bar has it. Emitted by
     /// `pageHTML` **only when the item list contains an excerpt** (`usesExcerpts`), so a
     /// collection with none exports byte-identically to the prior output.
     private static let excerptCSS = """
@@ -1556,10 +1559,8 @@ public struct CollectionItemHTMLRenderer {
       color: #555;
     }
     figcaption.excerpt-source::before { content: "— "; }
-    figure.excerpt-yellow { border-left-color: #e6cc33; }
-    figure.excerpt-green  { border-left-color: #4fc74f; }
-    figure.excerpt-blue   { border-left-color: #4f96f0; }
-    figure.excerpt-pink   { border-left-color: #f04fa1; }
+    \(HighlightColor.allCases.map { "figure.excerpt-\($0.rawValue) { border-left-color: #\($0.tint.solidHex); }" }
+        .joined(separator: "\n"))
     """
 
     /// Related-documents styles (v1.6, Authoring Phase 5) — the "See also:" citation

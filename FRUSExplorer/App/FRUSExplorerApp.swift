@@ -374,6 +374,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          (`HelpMenuContent`); an item that shows a thing is named for hiding it while it's shown; Chronology's window comes back
 ///          as it was left (`ChronologyWindowContent`); and what the network does, and what another device hands over, no longer
 ///          wait for a main window
+///   4.57 — 2026-12-31 (row L207; the owner's answers 963 and 1060): *Document ▸ Highlight Selection* lists seven colors by the
+///          reader's names for them, and ⇧⌘H highlights in the one used last (`HighlightSelectionMenu`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -4246,6 +4248,12 @@ struct DocumentCommandActions: Equatable {
     /// strip's Highlight button enablement).
     let canHighlight: Bool
 
+    /// What the reader calls the highlight colors, which the menu lists them by (L207).
+    let highlightNames: HighlightColorNames
+
+    /// The color the reader highlighted in last, which ⇧⌘H highlights in (L207).
+    let highlightColorUsedLast: DocumentHighlight.Color
+
     /// Whether the Notes/Tags/Summary research panel is currently shown —
     /// names the menu's item *Hide …* or *Show …* (row L196).
     let isResearchPanelVisible: Bool
@@ -4296,6 +4304,8 @@ struct DocumentCommandActions: Equatable {
             && lhs.canGoPrevious == rhs.canGoPrevious
             && lhs.canGoNext == rhs.canGoNext
             && lhs.canHighlight == rhs.canHighlight
+            && lhs.highlightNames == rhs.highlightNames
+            && lhs.highlightColorUsedLast == rhs.highlightColorUsedLast
             && lhs.isResearchPanelVisible == rhs.isResearchPanelVisible
             && lhs.canFindInDocument == rhs.canFindInDocument
     }
@@ -4652,8 +4662,8 @@ struct HelpLinkMenuItem: View {
 ///     every text field app-wide; ⌥⌘↑/↓ has no NSTextView binding and no other
 ///     claimant in this app.
 ///   - ⌘⇧N add note: free (⌘N is the system "New Window" on the main WindowGroup).
-///   - ⌘⇧H highlight selection (on the Yellow item — the picker's first color;
-///     the submenu carries all four): free app-wide.
+///   - ⌘⇧H highlight selection (on the color used last; the submenu carries all seven,
+///     `HighlightSelectionMenu`): free app-wide.
 ///   - ⌘⇧R research panel: free (Research *window* is ⌥⌘R).
 ///   - ⌘[ / ⌘] back and forward, on the Mac: free (Format's *Align Left* and *Align Right* are ⇧⌘[ and ⇧⌘]).
 ///
@@ -4700,22 +4710,8 @@ struct DocumentMenuContent: View {
         .keyboardShortcut("n", modifiers: [.command, .shift])
         .disabled(commands == nil)
 
-        // Highlight Selection — a submenu of the same four colors the research
-        // strip's picker offers (no new behavior: the strip button opens a
-        // color-picker popover, so a single unqualified item would have had to
-        // invent a default). The first color (yellow) carries the key equivalent.
-        Menu(String(localized: "menu.document.highlight",
-                    defaultValue: "Highlight Selection")) {
-            ForEach(DocumentHighlight.Color.allCases, id: \.rawValue) { color in
-                if color == .yellow {
-                    Button(color.displayName) { commands?.highlightSelection(color) }
-                        .keyboardShortcut("h", modifiers: [.command, .shift])
-                } else {
-                    Button(color.displayName) { commands?.highlightSelection(color) }
-                }
-            }
-        }
-        .disabled(commands?.canHighlight != true)
+        // Highlight Selection — a submenu of the seven colors that the Mac's selection bar has.
+        HighlightSelectionMenu(commands: commands)
 
         Divider()
 

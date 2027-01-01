@@ -1112,10 +1112,11 @@ private struct RemoveHighlightButton: View {
 }
 
 extension View {
-    /// Asks *Remove Highlight*, from the review sheet's **Remove…** and from the reader's page on iPhone and iPad.
+    /// Asks *Remove Highlight*, from the review sheet's **Remove…**. The reader's page asked it too, until row L207 gave a
+    /// highlight a card with the colors and *Remove Highlight* in it (`HighlightCard`).
     ///
     /// Hang it on the view that asks: on iPhone and iPad the question is a popover whose arrow points at the view that
-    /// carries it (#1357). The Mac's reader asks the same with an alert (`MacDocumentView`).
+    /// carries it (#1357).
     ///
     /// - Parameters:
     ///   - isPresented: Whether the question is up.

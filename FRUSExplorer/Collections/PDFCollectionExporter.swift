@@ -215,6 +215,9 @@ import ImageIO
 ///          over a heading is at the heading's end, where it stood alone on a line (the owner's answer 1050). A letter's
 ///          opening and closing print as the volume's lines (L191's finding 7). The last two are `CollectionPageText`'s rules,
 ///          which Word reads too
+///   1.41 — 2026-12-31 (row L207; the owner's answer 1062): a highlight is painted in the reader's own seven colors, and the
+///          bar beside a quotation has its highlight's color at its full strength, as the web page and Word have them; both
+///          were four paler tints of the export's own
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -603,7 +606,7 @@ final class PDFCollectionExporter: CollectionExporter {
             guard attr.length > 0 else { return }
             let indentX: CGFloat = 18
             let width = cw - indentX
-            let barColor = excerpt.color?.cgColor ?? CGColor(gray: 0.55, alpha: 1)
+            let barColor = excerpt.color?.barCGColor ?? CGColor(gray: 0.55, alpha: 1)
             if !flowOpen { beginFlow() }
             if flowY < H - M - 1 { flowY -= 10 }   // gap above the quote unless at page top
 

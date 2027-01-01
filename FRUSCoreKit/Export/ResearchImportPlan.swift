@@ -305,6 +305,7 @@ extension ResearchImportPlan {
     ///   1.1 — L43: seven cases of version 8, one for each property L43 stores
     ///   1.2 — L48: two more of version 8, for the page's two choices a collection keeps
     ///   1.3 — L193: one of version 9, whether a collection numbers its documents
+    ///   1.4 — L207: one more of version 9, the names of the highlight colors
     public enum Fields: String, CaseIterable, Codable, Sendable {
         /// A note's formatting, `richText` (version 7).
         case noteFormatting
@@ -341,6 +342,8 @@ extension ResearchImportPlan {
         case collectionWordPageNumbers
         /// Whether a collection numbers its documents itself, `numbersDocuments` (version 9; L193).
         case collectionDocumentNumbers
+        /// The names the reader gave the highlight colors, `highlightNamesJSON` (version 9; L207).
+        case highlightColorNames
 
         /// The type the fields belong to.
         public var model: ModelType {
@@ -356,6 +359,7 @@ extension ResearchImportPlan {
                 return .collection
             case .entryDateLine, .sectionHeadnoteDefault: return .collectionEntry
             case .headnoteWriter: return .generatedSummary
+            case .highlightColorNames: return .syncedPreferences
             }
         }
 
@@ -372,7 +376,7 @@ extension ResearchImportPlan {
                  .entryDateLine, .sectionHeadnoteDefault, .headnoteWriter,
                  .collectionDocumentBreak, .collectionWordPageNumbers:
                 return 8
-            case .collectionDocumentNumbers:
+            case .collectionDocumentNumbers, .highlightColorNames:
                 return 9
             }
         }
@@ -1520,6 +1524,21 @@ extension SyncedPreferencesExport: ResearchImportRecord {
 
     /// When the set was last changed.
     public var importStamp: Date? { updatedAt }
+
+    /// From a file before version 9, which couldn't carry the names of the highlight colors, the app's default: none.
+    public func resolvedForImport(fromFormatVersion version: Int) -> Self {
+        var set = self
+        if version < ResearchImportPlan.Fields.highlightColorNames.since { set.highlightNamesJSON = nil }
+        set.highlightNamesJSON = set.highlightNamesJSON ?? ""
+        return set
+    }
+
+    /// From a file before version 9, the names the library has.
+    public func writtenForImport(over current: Self, fromFormatVersion version: Int) -> Self {
+        var set = self
+        if version < ResearchImportPlan.Fields.highlightColorNames.since { set.highlightNamesJSON = current.highlightNamesJSON }
+        return set
+    }
 }
 
 extension CollectionTemplateExport: ResearchImportRecord {

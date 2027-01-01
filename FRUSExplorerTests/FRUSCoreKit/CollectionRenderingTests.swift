@@ -486,6 +486,15 @@ enum CollectionRenderingFixtures {
 ///          table alone, and each box is 45. The everything page has four, the word cloud's two among them, and grows by 502
 ///          (54,479 to 54,981); the plain page has one, and grows by 367 (35,479 to 35,846). The preview's page has no table.
 ///          Neither collection numbers its documents, and with the packages, BibTeX and RIS the other five pins hold
+///   1.24 — 2026-12-31 (row L207; the owner's answers 963 and 1062): the three pages and the everything collection's package
+///          re-pinned for the seven highlight colors. Each page's stylesheet grows by 337 bytes: the reader's by 330, its
+///          three new tints, and the export's own highlight rules by 7, seven tints as the reader has them and one rule for
+///          the text over them, where there were four paler tints and a rule for links. The everything page grows by 153 more
+///          for the bars beside a quotation, seven where there were four, each in its color at full strength. No markup
+///          moves. So the pages go from 54,981 to 55,471, 35,846 to 36,183 and 35,144 to 35,481. The package grows by 256
+///          (49,738 to 49,994): each of its two highlighted runs is shaded in the reader's color, 24 bytes more for the yellow
+///          and 26 for the blue, and names Word's automatic color for its words, 23; and each of a yellow quotation's two
+///          paragraphs names its own bar, 80. The plain package has neither, and with BibTeX and RIS its pin holds
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -493,13 +502,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("57bf82782085b8a98e8e708496cef9c581b441f9afb4a0cd35dbd8ea830cb73d", 54_981),
-        "everything.docx": ("3e0aa2840dc5e7a6dec02081dc5de23ea5084bf1fc4d995643b0360be79fbd62", 49_738),
+        "everything.html": ("0ccca40439de96ea4ecbaa82d4e0b36d6ba51a18309a24fe43a567d7e3ecdaae", 55_471),
+        "everything.docx": ("d31f31af06eb6e6768916d0fbee3966679a83dd62952d3d4e55dd0dd09d8f18e", 49_994),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("f82cfe4097af83d952dd636f0f0a2bfdf918599df0dc41ac3b532e6050d3ec8a", 35_846),
+        "plain.html": ("0110055c9947dc52bcfb1af80b4cf4d5fdcca2e2e8f00826a2ba5473828c8050", 36_183),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("0d78fff008fe4ad9b938415802499b96ec3af655593f8c8efe4b29d07c2841b0", 35_144),
+        "preview.html": ("e4ffc7da3fa1c9e9a023faae06a550f48e151e54c30aa3594decb70722de6eef", 35_481),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {
@@ -526,6 +535,12 @@ struct CollectionRenderingPinTests {
         #expect(html.contains("<a href=\"https://history.state.gov/\">a link</a>"))
         #expect(html.contains("<span style=\"color:#CC1919\">colour</span>"))
         #expect(html.contains("<h4 class=\"section-heading\" id=\"section-3\">Subsection i</h4>"))
+        // L207: a highlight's words and a quotation's bar are in the reader's own colors, each rule in the page once.
+        #expect(html.contains("<mark class=\"hl-yellow\">this morning</mark>") && html.contains("<figure class=\"excerpt-block excerpt-yellow\">"))
+        for color in HighlightColor.allCases {
+            #expect(html.components(separatedBy: "mark.hl-\(color.rawValue) { background: \(color.tint.css); }").count == 2)
+            #expect(html.components(separatedBy: "figure.excerpt-\(color.rawValue) { border-left-color: #\(color.tint.solidHex); }").count == 2)
+        }
         // L52 (decision 202): with no Persons Index, a name is text, never an app's link.
         #expect(!html.contains("frusexplorer://person/") && !html.contains("class=\"pers-name\""))
         Self.expectPin("everything.html", Data(html.utf8))
@@ -539,11 +554,40 @@ struct CollectionRenderingPinTests {
         let package = String(decoding: data, as: UTF8.self)
         #expect(package.contains("Exported October 25, 2026"), "the cover is not dated by the export's date")
         #expect(package.contains("word/media/wordcloud.png") && package.contains("word/media/figure1.png"))
-        #expect(package.contains("<w:highlight w:val=\"yellow\"/>"))
+        // L207: the words are shaded in the color that the reader's page makes on white, and never by the highlighter, whose
+        // blue is a cyan. A quotation's bar is its highlight's color, and one made from no highlight keeps the style's gray.
+        #expect(package.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEF99\"/></w:rPr>"
+                                 + "<w:t xml:space=\"preserve\">this morning</w:t>"))
+        #expect(package.contains("w:fill=\"99CAFF\"/>") && !package.contains("<w:highlight"))
+        #expect(package.components(separatedBy: "<w:pStyle w:val=\"ExcerptQuote\"/><w:pBdr><w:left w:val=\"single\" w:sz=\"12\" "
+                                   + "w:space=\"8\" w:color=\"FFD600\"/></w:pBdr></w:pPr>").count == 3)
+        #expect(package.components(separatedBy: "<w:pStyle w:val=\"ExcerptQuote\"/></w:pPr>").count == 2)
         // L55: the cloud's two tables, under its drawing.
         #expect(package.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/>")
                 && package.contains("<w:tblCaption w:val=\"Distinctive terms\"/>"))
         Self.expectPin("everything.docx", data)
+    }
+
+    /// L207 (the owner's answer 1062): the words over a tint are black in every export. Word's *Dateline* style is gray, and a
+    /// highlight there kept it, at 3.47:1 on purple, 4.19 on pink and 4.35 on blue. In 1.1.1 it was 2.38 on the pink.
+    @Test("A highlighted dateline is in Word's automatic color, and the rest of the line keeps its style's gray",
+          arguments: HighlightColor.allCases)
+    func aHighlightedDatelineInWord(color: HighlightColor) async throws {
+        let telegram = try await ListShapeFixtures.renderModel(F.telegramXML)
+        let flat = buildFlatText(from: telegram)
+        let document = CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, bodyDepth: .full, title: "Cuban Missile Crisis — d7",
+            bodyText: flat, renderModel: telegram, header: "7. Telegram From the Embassy in France", dateline: nil,
+            highlights: [try F.highlight("October 22, 1962", in: flat, color: color)])
+        let package = String(decoding: DocxCollectionExporter().documentData(
+            metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate), items: [.document(document)],
+            options: CollectionExportOptions(applyHighlights: true)), as: UTF8.self)
+        let line = try #require(package.components(separatedBy: "</w:p>").first {
+            $0.contains("<w:pStyle w:val=\"Dateline\"/>") && $0.contains("October 22, 1962")
+        }, "the package prints no dateline")
+        #expect(line.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(color.tint.onWhiteHex)\"/></w:rPr>"
+                              + "<w:t xml:space=\"preserve\">October 22, 1962</w:t>"))
+        #expect(line.components(separatedBy: "<w:color ").count == 2 && line.contains("5 p.m."))
     }
 
     /// A structured summary was printed as its stored JSON until 2026-10-31; the readers showed its

@@ -11391,3 +11391,32 @@ On `claude/agentic-guide-block-sources`, from `v2` at `63b3b0549`, by the sessio
 - **A model had named four series by the app's short names,** and a researcher orders by the Catalog's.
 
 **Not done.** No run has tested the new wording, and no historian has checked the models. An overview still has no limit on its whole length, which waits until one has been written under the new rules. The October tests' scorecard gives credit for stating each limit as a search (its item J4), which the block now sends to the memo, so it has to change before another test. `CollectionTests` wasn't run: neither block that it reads from the guide has changed.
+
+## Session 2027-01-01 — L207: seven highlight colors, and a name of the reader's own for each (the owner's answers 963, 1058 to 1064, 1074, 1084, 1098 and 1099)
+
+Row L207 of the plan of record from 2026-12-26, on `claude/l207-seven-highlight-colors`, from L193's head at `05292c824`, in L197's session and worktree. Written on December 30 and 31, and tested that night. Shared code. One stored property, which waits for the iCloud deploy with L193's. No index version, no bundled file and no National Archives quota.
+
+**What was missing.** A reader had four colors, which the app called by their own names alone, though both manuals suggest giving each a meaning. A highlighted passage couldn't change color. A Word file had three of the four in other colors, a web page and a PDF had them paler, and the Mac printed a document without any.
+
+**What it did.**
+
+- **`HighlightColor`** (FRUSCoreKit) has purple, teal and gray, and holds each color's tint, which the reader's page and every exporter paint with. A color it doesn't know is gray.
+- **`HighlightColorNames`** reads and writes the reader's names, as one text on `SyncedPreferences`, by the word that a highlight stores. `HighlightColorsUsed` reads the two used last from the highlights, by when each was made, so nothing is stored for the menu's two dots or for ⇧⌘H.
+- **`HighlightColorControls.swift`** has *Highlight Selection*, the card that a tap on a highlight opens, and the question that *Rename* asks. `HighlightColorsView` is the page in Settings.
+- **`ReaderPage.highlightLinesCSS`** draws a line of its own under each color but gray, where *Differentiate Without Color* is on.
+- **`ReaderPrinting` and `DocumentPrinter`:** the Mac prints a copy of the page that only paper shows, in light mode, with each highlight's words in a `<mark>`.
+- **The research export is version 9 with the names in it,** and an older file leaves the library's own.
+
+**Found.**
+
+- **WebKit prints nothing that the CSS Custom Highlight API draws,** and prints a dark page's text in pale gray. A page's own text can't be marked for it either: a highlight is stored by the places of its letters, and one made while the panel was open would land on other words.
+- **From macOS 27 and iPadOS 27 on, a menu item's picture is left out unless the app asks for it.** A walk of the hidden Mac copy had passed the menu's dots, since it read them from the items and not from the screen. A capture of the iPad's menu bar showed that they weren't there.
+- **An iPad's menu bar fills a system symbol with the menu's own ink,** whatever color it's given. A drawn picture keeps its color.
+- **At an accessibility text size iOS leaves the pictures out of an edit menu's list,** and asking for them changes nothing. An item that's only a picture was a blank row, four of them until now.
+- **A page can leave the place a script has just scrolled it to.** The page says at once that it's there, and until the scroll view has followed, it can be put back. A test that didn't wait for that passed in its first large run and failed in half of its runs alone. #1568 had found this in another suite.
+- **A test can look where a mistake can't be seen.** One asked a second SwiftData context whether a stray record had been saved, and that context can't see a record that waits in the first. It passed on the right code and on the wrong code alike.
+- **A merge with no conflict can still not compile.** This row had given a type two more values, and another row's new test, written the same day, made one without them.
+
+**Records.** The plan: L207's record, its decisions, #2472's Merged line, and a line on #2473, the analysis guide's third change. The kit's runbook, the UI suites' runbook and index, and the reader page's rule. Both manuals. EditableContent: eight blocks new, and 217 ranges moved. The captures' ledger.
+
+**Not done:** a device, iOS 26, and the iCloud deploy, which is the owner's.

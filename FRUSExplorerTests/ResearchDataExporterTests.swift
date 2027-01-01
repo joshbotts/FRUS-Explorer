@@ -23,6 +23,7 @@ import SQLite3
 ///   1.2 — #1791: `DuplicateCopiesTests`, copies stored under one id read once and edited and
 ///          deleted together
 ///   1.3 — L47: the saved templates' key, and `CollectionTemplate` in both test containers
+///   1.4 — L207: the names of the highlight colors, with the synced preferences
 @MainActor
 struct ResearchDataExporterTests {
 
@@ -304,7 +305,7 @@ struct ResearchDataExporterTests {
     /// every field it added to the types 6 carried: a formatted note, a composed collection with
     /// an entry of each kind and every override, a project's focus, a headnote draft, and an
     /// archive visit plan, so an export from this store holds every type the app keeps; and a
-    /// value in each of the seven fields version 8 added (L43), and in version 9's (L193).
+    /// value in each of the seven fields version 8 added (L43), and in version 9's two (L193, L207).
     private func seedEveryType(in context: ModelContext) throws -> (project: Project, tag: UserTag) {
         let fixtures = seedFixtures(in: context)
         let project = try #require(try context.fetch(FetchDescriptor<Project>()).first)
@@ -405,6 +406,8 @@ struct ResearchDataExporterTests {
         let preferences = SyncedPreferences()
         preferences.citationStyleRaw = "chicago"
         preferences.wcGlobalStopwordsJSON = #"["telegram"]"#
+        // Version 9 (L207).
+        preferences.highlightNamesJSON = #"{"blue":"Policy"}"#
         context.insert(preferences)
         context.insert(ArchiveVisitPlan(name: "Berlin blockade"))
         try context.save()
@@ -500,6 +503,8 @@ struct ResearchDataExporterTests {
         #expect(decoded.projectLeads.first?.aggregateScore == 1.75 && decoded.projectLeads.first?.dismissed == true)
         #expect(decoded.syncedPreferences.first?.citationStyleRaw == "chicago")
         #expect(decoded.syncedPreferences.first?.wcGlobalStopwordsJSON == #"["telegram"]"#)
+        // What version 9 added (L207).
+        #expect(decoded.syncedPreferences.first?.highlightNamesJSON == #"{"blue":"Policy"}"#)
 
         // The file is lossless: decoding what the decoded envelope encodes changes nothing.
         let again = try ResearchDataEnvelope.makeDecoder()

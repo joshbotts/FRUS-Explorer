@@ -165,6 +165,7 @@ struct MenuBarTests {
 
         static func actions(of document: String) -> DocumentCommandActions {
             DocumentCommandActions(documentKey: document, canGoPrevious: true, canGoNext: true, canHighlight: false,
+                                   highlightNames: HighlightColorNames(), highlightColorUsedLast: .yellow,
                                    isResearchPanelVisible: true, goPrevious: {}, goNext: {}, addNote: {}, highlightSelection: { _ in },
                                    toggleResearchPanel: {}, openInNewWindow: {}, canFindInDocument: true, startFindInDocument: {},
                                    findNext: {}, findPrevious: {}, printDocument: {})

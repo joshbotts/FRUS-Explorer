@@ -48,6 +48,8 @@ import Crypto
 ///          when a tap on a highlight came to say where the tapped letter stands
 ///   1.6 — L197 (#2370): `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take the † after
 ///          a dead cross-reference as a drawn part
+///   1.7 — L207 (the owner's answer 1063): `kHighlightsJS`'s pin re-taken, and `aTapIsOnTheColourDrawnOnTop`, when a
+///          tap where highlights overlap came to be on the one drawn on top
 @Suite("The reader's annotation scripts, as both hosts load them")
 struct ReaderAnnotationScriptTests {
 
@@ -67,6 +69,10 @@ struct ReaderAnnotationScriptTests {
     /// where the tapped letter stands, so that the question about it can point there, and a tap just
     /// past a text's last letter to be one on that letter, where it was read as one on the text's
     /// first (`HighlightTapTests`, in WebKit, in Xcode). What it draws did not change.
+    /// It was re-taken on 2026-12-31 (L207), to 5,018 bytes, when a tap where highlights overlap came to
+    /// be on the one whose colour is drawn on top, where it was on the oldest: a tap opens a card that names
+    /// the colour, and says another than the one the reader sees otherwise (`aTapIsOnTheColourDrawnOnTop`;
+    /// `HighlightTapTests` taps one, in WebKit, in Xcode). What it draws did not change.
     ///
     /// `kSelectionJS`'s was re-taken on 2026-12-02 (L85, #2132), from 8,549 bytes to 8,993, when
     /// `drawnPartHolding` came to take a footnote mark in the document's text as a drawn part: an
@@ -88,7 +94,7 @@ struct ReaderAnnotationScriptTests {
         ("kOffsetEngineJS", kOffsetEngineJS,
          "a5899b4968614a86cc50b8faf3e5d1ddcf7a9f93f1c21f6b87a861fc23f0ef3b", 805),
         ("kHighlightsJS", kHighlightsJS,
-         "ab8e768864c0fdfd78b246329540dbce42a48917bdd1d9cdb18f5336a5473c03", 4_499),
+         "6d0500f78c0a5f6d5c482ecb370435196383fd45c0221ae7c43710ca09da1ce9", 5_018),
         ("kSelectionJS", kSelectionJS,
          "3512fb8f1cf1e8ca3b2ce23bf64ec3ad5a9e5089095e966a848698f4a1aa56f1", 9_464),
     ]
@@ -194,6 +200,21 @@ struct ReaderAnnotationScriptTests {
             + "        h: letter.height * shown.scale\n"))
     }
 
+    /// The page paints one `Highlight` for each colour, and of two that overlap WebKit paints the one registered later on top
+    /// (measured for L207, in five cases of two and three colours). They're registered in the order of the colours' first
+    /// highlights in the document's list, so a tap reads the order from the names as they were registered.
+    @Test("A tap where highlights overlap is on the one whose colour is drawn on top, and of two in one colour on the later")
+    func aTapIsOnTheColourDrawnOnTop() {
+        #expect(kHighlightsJS.contains("    for (const [name, ranges] of Object.entries(groups)) {\n"
+                                       + "      CSS.highlights.set(name, new Highlight(...ranges));\n    }\n"
+                                       + "    window.FRUSHighlights.drawnNames = Object.keys(groups);\n"))
+        #expect(kHighlightsJS.contains("window.FRUSHighlights.drawnNames = [];"),
+                "a page with no highlight left keeps the last ones' names")
+        #expect(kHighlightsJS.contains(
+            "const drawnAt = h => window.FRUSHighlights.drawnNames.indexOf('frus-' + h.color);"))
+        #expect(kHighlightsJS.contains(").reduce((top, h) => top && drawnAt(top) > drawnAt(h) ? top : h, null);"))
+    }
+
     @Test("The selection bridge reports offsets in the engine's map, and -1 for a footnote")
     func selectionBridge() {
         #expect(kSelectionJS.contains("const map = window.FRUSOffsets.charToNode;"))
@@ -212,6 +233,8 @@ struct ReaderAnnotationScriptTests {
 /// Version history:
 ///   1.0 — Session 2026-10-24 (FRUS Explorer Light, S15a): initial implementation, with the shape's
 ///          move into the kit
+///   1.1 — L207: seven colours, and gray for one that this version doesn't know, where its word was passed
+///          to a page with no paint for it
 @Suite("A highlight as the reader's renderer reads it")
 struct ReaderHighlightTests {
 
@@ -230,13 +253,19 @@ struct ReaderHighlightTests {
         #expect(fresh.startOffset == 3 && fresh.endOffset == 9 && fresh.color == "green")
     }
 
-    /// The colour is passed through as it is stored, as the app passed `colorTag`: the renderer
-    /// names its class from it.
-    @Test("The colour tag is passed through as stored")
-    func colourPassesThrough() {
-        let odd = ReaderHighlight(startOffset: 0, endOffset: 1, color: "teal",
-                                  renderingVersion: "a", currentVersion: "a")
-        #expect(odd.color == "teal")
+    /// The renderer names its paint from the colour's word, and paints nothing for a word the page has no rule for: a
+    /// highlight in a colour that a later version adds was invisible on the page, and yellow in every list, until L207.
+    @Test("A colour is named to the page as it is stored, and one this version doesn't know is gray")
+    func colourIsOneThePagePaints() {
+        func painted(_ word: String) -> String {
+            ReaderHighlight(startOffset: 0, endOffset: 1, color: word, renderingVersion: "a", currentVersion: "a").color
+        }
+        for color in HighlightColor.allCases {
+            #expect(painted(color.rawValue) == color.rawValue && HighlightColor(stored: color.rawValue) == color)
+        }
+        for later in ["orange", "", "Yellow", "stale"] {
+            #expect(painted(later) == "gray" && HighlightColor(stored: later) == .gray, "\(later)")
+        }
     }
 
     /// Each field the JSON carries is one `kHighlightsJS` reads from each highlight, and the four are
@@ -258,9 +287,27 @@ struct ReaderHighlightTests {
         }
     }
 
-    @Test("The four colours, in order, by the names a highlight stores")
+    /// A highlight stores the word, on every device a reader has and in every file they exported, so none may change, and a
+    /// new one goes at the end of the seven.
+    @Test("The seven colours, in order, by the names a highlight stores")
     func colours() {
-        #expect(HighlightColor.allCases.map(\.rawValue) == ["yellow", "green", "blue", "pink"])
+        #expect(HighlightColor.allCases.map(\.rawValue) == ["yellow", "green", "blue", "pink", "purple", "teal", "gray"])
+    }
+
+    /// What each export paints with (the owner's answer 1062). `ReaderPageTests.thePagePaintsTheKitsTint` holds the reader's
+    /// page to the same.
+    @Test("A tint as a stylesheet, a Word document and a quotation's bar write it")
+    func tints() {
+        #expect(HighlightColor.allCases.map(\.tint.css) == [
+            "rgba(255,214,0,0.40)", "rgba(0,200,83,0.40)", "rgba(0,122,255,0.40)", "rgba(255,45,85,0.40)",
+            "rgba(125,35,180,0.42)", "rgba(0,190,215,0.44)", "rgba(135,135,143,0.38)"])
+        #expect(HighlightColor.allCases.map(\.tint.onWhiteHex)
+                == ["FFEF99", "99E9BA", "99CAFF", "FFABBB", "C8A3E0", "8FE2ED", "D1D1D4"])
+        #expect(HighlightColor.allCases.map(\.tint.solidHex)
+                == ["FFD600", "00C853", "007AFF", "FF2D55", "7D23B4", "00BED7", "87878F"])
+        // Two places and six digits, whatever the numbers.
+        let faint = HighlightTint(red: 0, green: 5, blue: 16, percent: 5)
+        #expect(faint.css == "rgba(0,5,16,0.05)" && faint.solidHex == "000510" && faint.onWhiteHex == "F2F3F3")
     }
 
     #if !SWIFT_PACKAGE // DocumentHighlight is the app's SwiftData model
@@ -300,10 +347,11 @@ struct ReaderHighlightTests {
 @Suite("The verbs a selection offers, and those a footnote selection does not")
 struct SelectionVerbTests {
 
-    @Test("The four colours, then Excerpt, Look Up in NARA and Note")
+    @Test("The seven colours, then Excerpt, Look Up in NARA and Note")
     func order() {
         #expect(SelectionVerb.allInOrder == [.highlight(.yellow), .highlight(.green), .highlight(.blue),
-                                             .highlight(.pink), .excerpt, .lookUpInNARA, .note])
+                                             .highlight(.pink), .highlight(.purple), .highlight(.teal), .highlight(.gray),
+                                             .excerpt, .lookUpInNARA, .note])
     }
 
     /// A footnote selection has no offsets in the document's flat text, so it cannot be highlighted
