@@ -1269,6 +1269,8 @@ final class ResearchColumnTitleTests: XCTestCase {
 ///   1.3 — L207: two dots and *Highlight* where there were four dots; a color chosen from the list, moved to another on its
 ///          highlight's card and taken off there; and a color's name, given in Settings, in the menu and in Research, where
 ///          *Rename* changes it
+///   1.4 — 2027-01-01 (row L201): the list behind › names each dot by its color from iOS 27 on, which L207 gave it after this
+///          suite's last run
 @MainActor
 final class SelectionEditMenuTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -1283,6 +1285,12 @@ final class SelectionEditMenuTests: XCTestCase {
 
     /// What *Highlight* lists.
     private static let colors = ["Yellow", "Green", "Blue", "Pink", "Purple", "Teal", "Gray"]
+
+    /// The app's items as the list behind › names them. From iOS 27 on a dot has its color's name for a subtitle, which the list
+    /// shows beside it, and the item goes by that name there (L207).
+    private static var listedItems: [String] {
+        if #available(iOS 27.0, *) { Array(colors.prefix(2)) + appItems.dropFirst(2) } else { appItems }
+    }
 
     /// The word the suite selects: the first of the fixture's body.
     private static let selectedWord = "Synthetic"
@@ -1350,9 +1358,10 @@ final class SelectionEditMenuTests: XCTestCase {
         XCTAssertEqual(firstPage.first, Self.appItems.first,
                        "#1540: the menu's first page does not open with the app's actions: \(firstPage)")
 
+        let expected = forward.exists && forward.isHittable ? Self.listedItems : Self.appItems
         let items = wholeMenu()
         print("[#1540] edit menu: first page \(firstPage); whole menu \(items)")
-        XCTAssertEqual(Array(items.prefix(Self.appItems.count)), Self.appItems,
+        XCTAssertEqual(Array(items.prefix(expected.count)), expected,
                        "#1540: the app's actions do not open the menu, in order. Whole menu: \(items)")
         let copy = try XCTUnwrap(items.firstIndex(of: "Copy"),
                                  "the system menu's Copy is missing. Whole menu: \(items)")
