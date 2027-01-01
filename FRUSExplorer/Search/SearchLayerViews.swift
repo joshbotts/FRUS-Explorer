@@ -41,6 +41,7 @@ import SwiftUI
 /// Version history:
 ///   1.0 — #1577 lane 4: initial implementation
 ///   1.1 — #1577 lane 7: Swap
+///   1.2 — 2026-12-31 (row L200): the glyph keeps the row's cap where the row stands in the list
 struct SearchLayerBaseRow: View {
 
     /// The held base.
@@ -64,8 +65,10 @@ struct SearchLayerBaseRow: View {
     var body: some View {
         let compact = dynamicTypeSize.isAccessibilitySize
         HStack(alignment: .center, spacing: 8) {
-            // The Meaning feature's glyph for a Meaning list, as the strip and the model offer use it.
+            // The Meaning feature's glyph for a Meaning list, as the strip and the model offer use it. Its font is named, since a
+            // list's row, which this is where the rows scroll, draws a glyph without one past the cap below.
             Image(systemName: base.kind == .meaning ? SemanticGlyph.feature : "magnifyingglass")
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

@@ -244,8 +244,13 @@ struct SyncStatusBannerTests {
         let body = try #require(
             CodingStandardsAuditTests.maskedDeclarationBody("var body: some View {", in: text),
             "SyncStatusBanner.body is not declared exactly once — the scan would read nothing")
-        #expect(body.ranges(of: "Text(content.detail)").count == 1,
-                "the banner does not draw content.detail as its detail line, or draws it twice")
+        // The line has a place of its own since the banner can be one line (row L200): beside the title, or under it.
+        let line = try #require(
+            CodingStandardsAuditTests.maskedDeclarationBody("private func detail(_ content: Content) -> some View {", in: text),
+            "SyncStatusBanner.detail(_:) is not declared exactly once — the scan would read nothing")
+        #expect(line.ranges(of: "Text(content.detail)").count == 1, "the banner's line isn't content.detail")
+        #expect(body.ranges(of: "detail(content)").count == 2,
+                "the banner does not draw content.detail as its detail line, once for each of its two shapes")
         #expect(body.ranges(of: "summary").count == 1,
                 "the banner reads `summary` beyond content(for:), so it can draw a text no wording test sees")
         #expect(body.ranges(of: "Self.content(for: summary)").count == 1,
@@ -444,6 +449,80 @@ struct SyncStatusBannerTextSizeTests {
         UIHostingController(rootView: SyncStatusBanner(summary: summary, onOpenSettings: {})
             .environment(\.dynamicTypeSize, size))
             .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+            .height
+    }
+}
+#endif
+
+// MARK: - SyncStatusBannerOnItsSideTests (row L200, #2365)
+
+#if os(iOS)
+/// On a phone on its side the iCloud banner is one line (#2365).
+///
+/// ## The defect
+/// With the phone on its side the banner took 53 points at the standard text size and 105 from the first accessibility size,
+/// of a window 375 points high on an iPhone SE (3rd generation). Search had no room for a result there at any size.
+///
+/// ## Oracle
+/// Each state the banner draws, 667 points wide with a compact height, is under half the height it has upright at the same
+/// width and size, and no taller than one line of its title with the row's own margins.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("The iCloud banner is one line on a phone on its side")
+@MainActor
+struct SyncStatusBannerOnItsSideTests {
+
+    /// An iPhone SE (3rd generation) on its side.
+    private static let width: CGFloat = 667
+    /// An iPhone 17 on its side, inside the room it keeps for its camera.
+    private static let widerWidth: CGFloat = 750
+
+    @Test("Every state's banner is one line on its side, at every text size", arguments: [
+        DynamicTypeSize.large, .xxLarge, .xxxLarge, .accessibility1, .accessibility3, .accessibility5,
+    ])
+    func oneLine(size: DynamicTypeSize) throws {
+        // The title in the banner's font, whose text stops growing at the first accessibility size (L152).
+        let title = height(of: Text(verbatim: "iCloud").font(.subheadline.weight(.medium))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1), at: size, onItsSide: true)
+        for summary in SyncStatusBannerLineFitTests.everyDrawnState {
+            let banner = SyncStatusBanner(summary: summary, onOpenSettings: {})
+            let side = height(of: banner, at: size, onItsSide: true)
+            let upright = height(of: banner, at: size, onItsSide: false)
+            print("[L200] \(size) \(summary): on its side \(side), upright \(upright), a line \(title)")
+            #expect(side <= title + 18, "\(summary) at \(size) is \(side) points on its side, where a line is \(title)")
+            #expect(side < upright, "\(summary) at \(size) gives nothing up on its side")
+        }
+    }
+
+    /// On an iPhone SE the longest of them, a reader's with no account, is left out: its **Details** says it.
+    @Test("At the standard size every line stands beside its title, whole, on an iPhone 17")
+    func theLineStandsBesideTheTitle() throws {
+        for summary in SyncStatusBannerLineFitTests.everyDrawnState {
+            let content = try #require(SyncStatusBanner.content(for: summary))
+            // The banner's own row: the glyph, the title, the line and Details, at the widths they take.
+            let row = HStack(spacing: 10) {
+                Image(systemName: content.systemImage)
+                HStack(spacing: 8) {
+                    Text(content.title).font(.subheadline.weight(.medium))
+                    Text(content.detail).font(.caption)
+                }
+                Spacer(minLength: 8)
+                Text(verbatim: "Details").font(.caption.weight(.medium))
+            }
+            .padding(.horizontal, 16)
+            .fixedSize()
+            let wanted = UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: 4_000, height: 400)).width
+            print("[L200] \(summary) wants \(wanted) points in one line")
+            #expect(wanted <= Self.widerWidth, "\(summary) wants \(wanted) points on its side, so its line is left out at the standard size")
+        }
+    }
+
+    private func height<V: View>(of view: V, at size: DynamicTypeSize, onItsSide: Bool) -> CGFloat {
+        UIHostingController(rootView: view
+            .environment(\.dynamicTypeSize, size)
+            .environment(\.verticalSizeClass, onItsSide ? .compact : .regular))
+            .sizeThatFits(in: CGSize(width: Self.width, height: .greatestFiniteMagnitude))
             .height
     }
 }

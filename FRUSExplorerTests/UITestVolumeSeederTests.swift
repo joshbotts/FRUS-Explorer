@@ -670,13 +670,19 @@ struct BrowseSeamSignalTests {
             contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/ResearchReadingStaysInTabTests.swift"),
             encoding: .utf8)
 
+        // Row L200: the start-indexing signal is sent by the suite of lists that are edited while the app indexes, in the
+        // visits' file, which names it as a constant.
+        let editing = try String(
+            contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/ArchivesVisitPlanTests.swift"),
+            encoding: .utf8)
         // L212: the collection signals are those of the suite on another device's changes, in the collection editor's file.
         let collections = try String(
             contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/CollectionEditorTitleTests.swift"),
             encoding: .utf8)
 
-        #expect(UITestBrowseSeams.Signal.allCases.count == 8)
-        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote, .changeCollection, .answerCollection]
+        #expect(UITestBrowseSeams.Signal.allCases.count == 9)
+        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote, .startIndexing, .changeCollection,
+                                                        .answerCollection]
         for signal in UITestBrowseSeams.Signal.allCases where !elsewhere.contains(signal) {
             #expect(suite.contains("case \(signal) = \"\(signal.rawValue)\""),
                     "the UI suite has no `\(signal)` signal named \(signal.rawValue)")
@@ -702,6 +708,10 @@ struct BrowseSeamSignalTests {
                 "the failed download's VoiceOver suite does not send the start-download signal by its name")
         #expect(failing.contains("\"\(UITestBrowseSeams.downloadOnSignalKey)\""),
                 "the failed download's VoiceOver suite no longer arms \(UITestBrowseSeams.downloadOnSignalKey)")
+        #expect(editing.contains("startIndexing = \"\(UITestBrowseSeams.Signal.startIndexing.rawValue)\""),
+                "the suite of lists being edited does not send the start-indexing signal by its name")
+        #expect(editing.contains("\"\(UITestBrowseSeams.busyIndexKey)\""),
+                "the suite of lists being edited no longer arms \(UITestBrowseSeams.busyIndexKey)")
         // #2013 (L57): the date filter's hand-off suite, in the Filters suites' file, sends the search signal by its name
         // and arms the seam's words and its two days. It is a second sender of a signal counted above, so it stays out
         // of the count below.
@@ -715,7 +725,7 @@ struct BrowseSeamSignalTests {
         #expect(dated.contains("\"\(UITestBrowseSeams.searchOnSignalDatesKey)\""),
                 "the date filter's hand-off suite no longer arms \(UITestBrowseSeams.searchOnSignalDatesKey)")
         // And no other name the app would never hear.
-        let named = (suite + spoken + failing + notes)
+        let named = (suite + spoken + failing + notes + editing + collections)
             .components(separatedBy: " = \"bottsywattsy.FRUS-Explorer.uitest.").count - 1
         #expect(named == UITestBrowseSeams.Signal.allCases.count)
 

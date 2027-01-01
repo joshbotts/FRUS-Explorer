@@ -1282,6 +1282,8 @@ struct SegmentedPickerAccessibilityAuditTests {
 ///          `SearchView`'s presenter of it is `#if os(iOS)` now, so no Mac sheet reaches it
 ///   1.5 — L113 (#2107): `InAppBrowserView`'s presenters gain Browse's notice of a followed page, which
 ///          presents it by the form of About's link sheets and is named in the entry's reason as not checked on a Mac
+///   1.6 — 2026-12-31 (row L200, #2420): the packet is a page of the visit's sheet on iPhone and iPad, so its two pins ask
+///          for a bar with no Done there, and for a page that commits the topic as it leaves
 struct MacSheetToolbarPlacementAuditTests {
 
     /// The platforms the scanner reads for; only the Mac's reading is judged.
@@ -1639,17 +1641,22 @@ struct MacSheetToolbarPlacementAuditTests {
         #expect(mac.defaultActions == [["finish"]],
                 "the Mac body's .defaultAction buttons call \(mac.defaultActions); expected one Done calling finish(), which commits a pending topic edit before closing")
 
-        // The iOS chrome keeps the same four items in its NavigationStack's bar; the one change is
-        // that Done closes through the same finish() as the Mac's rather than a bare dismiss(). The
-        // sheet's own file is enough to read it, since every member it reaches is declared there.
+        // On iPhone and iPad the packet is a page of the visit's own sheet since row L200 (#2420), so
+        // Back closes it and it has no Done. The other three items keep their places in the bar, and
+        // the page commits a pending topic edit as it leaves, where Done did. The packet's own file is
+        // enough to read it, since every member it reaches is declared there.
         let path = "TripPacket/TripPacketSheet.swift"
         let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8)
         let iOS = try #require(Self.scan([SourceFile(path: path, source: source)], for: .iOS,
                                          alsoReading: ["TripPacketSheet"]).readings["TripPacketSheet"],
                                "TripPacketSheet was not read as iOS compiles it")
-        #expect(iOS.items.map(\.placementName) == ["confirmationAction", "secondaryAction", "primaryAction", "primaryAction"])
-        #expect(iOS.items.first?.reads.contains("finish") == true, "iOS Done reads \(iOS.items.first?.reads.sorted() ?? [])")
+        #expect(iOS.items.map(\.placementName) == ["primaryAction", "primaryAction", "secondaryAction"],
+                "the packet's page holds \(iOS.items.map(\.placementName)); expected both Shares, then Options, and no Done")
+        #expect(iOS.members.isSuperset(of: ["commitTopic", "optionsMenu"]),
+                "the packet's page reaches \(iOS.members.sorted()), without the commit as it leaves or without Options")
         #expect(iOS.calls["ShareLink"] == 2)
+        #expect(iOS.calls["NavigationStack"] == nil,
+                "the packet has a stack of its own again, which would put a second bar inside the visit's sheet")
     }
 
     @Test("MacSheetToolbarPlacement: the Every Unit sheet's Mac body draws its Export menu and Done")
@@ -1682,20 +1689,22 @@ struct MacSheetToolbarPlacementAuditTests {
         #expect(iOS.members.isSuperset(of: ["table", "provenance", "ranking"]))
     }
 
-    /// `TripPacketSheet.finish()`, statement for statement, with its whitespace collapsed.
+    /// `TripPacketSheet.commitTopic()`, statement for statement, with its whitespace collapsed.
     ///
     /// Every token is load-bearing. The debounce is cancelled first, so it cannot re-apply the edit
-    /// after the sheet has gone; the edit is applied only when ``TripPacketTopicSentence/isUncommitted(draft:edited:)``
+    /// after the packet has gone, and the edit is applied only when ``TripPacketTopicSentence/isUncommitted(draft:edited:)``
     /// says the model has not taken it, reading the field and the model's committed edit in that
-    /// order; and `dismiss()` comes last. A `finish()` that dropped the commit, inverted the test,
-    /// swapped its arguments or closed first would still be called by both Done buttons, which is
-    /// all ``tripPacketSheetMacBodyHoldsItsControls()`` checks.
-    static let tripPacketFinishStatements = "topicRenderTask?.cancel() "
+    /// order. A `commitTopic()` that inverted the test or swapped its arguments would still be
+    /// called by both platforms, which is all ``tripPacketSheetMacBodyHoldsItsControls()`` checks.
+    static let tripPacketCommitStatements = "topicRenderTask?.cancel() "
         + "if let model, TripPacketTopicSentence.isUncommitted(draft: topicDraft, edited: model.topicSentence.edited) "
-        + "{ applyTopicEdit() } "
-        + "dismiss()"
+        + "{ applyTopicEdit() }"
 
-    @Test("MacSheetToolbarPlacement: the packet sheet's Done commits a pending topic edit before it closes")
+    /// The Mac's `TripPacketSheet.finish()`, the same way: the commit, and `dismiss()` after it. iPhone and iPad have no
+    /// `finish()` since row L200: nothing of the page's own closes it, so its body commits as it leaves.
+    static let tripPacketFinishStatements = "commitTopic() dismiss()"
+
+    @Test("MacSheetToolbarPlacement: the packet commits a pending topic edit as it closes, by the Mac's Done and by a page's Back")
     func tripPacketSheetFinishCommitsBeforeClosing() throws {
         // The view's private function cannot be driven from a test, so it is read, the way #1366's
         // round 2 pins `rebuild()`'s call to `openPlanDraft`: as each platform compiles the file,
@@ -1706,12 +1715,20 @@ struct MacSheetToolbarPlacementAuditTests {
             let code = MaskedSwift(source).compiled(for: platform).code
             let sheet = code.typeDeclarations(file: 0).filter { $0.name == "TripPacketSheet" && !$0.isExtension }
             try #require(sheet.count == 1, "\(platform): found \(sheet.count) TripPacketSheet declarations")
-            let finish = code.members(in: sheet[0].body).filter { $0.name == "finish" }
-            try #require(finish.count == 1, "\(platform): found \(finish.count) finish members")
-            let body = finish[0].body
-            let statements = code.text((body.lowerBound + 1)..<(body.upperBound - 1))
-                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            #expect(statements == Self.tripPacketFinishStatements, "\(platform): finish() reads «\(statements)»")
+            /// Each member of the name, as its statements read with the whitespace collapsed.
+            func statements(of name: String) -> [String] {
+                code.members(in: sheet[0].body).filter { $0.name == name }.map { member in
+                    code.text((member.body.lowerBound + 1)..<(member.body.upperBound - 1))
+                        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                }
+            }
+            #expect(statements(of: "commitTopic") == [Self.tripPacketCommitStatements],
+                    "\(platform): commitTopic() reads «\(statements(of: "commitTopic"))»")
+            #expect(statements(of: "finish") == (platform == .macOS ? [Self.tripPacketFinishStatements] : []),
+                    "\(platform): finish() reads «\(statements(of: "finish"))»")
+            let commitsAsItLeaves = statements(of: "body").contains { $0.contains(".onDisappear { commitTopic() }") }
+            #expect(commitsAsItLeaves == (platform == .iOS),
+                    "\(platform): the body \(commitsAsItLeaves ? "commits" : "doesn't commit") the topic as it leaves")
         }
     }
 

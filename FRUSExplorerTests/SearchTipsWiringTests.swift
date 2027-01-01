@@ -393,23 +393,35 @@ struct SearchTipsWiringTests {
     @Test("iOS: no sixth icon in the actions bar")
     func actionsBarIsUnchanged() throws {
         let view = try Self.source(Self.searchView)
-        let bar = try Self.declaration("private var searchActionsBar: some View {", in: view)
+        let bar = try Self.declaration("private var searchActions: some View {", in: view)
         let hstack = try Self.balanced(from: try #require(bar.range(of: "HStack(")).lowerBound, in: bar)
         #expect(!hstack.contains("questionmark.circle"))
         #expect(!hstack.contains("showSearchTips"))
+        // Its controls stand in a line of their own, or beside the choice of Keywords or Meaning on a phone on its side (row L200).
+        for line in ["private var searchActionsBar: some View {", "private var modeAndActionsBar: some View {"] {
+            let drawn = try Self.declaration(line, in: view)
+            #expect(drawn.split(separator: "\n").contains { $0.trimmingCharacters(in: .whitespaces) == "searchActions" },
+                    "`\(line)` doesn't draw the bar's controls")
+            #expect(!drawn.contains("questionmark.circle") && !drawn.contains("showSearchTips"))
+        }
     }
 
     @Test("iOS: the pre-search link shows in Keywords mode only, and runs no search")
     func preSearchLinkIsKeywordOnly() throws {
         let view = try Self.source(Self.searchView)
-        let screen = try Self.declaration("private var initialPromptView: some View {", in: view)
+        let screen = try Self.declaration("private var promptContent: some View {", in: view)
         #expect(screen.contains("vm.searchMode.initialPrompt(scoped: !vm.effectiveVolumeIds.isEmpty)"))
         let split = try Self.branches(of: "if vm.searchMode == .keywords {", in: screen)
         #expect(split.then.contains("showSearchTips = true"))
         #expect(!split.then.contains("runSearch"), "a tips link must not become a search entry point")
         #expect(!split.then.contains("vm.search("))
         #expect(split.else.isEmpty, "the Meaning-mode screen must not offer a second link")
-        #expect(screen.contains("ScrollView"), "the prompt and link clip at accessibility sizes without a scroll view")
+        // In a scroll view of its own, or in the page where the rows over it scroll with it (row L200).
+        for place in ["private var initialPromptView: some View {", "private var scrollingPage: some View {"] {
+            let scrolls = try Self.declaration(place, in: view)
+            #expect(scrolls.contains("ScrollView {") && scrolls.contains("promptContent"),
+                    "the prompt and link clip at accessibility sizes without a scroll view: `\(place)`")
+        }
 
         let results = try Self.declaration("private var resultsSection: some View {", in: view)
         #expect(results.contains("initialPromptView"))
@@ -458,7 +470,7 @@ struct SearchTipsWiringTests {
     @Test("iPadOS: Find ▸ Search raises the Search tab and asks it for the cursor, both in the window in front (#2418)")
     func iPadFindMenuPutsTheCursorInSearch() throws {
         let menu = try Self.declaration("struct IOSFindMenuContent: View {", in: try Self.source(Self.app))
-        #expect(menu.contains("@FocusedValue(\\.windowTabs) private var tabs"))
+        #expect(menu.contains("private var tabs: WindowTabs? { MenuBar.shared.front?.tabs }"))
         let span = try Self.span(from: "\"menu.find.search\"", to: ".keyboardShortcut(", in: menu)
         #expect(span.contains("appState.openTab(.search, from: tabs?.scene)"))
         #expect(span.contains("appState.openSearchField(from: tabs?.scene)"))

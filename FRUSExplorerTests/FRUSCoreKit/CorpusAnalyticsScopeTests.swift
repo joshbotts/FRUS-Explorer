@@ -33,12 +33,14 @@ enum ScopeFixture {
     /// A tag that the index has on two documents: the first volume's second, and the second's third.
     static let tag = "6F3B5E0C-52D7-4B0A-9C55-1B8A2F6E7D41"
 
-    private static func document(_ id: String, _ day: String?, _ body: String) -> String {
+    /// A document's XML, which `write(_:front:_:to:)` puts in a volume.
+    static func document(_ id: String, _ day: String?, _ body: String) -> String {
         let dateline = day.map { "<dateline><date when=\"\($0)\">\($0)</date></dateline>" } ?? ""
         return "<div type=\"document\" subtype=\"historical-document\" xml:id=\"\(id)\"><head>\(id). Memo</head>\(dateline)<p>\(body)</p></div>"
     }
 
-    private static func write(_ volumeId: String, front: String = "", _ documents: [String], to dir: URL) throws {
+    /// Writes a volume's file, for a test that wants one more than the fixture's two. It isn't indexed yet.
+    static func write(_ volumeId: String, front: String = "", _ documents: [String], to dir: URL) throws {
         try """
         <?xml version="1.0" encoding="UTF-8"?>
         <TEI xmlns="http://www.tei-c.org/ns/1.0">

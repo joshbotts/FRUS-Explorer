@@ -4194,6 +4194,7 @@ extension CodingStandardsAuditTests {
 ///   1.0 — 2026-12-21: row L169. On `bb54ab91` it flagged 43 of the 203 literals that hold a closing curly mark, or a
 ///         straight one in shown text: the 36 that row changed, and the seven in `closingMarkExceptions`
 ///   1.1 — 2026-12-21: row L169 (the owner's answer 738) — a mark typed inside beside a name, which five plates did
+///   1.2 — 2026-12-31: row L207 — the third sentence whose name is the app's own, a highlight color's
 extension CodingStandardsAuditTests {
 
     /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.
@@ -4215,6 +4216,8 @@ extension CodingStandardsAuditTests {
         // The folder an export is saved to: a name the app gives it, with a number after it at most.
         "Export/ResearchDataExportView.swift | settings.export.saved.folder.one %@",
         "Export/ResearchDataExportView.swift | settings.export.saved.folder.many %@",
+        // A highlight color's own name, such as Gray, and never the one a reader gave it.
+        "DocumentView/HighlightColorControls.swift | highlight.rename.message %@",
     ]
 
     /// No text sets a period or a comma outside a closing quotation mark, beyond `closingMarkExceptions`, or types one

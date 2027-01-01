@@ -271,7 +271,7 @@ struct ResearchRailInfoItemsTests {
                                   "`private var header: some View {` not found — was it renamed?")
         let code = Self.codeLines(of: header, for: platform).joined(separator: "\n")
         let call = try NSRegularExpression(
-            pattern: #"FeatureInfoButton\(\s*heading:\s*Self\.toolsInfoHeading,\s*items:\s*RailTileCopy\.infoItems\s*\)"#)
+            pattern: #"FeatureInfoButton\(\s*heading:\s*Self\.toolsInfoHeading,\s*hasItsOwnRoom:\s*true,\s*items:\s*RailTileCopy\.infoItems\s*\)"#)
         #expect(call.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code)) == 1,
                 "the \(platform) rail header does not pass `RailTileCopy.infoItems` to its `FeatureInfoButton`")
     }
@@ -309,7 +309,9 @@ struct ResearchRailInfoItemsTests {
 
     /// At the head of the rail both glyphs are 13 points (L201, #2428). iOS widened the ⓘ by itself to about 44 points by 32 on an
     /// iPhone 17, and a touch 18 points under its middle opened the tile below. `minimumHitTarget()` gives a label 44 points each
-    /// way and moves nothing. The two stood 8 points apart, so on an iPad, which has both, the first moves aside.
+    /// way and moves nothing, and only a button of the plain style takes its touches there. The two stood 8 points apart, so on an
+    /// iPad, which has both, the first moves aside. What the two then take is measured by `RailHeadHitAreaTests`, in the UI tests:
+    /// the first form of this change had the shape without the style, and passed this test, and did nothing.
     @Test("The rail's two small buttons have 44 points each to touch on iPhone and iPad, and don't share them")
     func theHeadsButtonsHaveRoom() throws {
         func code(_ lines: [String]) -> String {
@@ -319,11 +321,11 @@ struct ResearchRailInfoItemsTests {
         let theme = try String(contentsOf: Self.root.appending(path: "FRUSExplorer/Theme/FRUSTheme.swift"), encoding: .utf8)
         let button = try #require(Self.body(openedBy: "struct FeatureInfoButton<Footer: View>: View {", in: theme))
         #expect(code(button.components(separatedBy: "\n"))
-            .contains(#"Image(systemName: "info.circle") .accessibilityLabel(heading) .minimumHitTarget() }"#))
+            .contains("if hasItsOwnRoom { Button { isPresented.toggle() } label: { glyph.minimumHitTarget() } .buttonStyle(.plain) }"))
         let header = try #require(Self.body(openedBy: "private var header: some View {", in: try Self.railSource()))
         let phoneAndPad = code(Self.codeLines(of: header, for: .iOS)), mac = code(Self.codeLines(of: header, for: .macOS))
         #expect(phoneAndPad.contains(
-            #"Image(systemName: "rectangle.badge.plus") .font(.system(size: 13)) .foregroundStyle(.secondary) .minimumHitTarget() }"#))
+            #"Image(systemName: "rectangle.badge.plus") .font(.system(size: 13)) .foregroundStyle(.secondary) .minimumHitTarget() } .buttonStyle(.plain)"#))
         #expect(phoneAndPad.contains(".padding(.trailing, opensAuxWindows ? 20 : 0)"))
         #expect(!mac.contains("opensAuxWindows"), "the Mac's one button moved")
     }

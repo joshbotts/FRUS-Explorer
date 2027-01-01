@@ -972,6 +972,7 @@ final class RecordingLiveActivityHost: LiveActivityHosting {
 /// Version history:
 ///   1.0 — 2026-10-20 (#1695): initial implementation
 ///   1.1 — 2026-12-18 (L156): a wait for a queue's end waits first for the app to read its volumes' ends
+///   1.2 — 2026-12-31 (row L200, #2419): the queue's place in words, for the Lock Screen
 @Suite("One Live Activity follows a whole queue, and says what is true (#1695)")
 @MainActor
 struct LiveActivityQueueTests {
@@ -1095,6 +1096,37 @@ struct LiveActivityQueueTests {
                                        catalogueTitle: nil, queue: nil)
         #expect(empty.progressFraction == 1)
         #expect(empty.detail(isStale: false) == .progress(1))
+    }
+
+    /// Row L200 (#2419): the Lock Screen gave one volume's documents alone, where the Dynamic Island gave the queue's place.
+    @Test("An activity gives the queue's place in words, but not for one volume, over the last merge, or once it has stopped (#2419)")
+    func theQueuesPlace() throws {
+        func state(_ update: IndexingProgressUpdate, _ queue: (current: Int, total: Int)?) -> State {
+            Rule.indexingState(for: update, catalogueTitle: "Foundations of Foreign Policy", queue: queue)
+        }
+        let third = state(Self.update(done: 1, of: 2, at: 1), (current: 3, total: 20))
+        #expect(third.queuePosition(isStale: false) == "Volume 3 of 20")
+        #expect(third.queuePosition(isStale: true) == nil, "it says that indexing has stopped, and a count would read as one going on")
+        #expect(third.detail(isStale: true) == .stopped)
+        // While a volume is read, before its documents are counted.
+        #expect(state(Self.update(done: 0, of: 0, at: 0), (current: 3, total: 20)).queuePosition(isStale: false) == "Volume 3 of 20")
+        #expect(state(Self.update(done: 1, of: 2, at: 1), nil).queuePosition(isStale: false) == nil, "a volume by itself is in no queue")
+        #expect(state(Self.update("", .optimizing, done: 0, of: 0, at: 0), (current: 20, total: 20)).queuePosition(isStale: false) == nil,
+                "every volume is done by the last merge, whose title says what it is")
+        #expect(Rule.summarizationState(tally: BatchRunTally(succeeded: 2, failed: 1, skipped: 4, attemptable: 6),
+                                        continuesInBackground: true).queuePosition(isStale: false) == nil)
+
+        // The widget's own process is no test's, so its source says where the words go: over the title on the Lock Screen, and
+        // behind the Dynamic Island's figures, which stay away where the words do.
+        let widget = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorerWidgets/IndexingLiveActivity.swift"), encoding: .utf8)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(widget.contains("if let position = state.queuePosition(isStale: isStale) { Text(position)"))
+        #expect(widget.contains("""
+            if let position = context.state.queuePosition(isStale: context.isStale), let qc = context.state.queueCurrent, \
+            let qt = context.state.queueTotal { Text("\\(qc)/\\(qt)")
+            """))
+        #expect(widget.components(separatedBy: "queueCurrent").count == 2, "the count is drawn somewhere that doesn't ask")
     }
 
     @Test("A summarization run that goes on in the background says so once the app stops updating it (decision 64)")

@@ -123,7 +123,9 @@ struct ProjectPickerMenu: View {
 /// and the silent default project (no question) show nothing, and single-project users are
 /// unbothered. Self-contained (`@Query` + `@Environment`), so all four surfaces (Browse / Search ×
 /// iOS / macOS) inject one view with a single source of truth for copy, gating, and style — rather
-/// than threading the question through the two separate search view-models.
+/// than threading the question through the two separate search view-models. A wide iPad has the line
+/// too, since row L200: it had the question under the page's title until then, and while the tabs
+/// float over the bar iPadOS draws neither on Search or on Browse's lists (#1430).
 ///
 /// Reactive with no `.onChange`: `@Query` re-renders when the question is edited, and
 /// `activeProjectId` is `@Observable`, so switching projects re-renders. Injected via
@@ -154,31 +156,15 @@ struct ProjectPickerMenu: View {
 ///          `levelView(for:vm:)`).
 ///   1.3 — A3c (#1701): the rule covers the Mac's split view too. No change to this view; the
 ///          Corpus Browser host moved the banner inside its detail column's stack.
+///   1.4 — 2026-12-31 (row L200, the owner's answer 1087): a regular-width iPad has the line as well, in Browse
+///          and in Search, whichever way its tabs are drawn. Browse's two columns have one over both
 struct WorkingOnBanner: View {
 
     @Environment(AppState.self) private var appState
     @Query(sort: \Project.name) private var projects: [Project]
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
-
-    /// Whether this pinned top `.safeAreaInset` can render without being hidden by the platform's top
-    /// chrome. On **regular-width iPad** the `.sidebarAdaptable` TabView draws a floating top tab bar
-    /// that overlays a pinned top inset (it can't be scrolled clear) — the same reason #238 suppresses
-    /// the browser breadcrumb there — so the banner is dropped, matching that gate exactly (pad idiom
-    /// AND regular width, since a Plus/Max iPhone in landscape or a compact-width iPad keeps the bottom
-    /// tab bar). Compact iOS layouts and macOS (no floating tab bar) render it normally.
-    private var canRenderInTopInset: Bool {
-        #if os(iOS)
-        return !(UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular)
-        #else
-        return true
-        #endif
-    }
 
     var body: some View {
-        if canRenderInTopInset,
-           let question = Self.resolvedQuestion(activeProjectId: appState.activeProjectId, projects: projects) {
+        if let question = Self.resolvedQuestion(activeProjectId: appState.activeProjectId, projects: projects) {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: 6) {
@@ -212,14 +198,14 @@ struct WorkingOnBanner: View {
     }
 }
 
-// MARK: - WorkingOnSubtitle (regular-width iPad)
+// MARK: - WorkingOnSubtitle (a document read outside Browse, on a regular-width iPad)
 
-/// Surfaces the active project's research question as a **navigation subtitle** on regular-width iPad
-/// — where the pinned top-inset `WorkingOnBanner` is suppressed because the `.sidebarAdaptable`
-/// floating top tab bar overlays it (#238). A subtitle rides in the title area, which renders cleanly
-/// under the floating tab bar, so the "Working on:" context is preserved on iPad without the overlay.
-/// No-op on compact iOS and macOS (the banner renders there) and when no project/question is active.
-/// Apply it next to the `.navigationTitle` of each surface that hosts the banner (Browse, Search).
+/// Surfaces the active project's research question as a **navigation subtitle** on a document opened
+/// from Search or read in place, on regular-width iPad. Neither has the "Working on:" line over it,
+/// on any device: Browse and Search have it over their own pages (`WorkingOnBanner`), which took this
+/// subtitle's place there in row L200. No-op on compact iOS and macOS, and when no project/question
+/// is active. With the tabs floating, iPadOS 27.2 draws a document's title and this under it in a row
+/// below the tabs (the manual's `ipad/document.png`), which it doesn't for a list (#1430).
 ///
 /// ## One view identity, whatever the project (#1367 review)
 /// **Nothing that can change while the app runs may choose between two views around `content`.**
@@ -227,11 +213,10 @@ struct WorkingOnBanner: View {
 /// was active at regular width, the bare content otherwise — and SwiftUI gives the two branches
 /// different identities, so every flip threw away the state of everything under the modifier and
 /// built it again. Picking Global Context in the project picker, or a project without a question,
-/// or going back, did that to whatever this was applied to. Since #1367 the Browse two-pane applies
-/// it to the `HStack` holding BOTH panes, so the switch emptied People's search, reloaded an open
+/// or going back, did that to whatever this was applied to. From #1367 to row L200 the Browse two-pane
+/// applied it to the `HStack` holding BOTH panes, so the switch emptied People's search, reloaded an open
 /// document and reset the Archives lens — `UIObstructionTests` scenario 16 measured the search,
-/// emptied before this change and kept after it. The single-column stack, Search, and a document
-/// read in place had the same exposure wherever they apply it.
+/// emptied before this change and kept after it. A document read in place has the same exposure.
 ///
 /// **So the choice lives in a clear background, and `content` is never inside it.** A navigation
 /// subtitle set anywhere in the modified view reaches the bar — scenario 15's title and question
@@ -254,6 +239,7 @@ struct WorkingOnBanner: View {
 ///   1.0 — #377 Phase 5 fix: initial implementation
 ///   1.1 — #1367 review: one view identity — the subtitle rides on a clear background, so the
 ///          project, its question and the size class never decide which view `content` is in
+///   1.2 — 2026-12-31 (row L200): for a document read outside Browse alone; Browse and Search have the line
 private struct WorkingOnSubtitleModifier: ViewModifier {
 
     @Environment(AppState.self) private var appState
@@ -289,22 +275,9 @@ private struct WorkingOnSubtitleModifier: ViewModifier {
 }
 
 extension View {
-    /// On regular-width iPad, show the active project's research question as a navigation subtitle in
-    /// place of the (suppressed) top-inset "Working on:" banner. See `WorkingOnSubtitleModifier`.
-    ///
-    /// - Parameter isActive: `false` suppresses the subtitle for this instance. Added for UI
-    ///   review F-2, whose two-pane Browse layout has a level on screen beside the corpus list.
-    ///   Since #1367 the two-pane applies the subtitle once, to the `HStack` under its one bar,
-    ///   and renders its levels with this `false`; the corpus list writes no chrome there at all.
-    ///   Defaults to `true`, so every other call site is unchanged. **Pass a value that is fixed
-    ///   for the call site** — every caller passes a literal or `!inTwoPane` — because the
-    ///   `Group` below chooses between two views on it, and a flip would rebuild the content for
-    ///   the reason `WorkingOnSubtitleModifier`'s "One view identity" gives.
-    func workingOnSubtitle(isActive: Bool = true) -> some View {
-        Group {
-            if isActive { modifier(WorkingOnSubtitleModifier()) } else { self }
-        }
-    }
+    /// On regular-width iPad, shows the active project's research question under the title of a document read outside Browse.
+    /// See `WorkingOnSubtitleModifier`.
+    func workingOnSubtitle() -> some View { modifier(WorkingOnSubtitleModifier()) }
 }
 
 // MARK: - SecondProjectNudge (pure decisions)

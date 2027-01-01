@@ -326,7 +326,7 @@ struct ResearchRailView: View {
             // #279 follow-up (owner decision): the classification override control lives
             // INSIDE this info popover rather than as a rail section — metadata-grade, one
             // step removed from the everyday research surfaces.
-            FeatureInfoButton(heading: Self.toolsInfoHeading, items: RailTileCopy.infoItems) {
+            FeatureInfoButton(heading: Self.toolsInfoHeading, hasItsOwnRoom: true, items: RailTileCopy.infoItems) {
                 ClassificationInfoSection(
                     effectiveIsEditorialNote: effectiveIsEditorialNote,
                     hasOverride: hasClassificationOverride,
