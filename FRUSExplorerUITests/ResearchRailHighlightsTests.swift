@@ -151,21 +151,25 @@ final class ResearchRailHighlightsTests: XCTestCase {
         keepScreenshot(named: "The review, from a row with nowhere to go")
     }
 
-    /// iOS 27 lets a row swipe outside a list. The swipe offers the removal and doesn't do it by itself.
+    /// iOS 27 lets a row swipe outside a list. The swipe offers the removal and doesn't do it by itself, however far the finger goes.
+    ///
+    /// The finger is drawn over the row's whole width but for its ends, as a full swipe is. `swipeLeft()` is shorter, and took
+    /// nothing off where a full swipe was allowed to.
     func testASwipeTakesAHighlightOff() throws {
         guard #available(iOS 27.0, *) else { throw XCTSkip("Before iOS 27 a row can swipe in a list alone, which the rail isn't") }
         openTheDocument()
         openTheRail()
         openTheSection()
         reach(row(5), "the first row")
-        let place = row(5).frameAtRest()
-        row(5).swipeLeft()
+        let place = row(5).frameAtRest(), origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        // From beside the …, which takes the last 44 points.
+        origin.withOffset(CGVector(dx: place.maxX - 56, dy: place.midY))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: place.minX + 6, dy: place.midY)), withVelocity: .fast, thenHoldForDuration: 0.1)
         Thread.sleep(forTimeInterval: 1)
         keepScreenshot(named: "A row swiped")
         XCTAssertTrue(header.label.hasSuffix("13"), "The swipe took the highlight off by itself: \(header.label)")
         // The button is hidden from VoiceOver, which has the removal among the row's actions, and so from a query here.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: place.maxX - 32, dy: place.midY)).tap()
+        origin.withOffset(CGVector(dx: place.maxX - 32, dy: place.midY)).tap()
         XCTAssertTrue(waitUntil(8) { !self.row(5).exists && self.header.label.hasSuffix("12") },
                       "The swipe's button took no highlight off: \(header.label)")
     }
