@@ -28,6 +28,7 @@ import Crypto
 ///
 /// Version history:
 ///   1.0 — FRUS Explorer Light: initial implementation, with the script moved into the kit
+///   1.1 — 2027-01-01 (row L217): the script that takes a screen reader along
 @Suite("Footnote landing (#988)")
 struct FootnoteLandingTests {
 
@@ -75,6 +76,22 @@ struct FootnoteLandingTests {
                     .replacingOccurrences(of: "ix-arrived", with: "fn-arrived") == footnote)
         let quoted = try #require(IndexEntryLanding.script(anchor: #"a"b"#))
         #expect(quoted.contains(#"("ix-" + "a\"b")"#))
+    }
+
+    /// VoiceOver goes where the keyboard's focus goes, and not where a page is scrolled to (row L217). What the script does,
+    /// `VoiceOverLandingTests` reads in WebKit. That it draws no ring is read here alone: WebKit draws none on a page that isn't
+    /// in front, whatever the script says.
+    @Test("A screen reader is taken to the same entry, after as long as the host says, and the page doesn't scroll or draw a ring for it")
+    func screenReaderGoesAlong() throws {
+        let note = try #require(FootnoteLanding.focusScript(anchor: "d16fn2", after: 1_200))
+        #expect(note.contains(#"document.getElementById("fnote-" + "x-d16fn2")"#))
+        #expect(note.contains("}, 1200);"))
+        #expect(note.contains("block.focus({ preventScroll: true });") && note.contains(#"block.style.outline = "none";"#))
+        #expect(IndexEntryLanding.focusScript(anchor: "in2", after: 1_200)
+                    == note.replacingOccurrences(of: #""fnote-" + "x-d16fn2""#, with: #""ix-" + "in2""#))
+        #expect(FootnoteLanding.focusScript(anchor: #"a"b"#, after: 0)?.contains(#"("fnote-" + "x-a\"b")"#) == true)
+        // Every reader runs the landing itself, so it takes nobody's keyboard to the page.
+        #expect(!FootnoteLanding.script(keyExpression: "key").contains(".focus("))
     }
 
     /// Two readers run this script, the app's and FRUS Explorer Light's, so a change to it is a

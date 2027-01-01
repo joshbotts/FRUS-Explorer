@@ -191,6 +191,8 @@ struct HighlightTap: Equatable {
 ///          size set in iOS's Settings, with *Document Text Size* on top of it; and a document drawn again for any reason, a
 ///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
 ///          wider than the page slides in a box of its own, on the Mac too
+///   1.9 — 2027-01-01 (row L217): on iPhone and iPad a link to a footnote or an index entry takes VoiceOver there too, where it
+///          only scrolled the page
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -730,6 +732,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     ///
     /// Returns `true` when the anchor existed in this document. A `false` means the note is not
     /// here — distinct from the call failing, which returns `false` too but is logged separately.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, and reads on from the note.
     @discardableResult
     func revealFootnote(on webView: WKWebView) async -> Bool {
         guard let anchor = pendingFootnoteAnchor, anchor != lastRevealedFootnoteAnchor else {
@@ -751,6 +755,9 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
             print("[FRUSDocumentWebView] revealFootnote: \(anchor) not present in this document")
         }
         #endif
+        #if os(iOS)
+        if found { await takeVoiceOver(on: webView, by: FootnoteLanding.focusScript(anchor: anchor, after: Self.voiceOverWaits)) }
+        #endif
         return found
     }
 
@@ -760,6 +767,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     ///
     /// Returns `true` when the entry is on this page. Recorded either way, so a missing entry is
     /// not retried on every update; the next tap is a new value and is tried again.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, and reads on from the entry.
     @discardableResult
     func revealIndexEntry(on webView: WKWebView) async -> Bool {
         guard let entry = pendingIndexEntry, entry != lastRevealedIndexEntry else { return false }
@@ -774,8 +783,28 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
             print("[FRUSDocumentWebView] revealIndexEntry: \(entry.anchor) not present in this page")
         }
         #endif
+        #if os(iOS)
+        if found { await takeVoiceOver(on: webView, by: IndexEntryLanding.focusScript(anchor: entry.anchor, after: Self.voiceOverWaits)) }
+        #endif
         return found
     }
+
+    #if os(iOS)
+    /// Whether VoiceOver is on. A test answers for itself, since none can turn it on.
+    var isVoiceOverOn: @MainActor () -> Bool = { UIAccessibility.isVoiceOverRunning }
+
+    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so is what
+    /// VoiceOver does by itself when a page has just come up: it goes to the top of the screen.
+    private static let voiceOverWaits = 1_000
+
+    /// Takes VoiceOver to where the page has just been brought, by the kit's `script`. It isn't where a page is scrolled to, and it
+    /// goes where the keyboard's focus goes. So this is done while VoiceOver is on, and at no other time: everyone else's keyboard
+    /// stays where it is.
+    private func takeVoiceOver(on webView: WKWebView, by script: String?) async {
+        guard isVoiceOverOn(), let script else { return }
+        _ = try? await webView.evaluateJavaScript(script)
+    }
+    #endif
 
     // MARK: The same document drawn again (L173, L201)
 
