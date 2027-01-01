@@ -1039,11 +1039,15 @@ struct ResultSelectionWiringTests {
         #expect(code.contains(Self.squeezed("""
             searchModePicker
             if vm.resultSelection.isSelecting {
-                selectionBar
+                if !rowsScroll { selectionBar }
             } else {
                 searchActionsBar
             }
             """)))
+        // Where that slot scrolls with the results, the bar stays over them (row L200): a reader picks all the way down a list.
+        #expect(code.contains(Self.squeezed("""
+            if !rowsScroll { askingRows } else if vm.resultSelection.isSelecting { pinnedSelectionRows }
+            """)), "the selection's bar scrolls away with the rows")
         let bar = Self.squeezedCode(try Self.declaration("private var searchActionsBar: some View {",
                                                          in: try Self.source(Self.view)))
         #expect(!bar.contains("Selection"), "the actions bar itself must not carry a selection control")
@@ -1213,12 +1217,15 @@ struct ResultSelectionWiringTests {
         #expect(rows.contains(Self.squeezed("""
             VStack {
                 #if os(iOS)
-                selectionStatus
+                if !rowsScroll { selectionStatus }
                 #endif
                 resultCountHeader
                 checklistHiddenBanner
             }
             """)), "the selection's lines are the first of the rows that scroll where they do not fit")
+        let pinned = Self.squeezedCode(try Self.declaration("private var pinnedSelectionRows: some View {", in: view))
+        #expect(pinned.contains(Self.squeezed("VStack(spacing: 0) { selectionBar selectionStatus }")),
+                "where the rows scroll with the results, what a command did isn't under the bar that stays (row L200)")
         let bar = Self.squeezedCode(try Self.declaration("private var selectionBar: some View {", in: view))
         #expect(!bar.contains("undo:"), "the bar draws no outcome: it is one row, as tall as the actions bar's")
         #expect(bar.contains(Self.squeezed("""
@@ -1296,8 +1303,11 @@ struct ResultSelectionWiringTests {
                 AccessibilityNotification.Announcement(TransientToast.announcement(outcomeMessage)).post()
             }
             """)), "each outcome once: the rule is asked, and the count spoken is kept before the post")
-        #expect(barView.contains(Self.squeezed("@State private var announcedSerial = 0")),
-                "kept in the bar's own state, which outlives its time off screen")
+        // Until row L200 it was the bar's own state, which outlived its time off screen. A phone that is turned puts another
+        // bar in its place, so the screen holds it, and the count it's compared with never starts again while Search is open.
+        #expect(barView.contains(Self.squeezed("@Binding var announcedSerial: Int")), "a bar made anew would speak the last outcome again")
+        #expect(bar.contains(Self.squeezed("announcedSerial: $announcedOutcome,")))
+        #expect(Self.squeezedCode(view).contains(Self.squeezed("@State private var announcedOutcome = 0")))
         // The outcome's Undo says what it takes back: the strip's Undo is a few rows below it.
         #expect(Self.squeezedCode(try Self.declaration("struct ResultSelectionStatus: View {", in: views))
             .contains(Self.squeezed("""

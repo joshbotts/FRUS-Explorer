@@ -56,6 +56,7 @@ import UIKit
 ///          and its skip names the fields and buttons on screen
 ///   1.4 — R14: the banner's case swipes to Settings' Projects row, which an iPhone with no iCloud account
 ///          now has below its edge
+///   1.5 — 2026-12-31 (row L200): the banner's case runs on an iPad too, which has the line since then
 @MainActor
 final class AnalyticsRotationTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -218,14 +219,6 @@ final class AnalyticsRotationTests: XCTestCase {
     /// which is a `.safeAreaInset(edge: .top)` applied OUTSIDE BrowserView's NavigationStack
     /// (MainTabView.swift:313, the #486 defect), makes the rotation worse.
     func testRotateWithProjectBannerActive() throws {
-        // **iPhone only, and the gate is new.** `WorkingOnBanner.canRenderInTopInset` suppresses the
-        // banner on a regular-width iPad (#461/#462), so the assertion below cannot pass there. Until
-        // now the only thing keeping this test off an iPad screen was the `XCTSkip("Settings tab not
-        // found")` inside the helper — an accident that became load-bearing the moment the helper
-        // learned to reach Settings on a paginated bar. Stating the real condition instead.
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone,
-                          "iPhone-only: the Working-on banner is suppressed on a regular-width iPad")
-
         try giveActiveProjectAResearchQuestion()
 
         // Confirm the banner is actually on screen before drawing any conclusion from this test.

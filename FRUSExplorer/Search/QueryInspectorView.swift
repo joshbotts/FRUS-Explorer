@@ -32,12 +32,17 @@ import SwiftUI
 ///         it when an edit lands on the terms it counted, and `decomposeZeroResult` no longer waits for an inspection
 ///   1.5 — 2026-12-28 (row L184, #2351; comment only): on iPhone and iPad the search asked about has its own filters, so the
 ///         blame stays through a filter chosen and not yet run
+///   1.6 — 2026-12-31 (row L200, #2388): `searchSent(parameters:service:indexedVolumeCount:)` puts the strip's first line up as the
+///         search is sent, and looks its terms up without waiting for the typing to settle
 @Observable
 @MainActor
 final class QueryInspectorController {
 
     /// The current inspection, or `nil` before the first one completes.
     private(set) var inspection: QueryInspection?
+
+    /// What ``inspection`` describes: the parts of the search's parameters that an inspection reads.
+    @ObservationIgnored private var inspected: QueryInspector.Inputs?
 
     /// The decomposition of the last search that found nothing, or `nil` before one has finished and once the field's
     /// terms are edited away from the ones it counted (``refresh(parameters:service:indexedVolumeCount:)``).
@@ -87,20 +92,58 @@ final class QueryInspectorController {
         let result = await inspector.inspect(parameters: parameters,
                                              indexedVolumeCount: indexedVolumeCount)
         guard !Task.isCancelled else { return }
-        // Edited terms invalidate a decomposition of other terms: leaving it up would blame a term the researcher has
-        // since edited away. The same terms under a new filter do not, and their new decomposition is not ours to wipe;
-        // nor do edited terms that are the ones it counted.
+        show(result, of: QueryInspector.Inputs(parameters))
+    }
+
+    /// Puts the strip in its place as a search is sent (row L200, #2388): its first line in this turn, and its terms' counts as soon
+    /// as the index gives them.
+    ///
+    /// The strip stands above the results. Left to ``refresh(parameters:service:indexedVolumeCount:)`` it came in a third of a second
+    /// after the last key, when the results of a short search were up already, and they moved down under the reader's finger. The
+    /// first line needs nothing from the index (`QueryInspector.firstLine(of:indexedVolumeCount:)`), so the results arrive under it.
+    ///
+    /// A keystroke still costs nothing, since only a search that is sent comes here. One whose strip is up already, because the
+    /// typing had settled before Return, has nothing to do.
+    ///
+    /// - Parameters:
+    ///   - parameters: The text in the field with its filters, as ``refresh(parameters:service:indexedVolumeCount:)`` takes them.
+    ///   - service: The search service, or `nil` before the index is open, when this does nothing.
+    ///   - indexedVolumeCount: How many volumes this device has indexed.
+    /// - Returns: The lookup of the terms, for a test to wait for, or `nil` where there is none to do.
+    @discardableResult
+    func searchSent(parameters: SearchParameters, service: SearchService?, indexedVolumeCount: Int) -> Task<Void, Never>? {
+        let inputs = QueryInspector.Inputs(parameters)
+        guard let service, inspected != inputs else { return nil }
+        show(QueryInspector.firstLine(of: parameters, indexedVolumeCount: indexedVolumeCount), of: inputs)
+        return Task {
+            let result = await QueryInspector(searchService: service)
+                .inspect(parameters: parameters, indexedVolumeCount: indexedVolumeCount)
+            // Words typed since the search was sent have the strip now.
+            guard inspected == inputs else { return }
+            show(result, of: inputs)
+        }
+    }
+
+    /// Shows `result`, and lets go of the last blame where it's of other terms.
+    ///
+    /// Edited terms invalidate a decomposition of other terms: leaving it up would blame a term the researcher has
+    /// since edited away. The same terms under a new filter do not, and their new decomposition is not ours to wipe;
+    /// nor do edited terms that are the ones it counted.
+    private func show(_ result: QueryInspection, of inputs: QueryInspector.Inputs) {
         let operands = result.operands.map(\.operand)
         if operands != inspection?.operands.map(\.operand),
            let counted = zeroResultDecomposition, operands != counted.operands {
             zeroResultDecomposition = nil
         }
         inspection = result
+        inspected = inputs
     }
 
     /// Runs the expensive per-operand scoped counts on demand.
     func loadScopedCounts(parameters: SearchParameters, service: SearchService?) async {
-        guard let service, let current = inspection, !isCountingScoped else { return }
+        // Not before the terms have been looked up (row L200): the counts are added to what the index said of each.
+        guard let service, let current = inspection, !isCountingScoped,
+              !current.operands.contains(where: \.awaitsCount) else { return }
         isCountingScoped = true
         defer { isCountingScoped = false }
         let counted = await QueryInspector(searchService: service)
@@ -183,6 +226,7 @@ final class QueryInspectorController {
 ///         (`search.inspector.denominator %@`), where it read "the 1 volumes"
 ///   1.8 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `QueryInspectorCopy`, word for word; the tags and
 ///         the buttons stay here
+///   1.9 — 2026-12-31 (row L200, #2388): a term's count line keeps its place until the term has been looked up
 struct QueryInspectorStrip: View {
 
     /// What to render.
@@ -278,7 +322,8 @@ struct QueryInspectorStrip: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Text(QueryInspectorCopy.countLine(for: item))
+                // Its line is kept while the term is looked up, so that the results under the strip don't move (row L200, #2388).
+                Text(item.awaitsCount ? " " : QueryInspectorCopy.countLine(for: item))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if item.isStemBroadening, let stem = item.stem {

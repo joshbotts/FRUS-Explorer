@@ -451,10 +451,10 @@ final class SearchBulkActionsTests: XCTestCase {
 /// scale the count draws at.
 ///
 /// Checklist Mode is on, and the test waits for its strip, so the strip is among the rows above
-/// the results: the first result must still start above the banner, which it does only because
-/// those rows scroll where they do not fit (`SearchView.resultsColumn`). A start is all that is
-/// required: on the iPhone SE at AX5, under the banner a reader with iCloud off sees, the list
-/// has 36 pt (L152).
+/// the results. Until row L200 a result had only to start above the banner: on the iPhone SE at
+/// AX5, under the banner a reader with iCloud off sees, the list had 36 pt (L152). Since then those
+/// rows scroll with the results where they leave them no room, while the bar stays, and a result has
+/// to be there after a scroll (``SearchResultRoom``).
 ///
 /// **The sixth test is the Collocates reading at the largest size.** The list gives way to the
 /// rows above it, so nothing in the five tests above is taller than its room. The Collocates
@@ -487,6 +487,7 @@ final class SearchBulkActionsTests: XCTestCase {
 ///   1.1 — L152: launches as a reader with iCloud off, and requires their banner
 ///   1.2 — L166 (#2320): the Collocates test waits until what it measures has stopped moving, and reads it from one
 ///         snapshot of the screen, where it asked for the mode picker's frame up to five times
+///   1.3 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`)
 @MainActor
 final class ResultSelectionBarFitTests: XCTestCase {
 
@@ -595,13 +596,12 @@ final class ResultSelectionBarFitTests: XCTestCase {
         print("[#1576] \(size) count room \(Int(room)) widest count at its smallest \(Int(needed.rounded(.up)))")
         XCTAssertLessThanOrEqual(needed, room + 0.5,
                                  "the count's room at \(size) (\(room) pt) cuts \"8,888 selected\" short: it needs \(needed) pt at its smallest")
-        // And a result still starts between the bar and the banner: the rows fixed above the
-        // list give way to it (`SearchView.resultsColumn`).
+        // And a result can be read under the bar, which stays: at rest, or after a scroll where the other rows go with the results.
         let barFoot = frames.map(\.frame.maxY).max() ?? 0
-        let rowTop = try XCTUnwrap(firstRowTop, "no result row is in the tree at \(size)")
-        XCTAssertGreaterThanOrEqual(rowTop, barFoot, "the first result is drawn over the selection bar at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop,
-                          "no result starts above the banner at \(size): first row top \(rowTop), banner top \(bannerTop)")
+        if let firstRowTop {
+            XCTAssertGreaterThanOrEqual(firstRowTop, barFoot, "the first result is drawn over the selection bar at \(size)")
+        }
+        SearchResultRoom.require(screen.rows, in: app, under: barFoot, above: bannerTop, at: "\(size), selecting")
 
         // The category really applied.
         if let category, category.contains("Accessibility") {

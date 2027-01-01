@@ -1504,8 +1504,9 @@ struct SummaryRunTests {
         }
         for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
             #expect(strip(size) < 80, "at \(size) the strip is \(strip(size)) points tall")
-            #expect(strip(size, opensTheRail: false) > 250, "an iPad's strip, which has the room, has the summary in it")
-            #expect(strip(size, overThePage: false, opensTheRail: false) > 250, "the rail has the whole of it")
+            // With its heading, four lines and *Show more* the strip is 178 points tall at the first of these sizes.
+            #expect(strip(size, opensTheRail: false) > strip(size) * 2, "at \(size) an iPad's strip, which has the room, is one line too")
+            #expect(strip(size, overThePage: false, opensTheRail: false) > strip(size) * 2, "at \(size) the rail has one line of it")
         }
         for size in [DynamicTypeSize.large, .xxxLarge] {
             #expect(strip(size) == strip(size, opensTheRail: false), "at \(size) the strip isn't what it was")
@@ -1687,7 +1688,8 @@ struct SummaryRunTests {
             .map { String($0.path.dropFirst(Self.repository.path.count + 1)) }
             .filter { try code($0).contains(".generateSummaryText(") }
         #expect(drafters == ["FRUSExplorer/Summarization/SummaryRun.swift"])
-        for (path, count) in [("DocumentView/ResearchRailView.swift", 1), ("DocumentView/DocumentView.swift", 2),
+        // The reader has three: before the document has a summary, in the strip, and in the strip's one line (L201).
+        for (path, count) in [("DocumentView/ResearchRailView.swift", 1), ("DocumentView/DocumentView.swift", 3),
                               ("DocumentView/DocumentChangeReviewSheet.swift", 1), ("App/SupportingViews.swift", 1),
                               ("Collections/CollectionEntryInspector.swift", 1)] {
             #expect(try code("FRUSExplorer/\(path)").ranges(of: "SummaryRunRow(run: run)").count == count, "\(path)")

@@ -3565,6 +3565,8 @@ struct FRUSExplorerApp: App {
         if let volumeId = UITestBrowseSeams.downloadsOnSignal {
             UITestBrowseSeams.downloadOnSignal(volumeId, in: appState)
         }
+        // Row L200: an index that goes on, for what a reader does meanwhile. Inert without FRUS_UI_TEST_BUSY_INDEX.
+        if UITestBrowseSeams.keepsIndexing { UITestBrowseSeams.keepIndexingOnSignal(in: appState) }
         #endif
 
         if appState.isOnline {

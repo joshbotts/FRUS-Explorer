@@ -316,6 +316,11 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.54 — 2026-12-30 (row L196, #2418): an iPad's ⌥⌘F puts the cursor in the field (`SearchFieldRequest`)
 ///   1.55 — 2026-12-31 (row L195, the owner's answers 1037 and 1042): a saved search opens inside the working corpus it was
 ///         saved in, or inside the documents it was saved with, and a line under that one says what it leaves out
+///   1.56 — 2026-12-31 (row L200, #2365 and the owner's answers 1085 and 1087): on a phone on its side the choice of Keywords or
+///         Meaning shares a line with the buttons, the field stands in the title's place, and the rows over the results scroll
+///         with them, as they do upright where they leave a result no room (`SearchRowsRoom`). The list, and each of the other
+///         readings, goes back to where the reader had it (`ResultsPlace`, `KeepsReadingPlace`). An iPad has the project's
+///         question in a line over the results, and not under the title
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -347,6 +352,30 @@ struct SearchView: View {
     /// Whether the search field has the keyboard, so that holding a base can hand it the field (#1577 lane 4): the
     /// rows stay on screen and the reader's next move is to type the words or the question.
     @FocusState private var searchFieldFocused: Bool
+
+    /// What stands over the results, measured, and whether it leaves a result any room (row L200, #2365).
+    @State private var rowsRoom = SearchRowsRoom()
+    /// The height a result needs under those rows, most of a whole one, at the reader's text size.
+    @ScaledMetric(relativeTo: .body) private var leastResult: CGFloat = 100
+    /// The height a reading needs that can't be a list's rows: the Timeline's chart, or a few lines of the other two.
+    @ScaledMetric(relativeTo: .body) private var leastReading: CGFloat = 280
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+    /// Whether the field stands where a phone on its side has it. It follows ``isOnItsSide`` while the field isn't being typed in.
+    @State private var fieldIsOnItsSide = false
+    /// How far the reading that isn't the list has been scrolled, for the one that takes its place when the phone is turned.
+    @State private var readingPlace = ReadingPlace()
+    /// Whether the Timeline is a chart or a list, kept for the same reason.
+    @State private var timelineMode: DocumentTimelineView.DisplayMode = .chart
+    /// What a search by meaning under a search that found nothing has found, kept for the same reason.
+    @State private var meaningOffer = SemanticFallbackSearch()
+    #if os(iOS)
+    /// The Meaning strip's whole caption while it's up. The strip is made anew too, and would close a sheet of its own.
+    @State private var wholeCaption: SemanticModeStripCaption?
+    /// Which of the selection's outcomes was last spoken, so that a bar made anew doesn't speak it again.
+    @State private var announcedOutcome = 0
+    #endif
 
     /// The actions bar's glyph size, tracking `.title3` and capped at
     /// `FRUSTheme.barGlyphMaxScale` (#1307).
@@ -637,7 +666,11 @@ struct SearchView: View {
         NavigationStack(path: $vm.navigationPath) {
             // #1576 lane 3: content taller than its room runs out at the bottom, and does not
             // move the bars that the insets further down this chain attach to it.
-            TopAnchoredOverflow { resultsSection }
+            TopAnchoredOverflow {
+                // Row L200 (#2365): on a page with no room for a result under them, the rows below scroll with the results. The list
+                // takes them in itself, and stays the one list it is: another in its place would open at its top.
+                if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }
+            }
                 // Checklist mode (#189-D): a hidden, always-mounted observer keeps the reviewed
                 // set live as documents are opened, independent of which results branch (list or
                 // timeline) is showing or how the document was opened. Re-created when the anchor
@@ -655,10 +688,8 @@ struct SearchView: View {
                 )
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarRole(barRole)
                 #endif
-                // #377 Phase 5: on regular-width iPad the top-inset "Working on:" banner is suppressed
-                // (floating tab bar overlay, #238); surface the research question as a subtitle instead.
-                .workingOnSubtitle()
                 // System search bar — integrates with the navigation bar on iOS
                 // and the toolbar area on macOS (inspector context).
                 // `.navigationBarDrawer(.always)` pins the search field in its own
@@ -702,13 +733,7 @@ struct SearchView: View {
                 // results. `.safeAreaInset` reserves no height when no scope is
                 // active because `volumeScopeBanner` resolves to `EmptyView`.
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    // #377 Phase 5: the ambient "Working on: <question>" lens above the (transient)
-                    // volume-scope banner. Both reserve zero height when inactive.
-                    VStack(spacing: 0) {
-                        WorkingOnBanner()
-                        appliedSetBanner
-                        volumeScopeBanner
-                    }
+                    if !rowsScroll { scopeRows }
                 }
                 // macOS keeps the search actions in the inspector toolbar (where `.searchable` does
                 // not suppress them). iOS uses the persistent `searchActionsBar` content row below —
@@ -726,32 +751,9 @@ struct SearchView: View {
                 }
                 #if os(iOS)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    VStack(spacing: 0) {
-                        searchModePicker
-                        // #1576 lane 3: while results are being selected the bar's slot is the
-                        // selection's. The five controls and their fit test are untouched.
-                        if vm.resultSelection.isSelecting {
-                            selectionBar
-                        } else {
-                            searchActionsBar
-                        }
-                        if vm.searchMode == .meaning {
-                            // The Meaning strip replaces the MATCH inspector: there is no FTS
-                            // expression to show, and the strip carries the route's disclosures.
-                            // Not over a held list's own rows, before a question has ranked them
-                            // (#1577 lane 4): the row and the field's prompt say what the field will
-                            // do, and at AX3 and AX5 the strip's opening put the list below the screen.
-                            if !vm.isShowingBase {
-                                SemanticModeStrip(disclosure: vm.semanticDisclosure,
-                                                  beyondCount: vm.beyondLibraryHits.count,
-                                                  pendingSetSize: vm.documentSetSize, scoreNote: vm.scoreNote)
-                            }
-                        } else {
-                            queryInspectorCard
-                        }
-                        narrowedByRow
-                    }
+                    if !rowsScroll { askingRows } else if vm.resultSelection.isSelecting { pinnedSelectionRows }
                 }
+                .background { pageRoomReader }
                 .sheet(isPresented: $showSaveCorpusSheet) { saveCorpusSheet }
                 // The facet sheet (R-1c). Medium and large detents per the design, so it can
                 // be skimmed beside the results or opened fully to work through a long list.
@@ -934,6 +936,7 @@ struct SearchView: View {
                 // `ArchivalNeighborsSheet`, whose title sits at `.principal`, a placement #1377's
                 // rule does not admit in a Mac sheet. The Mac opens Archival Neighbors as a window.
                 #if os(iOS)
+                .modifier(WholeCaptionSheet(caption: $wholeCaption))
                 .sheet(item: $archivalNeighborsTarget) { key in
                     ArchivalNeighborsSheet(appState: appState, docKey: key)
                         .environment(appState)
@@ -960,8 +963,9 @@ struct SearchView: View {
                 #endif
                 .navigationDestination(for: DocumentBrowserEntry.self) { entry in
                     #if os(iOS)
-                    // #377 Phase 5 follow-up: a document opened from Search results also keeps the
-                    // "Working on:" subtitle on regular-width iPad (no-op elsewhere).
+                    // #377 Phase 5 follow-up: a document opened from Search results has the project's
+                    // question under its title on a regular-width iPad (no-op elsewhere). The line over
+                    // the results is the page's, not the document's.
                     // #751: keep the reading journey in the Search tab. A cross-reference used to
                     // switch to Browse and strand this document here, so Back unwound unrelated
                     // Browse history instead of returning to what the reader was reading. macOS
@@ -1096,6 +1100,9 @@ struct SearchView: View {
     /// A search that a later one replaced is not recorded at all, since nothing it found reached
     /// the screen (#1648).
     private func runSearch() async {
+        // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
+        inspectorController.searchSent(parameters: vm.searchParameters, service: appState.searchService,
+                                       indexedVolumeCount: appState.indexedVolumeIds.count)
         vm.semanticBackend = makeSemanticBackend()
         vm.personMentionStore = appState.personMentionStore
         vm.readsAsAList = activeReading == .list
@@ -1354,11 +1361,18 @@ struct SearchView: View {
     /// system default on macOS where the field lives in the inspector toolbar.
     private var searchFieldPlacement: SearchFieldPlacement {
         #if os(iOS)
-        .navigationBarDrawer(displayMode: .always)
+        // On a phone on its side the title makes way as the page scrolls, and the field takes its place and stays (row L200, #2365).
+        fieldIsOnItsSide ? .toolbarPrincipal : .navigationBarDrawer(displayMode: .always)
         #else
         .automatic
         #endif
     }
+
+    #if os(iOS)
+    /// What the bar is told it's for. With the field in the title's place it puts the title at the left, and it leaves it there
+    /// when the phone is upright again unless it's told what it is (row L200).
+    private var barRole: ToolbarRole { isPhone && !fieldIsOnItsSide ? .navigationStack : .automatic }
+    #endif
 
     /// Applies and runs a `pendingSearch` handoff, then clears it so it fires once.
     ///
@@ -1892,38 +1906,73 @@ struct SearchView: View {
                                performSwap: { Task { await swapLayer() } },
                                leave: { leaveBase() })
         } else if appState.semanticQuerySearcher != nil {
-            Picker(String(localized: "search.mode.title", defaultValue: "Search by"),
-                   selection: Binding(
-                       get: { vm.searchMode },
-                       set: { newMode in
-                           guard newMode != vm.searchMode else { return }
-                           // The readings are keyword surfaces, and the facet panel describes
-                           // the rows the switch replaces: either, left open across a mode flip,
-                           // would render against the other engine's results.
-                           showTimeline = false
-                           showConcordance = false
-                           showCollocates = false
-                           showFacetSheet = false
-                           // A standing search re-runs through the newly chosen engine, via the
-                           // one funnel every search entry point must use. One the new engine
-                           // cannot run (Meaning over a browse) is cleared by the view model and
-                           // comes back on the way back (#1597).
-                           if vm.switchSearchMode(to: newMode) {
-                               Task { await runSearch() }
-                           }
-                       })) {
-                ForEach(SearchMode.allCases, id: \.self) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.vertical, 6)
-            .background(.bar)
+            modeChoice
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+                .background(.bar)
         }
     }
 
+    /// Whether the reader is choosing between Keywords and Meaning there, and not looking at the row of a list they hold.
+    private var choosesMode: Bool {
+        vm.pinnedBase == nil && vm.swapUnderWay?.heldList == nil && appState.semanticQuerySearcher != nil
+    }
+
+    /// The choice of Keywords or Meaning.
+    private var modeChoice: some View {
+        Picker(String(localized: "search.mode.title", defaultValue: "Search by"),
+               selection: Binding(
+                   get: { vm.searchMode },
+                   set: { newMode in
+                       guard newMode != vm.searchMode else { return }
+                       // The readings are keyword surfaces, and the facet panel describes
+                       // the rows the switch replaces: either, left open across a mode flip,
+                       // would render against the other engine's results.
+                       showTimeline = false
+                       showConcordance = false
+                       showCollocates = false
+                       showFacetSheet = false
+                       // A standing search re-runs through the newly chosen engine, via the
+                       // one funnel every search entry point must use. One the new engine
+                       // cannot run (Meaning over a browse) is cleared by the view model and
+                       // comes back on the way back (#1597).
+                       if vm.switchSearchMode(to: newMode) {
+                           Task { await runSearch() }
+                       }
+                   })) {
+            ForEach(SearchMode.allCases, id: \.self) { mode in
+                Text(mode.label).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    /// The choice of Keywords or Meaning and the search's buttons in one line, on a phone on its side (row L200, #2365), where each
+    /// needs no more than half the width.
+    ///
+    /// The choice takes 280 points at most. The five buttons need 311 from the first accessibility size up, and an iPhone SE has 635
+    /// for the two: with half of it for each, the page ran a few points past both of its edges.
+    private var modeAndActionsBar: some View {
+        HStack(spacing: 20) {
+            modeChoice.frame(maxWidth: 280)
+            searchActions
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
     private var searchActionsBar: some View {
+        searchActions
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider() }
+    }
+
+    /// The five controls of that bar.
+    private var searchActions: some View {
         HStack(spacing: 20) {
             // Identifiers, not labels: iOS 27 reorders the XCUI tree and a label query can match
             // a covered element, so `SearchActionsBarFitTests` measures these frames by id.
@@ -1948,10 +1997,6 @@ struct SearchView: View {
         // carries the magnified name on a long press.
         .font(.system(size: FRUSTheme.cappedGlyphSize(actionGlyphSize, base: 20,
                                                       maxScale: FRUSTheme.barGlyphMaxScale)))
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
     }
 
     /// A hidden twin of one of the actions bar's menus, 44 points each way about the menu's centre and carrying
@@ -2031,6 +2076,159 @@ struct SearchView: View {
         )
         .accessibilityValue(vm.sortOrder.label)
     }
+    #endif
+
+    // MARK: - The rows over the results (row L200, #2365)
+
+    /// Whether the window is a phone's on its side, which has width to spare and no height.
+    private var isOnItsSide: Bool {
+        #if os(iOS)
+        verticalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    /// Whether the rows over the results scroll with them: always on a phone on its side, and upright where they leave a result no
+    /// room, as they do at the largest text sizes.
+    private var rowsScroll: Bool { isOnItsSide || rowsRoom.scrolls }
+
+    /// Whether what shows under the rows is the list of results.
+    private var showsTheList: Bool {
+        showsRows && activeReading == .list && !(vm.checklistMode && vm.displayedResults.isEmpty)
+    }
+
+    /// What the search is about, nearest the results: the project's question, the set it runs inside, and its volumes.
+    private var scopeRows: some View {
+        // #377 Phase 5: the ambient "Working on: <question>" lens above the (transient)
+        // volume-scope banner. Both reserve zero height when inactive.
+        VStack(spacing: 0) {
+            WorkingOnBanner()
+            appliedSetBanner
+            volumeScopeBanner
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.scope, $0) }
+    }
+
+    /// Records the height of a part of the page, and decides again whether the rows scroll (``SearchRowsRoom``).
+    private func measured(_ part: WritableKeyPath<SearchRowsRoom, CGFloat>, _ height: CGFloat) {
+        rowsRoom[keyPath: part] = height
+        rowsRoom.settle(least: leastResult)
+    }
+
+    #if os(iOS)
+    /// How the search is asked, and what narrows it.
+    private var askingRows: some View {
+        VStack(spacing: 0) {
+            if isOnItsSide, choosesMode, !vm.resultSelection.isSelecting {
+                modeAndActionsBar
+            } else {
+                searchModePicker
+                // #1576 lane 3: while results are being selected the bar's slot is the
+                // selection's. The five controls and their fit test are untouched.
+                if vm.resultSelection.isSelecting {
+                    // Where the rows scroll it stays over the results, whose picks it acts on (`pinnedSelectionRows`).
+                    if !rowsScroll { selectionBar }
+                } else {
+                    searchActionsBar
+                }
+            }
+            if vm.searchMode == .meaning {
+                // The Meaning strip replaces the MATCH inspector: there is no FTS
+                // expression to show, and the strip carries the route's disclosures.
+                // Not over a held list's own rows, before a question has ranked them
+                // (#1577 lane 4): the row and the field's prompt say what the field will
+                // do, and at AX3 and AX5 the strip's opening put the list below the screen.
+                if !vm.isShowingBase {
+                    SemanticModeStrip(disclosure: vm.semanticDisclosure,
+                                      beyondCount: vm.beyondLibraryHits.count,
+                                      pendingSetSize: vm.documentSetSize, scoreNote: vm.scoreNote)
+                        .openingWholeCaption { wholeCaption = $0 }
+                }
+            } else {
+                queryInspectorCard
+            }
+            narrowedByRow
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.asking, $0) }
+    }
+
+    /// The selection's bar and what its last command did, which stay over the results where the other rows scroll: a reader
+    /// picks results all the way down the list, and the bar acts on every one.
+    private var pinnedSelectionRows: some View {
+        VStack(spacing: 0) {
+            selectionBar
+            selectionStatus
+        }
+        .background(.bar)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.pinned, $0) }
+    }
+
+    /// Measures the page, a keyboard apart, and holds the rows as they are while the field has the keyboard.
+    private var pageRoomReader: some View {
+        Color.clear
+            .ignoresSafeArea(.keyboard)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.page, $0) }
+            .onChange(of: leastResult) { rowsRoom.settle(least: leastResult) }
+            .onChange(of: showsRows) { _, shows in if !shows { measured(\.header, 0); timelineMode = .chart } }
+            // It begins as a chart each time it's opened, as it did while the choice was its own.
+            .onChange(of: showTimeline) { _, shows in if !shows { timelineMode = .chart } }
+            .onChange(of: vm.resultSelection.isSelecting) { _, selecting in if !selecting { measured(\.pinned, 0) } }
+            // Not under a reader who is typing: a field that is in use stands in the title's place either way.
+            .task(id: isOnItsSide && !searchFieldFocused ? 1 : searchFieldFocused ? 2 : 0) {
+                if !searchFieldFocused { fieldIsOnItsSide = isOnItsSide }
+            }
+            // Until the keyboard has gone and the tab shell's banner is back in its place.
+            .task(id: searchFieldFocused) {
+                if searchFieldFocused { rowsRoom.isHeld = true; return }
+                guard rowsRoom.isHeld else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                rowsRoom.isHeld = false
+                rowsRoom.settle(least: leastResult)
+            }
+    }
+
+    /// The rows over the results and the count under them, where they scroll: the first rows of the list, or the top of the page.
+    private var movingRows: some View {
+        Group {
+            VStack(spacing: 0) {
+                askingRows
+                scopeRows
+            }
+            if showsRows { resultsFixedRows }
+        }
+        // In a list's row a button with no style of its own would answer for the whole row.
+        .buttonsAnswerAlone()
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    /// The page where the rows scroll and what they stand over isn't the list, which has them among its own (`resultsList`).
+    private var scrollingPage: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                movingRows
+                if showsRows {
+                    // A reading scrolls by itself, and has the whole page once the rows are out of the way, or more where the
+                    // page is too short to hold one.
+                    resultsReading.frame(height: max(rowsRoom.page, leastReading), alignment: .top)
+                } else if vm.isSearching {
+                    resultsSection.frame(height: max(rowsRoom.left, leastResult))
+                } else if vm.hasSearched || vm.searchError != nil {
+                    // A message has the height its words take, and the middle of what's left where that is more.
+                    resultsSection.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
+                } else {
+                    promptContent.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+    #else
+    /// The Mac's window is `SearchSheet`, and nothing measures a page here.
+    private var scrollingPage: some View { resultsSection }
     #endif
 
     // MARK: - Scope Banners
@@ -2259,7 +2457,8 @@ struct SearchView: View {
                 needsModel: vm.semanticNeedsModel,
                 disclosure: vm.semanticDisclosure,
                 beyondHits: vm.beyondLibraryHits,
-                onModelReady: { Task { await runSearch() } })
+                // Two cards can see one download end, where the phone was turned meanwhile.
+                onModelReady: { if !vm.isSearchingForTheSame { Task { await runSearch() } } })
         } else if vm.hasSearched && vm.results.isEmpty {
             // Q-2: "Try different keywords" is indistinguishable from a typo, a stemming
             // surprise, and a genuine historical absence. Name the conjunct that is empty.
@@ -2285,7 +2484,8 @@ struct SearchView: View {
                         query: vm.submittedSearchParameters.keywords ?? "",
                         searchVersion: vm.executedSearchVersion,
                         hasActiveFilters: vm.hasActiveFilters,
-                        openEntry: { openResult($0) })
+                        openEntry: { openResult($0) },
+                        held: meaningOffer)
                 }
             }
             .task(id: vm.executedSearchVersion) {
@@ -2330,13 +2530,16 @@ struct SearchView: View {
         let rows = resultsFixedRows
         // The default spacing in both stacks, which is what the root's own stack gave the three.
         return VStack {
-            ViewThatFits(in: .vertical) {
-                rows
-                ScrollView { rows }
-                    .scrollBounceBehavior(.basedOnSize)
-                    // A selection's outcome is the first of the rows: each new one brings the
-                    // scrolling rows back to their top, where it is.
-                    .id(vm.bulkOutcomeSerial)
+            // Not where they scroll with the list, among its own rows (row L200).
+            if !rowsScroll {
+                ViewThatFits(in: .vertical) {
+                    rows
+                    ScrollView { rows }
+                        .scrollBounceBehavior(.basedOnSize)
+                        // A selection's outcome is the first of the rows: each new one brings the
+                        // scrolling rows back to their top, where it is.
+                        .id(vm.bulkOutcomeSerial)
+                }
             }
             resultsReading
         }
@@ -2347,11 +2550,13 @@ struct SearchView: View {
     private var resultsFixedRows: some View {
         VStack {
             #if os(iOS)
-            selectionStatus
+            // Where the rows scroll it's pinned with the selection's bar.
+            if !rowsScroll { selectionStatus }
             #endif
             resultCountHeader
             checklistHiddenBanner
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(\.header, $0) }
     }
 
     /// The reading of the results that is showing: the list, the concordance, the collocates or
@@ -2376,6 +2581,7 @@ struct SearchView: View {
                 order: Binding(get: { CollocationOrder(rawValue: collocationOrderRaw) ?? .evidence },
                                set: { collocationOrderRaw = $0.rawValue }),
                 isLoading: isLoadingCollocation)
+                .modifier(KeepsReadingPlace(place: readingPlace, shown: ["collocates", "\(vm.executedSearchVersion)", "\(collocationWindow)", collocationOrderRaw]))
         } else if showConcordance {
             ConcordanceView(scope: resultSetScope, page: concordance, searchHasWords: vm.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
                 // Open the line's document through the same path a list row uses, so a
@@ -2387,6 +2593,7 @@ struct SearchView: View {
                 }
             }
             .overlay { if isLoadingConcordance { ProgressView() } }
+            .modifier(KeepsReadingPlace(place: readingPlace, shown: ["concordance", "\(vm.executedSearchVersion)", "\(vm.currentPage)", concordanceSort.rawValue]))
         } else if showTimeline {
             // The bias caption, above the chart rather than below it — a distribution is read
             // before a footnote. It states that the SHAPE is skewed, which nothing else on
@@ -2418,8 +2625,10 @@ struct SearchView: View {
                     }) {
                         openResult(vm.makeEntry(from: r))
                     }
-                }
+                },
+                mode: $timelineMode
             )
+            .modifier(KeepsReadingPlace(place: readingPlace, shown: ["timeline", "\(vm.executedSearchVersion)", "\(timelineMode)"]))
         } else {
             resultsList
         }
@@ -2447,32 +2656,36 @@ struct SearchView: View {
     private var initialPromptView: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: 8) {
-                    Image(systemName: "doc.text.magnifyingglass")
-                        .font(.system(size: FRUSTheme.cappedGlyphSize(promptGlyphSize, base: 48)))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                    Text(vm.searchMode.documentSetPrompt(size: vm.documentSetSize)
-                         ?? vm.searchMode.initialPrompt(scoped: !vm.effectiveVolumeIds.isEmpty))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    #if os(iOS)
-                    if vm.searchMode == .keywords {
-                        Button {
-                            showSearchTips = true
-                        } label: {
-                            Text(SearchTipsSheet.linkTitle)
-                        }
-                        .accessibilityIdentifier("search.tips.link.presearch")
-                        .padding(.top, 4)
-                    }
-                    #endif
-                }
-                .padding()
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                promptContent.frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    /// The prompt and its link, at the height they take.
+    private var promptContent: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "doc.text.magnifyingglass")
+                .font(.system(size: FRUSTheme.cappedGlyphSize(promptGlyphSize, base: 48)))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text(vm.searchMode.documentSetPrompt(size: vm.documentSetSize)
+                 ?? vm.searchMode.initialPrompt(scoped: !vm.effectiveVolumeIds.isEmpty))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            #if os(iOS)
+            if vm.searchMode == .keywords {
+                Button {
+                    showSearchTips = true
+                } label: {
+                    Text(SearchTipsSheet.linkTitle)
+                }
+                .accessibilityIdentifier("search.tips.link.presearch")
+                .padding(.top, 4)
+            }
+            #endif
+        }
+        .padding()
     }
 
     /// The checklist's strip, shown whenever Checklist Mode is on (#189-D, #1576 lane 1): how many
@@ -2745,6 +2958,9 @@ struct SearchView: View {
 
     private var resultsList: some View {
         List {
+            #if os(iOS)
+            if rowsScroll { movingRows }
+            #endif
             if let note = vm.scoreNote { SemanticScoreNote(text: note) }
             resultRows
             // Meaning mode's beyond-library stratum (#262 rows); empty — and absent — in
@@ -2756,6 +2972,7 @@ struct SearchView: View {
         #else
         .listStyle(.inset)
         #endif
+        .modifier(KeepsPlaceInResults(results: vm.pagedResults.map(\.id), rowsScroll: rowsScroll))
         // Re-identify the list when the page changes so it scrolls back to the top
         // instead of retaining the previous page's offset. A page marked reviewed, or brought
         // back, changes every row under the same index, so it counts as a change of page
@@ -2813,6 +3030,7 @@ struct SearchView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .modifier(StandsInResults(id: result.id))
                 // #1684: the label replaces everything the row draws, so it says the row as drawn,
                 // heading first. It had been the heading alone.
                 .accessibilityLabel(SearchResultAccessibility.label(for: result, tags: chips))
@@ -2991,6 +3209,7 @@ struct SearchView: View {
             showsMarkReviewed: vm.checklistMode,
             outcomeMessage: vm.bulkOutcome?.message,
             outcomeSerial: vm.bulkOutcomeSerial,
+            announcedSerial: $announcedOutcome,
             rowGlyphSize: FRUSTheme.cappedGlyphSize(actionGlyphSize, base: 20,
                                                     maxScale: FRUSTheme.barGlyphMaxScale),
             done: { vm.endSelecting() },

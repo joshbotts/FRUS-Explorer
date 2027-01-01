@@ -142,6 +142,9 @@ import SwiftData
 ///          hear change: whether it's on the device, whether it's in the index, and how many of its passes have ended
 ///   2.27 — 2026-12-29 (row L188): consumes `AppState.pendingBrowseArchives`, Archival Analytics' Flows opening a central
 ///          file's page on the Archives axis
+///   2.28 — 2026-12-31 (row L200, the owner's answer 1087): a wide iPad says what the project is working on in a line, as an
+///          iPhone does: one over both panes, or one over the page where there is one. It was the bar's subtitle, which iPadOS
+///          doesn't draw on Browse's first page and its lists while the tabs float over the bar
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -717,16 +720,20 @@ struct BrowserView: View {
     ///   title jumping to the list pane's edge, a question cut at the divider — happened under a
     ///   large title. `UIObstructionTests` scenario 15 checks that the empty path's title sits on
     ///   My Scopes' inline row; without this container's `.inline` it is large.
-    /// - **The research question is applied once, here,** as the bar's subtitle: it spans the bar
-    ///   it belongs to, needs nothing on the empty-path placeholder, and stays when a document
-    ///   drops the list pane. The levels are rendered with `inTwoPane: true`, which turns their
-    ///   own copy off. Both panes are therefore inside `WorkingOnSubtitleModifier`, which is why
-    ///   it must keep ONE view identity whatever the project: switching the project in this bar's
-    ///   picker used to rebuild both panes, emptying a search and reloading a document
-    ///   (scenario 16; see the modifier's "One view identity").
-    /// - **In the floating tab-bar representation none of this is drawn.** iPadOS gives that slot
-    ///   to the tab bar and draws no inline title or subtitle — on Search as well — which the
-    ///   owner accepted for now (#1430).
+    /// - **In the floating tab-bar representation the first page and the lists have no title.** iPadOS
+    ///   gives that slot to the tab bar and draws no inline title or subtitle there — on Search as
+    ///   well — which the owner accepted for now (#1430). A volume's title and a document's it draws in
+    ///   a row under the tabs (27.2, seen for row L200).
+    ///
+    /// ## The research question is a line under the bar (row L200)
+    /// One `WorkingOnBanner` over both panes, as a top inset of the `HStack`, which is inside the
+    /// stack (#486). It needs nothing on the empty-path placeholder, and stays when a document
+    /// drops the list pane. The levels are rendered with `inTwoPane: true`, which turns their own
+    /// copy off. It was the bar's subtitle from #1367 until the owner's answer 1087, so the first page
+    /// and the lists didn't have it while the tabs float. **What comes and goes with the project is inside the banner,
+    /// never around the panes:** the subtitle's modifier once chose between two views around them,
+    /// and switching the project in this bar's picker rebuilt both, emptying a search and reloading
+    /// a document (scenario 16).
     private func twoPaneLayout(vm: BrowserViewModel) -> some View {
         let listPane = showsListPane(vm)
         return NavigationStack {
@@ -742,11 +749,6 @@ struct BrowserView: View {
                     // see `BrowseOpenDoor`. The stack below hands it nothing.
                     CorpusView(vm: vm, showsNavigationChrome: false, openRoot: vm.navigationPath.first)
                         .frame(width: BrowseTwoPaneMetrics.listPaneWidth)
-                        // #486: the banner belongs to content inside a navigation container, never
-                        // to the container. It renders nothing at pad + regular width, so it costs
-                        // this layout nothing — but moving it to the `HStack` would re-open #486
-                        // for the compact-width iPad that falls through to `stackLayout`.
-                        .safeAreaInset(edge: .top, spacing: 0) { WorkingOnBanner() }
 
                     Divider()
                 }
@@ -764,11 +766,12 @@ struct BrowserView: View {
                 // opposite of what a detail pane is for.
                 detailPane(vm: vm, listPaneShown: listPane)
             }
-            // The one bar's title, mode and question — see "The bar is the whole window's" above.
+            // One line over both panes, on their content and so inside the stack (#486, row L200).
+            .safeAreaInset(edge: .top, spacing: 0) { WorkingOnBanner() }
+            // The one bar's title and mode — see "The bar is the whole window's" above.
             // The title shows at the empty path; every level that sets its own title beats it.
             .navigationTitle(String(localized: "browser.corpus.title", defaultValue: "FRUS Corpus"))
             .navigationBarTitleDisplayMode(.inline)
-            .workingOnSubtitle()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     ProjectPickerMenu {
@@ -819,10 +822,10 @@ struct BrowserView: View {
     /// design left open was measured at the same time: in a 1376 pt window nothing overflowed, the
     /// most on the bar being five buttons and a 280 pt search field. 1032 pt was not measured.
     ///
-    /// ## The research question is the bar's, not a pane's
-    /// `twoPaneLayout` applies `.workingOnSubtitle()` once, to the `HStack`, so the levels here are
+    /// ## The research question is over both panes, not in one
+    /// `twoPaneLayout` draws `WorkingOnBanner` once, over the `HStack`, so the levels here are
     /// rendered with `inTwoPane: true`, which turns their own copy off. That also covers the
-    /// document that drops the list pane (see `showsListPane`): the question stays on the bar
+    /// document that drops the list pane (see `showsListPane`): the question stays under the bar
     /// whichever panes are present, as the single column shows it at every depth.
     ///
     /// ## State, since there is no stack to keep it (#1363)
@@ -859,7 +862,7 @@ struct BrowserView: View {
 
             if let level = vm.navigationPath.last {
                 // `inTwoPane`: the level's own research question is off, because the `HStack`
-                // carries one for the whole bar, and People pins its title inline (#1367).
+                // carries one over both panes, and People pins its title inline (#1367).
                 levelView(for: level, vm: vm, inTwoPane: true)
             } else {
                 detailPlaceholder
@@ -897,9 +900,7 @@ struct BrowserView: View {
                 // items. Here it reserves space below the bar, like the per-level breadcrumb.
                 // Pushed levels get it from `levelView(for:vm:)`'s inset, so the banner is
                 // present at every Browse depth (the #377 Phase 5 intent). Reserves zero
-                // height when no project with a research question is active, and renders
-                // nothing at all on regular-width iPad (#461/#462 — the research question is
-                // a navigation subtitle there instead; see `WorkingOnBanner`).
+                // height when no project with a research question is active.
                 .safeAreaInset(edge: .top, spacing: 0) { WorkingOnBanner() }
                 .navigationTitle(String(localized: "browser.title", defaultValue: "FRUS Explorer"))
                 .navigationDestination(for: BrowserViewModel.BrowserLevel.self) { level in
@@ -1050,7 +1051,7 @@ struct BrowserView: View {
     ///
     /// ## `inTwoPane` (#1367)
     /// `true` only from the two-pane's `detailPane`. It turns off the level's own "Working on:"
-    /// subtitle, because `twoPaneLayout` applies one to the whole bar, and pins People's title
+    /// line, because `twoPaneLayout` draws one over both panes, and pins People's title
     /// inline (`PersonIndexView.pinsInlineTitle`). The stack pushes every level with the default,
     /// `false`, so nothing on that path changes.
     @ViewBuilder
@@ -1090,16 +1091,11 @@ struct BrowserView: View {
                 }
             }
         }
-        // #377 Phase 5 follow-up: keep the "Working on:" research-question subtitle visible at every
-        // pushed Browse depth on regular-width iPad (each level sets its own navigationTitle; this
-        // pairs the subtitle to it). The corpus root is rendered directly in `stackLayout`, so it
-        // carries its own `.workingOnSubtitle()`; no level view sets a subtitle of its own to clobber.
-        // In the two-pane the bar's one copy is the `HStack`'s, so this one is off there (#1367).
-        .workingOnSubtitle(isActive: !inTwoPane)
         .safeAreaInset(edge: .top, spacing: 0) {
             // #486: banner ABOVE the breadcrumb, in ONE inset rather than a competing second one.
             // Both children reserve zero height when inactive, so a level with neither (no active
-            // project, or any level on regular-width iPad) still insets nothing.
+            // project, on a regular-width iPad) still insets nothing. In the two-pane the one line
+            // is over both panes, so this one is off there (row L200).
             //
             // The banner is NOT suppressed at any depth — including `.document`, unlike the
             // breadcrumb. Measured on iPhone 17 Pro (iOS 26.5) with a real volume open: the
@@ -1109,7 +1105,7 @@ struct BrowserView: View {
             // suppression exists because the breadcrumb wraps to 2–3 rows (~100 pt) and buries the
             // document header; the banner is one ~22 pt line and does not.
             VStack(spacing: 0) {
-                WorkingOnBanner()
+                if !inTwoPane { WorkingOnBanner() }
                 breadcrumbBarIfAppropriate(for: level, vm: vm)
             }
         }

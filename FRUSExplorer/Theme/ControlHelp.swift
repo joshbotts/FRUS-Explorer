@@ -349,7 +349,8 @@ extension View {
     /// 44 × 44 pt on iPhone and iPad (`MinimumHitShape`). Nothing on the Mac, whose pointer is not a fingertip and
     /// where a click beside a control belongs to whatever is there.
     ///
-    /// Apply it to a button's label, whose content shape is its hit area. A menu's label takes none (`menuHitTwin`).
+    /// Apply it to the label of a button with the plain style, whose content shape is its hit area. A button with the default style
+    /// takes no notice of its label's, which L201 measured on the Research rail's ⓘ, and a menu's label takes none (`menuHitTwin`).
     ///
     /// - Parameter side: The least width and height, in points.
     /// - Returns: The view, with its content shape grown on iOS.
