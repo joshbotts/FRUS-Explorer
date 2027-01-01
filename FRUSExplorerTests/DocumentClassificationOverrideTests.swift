@@ -1194,6 +1194,7 @@ struct CorrectedDocumentPageTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L201): initial implementation
+///   1.1 — 2027-01-01 (row L201): a size that comes while the last page is still loading, which no test had caught
 @Suite("The same document drawn another way keeps the reader's line: at another text size, and in the dark (L201)", .serialized)
 @MainActor
 struct SameDocumentDrawnAgainTests {
@@ -1258,7 +1259,7 @@ struct SameDocumentDrawnAgainTests {
         }
     }
 
-    /// The slider in Control Center passes through the sizes between, and each asks for the page before the last has loaded.
+    /// The slider in Control Center passes through the sizes between. This page is short enough to load between two of them.
     @Test("The line stays through several sizes one straight after another")
     func aRunOfSizesKeepsTheLine() async throws {
         try await OpenPage.with("d1") { page in
@@ -1273,6 +1274,63 @@ struct SameDocumentDrawnAgainTests {
             try #require(after.textSize == 33)
             #expect(abs(after.top - line.top) < Self.tolerance, "\(line.word) stood \(line.top) down the view, and now \(after.top)")
         }
+    }
+
+    /// A long page is on the screen for a while before it lands. It stands at its top then, and nothing on it says where the reader
+    /// was. In WebKit on the Mac a page of 3 MB did so for a sixth of a second, and one of 430 KB never; the series' longest document
+    /// runs to 1.3 million characters. This page waits for a script that never comes, so that the next size finds it so each time.
+    @Test("The line stays when the next size comes while a long page is still loading")
+    func aSizeThatComesWhileThePageLoadsKeepsTheLine() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(ScriptThatNeverComes(), forURLScheme: ScriptThatNeverComes.scheme)
+        let webView = WKWebView(frame: CGRect(x: 0, y: 100, width: 390, height: 500), configuration: configuration)
+        let coordinator = _FRUSWebViewCoordinator()
+        webView.navigationDelegate = coordinator
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to host the page in")
+        let window = UIWindow(windowScene: scene), host = UIViewController()
+        host.view.addSubview(webView)
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        func page(_ points: Int, waits: Bool = false) -> String {
+            let text = (1...200).map { "<p>Paragraph \($0), of some words that take more than one line at the larger sizes.</p>" }.joined()
+            return "<html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>"
+                + "<body style=\"font-size: \(points)px\"><div class=\"frus-document\">\(text)</div>"
+                + (waits ? "<script src=\"\(ScriptThatNeverComes.scheme)://script\"></script>" : "") + "</body></html>"
+        }
+        func signature(_ size: TextSizePreference) -> WebViewSignature {
+            WebViewSignature(documentId: "d39", colorScheme: .light, textSize: size, measure: .classic, isEditorialNote: false)
+        }
+        /// The place that the page of `points` gives, once it's on the screen and its loading has come to `state`.
+        func place(on points: Int, _ state: String) async throws -> String? {
+            let isThere = "document.readyState === '\(state)' && document.querySelectorAll('p').length === 200"
+                + " && getComputedStyle(document.body).fontSize === '\(points)px'"
+            for _ in 0..<200 {
+                if (try? await webView.evaluateJavaScript(isThere)) as? Bool == true {
+                    return try await webView.evaluateJavaScript(ReaderPlace.read) as? String
+                }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            Issue.record("the page of \(points) points never came")
+            return nil
+        }
+
+        let line = #"{"offset":3000,"top":-7}"#
+        webView.loadHTMLString(ReaderPlace.page(page(14), landingOn: line), baseURL: nil)
+        try #require(try await place(on: 14, "complete") == line, "precondition: the reader is down the page")
+
+        coordinator.lastSignature = signature(.large)
+        coordinator.drawAgain(page(19, waits: true), for: signature(.large), in: webView)
+        try #require(try await place(on: 19, "loading") == nil, "precondition: the page that's loading has no place of its own")
+
+        coordinator.lastSignature = signature(.extraLarge)
+        coordinator.drawAgain(page(23), for: signature(.extraLarge), in: webView)
+        #expect(try await place(on: 23, "complete") == line, "the next size took the reader to the document's top")
     }
 
     @Test("The line stays when the page turns dark, and light again")
@@ -1299,4 +1357,11 @@ struct SameDocumentDrawnAgainTests {
             #expect(try await page.shown(when: { $0.textSize == 44 && !$0.highlighted.isEmpty }).highlighted == [words])
         }
     }
+}
+
+/// Answers no request. A page that asks it for a script waits there, with all that comes before the script on the screen.
+private final class ScriptThatNeverComes: NSObject, WKURLSchemeHandler {
+    static let scheme = "never"
+    func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {}
 }

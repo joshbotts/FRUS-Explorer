@@ -36,11 +36,15 @@ subtitle. Scenario 6 stays an iPhone's, for the Back button in its second half.
 mini's list has to be scrolled for *My Scopes*, which puts *People* under the line, and the log then says `with People under it`.
 On the larger iPads the list fits, and nothing lies there. Until the line had a tap of its own (`e553f0a2f`) a finger on it
 opened *People* on the mini, each time, and on an iPhone 17 at the largest standard text size. Not in *All Volumes*, in six tries.
-**The test doesn't ask `isHittable`.** Once a row of a list lies under the line, XCTest calls the line not hittable, on the mini
-and on the iPhone, with nothing over it. The app's own accessibility (`accessibilityHitTest`) answers with the line there.
+**The test doesn't ask `isHittable`.** With a row of a list under the line and nothing over it, XCTest called the line not
+hittable, on the mini and on the iPhone (and hittable where the question was longer). The app's own accessibility
+(`accessibilityHitTest`) answers with the line there.
 **Measured** on 2027-01-01 (`d1f988083`): of the suite's 20 tests 8 passed and 12 skipped on an iPhone 17 under iOS 27.0 (303 s), and
 14 passed and 6 skipped on an iPad Pro 13-inch (M5) under 27.2 (488 s). The line stood at y 91 to 105.5 in Browse and *My Scopes*,
 under a bar that ended at 86, and at 227 to 241.5 in Search, under its buttons, with the tabs either way.
+**With the line's own tap** (`e553f0a2f`, the same day): 1 of 1 on the mini (83 s), where the log has `with People under it` at *My
+Scopes*; the four scenarios that show the line, 4 of 4 on the iPad Pro 13-inch (280 s); and scenario 6 on the iPhone 17. The app
+before it fails the mini's run at *My Scopes*: after the tap the bar reads *People*. 14a and 14b passed on the mini (90 s).
 
 **`BrowseNestedSectionTests` (#1301) must run on BOTH an iPad and an iPhone, and one destination
 gives you only one idiom's layout tests.** The suite self-skips on the wrong idiom in both
@@ -2136,6 +2140,7 @@ and `tearDown` returns either to portrait. Measured on 2026-10-09:
 - **iPad Pro 13-inch (M5), iOS 27.2, landscape (row L200, 2027-01-01, `d1f988083`): 7 tests, 5 passed, 2 skipped** (149 s). The
   same two lists are too short there on its side as well: the Browse root ends at y 763.5 and Archives at 862, and the banner
   begins at 953.5. So an iPad's run of the suite is the 11-inch's.
+- **iPad Pro 11-inch (M5), iOS 27.2, landscape (the same day and commit): 7 tests, 7 passed** (216 s).
 
 **Since L110, 7 tests: `testAnnotationLayerPageRestsAboveTheBanner` reads a page in the iPad's two-pane detail
 column**, Browse ▸ Editors' Annotations ▸ People tagged, whose last row, *Volumes without it*
@@ -3591,3 +3596,32 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -only-testing FRUSExplorerUITests/IPadMenuBarUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
+
+**`ReaderAtLargeTextTests` (row L201, #2428, the owner's answers 1092 and 1093, in `ResearchReadingStaysInTabTests.swift`) runs on an iPhone 17 and an iPhone SE (3rd generation) under iOS 27.0, and an iPad skips it.** It opens the fixture's first document from Research at one of iOS's text sizes, which it gives at launch. The SE is where the room is least.
+
+- **At the largest size, the bar.** It stands over the tabs and names the document that it turns to, *Doc 2*. The page ends above it, and the page's edges, which turn it at the ordinary sizes, aren't there. The bar turns to the second document and back.
+- **At the largest ordinary size, the edges.** There is no bar, and the summary stands over the page as text.
+- **At the largest size, the summary.** It's one line, under 90 points tall, and a tap on it opens the rail with the summary in sight.
+- **The summary comes with the export seed** (`FRUS_UI_TEST_SEED_PROJECT=export`), so the test needs no model.
+- **The page's own part isn't here.** Its margins, its footnotes' cards and its tables are measured in WebKit, by the unit suite `LargeTextRenderTests`.
+
+**Measured on January 1, 2027** (at `7ab5f5a52`), each time after the app was removed: on the iPhone 17, 3 tests, 3 passed, in 89 s; on the iPhone SE, 3 of 3, in 92 s. An iPad Pro 13-inch (M5) skipped all three.
+
+Its first run failed twice on each iPhone. At the largest size three cards fill Research's first screen, a list makes no row that's far below it, and the suite hadn't scrolled.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ReaderAtLargeTextTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`RailHeadHitAreaTests` (row L201, #2428, in `ResearchReadingStaysInTabTests.swift`) runs on an iPhone 17 and an iPad Pro 13-inch, and nothing skips.** It opens the fixture's first document from Research with the rail open, and reads the two small buttons at the rail's head: the ⓘ, and an iPad's button for the document's own window.
+
+- **The guard is each button's frame.** SwiftUI reports a plain button's frame from its content shape, so the frame is what it takes touches in: 44 points each way, and no point of it shared.
+- **An iPhone's 44 points are 42.2 of the screen's.** The rail there is a sheet, and until a sheet is pulled all the way up iOS draws it 8 points in from each side of the screen: 386 of an iPhone 17's 402 points across. So the suite asks for 42 on an iPhone.
+- **Then a touch 18 points under the ⓘ's middle** opens *Document tools*. On an iPhone it opened the tile below.
+- **On the code before,** the ⓘ's frame is 14.4 points on an iPhone 17 and 15 on an iPad Pro 13-inch, and the window's button is 19 by 14, so it fails at its first assertion. It fails there on L201's own first form too, which grew the shape of a button that takes no notice of one.
+- **Its first run failed on both** (at `46b5a6593`): on the iPhone for the 44 points of a sheet, and on the iPad because the way to the document asked for a tab bar, which XCUI finds on an iPhone alone.
+
+**Measured on January 1, 2027** (at `a86016f2a`), each time after the app was removed: on the iPhone 17, 1 test, 1 passed, in 34 s; on the iPad Pro 13-inch (M5), 1 test, 1 passed, in 43 s.

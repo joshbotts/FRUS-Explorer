@@ -907,6 +907,50 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1890. **A passage that needs review prints in amber,** as the page shows it, and not in its own color: its words may not be the ones that were highlighted. Where two highlights overlap, paper has the upper color alone, where the screen shows a mixture of the two.
 
+### L200's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1891. **The rows over the results always scroll on a phone on its side,** and upright only where they leave a result less than 100 points (more with larger text). The rule measures each part by itself and never the room that's left, which depends on the answer, and it holds still while the keyboard is up.
+
+1892. **The field takes the title's place there** (`.toolbarPrincipal`), chosen over the drawer that hides: the room is the same at the standard size, and the words stay in sight. Not while the reader is typing: it moves once they've stopped.
+
+1893. **After a turn, the result at the top is the first with half of itself, or two lines, in sight.** Where *Checklist Mode* has hidden that one since, the next takes its place. A list at its own top stays there.
+
+1894. **The line about iCloud keeps its sentence on its side only where there's room beside the title,** and *Details* still says it.
+
+1895. **While the results are being selected, the selection's bar stays over them** where the other rows scroll, since it acts on picks all the way down the list.
+
+1896. **The Mac's *Collocates* takes all the room there is when it has nothing to list,** as its list does.
+
+1897. **Back from the packet keeps a topic that's still being typed,** as *Done* did.
+
+1898. **What a search by meaning found under a search that found nothing stands** when the phone is turned, and when the reader comes back from a document, where it ran again each time. Another search, or the same one asked for again, runs it.
+
+### L201's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1899. **A document's four sizes are held back together** where its text would pass the app's own, so a heading stays larger than the text under it. None is smaller than *Document Text Size* alone makes it.
+
+1900. **The page's sizes grow by the sizes of iOS's own styles:** the text as *Body*, a heading as *Title 2*, the dateline as *Subheadline*, and the footnotes as *Footnote*. `UIFontMetrics` goes by the height of a line, and a document would have outgrown the lists beside it.
+
+1901. **At the five sizes for accessibility the bar is there whether or not *Edge-Tap Page Turn* is on,** as an iPad's is with its rail open. With the edges gone it's the only way on.
+
+1902. **An iPad's window as narrow as an iPhone gets the same page and the same bar.** A page counts as narrow up to 600 points, on any device. A Mac's window 900 points wide with its rail open has a page of 600, so a footnote's card there is as wide as the page.
+
+1903. **A larger text size is for the screen.** A printed page and every export have the reader's own choice.
+
+1904. **At the sizes for accessibility a footnote's card takes two fifths of the screen at most,** and scrolls, so that the text it belongs to is still there.
+
+1905. **VoiceOver hears of a highlight half a second after it's made,** when the menu has closed, and it interrupts what's being said, as the app's toasts do. A highlight's own color chosen again says nothing.
+
+1906. **A page remembers the letter it landed by** as long as that stands where it landed. Without that, a reader climbed a line in four changes of text size.
+
+1907. **On an iPad the ⓘ at the head of the rail moves 20 points to the left,** so that it and the window's button have 44 points each and share none. It's drawn as that one is, in the plain style, on iPhone and iPad. The ⓘ of every other page stays as it was.
+
+1908. **No control of the app may have another element in its place,** which a test reads from the source on both platforms.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2429,6 +2473,62 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Cause first** for #2387. #2243 is another band, and isn't this row's.
 - **Asks the owner:** #2420, from pictures, since it changes how three screens open.
 
+**L200's record, 2027-01-01.** Built on `claude/l200-searchs-room` from L194's `437042d37`, in L181's session and worktree, with L207's `f1bf83992` merged in on December 31 (`9e65ee3b9`), which holds L210, L193, L196, L199, L195 and L209, and its later heads on January 1, the last of them the pushed one, `ea90946d6` (`3da031efb`), with `v2` at `b49bb881c` in it. The owner's answers 1085 to 1089. Issues 2365, 2388, 2419 and 2420. 2387 stays open. Shared code: two files of `FRUSCoreKit` (`Search/SearchService.swift`, `Search/QueryInspection.swift`). No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first:**
+
+- **On an iPhone SE on its side no result could be read,** at any text size, while the line about iCloud showed. The rows over the results took 153 of the 179 points between the field and the tabs, and the line 53 more. From the second accessibility size up, the choice of *Keywords* or *Meaning* was behind the field and couldn't be tapped.
+- **The strip under the buttons came 83 ms after the list** and moved the first result from 300 to 331 points. An iPhone 17, a search that comes with its words.
+- **1.1.1 closes when the last document or heading of a collection is deleted,** by a swipe or in *Edit*, on an iPhone and an iPad, and so when it's the only one. The first of several is deleted as it should be, and so is a note block at the end. The deletion is saved first, so nothing else is lost: eight stores compared before, after and once opened again. The Mac's app stays open in each of the four cases tried: the only document, the last of three, and a heading and an empty note at the end, each by its row's trash, once.
+- **In *Edit*, a visit's tiers slid aside four times a second while the app was indexing,** and a tier's *Delete* was gone 1.2 seconds after it began, in 1.1.1 too.
+- **On the Mac, every row over the results sank by 58 points** when *Collocates* had nothing to list.
+
+**What it does now:**
+
+- **Search on a phone on its side** (1085): the choice and the buttons share a line, the line about iCloud is one line in every tab, and what stands over the results scrolls away with them. Once it has, the results have 200 points between the field and the line about iCloud on an iPhone SE at the standard text size, 134 at the third accessibility size and 106 at the largest. The field stays in the title's place under iOS 27. Under iOS 26 it stays while it's in use, and otherwise a pull at the top brings it back. Upright, the rows scroll only where they leave a result no room: on an SE, from the first accessibility size.
+- **Turning the phone keeps the reader's place:** the result at the top, a concordance's line and how far it was moved aside, the collocates, and the Timeline's list. So does a document read with the phone turned. A reading that has to read the index again first is put back once its list is up. On an iPhone 17 at the standard text size, with 89 results, the list and the Concordance come back to the point, Collocates to within a row, and the Timeline to within two. At the third accessibility size each shows the same rows, to the pixel.
+- **And it keeps what's open over the results.** On its side what stands over them is in the list, so a turn makes it anew, and four parts of it held something of their own: the sheet that the Meaning strip's ⓘ opens, the selection's last outcome, which VoiceOver would have said again, a search model's download, and what a search by meaning had found under a search that found nothing. The page holds all four now. 1.1.1 lost none of them, since nothing there moves.
+- **The offer of the search model joins a download that Settings began,** and shows its progress. In 1.1.1 its button is still there meanwhile, and says that the model couldn't be downloaded (by the code; not run).
+- **The strip's first line comes with the search,** from the code that makes the search's own expression, so the list arrives under it and stays.
+- **The Lock Screen says *Volume 3 of 20*** (1088) while a queue is indexed, and nothing of it once indexing has stopped.
+- **A visit's packet is a page of the visit's own sheet** (1086), called *Packet*, on iPhone and iPad. The Mac keeps its sheet.
+- **An iPad says *Working on:* in a line over the results** (1087), in Search and in Browse, as an iPhone does. It was under the page's title, and while the tabs float iPadOS draws neither on Search or on Browse's lists. Browse's two columns have one line over both. A document opened in another tab keeps the question under its title. Seen on an iPad Pro 13-inch and an iPad mini: one line on every page of Browse, on its side and upright, at the standard text size and the largest. It costs 20 points.
+- **A finger on that line stays on it.** In Browse it opened *People* when that row had been scrolled under the line: on an iPad mini each time, and on an iPhone 17 at the largest standard text size, where the line is the one 1.1.1 has. The line has a tap of its own now (`e553f0a2f`).
+- **The last row of a collection is deleted, and the app goes on.** Each row reads its entry from the copy of the outline it was listed from, and the row is deleted once it has closed.
+- **A list in *Edit* stays put while the app is indexing.** Research read the batch in its own body, so each step drew it and every sheet over it again. Now a modifier waits for the batch's end, and the two sheets that have *Edit* hold it themselves.
+- **The note editor's list of projects stays open.** Opened from *All Notes* on an iPhone, it closed by itself about a second after it came up: three times of three in 1.1.1, and eight of eight here with its sheet where it was. That sheet hung on a section of the form, which hands it to its heading and to its row alike. It hangs on the row's button now, and stayed four times of four. The list of tags is the same view.
+- ***No front matter* is a chip in *Narrowed by*** (1088), as a year is.
+- **The Research Guide doesn't open by itself in a UI test** that doesn't ask for it (`FRUS_UI_TEST_SHOW_GUIDE`).
+
+**Checked:**
+
+- **By walks on simulators:** an iPhone SE and an iPhone 17 under iOS 27.0 at eight text sizes, an SE under iOS 26.5, and an iPad Pro 13-inch under 27.2, each beside the app as it was. The Mac in a hidden copy. On the SE with one, two and all of the lines that can stand over the results, at three text sizes in both positions, a scroll brings up a result each time.
+- **The UI suites that reach what changed:** on an iPhone 17 under iOS 27.0, 107 tests of 25 suites: 93 passed, none failed, and 14 skipped, which are the iPad's own. On an iPad Pro 13-inch under 27.2, 118 tests of 29 suites: 107 passed, none failed, and 11 skipped: nine that are the iPhone's or another iPad's, and two whose lists are too short there to reach the banner. The suites whose rows name a smaller iPad ran there as well: the banner's on an iPad Pro 11-inch (7 of 7), and on an iPad mini under 27.0 the bar's overflow (4 of 4), the paged tab bar (2 of 2) and Browse's turn from one column to two (1 of 1). There this row's own test of *Working on:* failed, which is how the finger that goes through was found. With the mend, every scenario that shows the line passed on the mini, the 13-inch and the iPhone 17 (7 tests), and the app before it fails the mini's. And on both an iPhone SE and an iPhone 17, `SearchOnItsSideTests` (9), `SearchLayerBaseRowFitTests` (5), `MeaningStripFitTests` (6), `SearchActionsBarFitTests` (6), `ResultSelectionBarFitTests` (6) and `SearchHitAreaTests` (7), all passed.
+- **Unit and kit, before the landing set:** the 509 suites that name what changed, 4,411 tests, in which six failed. Five read lines this row had moved, and pass since (`d1f988083`). The sixth was L207's, unsteady, and is mended in its own row. `swift test` whole: 7,234 tests, none failed.
+- **The landing set,** at `1c4cca7d9` over `ea90946d6`, passed the first time: 7,234 package tests with none failed; 11,625 unit tests, of which 11,608 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+- **Not run:** a device. Under iOS 26 only Search on an iPhone SE's side was walked (26.5).
+- **What this row's own runs found in it, and it mended:** where the rows scroll they stand in the list, and a list draws a glyph that names no font at the reader's own size, past the row's cap. So the Meaning row's glyph was 55 points wide at the largest text size, and on an iPhone SE its words took two lines; the row that names a held list had the same. `MeaningStripFitTests` found the first, and `SearchLayerBaseRowFitTests` asks for both now. And `SearchOnItsSideTests` read one result where any will do, with a finger that let go in motion: on an SE at the standard size the list ran on past that one. `f74cc001e`. And its own test of *Working on:* failed on an iPad mini, for a reason that wasn't so: XCTest called the line not hittable, with only a row under it. Looking into that found the finger that goes through.
+- **Read whole by the orchestrator** at `7a77c67c2`. It found one thing: turning the phone lost the reader's place in the results. Mended in `50c2223ef`, and for the three readings beside the list, and what a turn makes anew, in the commits up to `de97e4247`.
+
+**Found, and left:**
+
+- **2387, the empty band on an iPad, never showed:** about 28 launches under iPadOS 27.2 in Windowed Apps, opened on Search and by T4's own steps. Eight of them were the app as it was before this row, with a project that has a question. The band stood where the title and the question have their room, and this row takes the question out of the bar on that page. Whether that ends it can't be shown, so it stays open.
+- **Three switches of *Search Scope*, and a project's scope, light the *Filters* button and have no chip.**
+- **Other bars that stand over a list weren't tried for a finger that goes through:** the breadcrumbs', the line over *Working Corpora*, and the bars at the foot of a few sheets. Search's own rows over its results let none through on an iPhone 17.
+- **The steps that about a dozen UI suites have for closing the guide are needless now.** They do no harm.
+- **The first page a new simulator pushes takes 3 to 6 seconds,** whichever page it is and in the older app too, so a walk shouldn't time that one.
+- **On its side a label over the results is drawn as a list draws one:** the icon of *Visualize in Corpus Analytics* is a little larger, and its words begin 16 points further in. The owner's pictures for 1085 had it so.
+
+**For what comes next:**
+
+- **For testers, as the owner approved it** (1117, "Yes, as written"), on iPhone and iPad: "Turn your iPhone on its side in Search, and the results have the page: what stands over them scrolls away, and you keep your place. A visit's packet is the next page of the visit, with an arrow back. While you index several volumes, the Lock Screen says which one it's on, such as *Volume 3 of 20*. On an iPad, the question you're working on stands over Search's results and over Browse."
+- **The crash goes under fixes, with no words of its own,** since the owner has every fix in one line.
+- **For the owner's device pass:** turn an iPhone on its side in Search, scroll, and turn it back; open a visit's packet and go back; delete the last document of a collection by a swipe; and look at the Lock Screen while a few volumes are indexed.
+- **Pictures it makes stale:** eight of the iPad's in the manual, six of Search and two of the packet, and the 31 that L186 had dated already. *Stale since L200*, in `Docs/screenshots/README.md`, has them, with the store's four frames.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `f174afe6e` (#2474), merged as `e1fcbe066` from L207's pushed head, `ea90946d6`, which both sides hold, with no conflict. Outside the documents the tree is the tested one.
+- **Merged** as #2475, `6376c0f1f`, a squash onto `f174afe6e` (#2474) at 12:24:14 UTC on 2027-01-01, by the orchestrator, from its head `8790b6a79`, whose tree, `4e6155f1a`, it keeps; auto-merge was off, and it closed #2365, #2388, #2419 and #2420. A passed. GitHub had no machine for B, so it was merged on the Mac's landing set, by answer 648. That set ran at `1c4cca7d9`: 7,234 package tests in 40 targets with none failed, and 11,625 unit tests, of which 11,608 passed, none failed and 17 were skipped, with no new warning. Recorded by L201, at its head.
+
 **L205. A new volume on the Office's own day** (answer 933, "List and announce it"). Medium; shared code.
 - The app reads GitHub's list of files at each launch, and finds a new volume there. No screen shows it. This row lists it from the day the Office gives in the file, and says so in Browse. It changes D-1 of `New-Volume-Release-Plan.md`, decision 849 and answer 557.
 - What the device has learned of a volume is kept, and read first at the next launch, so that it isn't taken for a side-loaded one.
@@ -2540,6 +2640,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Pictures it makes stale:** one, `macos/settings-working-corpora-combine`, which is stale already.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2027-01-01):** `v2` at `b49bb881c` (#2473), merged as `1cef56b0c` from L209's tested head, `f44cf092f`, which both sides hold, with no conflict. Outside the documents the tree is the tested one, `c3e45d86a`, but for the one test that `6867e36ba` mends.
+- **Merged** as #2474, `f174afe6e`, a squash onto `b49bb881c` (#2473) at 07:41:39 UTC on 2027-01-01, by the orchestrator, from its head `ea90946d6`, whose tree, `6c8e12983`, it keeps; auto-merge was off, and it closed no issue. A passed, and B in an hour, both on its one push. Its landing set ran at `c3e45d86a`: 7,233 package tests with none failed, and 11,596 unit tests with one failed, the unsteady `thePageStaysAsItWas()`. That test was mended after it, and its suite ran 880 repetitions on `ea90946d6` with none failed. Recorded by L200, at its head.
 
 **L210. A read of the index that fails says so** (answer 984). Medium; shared code.
 - L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
@@ -2745,6 +2846,69 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **First, each point is tried with the setting on:** in a simulator where that can tell, and in a short walk of the owner's for what VoiceOver says. A small one that's confirmed is mended here. The rest get an issue each, on the owner's word.
 - **Then the reader's text follows the system's size.** It doesn't today, and stops at 19 points (`FRUSCoreKit/TEI/TextSizePreference.swift:38`). It changes the kit, its pinned pages and both manuals.
 - **Asks the owner:** the walk; and the reader's page at the largest sizes, from pictures, before it's built.
+
+**L201's record, 2027-01-01.** Built on `claude/l201-accessibility` from L207's head (`f1bf83992`), in L185's session and worktree. L200's pushed head `8790b6a79` is in since 12:32 UTC on January 1, 2027, with L207's pushed head and `v2` at `b49bb881c` in it. Three earlier ones came before it: `ce64c30c3` at 01:56 UTC, `b4137d7f1` at 09:09, and `1c4cca7d9` at 11:17. The owner's answers 1090 to 1096, and 1111. Shared code: eight files of `FRUSCoreKit`. No index version, no stored property, no iCloud change, and no bundled file. Part of issue #2428: its highlights' list is L216's, and *Provenance* without color is L217's.
+
+**Tried first, in the app as it was,** on an iPhone 17 under iOS 27.0, with VoiceOver itself where a simulator lets a test hear it:
+
+- **A document's text stopped at 19 points** while the app's own lists grew to 53.
+- **A highlight was made, and VoiceOver said nothing** for eight seconds. It then read the passage like any other.
+- **One row of Research was ten stops,** none of them a button. One read *All Mailboxes*, the name of a symbol. Pressed through the tree, the title did nothing.
+- **The rail's ⓘ** is 14 points across, and iOS widens it by itself to about 44 by 32. A touch 18 points under it opened the tile below, which begins 23 points under its middle. On an iPad a touch 14 points to its left opened *Source Explorer*, from the same tile, in a window of its own, where one at 10 points and one at 18 opened *Document tools*: iOS gives a near miss to one neighbor or another.
+- **A collection's step and its template's card answered no to a press,** on the iPhone and in a small program on the Mac. A touch opened both.
+- ***Collocates* didn't say a word's place,** which it draws.
+- **A wide table took the page 299 points sideways,** at the usual text size, and the text went off with it.
+- **A footnote's card could be out of sight,** which no issue had. With its number on the last line in view, 12 of a memorandum's 13 cards opened wholly below the screen, on an iPhone, and in WebKit on an iPad's and a Mac's page too. And a number near its line's end left its card a column: one was 113 points wide and 808 tall, in a view of 635.
+- **The Mac's three buttons** said by their color alone that they were on. The tree gave *Research rail* and *Facets* no value, beside a *Checklist* that says *Off*.
+
+**One point didn't hold.** *Timeline* and Chronology's chart each have an audio graph, which Swift Charts makes. VoiceOver says "Audio graph available" on the first. Nothing is changed there.
+
+**What it does now:**
+
+- **A document's text grows with the text size set in iOS's Settings,** on iPhone and iPad, on top of *Document Text Size*: at *Medium* from 14 points to 44, and at *Extra Large* to 53. A Mac's own text size reaches only the apps that its Settings list.
+- **At iOS's five sizes for accessibility, on an iPhone held upright,** the page's margins are 16 points, a bar under the text turns the page in place of its edges, and a summary is one line that opens it in the rail.
+- **A table wider than the page slides by itself,** under a title that stays, at every size, on the Mac too.
+- **A footnote's card stays on the screen:** above its number where there's no room below, and as wide as the page on a narrow one.
+- **VoiceOver says** *Highlighted in yellow*, or *Highlighted as Policy, blue*, and *Highlight removed*; a word's place in *Collocates*, with *Copy* as its action; and *On* or *Off* for the Mac's rail and *Facets*.
+- **A document in Research is one button,** with the rest of its menu as VoiceOver's actions. **A collection's steps and templates answer a press.** And the two small buttons at the rail's head have 44 points each.
+- **A page that's drawn again keeps the reader's line,** whatever changed: iOS's text size, the app's own, the width, or the dark. It went to the document's top.
+
+**Checked:**
+
+- **Before any build,** in WebKit on the Mac, with the page as the kit writes it: 13 footnotes at three places on the screen, at five sizes and three widths, none off the screen or over its own number; a footnote inside a table that has been slid; and the reader's line through seven sizes and back, in two documents at two places each, within a point.
+- **The tests' own pages were tried in WebKit too, before the tests had run once:** every card of `LargeTextRenderTests` at three places, six sizes and three screens; the line of `SameDocumentDrawnAgainTests` through its nine sizes; and nine of the planned mistakes. That found one expectation that was wrong, and one mistake that nothing would have caught.
+- **The closed issues and the merged pull requests, by each screen's name** (04:41 UTC on January 1). Nothing that this row undoes: #2006's four mends of Collections stand, its cards' among them, and none of the six places in #2381, which is open, is on a page that it changes. #2137 had the one thing I'd missed, which is under *Found, and left*.
+- **On paper, a boxed table is the table it was.** The Mac's print operation was run on two documents with the box and without it, with L207's printed copy and L212's page breaks: up to 27 pages each, in the light and in the dark, and not a pixel differs.
+- **On an iPhone 17 and an iPhone SE,** the owner's memorandum at five of iOS's sizes: the sizes are the page's, it never slides sideways, the bar turned Document 95 to 96, and the summary's line opened the rail.
+- **On an iPad Pro 13-inch** (iPadOS 27.2), a collection's step and a template's card each answer yes to a press through the tree, where an iPhone's had answered no before. A document in Research was ten elements there too, and a press on its title answered no and opened nothing; it's one now, answers yes, and the document opens (`4c-again`, 08:42 to 09:08 UTC on January 1). The owner's memorandum at five of iOS's sizes: the page never slides sideways, each card is on the screen, and the same letter stays at the top through four changes of size while it's open. The window's button at the rail's head opens the window from 22 points to either side of its middle and below it, where a touch 14 points below it had opened *Source Explorer*. **The ⓘ took none of its 44 points at first:** see *What went wrong*. Now each touch within 18 points of its middle opens *Document tools*, 16 of 16 on the iPad and 10 of 10 on the iPhone 17, and each within 18 of the button beside it opens the document's window, 5 of 5 (`10-phone`, 12:43 to 12:54 UTC).
+- **In the Mac app itself,** hidden (`5-mac`, 03:42 to 03:53 UTC on January 1): the rail's button says *On*, *Off*, and *On* again; a collection's step and a template's card answer yes to a press, and VoiceOver is sent what the card changed; a table of 656 points slides in its box while the page stays; a page that turns dark keeps its line; *Collocates* gives "1, unit"; and *Timeline* and Chronology have their audio graphs. `4c-again` had what was missing (08:39 to 08:42 UTC, and 09:34): the same button in a document's own window; *Checklist*, *Select* and *Facets*, each saying *Off*, *On*, and *Off* again as it's pressed, with the last two in the » menu of a window 1,240 points wide; *Highlighted as Letters, purple* and *Highlight removed*, as VoiceOver is sent them; and a document in Research, which is one button whose press opens it, with *Show Cross-References* as VoiceOver's action. Every window stayed off the display.
+- **466 unit suites that the change can reach,** in an iPhone 17 (`6-app`, 09:24 to 09:34 UTC on January 1, at `58d614328`): 3,949 tests passed of 3,955, and one skipped itself. Three of the five that failed read the helper that I put in the app for the walks, which no build of ours ships. Two were this row's own, and wrong: one counted a new place, and one guessed a height. They're put right in `e95344958`, and passed in `8-faults` with the 72 other tests of their seven suites (12:14 UTC, at `46b5a6593`). Then the 214 that the commits since can reach (`10-phone`, 12:26 to 12:33 UTC, at `46b5a6593`): 1,885 tests passed of 1,889, and one skipped itself. The three that failed read the same helper.
+- **The suites that read the sources, and the kit's own** (`7-check`, 09:07 to 09:20 UTC, on the tree before L200's newest head): 8 failures, and the 4,818 tests of the kit otherwise passed. Seven were waiting in the merge, as tests that L200 and L207 had put right since. One was mine: a place in *Collocates* written as a bare number (`58d614328`).
+- **The branch's own UI suite** (`9-pad`, at `7ab5f5a52`): 3 of 3 on an iPhone 17 and 3 of 3 on an iPhone SE, both under iOS 27.0. **The suite for the rail's two buttons:** 1 of 1 on the iPhone 17 and on the iPad Pro 13-inch (`11-head`, 13:01 and 13:03 UTC, at `a86016f2a`).
+- **On the iPhone 17, the suites that open a document from Research's list, make a highlight, or press a collection's steps and cards** (`10-phone`, 12:33 to 12:43 UTC): 17 passed, and 2 that are an iPad's skipped themselves. The one that listens to VoiceOver from such a row on passed too.
+- **On an iPad Pro 13-inch** (iPadOS 27.2), eleven suites that open a document from Research's list, or read the page, the rail's head, or a collection's steps: in Full Screen Apps 26 passed, 5 skipped, and 1 failed; in Windowed Apps 5 passed and 2 failed. **On an iPad mini** (27.0), 2 of 2. None of the three failures is this row's. One expected the names that L207's dots had before they had subtitles, and is put right (`4e246af08`). Two started on a document's window that another suite had left, with no tabs in it. All three passed in `8-faults`, the two on a fresh app (12:09 to 12:12 UTC).
+- **The Mac's copy of this tree,** hidden (10:18 to 10:22 UTC): the buttons and the announcements, 15 of 15; Research, 10 of 10; and a document of 20 notes, whose cards at the end of a line are the question in `L201-page-3.md`.
+- **Twenty-nine mistakes put back, to see each caught** (`8-faults`, 12:14 to 12:22 UTC, at `46b5a6593`). Twenty went into one build, each asleep until a run named it, and were tried one at a time: 19 failed the tests that are for them. Nine went into the sources' text at once, for the tests that read it: eight were caught. The two others are under *What went wrong*. `11-head` saw both caught, each by the one test that's for it (13:04 UTC, at `a86016f2a`).
+- **The landing set,** at `a86016f2a` over `8790b6a79`, passed the first time (13:05 to 13:47 UTC on January 1): 7,238 package tests in 40 targets with none failed; 11,655 unit tests, of which 11,638 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+- **Not run:** a device, and VoiceOver on one, which `L201-walk.md` has for the owner. And nothing ran under iOS 26, which the app still supports.
+
+**Found, and left:**
+
+- **A footnote's card at the end of a line is still a narrow column on an iPad and a Mac,** and where it doesn't fit above its number either, it runs off the screen: 19 of 412 notes on an iPad Pro with its rail open, and 37 in the Mac's narrowest window. The owner would have it open to the left (answer 1143, 12:47 UTC on January 1). That goes into L217, since this row's landing set was already waiting.
+- **On a Mac no key opens a document in the Research window,** before this row or after it. A list there takes the keyboard as a whole, and Tab reaches no button in its rows, as #2137 found in two other lists. The owner: both of Research's lists get ↑, ↓ and Return, in L217 (answer 1142). At least 15 more of the Mac's lists are the same (`L201-findings.md`, 6), and stay for a later version.
+- **VoiceOver reads Chronology's daily bars in spans of two weeks, with the hour:** "Apr 9, 1961 at 12 AM to Apr 23, 1961 at 12 AM varies between 1 a…". Offered for L217's item 26 (`L201-findings.md`, 4).
+- **Four small buttons of Search** haven't the 44 points that #1918 meant for them (`L201-findings.md`, 7). L217 gives them to them.
+- **The banner over a document that has changed** is cut at iOS's largest text size (`L201-findings.md`, 8). It's one line in L217 (answer 1144).
+- **The cross-reference graph's date range and its list button** are L217's (`L201-findings.md`, 1 and 2).
+- **A very wide table is cut on the Mac's paper,** as it was: 51 tables, in 36 documents, lose words on US Letter (`L201-findings.md`, 5). It's L217's.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1096), on iPhone and iPad: "A document's text grows with the text size you've set in iOS's Settings, up to the largest."
+- **For the owner's device pass:** `L201-walk.md`, five things to listen to, in about six minutes.
+- **Pictures it makes stale:** the six iPad captures with the rail in them, which are stale since L197 already (`Docs/screenshots/README.md`).
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `6376c0f1f` (#2475), merged as `4b6418835` from L200's pushed head, `8790b6a79`, which both sides hold, with no conflict. Outside the documents the tree is the tested one.
 
 **L212. A collection that another device changed, and what prints** (answer 1100, items 1 and 29 to 34). Medium; shared code. By L193's session.
 - **First, a note that another device changed.** L192 found, in a small program with two contexts over one store, that such a change doesn't reach a collection that's open. A save there could then send the older text back over the newer. It's shown in the app before anything is mended, and then asked of a research note, a project's page and an Archives Visit.

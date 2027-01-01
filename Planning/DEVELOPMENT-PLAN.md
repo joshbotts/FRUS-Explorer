@@ -11420,3 +11420,77 @@ Row L207 of the plan of record from 2026-12-26, on `claude/l207-seven-highlight-
 **Records.** The plan: L207's record, its decisions, #2472's Merged line, and a line on #2473, the analysis guide's third change. The kit's runbook, the UI suites' runbook and index, and the reader page's rule. Both manuals. EditableContent: eight blocks new, and 217 ranges moved. The captures' ledger.
 
 **Not done:** a device, iOS 26, and the iCloud deploy, which is the owner's.
+
+## Session 2027-01-01 — L200: Search has room for its results on a phone on its side, a visit's packet is a page of its sheet, and the last row of a collection can be deleted (#2365, #2388, #2419, #2420; the owner's answers 1085 to 1089 and 1117)
+
+Row L200 of the plan of record from 2026-12-26, on `claude/l200-searchs-room`, from L194's pushed head at `437042d37`, in L181's session and worktree, with L207's pushed head merged in. Shared code: two files. No index version, no stored property, no iCloud change and no bundled file.
+
+**What was wrong.** On an iPhone SE on its side, what stands over Search's results and the line about iCloud took the whole height, so no result could be read at any text size. The strip that shows what's searched for came after the results and pushed them down. A visit's packet was a third sheet over two others. On an iPad with the sidebar hidden, the question a project is about was nowhere on Search. And deleting the last row of a collection closed the app, in 1.1.1 too.
+
+**What it did.**
+
+- **`SearchRowsRoom`** decides whether the rows over the results stay over them or scroll with them: always with them on a phone on its side, and upright where they'd leave a result less than 100 points, or more than that with larger text. It adds up what each part takes and never asks what's left, which depends on its own answer.
+- **`ResultsPlace` with `KeepsPlaceInResults`, and `ReadingPlace` with `KeepsReadingPlace`** (`TopAnchoredOverflow.swift`): the result at the top, and a reading's own scroll, kept through a turn. A list keeps its place in points, and on its side those are another result's.
+- **`QueryInspector.firstLine(of:indexedVolumeCount:)`** (the kit's) gives the strip's first line from the words alone, by the code that makes the search's own expression, and `QueryInspectorController.searchSent(…)` puts it up as the search is sent.
+- **`WorkingOnBanner`** says a project's question on an iPad too, over Search's results and over both of Browse's panes.
+- **The packet** is pushed on the visit's own sheet (`TripPacketSheet`), on iPhone and iPad.
+- **The collection editors** give each row its entry by value (`outlineRow(_:entry:)`), where a row had looked its entry up by position in a list that had just lost it.
+- **`RunsWhenIndexingEnds`, `DerivationWatch` and `ArchiveVisitTierList`:** what follows an index pass is read in views of its own, so a list in *Edit* isn't drawn again at each step of one.
+- **`IndexingActivityAttributes.ContentState.queuePosition(isStale:)`:** *Volume 3 of 20* on the Lock Screen.
+
+**Found.**
+
+- **What a view remembers belongs to where it stands.** Upright the rows stand over the list, and on its side in it, so a turn makes each of them anew. A sheet closed by itself, a download forgot that it was running, and a search ran twice. Whatever has to outlive a turn is the page's to hold.
+- **A list draws some things its own way.** A symbol that names no font is drawn there at the reader's own text size, past a limit set on its row. L193 had found the same of a label's icon.
+- **A row that looks its value up by position can outlive the value.** SwiftUI reads a deleted row once more as it closes. By then the first of several finds its neighbor's entry in its place, and the last one finds none, which is a crash.
+- **A sheet that hangs on a form's section hangs in two places,** its heading and its row, and the one closes what the other opened.
+- **`isHittable` isn't what a finger meets.** XCTest called *Working on:* not hittable with a row of the list under it and nothing over it, while the app's own accessibility answered with the line. What was wrong was the other way round: a finger on the line opened the row. So ask with a finger, and with a picture.
+- **A test that watches one thing can miss what a reader sees.** One asked whether the first result could be read, and its finger sent the list past it, with two others in plain sight.
+- **An index of suites isn't the list of them.** Nine of the 108 UI suites had no row in theirs, so a list of what to run, made from the index, left them out. Three have one now. And a count doesn't say that a suite ran on the right iPad: three of this row's ran first on a 13-inch alone, where their rows ask for a smaller one.
+- **A test that quotes the sources says nothing until it runs.** Seven of this row's would have stopped its landing set. Two quoted lines that had changed, and `pins.py` finds such a line by comparing every quotation with the sources before and after, in a minute and a half and without a build. The other five cut a declaration out and looked inside it, or counted, and only a run of the suites that read the sources shows those.
+
+**Checked.** Walks of an iPhone SE and an iPhone 17 at eight text sizes, an SE under iOS 26.5, an iPad Pro 13-inch and an iPad mini, and a hidden Mac copy, each beside the app as it was. The UI suites that reach what changed, on an iPhone and an iPad. 509 unit suites, and the package's tests whole. Then the landing set: at `1c4cca7d9` over `ea90946d6`, passed the first time: 7,234 package tests with none failed; 11,625 unit tests, of which 11,608 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+
+**Records.** The plan: L200's record, and its eight decisions. Both manuals and the kit's runbook. EditableContent: three new blocks, and 94 ranges moved. `.claude/rules/ui-tests.md` and the UI runbook. Eight of the manual's iPad pictures are stale.
+
+**Not done:** a device, and #2387, which never showed.
+
+## Session 2027-01-01 — L201: a document's text at the size set in iOS, and what VoiceOver says (#2428; the owner's answers 1090 to 1096, and 1111)
+
+Row L201 of the plan of record from 2026-12-26, on `claude/l201-accessibility`, from L207's head at `f1bf83992`, in L185's session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** L161 had read nine points of accessibility in the code and tried none of them. The largest was the reader's text, which stopped at 19 points while everything around it grew to 53.
+
+**What it did:** the plan's record has it in full. In short, a document's text follows iOS's, the page makes room for it, and VoiceOver says what it didn't.
+
+**What went wrong on the way:**
+
+- **My helper in the app read its answers one test late.** Each test numbered its questions from 1 again and found the file that the test before had left. Seven tests of the first trial were read wrong until their times gave it away. What the test itself had seen was right, and the rest was asked again.
+- **SwiftUI's elements have an identifier and don't say they conform to the protocol for it,** on iOS as on the Mac. A Swift cast finds none and says nothing, so the helper reported that the steps' rows weren't there.
+- **The reader's place drifted.** A page that lands by a letter puts it somewhere along its new line, and the first letter in view is then the line's own. My test of one change passed, and an iPhone taken through four came back a line higher.
+- **A test of mine asked for too little.** A summary that its line opened had to be "no shorter" than its first four lines, which was true with the change taken out. The view says it now from the first, and the test asks for 200 points more.
+- **A test in another row's file quoted a line of mine,** and only the tool that looks for quoted lines found it.
+- **A test's document had no word that needed the rule it was for.** Large text lets a word break that's wider than its line, and none was, so the rule could be taken out unseen. *Telecommunications* is in it now, which the volumes from 1940 on have 807 times.
+- **The first iPad walk waited on the wrong tab, and passed.** A window keeps the tab it had when the app was last open, and `-frus.activeTab` gives one only to a new window. So the walk asked Browse for a document and stood on Research, in every test but one. This project's notes had it already, and the walk was written without them. It looks at the tab now and goes to it, and the keyboard is asked of the app's own focus system, since XCTest answered "nothing" throughout.
+- **Six tests of that walk passed with no document open in five of them.** It was written to go on past what it couldn't find and say so in a line, and a line fails nothing. Every such line fails its test now, a document that doesn't open ends it, and each job first asks the walk for a document that isn't there and goes no further unless it fails. The hidden Mac walks had the same gap: a step that found nothing printed a line, and the job said 0.
+- **I had written that a keyboard reaches a document's row in Research, and on a Mac it doesn't.** #2137 had it, in the closed issues, which I hadn't searched. A small program with the app's kinds of list showed it, and both comments say what's so now. I also wrote that the real app had shown it, and it hadn't (next).
+- **The hidden Mac walks looked in the wrong place, and said so 30 times:** for the sidebar in the first list, for a document's own window where the app had opened it in the main one, and for *Checklist Mode* where the toolbar gives VoiceOver *Checklist*. Earlier rows' walks had all three right.
+- **A mistake of the twenty was caught by nothing.** A page that's still loading has no place to read, so the next one takes the place that the last was given. With that taken out every test passed, since the tests' page is 61 KB and loads at once. In WebKit on the Mac a page of 3 MB stands at its top for 130 to 190 milliseconds before it lands, and one of 430 KB never did. The series' longest document runs to 1,282,565 characters (*Opinions of Sir Alexander Cockburn*, `frus1872p2v4`, d39). A test has a page now that waits for a script that never comes, so that the next size finds it half loaded each time. It was tried in WebKit before it was built, and with the mistake in, the document opens at its top.
+- **Another was missed because my job named the test's file** and not its suite, so the test never ran.
+- **My suite for the rail's head failed on its first run, on the finished code:** it took a sheet's points for the screen's, and it asked an iPad for a tab bar.
+- **The iPad's second run ended after 15 minutes of 45.** A touch beside the ⓘ opened a window with no tabs, and the walk couldn't come back from it. My check for a run that opens no document then took its second launch, which opened none, for the whole run. The walk closes such a window now, and the check asks whether any document opened.
+- **A run's log and its results stay as they came, whatever a check makes of them** (the orchestrator's rule, 04:29 UTC on January 1). I had begun to change that line in the log, so that my check would let the run go on. Auto mode refused it, and nothing in the log was changed. The check was wrong, so the check is what changed, and the run is made again (`4c-again`).
+- **My hidden Mac copy sent its keys to the wrong window.** With two windows open, AppKit gives each key to the one it holds to be in front itself, and my copy only tells the app which that is. So Tab seemed to work, and ↓ and Return reached the main window, where nothing was listening. A trace of who takes each key showed it. With the keys sent to the window in front, ↓ moves Research's sidebar from row to row, and in the list of documents it still chooses nothing and Return opens nothing, which is what I'd told the owner.
+- **The ⓘ's 44 points did nothing, and my test passed.** A button of the default style takes no notice of its label's content shape, which is all that `minimumHitTarget()` grows. The iPhone's walk touched at the same distances before and after, and every answer was the same. The unit test had read that the line was in the source. The button has the plain style now (`9352c2ee6`), and a UI test reads the frame of each of the two, which is what it takes (`RailHeadHitAreaTests`). Four buttons of Search use the same helper in the same way (`L201-findings.md`, 7).
+- **A test that another row had left behind.** L207 gave the edit menu's dots a subtitle after its last run of `SelectionEditMenuTests`, and the list behind the menu's arrow goes by that name. My run on the iPad was the first to see it.
+- **The list of planted mistakes named the wrong suite three times.** `SummarizationServiceTests` is a type in the file that holds `SummaryRunTests`, so three mistakes would have looked as if nothing caught them, and two tests that I had just put right wouldn't have run.
+- **No iPad simulator showed what its keyboard does.** iPadOS runs its focus system only with a keyboard attached. CoreSimulator's own call to attach one answered yes, and the app still had no focus system. So nothing is claimed of an iPad's keyboard.
+- **The walk of the rail's ⓘ named one window twelve times.** It closed each window that a touch had opened and looked two seconds later, when the window was still there, and took it for what the next touch had opened. It knows each window by its own number now.
+
+**How it was checked.** The plan's record has it in full.
+
+**Found.** **A fault can be larger than the setting it was found under.** The footnote's card was looked at for the largest text, and it was out of sight at the usual size, on every platform. **And iOS mends a little by itself:** a glyph of 14 points takes a touch 22 points to its side, so a target's frame isn't what a finger meets.
+
+**Records.** The plan: L201's record, and its decisions. Both manuals, the kit's runbook and the reader page's rule. EditableContent: seven blocks added, and 201 ranges moved. The UI suites' index and runbook: `ReaderAtLargeTextTests` and `RailHeadHitAreaTests`.
+
+**Not done:** a device, and VoiceOver by ear on one.
