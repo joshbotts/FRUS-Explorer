@@ -90,6 +90,8 @@ struct HighlightColorNamesTests {
         HighlightColorNames.give("", to: .blue, in: context)
         HighlightColorNames.give("Blue", to: .blue, in: context)
         #expect(try records().isEmpty, "leaving Settings with no name given made a preferences record")
+        // Nor does one wait here unsaved: the context would save it by itself a moment later.
+        #expect(try context.fetch(FetchDescriptor<SyncedPreferences>()).isEmpty, "a record waits to be saved")
 
         HighlightColorNames.give(" Policy ", to: .blue, in: context)
         #expect(try records().map(\.highlightNamesJSON) == [#"{"blue":"Policy"}"#])
