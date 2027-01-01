@@ -706,7 +706,7 @@ Note
 
 *%@ is what the color is called now: “Rename Gray,” or “Rename Policy.”*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.title | lines: 278–278 | key: highlight.rename.title %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.title | lines: 285–285 | key: highlight.rename.title %@ | shared: iOS+macOS (single edit point) -->
 
 Rename %@
 
@@ -716,7 +716,7 @@ Rename %@
 
 *%@ is the color's own name.*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.message | lines: 283–284 | key: highlight.rename.message %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.message | lines: 290–291 | key: highlight.rename.message %@ | shared: iOS+macOS (single edit point) -->
 
 The name shows wherever the color does. To go back to “%@,” clear the field.
 
