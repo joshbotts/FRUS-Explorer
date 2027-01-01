@@ -1866,7 +1866,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **For the owner's device pass:** the ranking of central files on the iPhone, a tap on a name, and the same page at the largest text size.
 - **Pictures it makes stale:** one, `ipad/browse-archives.png`, for four of its ten names. No website picture and no App Store frame shows one.
 - **Owed:** the web edition's note, after the merge.
-- **At the head (2027-01-01):** `v2` at `5b3e01ee9` (#2470), merged from L195's tested head, `35e7b2193`, which both sides hold. Two documents conflicted, the analysis guide and the captures' ledger, and both keep both sides. Outside the documents the tree is the tested one, `f44cf092f`.
+- **At the head (2027-01-01):** `v2` at `5b3e01ee9` (#2470), merged from L195's tested head, `35e7b2193`, which both sides hold. Two documents conflicted, the analysis guide and the captures' ledger, and both keep both sides. Then `v2` at `cbdaaeb13` (#2471), two documents. Outside the documents the tree is the tested one, `f44cf092f`.
 
 ### Wave 3: collections
 
@@ -2396,6 +2396,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Owed:** the web edition's note, one for both rows, after the merge.
 - **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
 - **Merged** as #2470, `5b3e01ee9`, a squash onto `35ada8a42` (#2469) at 00:35:11 UTC on 2027-01-01, by the orchestrator, from its head `d008d4e24`, whose tree, `9e2e2896c`, it keeps; auto-merge was off, and it closed #2410. A passed on that head, and B on the push before it, `cf20d6aa9`, in 64 minutes; only documents changed between the two. Its landing set ran at `35e7b2193`. Recorded by L209, at its head.
+- **The analysis guide's second change merged after it,** as #2471, `cbdaaeb13`, a squash onto `5b3e01ee9` (#2470) at 01:48:59 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `a72b8b971`, whose tree, `64ae08548`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Two documents. Recorded by L209, at its head.
 
 **L200. Search's room, and three more on iPhone and iPad** (#2365, #2387, #2388, #2419, #2420). Medium, partly unknown.
 - **Look again first** at #2365: its page has changed in six pull requests since it was seen.

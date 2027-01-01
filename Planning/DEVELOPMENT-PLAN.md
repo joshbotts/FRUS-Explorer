@@ -11312,6 +11312,30 @@ Row L195 of the plan of record from 2026-12-26, on `claude/l195-working-corpora`
 
 **Not done:** a device, iOS 26, and EndNote, LaTeX, Excel, R and pandas, none of which is on this Mac.
 
+## Session 2026-12-31 — the analysis guide: what an overview says first, and three models of it
+
+On `claude/agentic-guide-reader-facing`, from `v2` at `5b3e01ee9`, by the session that made the corrections before it. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.69. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The review of the guide proposed a new wording for the part of §12's block on writing for readers, finished examples for agents to follow, and three decisions. The owner said "draft all three", and of the drafts: "yes to all three decisions, and the questions can appear".
+
+**The three decisions:**
+
+- **Every overview says that no historian has checked it,** until one has. Of the 41 overviews reviewed, 38 never said that an AI model had done the work.
+- **An overview may say that an agent *read* a document,** once it has said that this means it was given the whole text.
+- **The bottom line is one page, 500 words at most.** The full lists of series come after the findings. None of the 41 fit on a page.
+
+**What changed.** The block's part on writing for readers has 53 lines where it had 33, and the block 242 where it had 222. Six of its eight rules stand as they were. §14.16 follows it, and §14.16a is new: three finished bottom lines, on narcotics control, on ending other countries' wars, and on the industrial revolution. An agent that is given only the block never sees them, so §12 says to paste one with it. The glossary has *read*.
+
+**Found.**
+
+- **A model has to be written from the documents, and not from a run's account of them.** Reading each one cited caught a quotation without its qualifier, the wrong main source for a subject, and the wrong dates for a series.
+- **The guide's own trap caught its author.** A search for `immigra*` found nothing, because the index keeps *immigration* as `immigr` (§7.1).
+- **All three first drafts broke the limit they were to show,** at 544, 600 and 519 words. Cutting them took out what the answer didn't use.
+- **An example teaches more than a rule.** §15.1a's, which agents are given, still had the old three headings in its introduction.
+- **The bottom line is printed on a collection's title page,** so the models take no contractions, as the app's exports take none (D2).
+
+**Not done.** No run has tested the new wording, and no historian has checked the models. `CollectionTests` wasn't run: it opens §15.1a's example, where one string changed, the introduction's, and checks only that there is one.
+
 ## Session 2027-01-01 — L209: what a central file on two countries, on a war, or on a claim is called (the owner's answers 970, 971, 976, 985, 1051, 1053 to 1057 and 1082)
 
 Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-names`, from L194's head at `05b696a43`, in L187's session and worktree. Written on December 31 and tested that night. Shared code. One bundled file, made by its own generator. No index version, no stored property, no iCloud change and no National Archives quota.
@@ -11339,6 +11363,6 @@ Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-na
 - **A hidden copy's driver can hide what it's meant to show.** It scrolled a list to its far left edge, which is under the sidebar, and every picture lost the start of each row.
 - **Once two rows have a third row's branch in them, its squash is a conflict everywhere they touched the same file:** 23 files here. Given the commit that both sides really share (`git merge-tree --merge-base=`), two documents were left, and a comparison of each side's own change proved the rest.
 
-**Records.** The plan: L209's record, its decisions, and #2470's Merged line. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
+**Records.** The plan: L209's record, its decisions, #2470's Merged line, and a line on #2471, the analysis guide's second change. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
 
 **Not done:** a device, and iOS 26.

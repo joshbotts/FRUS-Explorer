@@ -1731,6 +1731,8 @@ on the copy.
 ## 12. A house-rules block to paste into your agent
 
 Adapt and paste at the start of a session. It encodes the constraints most likely to be violated.
+Then paste the model from [§14.16a](#1416a-three-model-bottom-lines) nearest your question: an
+agent that is given only the block never sees that section.
 
 ```text
 You have read-only SQL access to a SQLite copy of the FRUS Explorer index — a full-text index of
@@ -1843,13 +1845,28 @@ READER-FACING OUTPUT — the overview and the collection are for a historian, no
   reader who never sees the memo. No SQL, no table or column name, no volume_id/document_id
   string except inside a history.state.gov URL after an edition citation, no file path, no issue
   number. Those belong in the memo, which keeps every one.
-- Nothing comes before the bottom line but the title. Its three parts, in this order, before
-  any finding: (1) what FRUS answers directly, in one paragraph of about 150 words, citing the
-  documents it rests on; (2) where FRUS points for the rest, as two bulleted lists, one series
-  to a line, by title, record group and entry, NARA identifier, dates and access: the series the
-  documents came from, then the series the footnotes cite unprinted; (3) what this request
-  cannot get from FRUS, each as a search you ran, with its terms, volumes and controls, and the
-  shelf if one exists.
+- Under the title, say who wrote it, from what, and whether anyone has checked it: "An AI model
+  wrote this overview from FRUS Explorer's copy of the 553 volumes published and digitized by
+  December 31, 2026. No historian has checked it." Use this database's own count ("43 of the 553
+  volumes") and today's date. After that, "I" is fine. Open the collection's introduction the same
+  way. Never call an AI agent a "reader", "reviewer" or "critic" without saying that it is one.
+- Then the bottom line, before any finding: one page, 500 words at most, in three parts. If it runs
+  over, cut it.
+  (1) WHAT FRUS CONTAINS. First, what the series holds on the question: the years, about how many
+      documents, what kind (letters to and from posts, or Washington's own papers), and where it
+      is thick or thin. Then the answer, told through the people, years and events that carry it,
+      each cited. Where the question asks for a judgment, give your test and say it is yours.
+  (2) WHERE FRUS POINTS IN THE ARCHIVES. Up to five series to open first, each with its title,
+      record group or library, identifier, dates, access, and what it would show. Say what led you
+      there: a source note, a footnote, an editorial note, a volume's list of sources, or your own
+      inference.
+  (3) WHAT FRUS CANNOT TELL YOU. Only what applies, each with where to look instead: volumes not
+      yet published or digitized, by title; text withheld ("not declassified"); what volumes of
+      that era did not print; the other side's records; causes and effects no document shows.
+- Put the full lists of series after the findings, one for each route, never summed.
+- Two things are not limits of FRUS: a word it never uses, when other words answer, and a document
+  you did not read. Say those in "how this was done", and say there, once, that each search was
+  tested. The terms, volumes and controls behind every absence go in the memo.
 - In the text, cite a document by year, volume and number: "(1948, Volume VII, Document 506)".
   End with a list headed "Documents cited", each cited once in full as the printed edition —
   "Foreign Relations of the United States, 1958–1960, Volume VII, Part 1, Document 12" — then
@@ -1864,8 +1881,13 @@ READER-FACING OUTPUT — the overview and the collection are for a historian, no
   for any you cannot find, or take the number out, and say you did.
 - One claim to a sentence, and few sentences over 30 words. Put a quotation in its sentence or as
   a block quote with the short citation, and do not repeat a citation the paragraph gave.
-- Write "I" for what you did and decided; let the documents' own actors carry what the record
-  shows.
+- Say who did each thing: the people in the documents, FRUS's editors, FRUS Explorer, or you. An
+  archive you inferred is your inference, not the editors' citation. "I read" means that you were
+  given a document's whole text: say so the first time.
+- State each fact once. Put the month first in a date ("June 14, 1971") and use American spelling.
+  Write "series", "files" or "records" for what an archive holds, never "shelf", and "FRUS
+  Explorer's copy of the series", never "the index", "the corpus" or "the bundle".
+- If I pasted a model bottom line, follow its form and not its words.
 - Every quotation in the overview is one the memo verified against its document; every document
   the overview cites is in the collection. Check both before you finish, and say you did.
 - Explain a technical term the first time it appears, in the sentence, or do not use it: "the
@@ -2842,8 +2864,8 @@ agents and may never open a terminal. So a round owes **four artifacts**, one of
 operator and three for the historian, and the memo is the least immediately useful of them.
 
 **Every round owes the historian a bottom line; a reading round owes the rest.** A scoping round's
-product is a scope memo and a one-page reader's summary in the form below (its first three
-paragraphs); it has not read anything, and a collection built from it would be a list of documents
+product is a scope memo and a one-page reader's summary, which is the bottom line below and nothing
+more; it has not read anything, and a collection built from it would be a list of documents
 nobody has opened. A reading round owes all four. Round 1 of the worked example produced nine
 axis reports and read fourteen documents; the collection and overview came out of round 2, which
 read 616.
@@ -2862,28 +2884,25 @@ the section is the word "none". In the 2026-10-27 measurement all four sessions 
 section because the harness's deliverable asked for one, and each refuter checked the vector work
 from it.
 
-**2 — the overview, which answers the question.** It opens with **the bottom line, three
-paragraphs in a fixed order, each carrying its evidence**, before any finding:
+**2 — the overview, which answers the question.** Two sentences under its title say who wrote it,
+from what, and whether anyone has checked it. Then comes **the bottom line: one page, in three
+parts, each carrying its evidence**, before any finding:
 
-1. **What FRUS answers directly.** The finding, in the historian's terms, with the documents it
-   rests on cited as the edition (§8) and the set sized in words. A claim here with no cited
-   document is not a finding and does not go here. It is one paragraph of about 150 words.
-2. **Where FRUS points for the rest.** The archival series the printed documents came from and
-   the series the editors cited without printing, kept as two lists because they answer two
-   questions (§8, §14.11), each series named as a researcher writes to an archive: title, record
-   group and entry number, catalog identifier, date span, access status. The evidence is the count
-   of citing documents or footnotes behind each series, in words. The Cuba scope's second list ran
-   to 676 footnote pointers into 61 archival units, 15 of which the source notes never name, led
-   by the Carter Library's National Security Affairs files: that is the paragraph. In the
-   overview the two lists are bulleted, one series to a line.
-3. **What this request cannot get from FRUS.** Each part of the question the corpus does not hold,
-   stated as a search that was run and found nothing, with the terms, the volumes and the controls
-   that make the zero a measurement (§14.2, §14.6), and, where the shelf exists, where it is
-   anyway (§14.11: a corpus negative is not a research negative). **Put these here and not in an
-   appendix.** In the worked example the most useful paragraph for the reader is the one saying
-   there is no aggregate, no personnel consequence and almost nothing from the post's own side —
-   that is what stops a week being spent on a question the corpus cannot answer, and a deliverable
-   rule that asked only for findings would let it fall to the back.
+1. **What FRUS contains.** First, what the series holds on the question: the years, about how many
+   documents, what kind, and where it is thick or thin. Then the answer, told through people, years
+   and events, each cited as the edition (§8). A claim here with no cited document is not a finding
+   and does not go here.
+2. **Where FRUS points in the archives.** Up to five series to open first, named as a researcher
+   writes to an archive: title, record group or library, identifier, dates, access, and what it
+   would show. Each says what led there: a source note, a footnote, an editorial note, a volume's
+   list of sources, or an inference (§4.4, §14.11). The full lists come after the findings, one for
+   each route.
+3. **What FRUS cannot tell you.** Only what applies: volumes not yet published or digitized (§10),
+   text withheld, what the era's volumes did not print, the other side's records, and causes and
+   effects that no document shows. Each says where to look instead. The search behind an absence is
+   in the memo, with its terms, volumes and controls (§14.2, §14.6).
+
+One page is a limit: 500 words. [§14.16a](#1416a-three-model-bottom-lines) has three finished ones.
 
 Then, in order: **the scope** in two sentences (which volumes, how many documents, what was
 excluded, in words); **the decisions this needs from you** — the definitional choices the question
@@ -2891,8 +2910,10 @@ leaves open, each in one sentence with the consequence of each choice ("counting
 talks as direct talks adds a continuous record from 1969; excluding them leaves three episodes"),
 and the inclusion rule the round used meanwhile; **the findings**, three to six, each a heading, a
 paragraph and one to three quoted documents, placed in the narrative the corpus documents and not
-given as a list of counts; **how this was done**, one paragraph a methods section would accept —
-what was searched, in words; over what, with the exclusions; with what checks (the positive and
+given as a list of counts; **the series in full**, one list for each route and never summed (§8),
+each series with the documents or footnotes behind it counted in words; **how this was done**, one
+paragraph a methods section would accept — what was searched, in words; over what, with the
+exclusions; how many documents were read, which means that the agent was given the whole text; with what checks (the positive and
 negative control, the literal-share reading, the five documents opened in the app); what was not
 done; if the vector artifacts were used, one sentence in the historian's words, with no distance,
 cosine or cluster in it, saying which documents were found by their similarity to another and by
@@ -2953,7 +2974,7 @@ forms, and date-order within each heading. The file carries the findings, not on
 bottom line on its title page, a `prose` entry under each heading saying why these documents and
 what thread they follow, a note on each document saying what it shows, an `excerpt` for every
 quotation the overview relies on (the app checks each against its document before every export),
-and a Sources & Archives block the app builds from its own data, so the second paragraph of the
+and a Sources & Archives block the app builds from its own data, so the second part of the
 bottom line stays current. Verify every pair exists before writing the file — the manifest
 companion (a table of date, volume title, printed number, header and URL, with the id pair beside
 them) costs one query and is what a historian actually reads first. Include a positively
@@ -2981,6 +3002,183 @@ the app, read twenty to forty of the documents the collection groups under the f
 tag the ones that are really about a channel to Havana; give a second tag to the documents where
 an option to talk was put to a decision and declined*, not *tag them `cuba-talks-seed`; your tags
 land in `document_cache.user_tag_ids`*.
+
+### 14.16a Three model bottom lines
+
+Each of these is the whole bottom line of an overview, under 500 words, and each meets a different
+difficulty. Follow how they are built, and not their words. An AI model wrote them. Every quotation
+is in the document cited, and the counts are from a full index at version 81 on December 31, 2026,
+but for the 55 efforts in the second, which are one run's own list. As each one says, no historian
+has checked it.
+
+**A policy over a century.** *How has American policy on international narcotics control changed,
+and did people at the time think that it worked?* It says what each era's volumes print, and it
+reports a disagreement without settling it.
+
+> *An AI model wrote this overview from FRUS Explorer's copy of the 553 volumes published and
+> digitized by December 31, 2026. No historian has checked it.*
+>
+> **What FRUS contains.** About 1,600 documents mention narcotics, opium, heroin, cocaine or
+> morphine, from the 1860s to the 1980s. The largest group dates from 1969–1976, and the record is
+> thin between 1940 and 1968. Until the 1930s FRUS prints mostly letters between Washington and its
+> diplomats, so it shows what the United States proposed and seldom why.
+>
+> The early record is about China. In a treaty of 1880 the United States agreed, at China's wish,
+> to bar its own citizens from the opium trade there (1881, Document 133). In 1906 it proposed the
+> investigation that led to the Hague Convention of 1912 (1906, Part I, Document 336; 1912,
+> Document 306). Its own delegates then reported that at home it was "far behind in the movement"
+> (Document 307). In February 1925 it left the Geneva conference, because the others would not
+> limit production to medical and scientific needs (1924, Volume I, Document 65).
+>
+> The Nixon administration went after the supply. In September 1969 Daniel Moynihan called for
+> "economic inducements, and if need be, sanctions designed to get Turkey and France out of the
+> drug business" (1969–1976, Volume E–1, Document 143). In June 1971, at Washington's urging,
+> Turkey banned opium growing (Volume E–3, Document 162).
+>
+> Did it work? Officials disagreed. In March 1974 one at the State Department called the ban "the
+> biggest success of our narcotics control program" (Volume E–3, Document 155). Turkey lifted it on
+> July 1. Henry Kissinger told President Ford that heroin addiction had fallen dramatically while
+> it lasted (Document 162). The official in charge of federal drug programs judged Washington's
+> lack of response "correct in the broad national context", but "a disaster to the drug program"
+> (Document 161).
+>
+> **Where FRUS points in the archives.** Open these first:
+>
+> - *Central Decimal File*, 1910–1963, Record Group 59 (identifier 302021), partly restricted.
+>   About half of the documents came from it, under file numbers such as 893.114, for narcotics in
+>   China.
+> - *National Security Files (Nixon Administration)*, 1969–1975, Nixon Library (identifier 572235).
+>   How the White House ran the program.
+> - *Sheldon B. Vance Records*, 1967–1976, Record Group 59 (identifier 2131140), unrestricted. Two
+>   source notes cite them. Vance ran the State Department's narcotics work in the mid-1970s.
+> - *Records Relating to the Control of Narcotics in Turkey*, 1971–1976, Record Group 286
+>   (identifier 5928359), unrestricted. FRUS does not cite it. I found it in the National Archives
+>   Catalog.
+>
+> **What FRUS cannot tell you.**
+>
+> - *The years after 1976 in full.* Two volumes are still being cleared: *Global Issues; United
+>   Nations Issues* (1977–1980, Volume XXV) and *War on Drugs* (1981–1988, Volume XLVI).
+> - *Everything that was said.* About one document in nine from 1969 on has text that the
+>   government withheld.
+> - *Whether the policy worked.* FRUS prints officials' opinions, and no regular figures for
+>   seizures, prices or addiction.
+> - *How other governments saw it.* Look in their own records and the League of Nations'.
+> - *Enforcement at home between the wars.* FRUS prints almost nothing. Look in the records of the
+>   Treasury's Bureau of Narcotics.
+
+**A question that asks for a judgment.** *What have been the successes, failures and lessons of
+American efforts to help end other countries' wars?* It gives its test for success and says whose
+test it is, and it answers with events and not with counts.
+
+> *An AI model wrote this overview from FRUS Explorer's copy of the 553 volumes published and
+> digitized by December 31, 2026. No historian has checked it.*
+>
+> **What FRUS contains.** FRUS follows at least 55 American efforts to end or prevent other
+> countries' wars. They run from the Paraguayan War of the 1860s to the Falklands in 1982, more
+> than half of them since 1944. The early volumes print letters to and from envoys. From the 1940s
+> they also print what officials told one another.
+>
+> I call an effort a success if its agreement held for five years. That test is mine.
+>
+> *Successes.* In June 1905 Theodore Roosevelt urged Russia and Japan "to open direct negotiations
+> for peace with one another" (1905, Document 876). That October the Emperor of Japan thanked him
+> for his part in the Treaty of Portsmouth (Document 911). In 1962 the Kennedy administration
+> settled the quarrel over West New Guinea by pressing an ally. The aim, a White House aide wrote,
+> was "to force the Dutch to buy Indonesian administration" (1961–1963, Volume XXIII, Document
+> 265). In March 1979, after months of talks, Egypt and Israel signed a peace treaty at the White
+> House (1977–1980, Volume IX, Document 239).
+>
+> *Failures.* By December 1946, after a year as mediator in China, George Marshall saw no further
+> role for himself. It was "going to be necessary for the Chinese, themselves, to do the things I
+> endeavored to lead them into" (1946, Volume X, Document 353). By November 1963 the CIA thought it
+> "highly unlikely" that the coalition set up in Laos in 1962 would be "more than a shell"
+> (1961–1963, Volume XXIV, Document 490).
+>
+> *Lessons.* Officials drew three. Wait until both sides ask: in 1870 Hamilton Fish ruled out
+> mediating between France and Germany "unless upon the joint request of both of the warring
+> powers" (1870, Document 146). A side that is winning will not stop: Japan said so in November
+> 1894 (1894, Appendix I, Document 74). And a settlement can cost you an ally. George Ball warned
+> about Cyprus in January 1964: "Anyone who settles this is going to come down hard on the Greeks"
+> (1964–1968, Volume XVI, Document 4).
+>
+> **Where FRUS points in the archives.** Open these first:
+>
+> - *Central Decimal File*, 1910–1963, Record Group 59 (identifier 302021), partly restricted. Look
+>   under file numbers such as 501.BB Palestine.
+> - *Subject-Numeric Files*, 1963–1973, Record Group 59 (identifier 580618), partly restricted.
+>   Look under POL 27, for military operations, such as POL 27 CYP for Cyprus.
+> - *Records of the Office of the National Security Advisor (Carter Administration)*, 1977–1981,
+>   Carter Library (identifier 560131). Egypt and Israel, Rhodesia, Namibia.
+>
+> **What FRUS cannot tell you.**
+>
+> - *The 1990s.* Volumes on Northern Ireland, the Balkans and the Middle East peace process are not
+>   published yet.
+> - *Parts of 1958–1963.* I could not use the microfiche supplements on Lebanon, Laos and the
+>   Congo, which are not digitized.
+> - *Everything that was said.* About one document in ten from 1961 to 1980 has withheld text.
+> - *What the warring sides wanted.* FRUS has what they told Americans. Look in their own archives.
+> - *Whether American help made the difference.* No document shows what would have happened without
+>   it.
+
+**An early period, in words that FRUS does not use.** *How did the industrial revolution affect
+American foreign policy between 1865 and 1917?* It answers although FRUS never uses the phrase. For
+letters that have no source note, it names the likely series and says that they are inferred.
+
+> *An AI model wrote this overview from FRUS Explorer's copy of the 553 volumes published and
+> digitized by December 31, 2026. No historian has checked it.*
+>
+> **What FRUS contains.** FRUS prints about 55,000 documents for the years from 1865 to April 1917.
+> Nearly all are letters between Washington, its diplomats and foreign governments. They show what
+> the United States asked for abroad, and seldom the discussion behind it. None uses the phrase
+> "industrial revolution". They write of "manufactures", "markets" and "capital".
+>
+> *Markets.* In 1877, during a depression, Secretary of State William Evarts asked American
+> diplomats and consuls in Latin America what manufactured goods could be sold there (1877,
+> Appendix, Document 1). Twenty years later Richard Olney told the minister in Peking: "Our
+> interest is to keep foreign markets open for our manufactures" (1897, Document 86). Yet much of
+> the trade diplomacy was about food. In 1897 Washington's case against France's ban on American
+> pork was a letter from the Secretary of Agriculture (1897, Document 145).
+>
+> *Workers.* In October 1880 American commissioners in Peking asked China to let the United States
+> limit the immigration of laborers whenever its "social or industrial interests" required it
+> (1881, Document 126).
+>
+> *Capital.* In May 1911 Philander Knox put a question to senators. Should the government "make
+> American capital an instrumentality to secure financial stability, and hence prosperity and
+> peace" in the republics near the Panama Canal (1912, Document 753)?
+>
+> *War.* In December 1914 Washington protested to Britain over seized American cargoes, copper
+> among them (1914, Supplement, Document 559). But when Woodrow Wilson asked for war in April 1917,
+> he put trade second: "Property can be paid for; the lives of peaceful and innocent people can not
+> be" (1917, Supplement 1, Document 231).
+>
+> **Where FRUS points in the archives.** FRUS prints almost no source notes before 1907, so the
+> first three are my inference from who wrote to whom. All five are in Record Group 59.
+>
+> - *Diplomatic Instructions*, to 1906 (identifier 593313), by country, on microfilm. Olney's
+>   letter should be on the roll for China, 1893–1899 (149300854).
+> - *Diplomatic Despatches*, to 1906 (identifier 603720), by country, on microfilm. What the posts
+>   wrote back.
+> - *Consular Despatches*, to 1906 (identifier 302031), by city, on microfilm. The consuls' own
+>   reports on trade.
+> - *Numerical File*, 1906–1910 (identifier 654171), unrestricted. Nearly all of its rolls are
+>   scanned.
+> - *Central Decimal File*, 1910–1963 (identifier 302021), partly restricted. File 763.72112, on
+>   wartime trade, is the source of 774 of the printed documents.
+>
+> **What FRUS cannot tell you.**
+>
+> - *What manufacturers wanted.* Four documents name the National Association of Manufacturers.
+>   Look in its own records, and in the trade reports that the Department published separately, as
+>   *Commercial Relations of the United States*.
+> - *How tariffs were made.* That happened in Congress. FRUS prints the treaties and protests that
+>   followed.
+> - *The dispute with Japan over immigrants, 1906–1908.* FRUS prints only the President's annual
+>   messages on it. The letters should be in the Numerical File.
+> - *Cause and effect.* Officials gave industry as a reason. FRUS cannot show what they would have
+>   done without it.
 
 ### 14.17 The second finding aid: when the vectors enter the pass
 
@@ -3117,7 +3315,7 @@ app does something with each of them (`NativeCollectionFormat.swift`, `ExcerptVe
 
 | In the file | What the app does with it | What the agent puts there |
 |---|---|---|
-| `introductionText`, `authorLine`, `note` | The title page of every export, and the collection's description | The three-part bottom line; the run's name and date; the one-line answer |
+| `introductionText`, `authorLine`, `note` | The title page of every export, and the collection's description | The two sentences that say who wrote it and whether anyone has checked it, then the three-part bottom line; the run's name and date; the one-line answer |
 | `heading`, with `level` 1 to 3 | Sections in the editor, the preview and every export's table of contents | The overview's findings, in order |
 | `prose` (`text`; rich text optional) | A prose block between documents, kept through every export | The finding of the section in the reader's register, and a closing block naming the threads the round could not follow |
 | `notes` on a `document` entry | Research notes attached to the document on import: in the Research rail, below the body in exports, indexed for search at once | Why this document is here and what it shows, one short note, opening with an attribution line |
@@ -3148,7 +3346,7 @@ is what the app's excerpt check exists to catch, so write the passage as retriev
   "minimumReaderVersion": 1,
   "name": "Escalation rhetoric — round 2",
   "authorLine": "Agent run, round 2, 2026-10-14",
-  "introductionText": "What FRUS answers directly: … Where FRUS points for the rest: … What this request cannot get from FRUS: …",
+  "introductionText": "An AI model wrote this collection from FRUS Explorer's copy of the 553 volumes published and digitized by December 31, 2026. No historian has checked it. What FRUS contains: … Where FRUS points in the archives: … What FRUS cannot tell you: …",
   "composition": {
     "defaultBodyDepth": "full",
     "footnoteStyle": "all",
@@ -3662,6 +3860,7 @@ terms are here because they appear in the outputs.
 | subject tag | A label assigned by matching words, useful for finding and unreliable for counting. | §7.7 |
 | semantic neighbour, map | Documents placed by the language they share; a lead to read, not evidence of a relation. | Appendix A |
 | vector-reached | A cited document found by its similarity to another that no word search the run logged returns (the strict reading), or that no search result already read held when it surfaced (the practical one). | §14.17 |
+| read | The agent was given the document's whole text. A document that it found by a search, or saw only a passage of, does not count as read. | §14.16 |
 | scoping, scope memo | The pass that decides which volumes and which words a question lives in, before anything is read. | §14 |
 | round, thread | One pass of agents over the question; one line of inquiry within it. | §14.12 |
 | refuter, critic | A second agent told to find the wrong number; a third told to say whether another round would learn anything. | §14.12, §14.15 |
@@ -3690,6 +3889,14 @@ terms are here because they appear in the outputs.
   arranged by country in 1910–49, and class 2 after; and `51k` is Vietnam in 1950–59 too, for the ten files that cross 1960. The
   countries' and classes' numbers are unchanged, so whether a key composes is too, and so is the external citation index's vocabulary
   digest. No change of version or floor.
+- 1.69 — 2026-12-31: what an overview says first, by three decisions of the owner's. It says under its title that an AI model
+  wrote it, and that no historian has checked it until one has. It may say that the agent *read* a document, once it has said
+  that this means it was given the whole text (a glossary entry). And its bottom line is one page, 500 words at most, with the
+  full lists of series after the findings. **§12's block**: its section on writing for readers has the new form, which opens
+  with what the series holds, names up to five series to open first, and lists only what limits FRUS. It is 53 lines where it
+  was 33, and the block 242 where it was 222. **§14.16** follows, and **§14.16a** is new: three finished bottom lines, one of
+  which to paste with the block. **§15.1a**: the example's introduction has the new form. No run has tested the new wording. No
+  change of version or floor.
 - 1.68 — 2026-12-31: corrections to what the guide says about the series and the archives, after a review of it against what an
   overview has to tell a reader. **§10** says who chose the documents, what each era prints, how soon it came out and how it
   marks a cut, with a table and its query. It had said that every volume was compiled decades after the events, that the
