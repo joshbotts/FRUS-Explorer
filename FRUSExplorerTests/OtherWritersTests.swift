@@ -974,5 +974,29 @@ struct AnOpenCollectionTests {
                 "the fields hold \(host.fields)")
         #expect(host.two.screens.hasChanges == besideAChange, "the row waited for a save")
     }
+
+    /// A row reads its entry by its place in the outline, and once the last entry has gone that place is past the outline's end.
+    /// Where the reader had deleted it, the app ended (row L200, which has each row fall back on the entry it was drawn for). An
+    /// entry that another device deletes leaves the outline too, and the list hasn't asked for it.
+    @Test("The last row goes when another device deletes it, then the note that's being typed in, then the only row left, and the app stays open")
+    func theLastRowsGo() async throws {
+        let host = try Self.editor()
+        defer { host.close() }
+        try #require(await host.shows("older 1"), "the editor opened without its note")
+        for left in [2, 1, 0] {
+            if left == 1 {
+                try #require(host.type(", typed"), "the note took no focus")
+                await TwoWriters.endOfPass()
+            }
+            try host.two.elsewhere(.anotherContainer) { context, _, theirs in context.delete(theirs[left]) }
+            #expect(await TwoWriters.settle {
+                host.two.collection.documentEntries?.count == left && (host.note == nil) == (left < 2)
+                    && host.fields.contains("older 0") == (left > 0)
+            }, "with \(left) left the fields hold \(host.fields), and the note \(host.note?.text ?? "is gone")")
+        }
+        // The words typed in a note that's gone are stored nowhere, and bring no row back.
+        try host.two.screens.save()
+        #expect(try host.two.rowsLeft() == 1, "more than the collection is left")
+    }
 }
 #endif
