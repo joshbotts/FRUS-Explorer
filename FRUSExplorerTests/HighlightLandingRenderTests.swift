@@ -241,6 +241,34 @@ struct HighlightLandingRenderTests {
         #expect(abs(after.scrollY - chosen.scrollY) <= 1, "the reader is taken back from the highlight they chose: \(after.scrollY) for \(chosen.scrollY)")
     }
 
+    /// VoiceOver goes where the keyboard's focus goes. Nothing here hears it: that was tried on an iPhone and an iPad.
+    @Test("For a screen reader the paragraph that the passage begins in takes the focus, with no ring and no scroll, and is as it was once that moves on")
+    func paragraphTakesTheFocus() async throws {
+        let (harness, made) = try await Self.page(highlighting: ["30 of the telegram stands", "Paragraph 50 of the telegram"])
+        /// What has the focus, how it's ringed, and how many elements can take it that couldn't before.
+        func focus() async throws -> String? {
+            try await harness.evaluateString("""
+                (() => {
+                  const at = document.activeElement, count = document.querySelectorAll('[tabindex="-1"]').length;
+                  return at === document.body ? 'nothing, ' + count : at.tagName + ' ' + at.textContent.slice(0, 12) + ', ' + getComputedStyle(at).outlineStyle + ', ' + count;
+                })()
+                """)
+        }
+        let landed = try await Self.goTo(made[0], in: harness)
+        try await Self.letTimePass(in: harness)
+        #expect(try await focus() == "nothing, 0", "a reader with no screen reader on has the keyboard taken to the page")
+        for (highlight, expected) in [(made[0], "P Paragraph 30, none, 1"), (made[1], "P Paragraph 50, none, 1")] {
+            let script = HighlightLanding.focusScript(start: highlight.startOffset, end: highlight.endOffset, after: 1_000)
+            #expect(try await harness.webView.evaluateJavaScript(script) as? Bool == true)
+            try await Self.letTimePass(in: harness)
+            #expect(try await focus() == expected)
+        }
+        let after = try await Self.rest(harness, reading: made[0], "where the first row brought it") { $0.scrollY == landed.scrollY }
+        #expect(after.letters == landed.letters && after.pageHeight == landed.pageHeight, "the page changed: \(landed) then \(after)")
+        let nowhere = HighlightLanding.focusScript(start: 900_000, end: 900_020, after: 0)
+        #expect(try await harness.webView.evaluateJavaScript(nowhere) as? Bool == false)
+    }
+
     @Test("With Reduce Motion on the wash stands still, and a second row's takes the place of the first's")
     func washStandsStill() async throws {
         let (harness, made) = try await Self.page(highlighting: ["Paragraph 20 of the telegram", "Paragraph 50 of the telegram"])

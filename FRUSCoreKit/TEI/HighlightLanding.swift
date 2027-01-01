@@ -31,6 +31,9 @@ import Foundation
 /// the reader scrolls, taps or types on the page (`FootnoteLanding.revealedGlobal`). A row of the Research rail is none of
 /// these, and the reader has gone elsewhere by it.
 ///
+/// **A screen reader needs a second script.** VoiceOver isn't where the page is scrolled to, and a passage has no element to send
+/// it to. ``focusScript(start:end:after:)`` sends it to the paragraph that the passage begins in.
+///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L216): initial implementation
 public enum HighlightLanding {
@@ -83,6 +86,43 @@ public enum HighlightLanding {
           document.querySelector(".\(washClass)")?.remove();
           document.body.prepend(layer);
           setTimeout(() => layer.remove(), 2400);
+          return true;
+        })()
+        """
+    }
+
+    /// The script that takes a screen reader to the passage, for a host to run while one is on, after ``script(start:end:)``: the
+    /// paragraph, list item or cell in which the passage begins gets the keyboard's focus, and VoiceOver goes where that goes and
+    /// reads on from there.
+    ///
+    /// The page doesn't scroll for it, and draws no ring. Such an element takes no focus by itself, so it's given the means to
+    /// for as long as it has it. One that has the focus already loses it first, or its second passage, or the same one chosen
+    /// again, would say nothing.
+    ///
+    /// - Parameters:
+    ///   - start: The place of the passage's first letter.
+    ///   - end: The place after its last.
+    ///   - milliseconds: How long the page waits. Where something that covered the page is closing, the screen reader goes to the
+    ///     top of the screen by itself once it has gone, and the page has to come after that.
+    /// - Returns: An expression whose value is `true` where the page has the passage.
+    public static func focusScript(start: Int, end: Int, after milliseconds: Int) -> String {
+        """
+        (() => {
+          let passage = null;
+          try { passage = buildRanges(\(start), \(end))[0]; } catch (_) {}
+          const block = passage && passage.startContainer.parentElement
+            .closest("p, li, td, th, h1, h2, h3, h4, h5, h6, caption, figcaption, div");
+          if (!block) { return false; }
+          setTimeout(() => {
+            if (document.activeElement === block) { block.blur(); }
+            if (!block.hasAttribute("tabindex")) {
+              block.setAttribute("tabindex", "-1");
+              // WebKit sends no `blur` on a page that isn't in front.
+              block.addEventListener("focusout", () => block.removeAttribute("tabindex"), { once: true });
+            }
+            block.style.outline = "none";
+            block.focus({ preventScroll: true });
+          }, \(milliseconds));
           return true;
         })()
         """

@@ -669,7 +669,7 @@ Highlight as %@
 
 #### Highlight — the list of all seven colours
 
-<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1155–1155 | key: selectionBar.highlight | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1169–1169 | key: selectionBar.highlight | shared: iOS only -->
 
 Highlight
 

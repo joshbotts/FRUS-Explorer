@@ -60,6 +60,16 @@ struct HighlightLandingTests {
         #expect(HighlightLanding.script(start: 1, end: 2).contains("window.\(FootnoteLanding.revealedGlobal) = null;"))
     }
 
+    /// Which paragraph takes the focus, and what becomes of it, `HighlightLandingRenderTests` reads in WebKit.
+    @Test("A screen reader is taken to the same passage, after as long as the host says, and the page doesn't scroll for it")
+    func screenReaderGoesToThePassage() {
+        let script = HighlightLanding.focusScript(start: 28_655, end: 28_689, after: 1_200)
+        #expect(script.contains("buildRanges(28655, 28689)[0]"))
+        #expect(script.contains("}, 1200);"))
+        #expect(script.contains("block.focus({ preventScroll: true });"))
+        #expect(!HighlightLanding.script(start: 1, end: 2).contains(".focus("), "every reader's keyboard would go to the page")
+    }
+
     @Test("The copy that prints leaves the wash out")
     func paperHasNoWash() {
         #expect(HighlightLanding.script(start: 1, end: 2).contains(#"layer.className = "\#(HighlightLanding.washClass)";"#))

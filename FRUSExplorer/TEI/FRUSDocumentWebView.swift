@@ -823,12 +823,14 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     ///
     /// Returns `true` when the page has the passage. Recorded either way, as for an index entry; the next choice of the row is
     /// a new value and is tried again.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, to the paragraph that the passage begins in, and reads on from there.
     @discardableResult
     func revealHighlight(on webView: WKWebView) async -> Bool {
         guard let reveal = pendingHighlightReveal, reveal != lastHighlightReveal else { return false }
-        let isLoading = webView.isLoading
+        let isLoading = webView.isLoading, highlight = pendingHighlights.first { $0.id == reveal.id }
         var found = false
-        if let highlight = pendingHighlights.first(where: { $0.id == reveal.id }) {
+        if let highlight {
             let landing = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
             let script = "(() => { const went = \(landing); if (went) { \(ReaderPlace.left) = true; } return went; })()"
             found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
@@ -839,8 +841,20 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         #if DEBUG
         if !found { print("[FRUSDocumentWebView] revealHighlight: \(reveal.id) has no passage on this page") }
         #endif
+        #if os(iOS)
+        if found, let highlight, UIAccessibility.isVoiceOverRunning {
+            _ = try? await webView.evaluateJavaScript(HighlightLanding.focusScript(
+                start: highlight.startOffset, end: highlight.endOffset, after: Self.voiceOverWaits))
+        }
+        #endif
         return found
     }
+
+    #if os(iOS)
+    /// How long the page waits before it takes VoiceOver to a highlight's passage, in milliseconds. A rail that covers the page
+    /// closes for it, and VoiceOver goes to the top of the screen by itself once the rail has gone.
+    private static let voiceOverWaits = 1_000
+    #endif
 
     // MARK: The same document drawn again (L173, L201)
 
