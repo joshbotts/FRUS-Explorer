@@ -82,6 +82,8 @@ import SwiftUI
 ///          real values; and both hosts build that scope from the parameters that ran (#2223)
 ///   1.14 — 2026-12-21 (row L169, the owner's answer 728): the stem's warning, word for word, with no comma beside the
 ///         root; and parentheses nested past the parser's limit are told from the other refusals (`refusesNesting(_:)`)
+///   1.15 — 2026-12-31 (row L200, #2388): the first line, which asks the index nothing, says what the whole inspection does; and
+///         the strip keeps a count's place while its term is looked up
 @Suite("Query inspection")
 struct QueryInspectionTests {
 
@@ -843,6 +845,89 @@ struct QueryInspectionTests {
         #expect(twoRows.height > control.height, "precondition: the second row takes space of its own")
         #expect(twoRows.pixels != otherSecond.pixels,
                 "every NOT APPLIED row draws its word, not only the first")
+    }
+    #endif
+
+    /// Row L200 (#2388): the app draws the strip's first line as it sends a search, and the whole inspection a moment later, once
+    /// its terms are looked up. If the two could say different things, the line would change under the reader, or take another
+    /// height and move the results. So the first line is the whole inspection, compared as one value, but for what the index
+    /// knows of each term, for a query of every shape that has its own line or its own rows.
+    @Test("The first line, which asks the index nothing, says all that the whole inspection says but for each term's counts")
+    func theFirstLineIsTheInspectionWithoutItsCounts() async throws {
+        let (dir, inspector) = try await makeFixture()
+        defer { cleanUp(dir) }
+        var summariesAlone = SearchParameters(keywords: "containment europe")
+        summariesAlone.includeDocumentText = false
+        summariesAlone.includeNotes = false
+        var documentsAndNotes = SearchParameters(keywords: "containment")
+        documentsAndNotes.includeSummaries = false
+        var noScope = SearchParameters(keywords: "containment")
+        (noScope.includeDocumentText, noScope.includeSummaries, noScope.includeNotes) = (false, false, false)
+        var aPerson = SearchParameters()
+        aPerson.personRef = "#p-acheson"
+        let queries: [(label: String, parameters: SearchParameters)] = [
+            ("nothing typed", SearchParameters()),
+            ("one word", SearchParameters(keywords: "containment")),
+            ("two words", SearchParameters(keywords: "containment europe")),
+            ("a word no document holds", SearchParameters(keywords: "formosa")),
+            ("an exact word", SearchParameters(keywords: "=containment europe")),
+            ("a phrase, a prefix and a NEAR", SearchParameters(keywords: "\"atlantic alliance\" negoti* NEAR(europe recovery, 5)")),
+            ("an excluded word", SearchParameters(keywords: "europe -containment")),
+            ("a part left out", SearchParameters(keywords: "europe OR -containment")),
+            ("exclusions alone", SearchParameters(keywords: "-europe")),
+            ("a NEAR that can't run", SearchParameters(keywords: "NEAR(military -europe, 5)")),
+            ("punctuation alone", SearchParameters(keywords: "(")),
+            ("a saved search's own fields", SearchParameters(keywords: "europe", phrase: "atlantic alliance",
+                                                             excludedTerms: ["formosa"], prefixWildcard: "contain")),
+            ("summaries alone", summariesAlone), ("documents and notes", documentsAndNotes), ("no scope", noScope),
+            ("a person and no words", aPerson),
+        ]
+        var drawn = 0, waiting = 0
+        for (label, parameters) in queries {
+            let whole = await inspector.inspect(parameters: parameters, indexedVolumeCount: 3)
+            let first = QueryInspector.firstLine(of: parameters, indexedVolumeCount: 3)
+            let unread = whole.operands.map {
+                InspectedOperand(operand: $0.operand, stem: nil, scopedCount: nil, corpusDocumentFrequency: nil,
+                                 corpusOccurrences: nil, awaitsCount: $0.operand.kind == .word && !$0.operand.isNegated)
+            }
+            #expect(first == whole.replacingOperands(unread), "\(label)")
+            #expect(whole.operands.allSatisfy { !$0.awaitsCount }, "\(label): the whole inspection waits for nothing")
+            if first.showsStrip { drawn += 1 }
+            waiting += first.operands.filter(\.awaitsCount).count
+        }
+        // Counted, so that the comparison can't pass over inspections that say nothing.
+        #expect(drawn == queries.count - 3, "nothing typed, punctuation alone and no scope draw no strip")
+        #expect(waiting == 13, "the words that the queries above search for, one by one")
+    }
+
+    #if !SWIFT_PACKAGE // draws the app's strip
+    /// Row L200 (#2388): with its detail open, the strip is up before its terms are looked up. A term's line is kept for its count
+    /// meanwhile, so the strip has the height it will have, and says nothing that isn't known: with no count it would say that
+    /// the index counts single words only.
+    @Test("The strip keeps a count's place while its term is looked up")
+    @MainActor
+    func stripKeepsTheCountsPlace() throws {
+        let europe = try #require(SearchService.parsedQuery(for: SearchParameters(keywords: "europe")).operands.first)
+        func drawn(_ item: InspectedOperand) throws -> CGSize {
+            let inspection = QueryInspection(expression: RenderedExpression(corpus: "\"europe\"", userContent: "\"europe\""),
+                                             operands: [item], indexedVolumeCount: 553, isFilterOnly: false)
+            let renderer = ImageRenderer(content: QueryInspectorStrip(inspection: inspection, isExpanded: true,
+                                                                      isCountingScoped: false, onRequestScopedCounts: {})
+                .frame(width: 370))
+            let image = try #require(renderer.cgImage, "ImageRenderer produced no image")
+            return CGSize(width: image.width, height: image.height)
+        }
+        let waits = InspectedOperand(operand: europe, stem: nil, scopedCount: nil, corpusDocumentFrequency: nil,
+                                     corpusOccurrences: nil, awaitsCount: true)
+        // *europe* as its own stem, so that the strip has no warning under the count.
+        let counted = InspectedOperand(operand: europe, stem: "europe", scopedCount: nil, corpusDocumentFrequency: 6_812,
+                                       corpusOccurrences: 7_000)
+        let uncounted = InspectedOperand(operand: europe, stem: nil, scopedCount: nil, corpusDocumentFrequency: nil,
+                                         corpusOccurrences: nil)
+        let (waiting, looked, without) = (try drawn(waits), try drawn(counted), try drawn(uncounted))
+        #expect(waiting == looked, "the results under the strip would move when the count comes")
+        #expect(without.height > looked.height,
+                "control: the sentence for a term with no count takes a line more at this width, and the picture shows it")
     }
     #endif
 

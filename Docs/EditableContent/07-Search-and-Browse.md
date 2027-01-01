@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 765 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 766 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -299,13 +299,13 @@ The volumes you’re downloading appear here as each one arrives.
 
 *Source: `FRUSExplorer/Search/SearchView.swift, SearchSheet.swift`*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1578–1579 | key: search.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1592–1593 | key: search.mode.help.v2 -->
 
 Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject.
 
 <!-- END SOURCE: search.mode.help.v2 -->
 
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1306–1307 | key: search.facets.on.help.v3 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1309–1310 | key: search.facets.on.help.v3 -->
 
 Break your results down by year, volume, person, document type, archival provenance, and subject
 
@@ -342,7 +342,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2253–2262 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2256–2265 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -800,7 +800,7 @@ Collocates compares your results with the series’ word counts, and your Word C
 
 **`%@` is each setting that differs, with semicolons between them.**
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 347–348 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 352–353 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
 
 Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.
 
@@ -848,7 +848,7 @@ Collocates couldn’t find your words in the text of these results. It can’t u
 
 #### The app couldn’t finish the count
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 339–340 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 344–345 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t finish reading your results. Close Collocates and open it again.
 
@@ -874,7 +874,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 373–374 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 378–379 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -2641,28 +2641,28 @@ Matches in volumes you haven’t downloaded are checked against your volume scop
      the strip had pushed Search's controls and results off the screen. Keep the row's words short:
      on an iPhone SE they share a line with the glyph and the ⓘ. Since 2026-12-10 an iPhone draws
      the row from XXXL up as well (row 1.1's copy pass, the owner's answer 474). -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 192–192 | key: search.meaning.strip.row -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 204–204 | key: search.meaning.strip.row -->
 
 Meaning search (experimental)
 
 <!-- END SOURCE: search.meaning.strip.row -->
 
 <!-- The ⓘ's name, which VoiceOver reads and a touch and hold shows enlarged. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 197–197 | key: search.meaning.strip.more.a11y -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 209–209 | key: search.meaning.strip.more.a11y -->
 
 About Meaning search
 
 <!-- END SOURCE: search.meaning.strip.more.a11y -->
 
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 202–203 | key: search.meaning.strip.more.help -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 214–215 | key: search.meaning.strip.more.help -->
 
 Shows the strip’s whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
 <!-- The title of the sheet the ⓘ opens; its other control is the shared Done. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 208–208 | key: search.meaning.strip.sheet.title -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 220–220 | key: search.meaning.strip.sheet.title -->
 
 Meaning Search
 
@@ -2987,7 +2987,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1749–1750 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1750–1751 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2997,7 +2997,7 @@ Enter a keyword, phrase, or prefix to search.
 
 #### The title above every search error
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2234–2234 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2432–2432 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *The heading over each message above, on both platforms. The key is declared twice with the same text — in `SearchView.swift` on iOS and in `SearchSheet.swift`'s `searchErrorView` on the Mac, which adopted it in #1299 — so keep the two the same.*
 
@@ -3010,28 +3010,28 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3412–3412 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3631–3631 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3401–3401 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3620–3620 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3408–3408 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3627–3627 | key: search.tips.section.filters -->
 
 Filters and scope
 
 <!-- END SOURCE: search.tips.section.filters -->
 
 ##### More menu item (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1734–1734 | key: search.tips.open -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1748–1748 | key: search.tips.open -->
 
 *After Look up an abbreviation, and never between the two save items. The menu is labelled More search actions.*
 
@@ -3040,7 +3040,7 @@ Search Tips
 <!-- END SOURCE: search.tips.open -->
 
 ##### More menu hint (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1768–1769 | key: search.moreActions.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1782–1783 | key: search.moreActions.help.v4 -->
 
 *The VoiceOver hint and Large Content Viewer detail for the More menu. It lists the menu's contents, so it is re-keyed whenever an item joins: `.v2` named the abbreviation lookup and the tips, `.v3` added Select Results (#1576), and `.v4` adds Search Within These Results (#1577 lane 4).*
 
@@ -3259,7 +3259,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3385–3385 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3604–3604 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -3268,7 +3268,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4792–4792, 5404–5404| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4794–4794, 5406–5406| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -3277,14 +3277,14 @@ Search Tips…
 <!-- END SOURCE: menu.find.searchTips -->
 
 ##### Tips button (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 915–915 | key: search.tips.button -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 918–918 | key: search.tips.button -->
 
 Tips
 
 <!-- END SOURCE: search.tips.button -->
 
 ##### Tips button help (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 922–923 | key: search.tips.help.v2 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 925–926 | key: search.tips.help.v2 -->
 
 *The tooltip. Replaces `search.tips.help`, which promised a stemming tip the panel never had and named neither groups, NEAR nor exact words.*
 
@@ -3293,7 +3293,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2759–2759 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2762–2762 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -4061,15 +4061,24 @@ One person
 
 <!-- END SOURCE: search.narrowing.person -->
 
+#### Front matter left out — No front matter
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3144–3144 | key: search.narrowing.frontMatter | shared: iOS only -->
+
+No front matter
+
+*A chip in Narrowed by, on iPhone and iPad, while Include front matter is off in Filters. Its ✕ turns front matter back on (row L200, your answer 1088).*
+
+<!-- END SOURCE: search.narrowing.frontMatter -->
+
 #### Tooltip — How to read these results. The concordance covers %@; the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1201–1202 | key: search.reading.help %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1204–1205 | key: search.reading.help %@ | shared: macOS only -->
 
 How to read these results. The concordance covers %@; the others cover the whole retained set.
 
 <!-- END SOURCE: search.reading.help %@ -->
 
 #### Tooltip — Filter by date, subject, volume, or person, or by the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1702–1703 | key: search.filter.advanced.help.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1705–1706 | key: search.filter.advanced.help.v2 | shared: macOS only -->
 
 Filter by date, subject, volume, or person, or by the tags and working corpora you’ve made. Changes apply immediately.
 
@@ -4173,7 +4182,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3308–3308 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3527–3527 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -4181,7 +4190,7 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3310–3311 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3529–3530 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 
@@ -4343,7 +4352,7 @@ The app couldn’t rank %1$@ in %2$@. Download Match Files for Every Volume in S
 <!-- END SOURCE: search.semantic.possibleMatches.many -->
 
 #### The model could not be downloaded. You can try again from…
-<!-- SOURCE: FRUSExplorer/Search/SemanticSearchSharedViews.swift | SemanticModelOfferCard.downloadModel | lines: 181–182 | key: search.semantic.downloadFailed -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticSearchSharedViews.swift | SemanticModelOfferCard.downloadModel | lines: 195–196 | key: search.semantic.downloadFailed -->
 
 The model could not be downloaded. You can try again from the button above, or from Settings.
 
@@ -4604,14 +4613,14 @@ Made from a capture whose completeness is not recorded
 <!-- END SOURCE: browser.corpora.derived.unrecorded -->
 
 #### Tooltip — Browse an alphabetical index of all people mentioned across…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 347–348 | key: browser.corpus.people.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 349–350 | key: browser.corpus.people.help -->
 
 Browse an alphabetical index of all people mentioned across your indexed volumes — tap a name to search for every document where they appear
 
 <!-- END SOURCE: browser.corpus.people.help -->
 
 #### Corpus — the search field’s prompt
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | lines: 240–243 | keys: browser.corpus.search.prompt.one, browser.corpus.search.prompt.many -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | lines: 242–245 | keys: browser.corpus.search.prompt.one, browser.corpus.search.prompt.many -->
 
 **One:** Search %@ volume by title or number
 
@@ -4620,21 +4629,21 @@ Browse an alphabetical index of all people mentioned across your indexed volumes
 <!-- END SOURCE: browser.corpus.search.prompt.one/.many -->
 
 #### Tooltip — Browse an index of the subjects across the whole series…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 378–379 | key: browser.corpus.subjects.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 380–381 | key: browser.corpus.subjects.help -->
 
 Browse an index of the subjects across the whole series — including volumes you have not downloaded. Tap one to see its reach and find documents on it
 
 <!-- END SOURCE: browser.corpus.subjects.help -->
 
 #### Tooltip — One catalog of every volume — search it, or arrange it by…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 432–433 | key: browser.corpus.tile.catalogue.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 434–435 | key: browser.corpus.tile.catalogue.help -->
 
 One catalog of every volume: search it, or arrange it by title, publication year, era, or length.
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
 #### Tooltip — the Archives tile
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 506–507 | key: browser.corpus.tile.archives.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 508–509 | key: browser.corpus.tile.archives.help -->
 
 Volumes filed by the type of source their documents cite, and the archival collections and central-file classes that FRUS drew on
 
@@ -4649,14 +4658,14 @@ Show the volumes whose source notes cite this type of source
 <!-- END SOURCE: browser.archives.door.help -->
 
 #### Tooltip — Documents grouped by the language they share, computed from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 523–524 | key: browser.corpus.tile.clusters.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 525–526 | key: browser.corpus.tile.clusters.help -->
 
 Documents grouped by the language they share, computed from the text — labels are sampled terms, not subject headings
 
 <!-- END SOURCE: browser.corpus.tile.clusters.help -->
 
 #### Tooltip — Sets of documents you’ve saved, so you can search inside…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 602–603 | key: browser.corpus.corpora.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 604–605 | key: browser.corpus.corpora.help -->
 
 Sets of documents you’ve saved, so you can search inside them. Browse each one’s documents, grouped by volume.
 

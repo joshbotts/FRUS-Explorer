@@ -1329,8 +1329,10 @@ struct PrintedFormWiringTests {
         // The note row first, then the refusal, in a list, which scrolls.
         let printed = try #require(unavailable.range(of: squeezed(
             "if let note = reason.printedFormsNote { List { printedFormsNoteRow(note) message")))
-        // With no note the refusal is the view it always was, in no list.
-        let plain = try #require(unavailable.range(of: squeezed("} else { message }")))
+        // With no note the refusal is the view it always was, in no list. It takes all the room there is, or a Mac's Search window
+        // centers its rows around it (row L200).
+        let plain = try #require(unavailable.range(of: squeezed(
+            "} else { message.frame(maxWidth: .infinity, maxHeight: .infinity) }")))
         #expect(printed.upperBound <= plain.lowerBound)
         // One refusal view for both branches, so the two cannot say different things.
         #expect(unavailable.components(separatedBy: "ContentUnavailableView(").count == 2)

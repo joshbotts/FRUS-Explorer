@@ -110,6 +110,9 @@ import SwiftData
 ///   1.24 — 2026-12-30 (row L210, the owner's answer 1069): source notes that can't be read are said, with *Retry*, where each
 ///         document was said to have none and each stored target to belong to nothing any more
 ///   1.25 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Set tier* has one arrow
+///   1.26 — 2026-12-31 (row L200): what runs the derivation again is a view behind the editor (`DerivationWatch`), so a volume
+///         finishing indexing no longer draws the editor and the sheet over it again. On iPhone and iPad the packet is the next
+///         page of the sheet the visit is in, and no longer a sheet over it (#2420)
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -257,6 +260,41 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
+    /// Runs the derivation when the editor opens, and again when anything it reads has changed: a view of its own, which draws
+    /// nothing (row L200).
+    ///
+    /// Keyed on what the derivation reads as well as on the editor's own counter (#1456), so a
+    /// write made anywhere else — another window, a seed's volume finishing indexing — re-derives
+    /// too. Computed in the body so the body observes every seed, state row, the indexed set and the
+    /// finished passes, which is what re-evaluates it when one of them changes (an iCloud merge only
+    /// if SwiftData reports it to this body, which is unchecked). The passes are for a volume indexed
+    /// again: the signature carries index membership, not index content (row L162).
+    ///
+    /// Those two are every volume's, and change as each one finishes. Read in the editor's own body, they drew it and the sheet
+    /// over it again each time. In *Priority Tiers* the rows being edited then slid aside and back, and a row's **Delete** was
+    /// gone before it could be tapped, for as long as the app was indexing.
+    private struct DerivationWatch: View {
+        /// The plan.
+        let plan: ArchiveVisitPlan
+        /// The editor's own counter.
+        let revision: Int
+        /// Derives the plan.
+        let derive: @MainActor () async -> Void
+        @Environment(AppState.self) private var appState
+
+        var body: some View {
+            Color.clear
+                .accessibilityHidden(true)
+                .task(id: DerivationKey(
+                    revision: revision,
+                    inputs: ArchiveVisitDerivation.inputSignature(plan: plan,
+                                                                  indexedVolumeIds: appState.indexedVolumeIds),
+                    finishedPasses: appState.finishedIndexingPasses)) {
+                    await derive()
+                }
+        }
+    }
+
     @State private var repositoryFilter: String?
     @State private var tierFilter: TierFilter = .all
     @State private var claimFilter: ClaimFilter = .all
@@ -327,19 +365,8 @@ struct ArchiveVisitEditorView: View {
         #endif
         .toolbar { editorToolbar }
         .transientToast($toast)
-        // Keyed on what the derivation reads as well as on the editor's own counter (#1456), so a
-        // write made anywhere else — another window, a seed's volume finishing indexing — re-derives
-        // too. Computed in the body so the body observes every seed, state row, the indexed set and the
-        // finished passes, which is what re-evaluates it when one of them changes (an iCloud merge only
-        // if SwiftData reports it to this body, which is unchecked). The passes are for a volume indexed
-        // again: the signature carries index membership, not index content (row L162).
-        .task(id: DerivationKey(
-            revision: revision,
-            inputs: ArchiveVisitDerivation.inputSignature(plan: plan,
-                                                          indexedVolumeIds: appState.indexedVolumeIds),
-            finishedPasses: appState.finishedIndexingPasses)) {
-            await derive()
-        }
+        // Behind the editor and not on it, so that a volume finishing indexing doesn't draw the editor again (row L200).
+        .background { DerivationWatch(plan: plan, revision: revision, derive: derive) }
         // Recovery for an editor opened before the search index boots: the boot placeholder
         // stays up (derive() returns with `isDeriving` still true) and this re-derives the
         // moment the pipeline appears — without it the editor rendered permanently blank.
@@ -371,13 +398,12 @@ struct ArchiveVisitEditorView: View {
         .sheet(isPresented: $showTiers, onDismiss: { bump() }) {
             ArchiveVisitTierSheet(plan: plan)
         }
-        .sheet(isPresented: $showShare) {
-            // The plan's project's CURRENT question — not a seed (the topic is the plan's own
-            // `inquiryText`), only what the sheet's caption compares the field against (#1366).
-            TripPacketSheet(plan: plan, title: plan.displayName,
-                            researchQuestion: plan.owningProject(in: modelContext)?.researchQuestion)
-                .environment(appState)
-        }
+        #if os(macOS)
+        .sheet(isPresented: $showShare) { packet }
+        #else
+        // In the visit's own sheet, with Back (row L200, #2420). Every host here gives the editor a stack.
+        .navigationDestination(isPresented: $showShare) { packet }
+        #endif
         // An alert, not a confirmation dialog: it is asked from the ⋯ menu, which is gone by the
         // time it presents, so on iPad a dialog could only point its popover at the whole editor
         // (#1357's class). An alert is centred and anchored to nothing.
@@ -419,6 +445,15 @@ struct ArchiveVisitEditorView: View {
         #if os(macOS)
         .asksToDelete(.archivesVisit, isPresented: $showDeleteConfirm, onDelete: deletePlan)
         #endif
+    }
+
+    /// The plan's packet: a sheet on the Mac, and on iPhone and iPad the next page of the sheet this plan is in.
+    private var packet: some View {
+        // The plan's project's CURRENT question — not a seed (the topic is the plan's own
+        // `inquiryText`), only what the packet's caption compares the field against (#1366).
+        TripPacketSheet(plan: plan, title: plan.displayName,
+                        researchQuestion: plan.owningProject(in: modelContext)?.researchQuestion)
+            .environment(appState)
     }
 
     /// Deletes the plan and closes it, once the reader confirms.
@@ -574,7 +609,7 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// Opens the packet sheet. Every Export packet control runs this one action — the toolbar
+    /// Opens the packet. Every Export packet control runs this one action — the toolbar
     /// button, the iPhone menu's item and the Mac ⋯ menu's (#1378) — so none of them can come to
     /// do something the others do not.
     private func exportPacket() {
@@ -1835,16 +1870,20 @@ struct ArchiveVisitEditorView: View {
 ///         targets says so in a sentence of its own (the owner's answer 669)
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark
+///   1.5 — 2026-12-31 (row L200): a tier's **Delete** in Edit stays open while the app is indexing. The sheet holds whether its
+///         list is being edited, and the list is a view of its own (`ArchiveVisitTierList`), which the sheet drawn again leaves
+///         alone
 struct ArchiveVisitTierSheet: View {
 
     let plan: ArchiveVisitPlan
 
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var renaming: ArchiveVisitTier?
-    @State private var draftLabel = ""
-    @State private var deleting: ArchiveVisitTier?
+    #if os(iOS)
+    /// Whether the tiers are being edited. It's the sheet's own: the one the system gives a sheet starts again each time that
+    /// what presents the sheet is drawn, and the rows being edited slid aside and back (row L200).
+    @State private var editMode: EditMode = .inactive
+    #endif
 
     var body: some View {
         #if os(macOS)
@@ -1859,18 +1898,12 @@ struct ArchiveVisitTierSheet: View {
             }
             .padding(20)
             Divider()
-            tierList
+            ArchiveVisitTierList(plan: plan)
         }
         .frame(minWidth: 380, minHeight: 320)
-        .alert(String(localized: "archiveVisit.tiers.rename.title",
-                      defaultValue: "Rename Tier"),
-               isPresented: Binding(get: { renaming != nil },
-                                    set: { if !$0 { renaming = nil } })) {
-            renameAlertContent
-        }
         #else
         NavigationStack {
-            tierList
+            ArchiveVisitTierList(plan: plan)
             .navigationTitle(String(localized: "archiveVisit.tiers.title",
                                     defaultValue: "Priority Tiers"))
             .navigationBarTitleDisplayMode(.inline)
@@ -1880,18 +1913,45 @@ struct ArchiveVisitTierSheet: View {
                     Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
                 }
             }
-            .alert(String(localized: "archiveVisit.tiers.rename.title",
-                          defaultValue: "Rename Tier"),
-                   isPresented: Binding(get: { renaming != nil },
-                                        set: { if !$0 { renaming = nil } })) {
-                renameAlertContent
-            }
+            .environment(\.editMode, $editMode)
         }
         #endif
     }
 
-    /// The tier list itself, shared by both platforms' chrome.
-    private var tierList: some View {
+    /// The message under a priority's Delete. It read "Its 0 targets move to Unprioritized" for a priority with none, and
+    /// "Its 1 targets move" for one (row L139, #2229): none is a sentence of its own (the owner's answer 669).
+    ///
+    /// - Parameter targets: The targets the priority holds.
+    /// - Returns: The message, its count grouped for the locale.
+    nonisolated static func tierDeleteMessage(targets: Int) -> String {
+        guard targets > 0 else {
+            return String(localized: "archiveVisit.tiers.delete.message.none",
+                          defaultValue: "It has no targets. Nothing is removed from the plan.")
+        }
+        return CountCopy.phrase(targets,
+                                one: String(localized: "archiveVisit.tiers.delete.message.one",
+                                            defaultValue: "Its %@ target moves to Unprioritized. Nothing is removed from the plan."),
+                                many: String(localized: "archiveVisit.tiers.delete.message.many",
+                                             defaultValue: "Its %@ targets move to Unprioritized. Nothing is removed from the plan."))
+    }
+}
+
+/// The list of a plan's tiers, inside the sheet's chrome on both platforms.
+///
+/// A view of its own, holding nothing but the plan, so that the sheet drawn again leaves the list as it is (row L200). The sheet
+/// reads how to dismiss itself, which changes whenever what presents it is drawn again, and a list whose rows are made again
+/// while the reader edits it closes the **Delete** it had just opened.
+private struct ArchiveVisitTierList: View {
+
+    let plan: ArchiveVisitPlan
+
+    @Environment(\.modelContext) private var modelContext
+
+    @State private var renaming: ArchiveVisitTier?
+    @State private var draftLabel = ""
+    @State private var deleting: ArchiveVisitTier?
+
+    var body: some View {
         List {
             WrappingFooterSection {
                 ForEach(plan.tiers) { tier in
@@ -1924,9 +1984,15 @@ struct ArchiveVisitTierSheet: View {
             }
         }.measuresLastRows()
         .drawnAnewForVoiceOver()
+        .alert(String(localized: "archiveVisit.tiers.rename.title",
+                      defaultValue: "Rename Tier"),
+               isPresented: Binding(get: { renaming != nil },
+                                    set: { if !$0 { renaming = nil } })) {
+            renameAlertContent
+        }
     }
 
-    /// The rename alert's fields, shared by both platforms' chrome.
+    /// The rename alert's fields.
     @ViewBuilder
     private var renameAlertContent: some View {
         TextField(String(localized: "archiveVisit.tiers.rename.placeholder",
@@ -1984,7 +2050,7 @@ struct ArchiveVisitTierSheet: View {
                           defaultValue: "Delete Tier"), role: .destructive) { delete(tier) }
             Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
         } message: {
-            Text(Self.tierDeleteMessage(targets: members))
+            Text(ArchiveVisitTierSheet.tierDeleteMessage(targets: members))
         }
     }
 
@@ -1998,23 +2064,6 @@ struct ArchiveVisitTierSheet: View {
     private func deleteTitle(_ tier: ArchiveVisitTier) -> String {
         String(format: String(localized: "archiveVisit.tiers.delete.title %@",
                               defaultValue: "Delete “%@”?"), displayName(tier))
-    }
-
-    /// The message under a priority's Delete. It read "Its 0 targets move to Unprioritized" for a priority with none, and
-    /// "Its 1 targets move" for one (row L139, #2229): none is a sentence of its own (the owner's answer 669).
-    ///
-    /// - Parameter targets: The targets the priority holds.
-    /// - Returns: The message, its count grouped for the locale.
-    nonisolated static func tierDeleteMessage(targets: Int) -> String {
-        guard targets > 0 else {
-            return String(localized: "archiveVisit.tiers.delete.message.none",
-                          defaultValue: "It has no targets. Nothing is removed from the plan.")
-        }
-        return CountCopy.phrase(targets,
-                                one: String(localized: "archiveVisit.tiers.delete.message.one",
-                                            defaultValue: "Its %@ target moves to Unprioritized. Nothing is removed from the plan."),
-                                many: String(localized: "archiveVisit.tiers.delete.message.many",
-                                             defaultValue: "Its %@ targets move to Unprioritized. Nothing is removed from the plan."))
     }
 
     private func move(from source: IndexSet, to destination: Int) {

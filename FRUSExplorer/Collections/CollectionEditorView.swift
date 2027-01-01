@@ -212,6 +212,9 @@ import UIKit
 ///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
 ///          prints it (`point(atApparatus:)`)
 ///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
+///   2026-12-31 — L200: deleting the last row of a collection, by a swipe or in Edit, no longer closes the app: the row is
+///          deleted once it has closed (`requestDelete(of:)`), and reads its entry from the copy of the outline it was listed
+///          from
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -1303,7 +1306,10 @@ struct CollectionEditorView: View {
     private var documentsSection: some View {
         // #1619, decision 22: the rows Contents lists. A smart collection's are only the entries it keeps, its
         // apparatus; its entries from before its link are listed apart, in the section after this one.
-        let outline = CollectionOutline.linearize(sortedEntries)
+        // The rows, their places and their entries are of one copy of the outline (row L200). A row can be built, and built
+        // again, after an entry has left `sortedEntries` and before this is drawn anew, and a place in it is stale by then.
+        let entries = sortedEntries
+        let outline = CollectionOutline.linearize(entries)
         let rows = CollectionOutline.contentsRows(
             in: outline, collapsedHeadingIds: collapsedHeadingIds, savedSearchId: collection.savedSearchId)
         Section {
@@ -1343,10 +1349,11 @@ struct CollectionEditorView: View {
                     // One view a row, whatever its kind. Where a row is itself a choice between views, the list builds every
                     // row to learn how many views each is, each time the editor draws, and it draws at each key typed in
                     // Collection settings: a letter held the app for 0.6 s in a collection of 400 documents (R14).
+                    let entry = entries[row.index]
                     VStack(alignment: .leading, spacing: 0) {
-                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
+                        outlineRow(row, entry: entry, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
                     }
-                        .padding(.leading, outlineIndent(for: row))
+                        .padding(.leading, outlineIndent(for: row, of: entry))
                         // L19 (MAC-2): the swipe's Delete, which asks first for a row that holds the
                         // reader's work. Red by tint, NOT `role: .destructive`: a destructive swipe
                         // button — the one `.onDelete` makes included — animates its row out of the
@@ -1355,7 +1362,7 @@ struct CollectionEditorView: View {
                         // when the collection was opened again (`VolumesStorageHubView` met the same).
                         .swipeActions(edge: .trailing) {
                             Button {
-                                requestDelete(at: row.index)
+                                requestDelete(of: row.id)
                             } label: {
                                 Label(String(localized: "common.delete", defaultValue: "Delete"),
                                       systemImage: "trash")
@@ -1364,7 +1371,7 @@ struct CollectionEditorView: View {
                         }
                         // L19 (MAC-2): a row that holds the reader's work asks before a swipe, Edit's
                         // delete or its trash deletes it.
-                        .collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id,
+                        .collectionEntryDeleteConfirmation(for: row.id,
                                                            pending: $pendingEntryDeletion,
                                                            delete: deleteConfirmed)
                 }
@@ -1686,11 +1693,10 @@ struct CollectionEditorView: View {
     /// align with the linearized outline. `rows` (the full visible-row list) locates
     /// this row's visible position for the A4 Move Up / Move Down actions.
     @ViewBuilder
-    private func outlineRow(_ row: CollectionOutline.VisibleRow,
+    private func outlineRow(_ row: CollectionOutline.VisibleRow, entry: CollectionEntry,
                             outline: [CollectionOutline.OutlineItem],
                             duplicateKeys: Set<String>,
                             rows: [CollectionOutline.VisibleRow]) -> some View {
-        let entry = sortedEntries[row.index]
         // A4 reorder closures: nil at the outline's edges so the actions disappear
         // rather than silently no-op.
         let pos = rows.firstIndex { $0.id == row.id } ?? 0
@@ -1701,7 +1707,7 @@ struct CollectionEditorView: View {
         switch entry.entryKind {
         case .document:
             let key = "\(entry.volumeId)/\(entry.documentId)"
-            EntryRow(entry: $sortedEntries[row.index],
+            EntryRow(entry: $sortedEntries[row.index, or: entry],
                      availableNotes: notes(for: entry),
                      documentHeader: documentHeaders[key],
                      volumeTitle: volumeTitle(for: entry),
@@ -1720,7 +1726,7 @@ struct CollectionEditorView: View {
         case .heading:
             let range = CollectionOutline.sectionRange(of: row.index, in: outline)
             CollectionHeadingRow(
-                entry: $sortedEntries[row.index],
+                entry: $sortedEntries[row.index, or: entry],
                 onDelete: { requestDelete(at: row.index) },
                 showsInlineDelete: isMacOS,
                 depth: row.depth,
@@ -1737,7 +1743,7 @@ struct CollectionEditorView: View {
                 focusRequest: rowPointing.reveal?.focusRequest(for: row.id)
             )
         case .prose:
-            CollectionProseRow(entry: $sortedEntries[row.index],
+            CollectionProseRow(entry: $sortedEntries[row.index, or: entry],
                                onMoveUp: moveUp,
                                onMoveDown: moveDown,
                                focusRequest: rowPointing.reveal?.focusRequest(for: row.id))
@@ -1778,6 +1784,18 @@ struct CollectionEditorView: View {
         } else {
             removeEntry(at: index)
             finishOutlineMutation()
+        }
+    }
+
+    /// The delete of a row's swipe, which is Edit's as well: ``requestDelete(at:)`` for `entryId`, once the row has closed.
+    ///
+    /// The list asks the row for its swipe actions again as it closes, in the same breath as the tap. With the entry deleted by
+    /// then the row was drawn from an outline that no longer had it, and the app ended: seen with a collection's last entry, on
+    /// iOS 27.0 (row L200). So the entry goes a moment later, by its id, wherever the outline has it then.
+    private func requestDelete(of entryId: UUID) {
+        Task {
+            guard let index = sortedEntries.firstIndex(where: { $0.id == entryId }) else { return }
+            requestDelete(at: index)
         }
     }
 
@@ -1822,8 +1840,8 @@ struct CollectionEditorView: View {
     /// Leading indentation for a row: headings indent by their depth above level 1;
     /// body rows indent one step inside their owning section (depth 0 — before any
     /// heading — keeps the flush pre-Phase-4 position).
-    private func outlineIndent(for row: CollectionOutline.VisibleRow) -> CGFloat {
-        let steps = sortedEntries[row.index].entryKind == .heading
+    private func outlineIndent(for row: CollectionOutline.VisibleRow, of entry: CollectionEntry) -> CGFloat {
+        let steps = entry.entryKind == .heading
             ? max(0, row.depth - 1)
             : row.depth
         return CGFloat(steps) * 16

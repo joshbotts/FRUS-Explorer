@@ -886,7 +886,7 @@ struct CountCopyWiringTests {
              needle: "Text(Self.deleteSectionMessage(entries: sectionEntryCount))"),
         Site(path: "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
              declaration: "private func tierRow(_ tier: ArchiveVisitTier) -> some View",
-             needle: "Text(Self.tierDeleteMessage(targets: members))"),
+             needle: "Text(ArchiveVisitTierSheet.tierDeleteMessage(targets: members))"),
     ]
 
     /// `text` with every whitespace character removed.

@@ -27,7 +27,7 @@ is the index, not the entry.
 
 | Suite (name the TYPE in `-only-testing`) | Run it on | Expect |
 |---|---|---|
-| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 14a and 14b, the paged tab bar, on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 19 tests: 11 skipped on the iPhone and 6 on the iPad Pro; scenario 4 (#238) is iPad-only; 14a and 14b skip on both: 2 passed on the mini (the entry has their names) |
+| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 6b (*Working on:*), 14a and 14b (the paged tab bar) on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 20 tests: 12 skipped on the iPhone and 6 on the iPad Pro; scenarios 4 (#238) and 6b are iPad-only; 14a and 14b skip on both; 3 passed on the mini (the entry has their names) |
 | `BrowseNestedSectionTests` | iPad Pro 13-inch (M5) and iPhone 17; `testLevelStateSurvivesTheTwoPaneGate` on iPad mini (A17 Pro), `OS=27.0` | 13 tests: 3 skipped on the iPad, 4 on the iPhone; allow 600 s a test on the iPhone and 1,500 on the iPad, which takes both allowance flags |
 | `TopicIndexArrivalTests` | iPad Pro 13-inch (M5), two-pane, and iPhone 17 | 3 passed on each; it never skips, so one device alone is not the guard |
 | `CollectionEditorTitleTests` | iPhone 17 and iPad Pro 13-inch (M5); iPad Air 11-inch (M4), `OS=26.5` | 9 tests: 0, 3 and 3 skipped; allow 600 s a test |
@@ -69,6 +69,7 @@ is the index, not the entry.
 | `ResearchReadingDepthTests` | iPad mini (A17 Pro), `OS=27.0` | skips on an iPad whose portrait is already two-pane |
 | `AnalyticsKeyboardTests`, `KeyboardDismissBarReachTests`, `ToolbarOverflowAccessibilityTests` | iPad mini (A17 Pro), `OS=27.0`; `KeyboardDismissBarReachTests`' year-range test on `OS=26.5` as well | 9 tests, 0 skipped; four skip on a mini that draws no software keyboard; green on iPhone 17 and iPad Pro 13-inch too, but only the mini guards #1279 |
 | `SearchActionsBarFitTests` | iPhone 17 and iPhone SE (3rd generation), iOS 27 | iPhone-only; self-skips at iPad width |
+| `SearchTipsSheetTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 5 passed on the iPhone; 2 skipped on the iPad, the two at the largest text size; allow 600 s a test |
 | `SearchHitAreaTests` (in `SearchTipsSheetTests.swift`) | iPhone 17, iPhone SE (3rd generation) and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; the menus' four are the guard; allow 600 s a test |
 | `AuxWindowCloseTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, made for the run | 16 tests, 15 passed and 1 skipped: `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, which is run alone on the iPad erased again; iPad-only; the floating window's case skips in Full Screen Apps; which cases guard depends on the multitasking mode; allow 720 s |
 | `IPadMenuBarUITests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, on a fresh boot left to settle, the whole suite; and `testAKeyboardFromTheStartOpensEachTab` and `testTheMenusComeBackAsAToolsWindowCloses` again in Full Screen Apps | 6 tests, 6 passed; an iPhone skips; allow 600 s a test |
@@ -84,6 +85,7 @@ is the index, not the entry.
 | `BrowseRootSelectionTests` (in `TwoPaneDocumentTests.swift`) | the same 13-inch iPads | 4 tests, 0 skipped; an iPhone run is a skip |
 | `ClusterPageNameTests` (in `TwoPaneDocumentTests.swift`) | iPad Pro 13-inch (M5) and iPhone 17 | 2 tests, 1 passed and 1 skipped on each: each device skips the other's case, so one device alone is not the guard; the iPad's case skips where Browse, in either tab-bar representation, has under 820 pt; allow 600 s a test |
 | `BrowsePageNameTests` (in `TwoPaneDocumentTests.swift`) | iPad Pro 13-inch (M5) and iPhone 17 | 6 tests: 6 passed on the iPad; on the iPhone 5 passed and 1 skipped, the era's list; the iPad's run is the guard, and the iPhone's a control; on the iPad a case skips as `ClusterPageNameTests`' does; allow 600 s a test |
+| `TwoPaneDocumentTests` | iPad Pro 13-inch (M5) | 1 test, 1 passed; skips on an iPhone, and where Browse has one column; allow 600 s |
 | `CrossReferenceMatrixScrollTests` (in `AnalyticsRotationTests.swift`) | iPad Pro 11-inch (M5) and iPhone 17 | 5 tests: 1 skipped on the iPad, 2 on the iPhone |
 | `CrossReferenceRankingChartTests` (same file) | any iPhone or iPad | 4 tests, 4 passed; never skips; the bars' counts are guarded on iOS 27 alone |
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
@@ -91,7 +93,7 @@ is the index, not the entry.
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
 | `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
-| `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the iPad; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
+| `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the 11-inch, and 2 on a 13-inch, whose lists end above the banner; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |
 | `SearchResultVoiceOverTests` | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests; nothing skips under iOS 27 (three skip below it); run each test alone, on a simulator shut down before it: 1 passed each; a run of the whole suite passes its first test and skips the other three; allow 600 s a test |
 | `MeaningResultsSeamTests` | iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0` or `27.2` | 5 tests, 5 passed on each; never skips; needs no search model; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first, and leave the app installed |
@@ -111,6 +113,7 @@ is the index, not the entry.
 | `ResultSelectionBarFitTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; on a simulator just booted, run one test first |
 | `SearchWithinResultsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; needs no search model; allow 600 s a test; on a simulator just booted, run one test first |
 | `SearchLayerBaseRowFitTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 5 tests, 5 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
+| `SearchOnItsSideTests` (in `SearchWithinResultsTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 9 tests, 9 passed on each; iPhone-only, self-skips at iPad width; turns the phone; allow 300 s a test |
 | `SaveSearchSheetTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the launch's first Save this search; allow 600 s a test |
 | `SearchWithinTheWholeMatchTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `MeaningStripFitTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; needs no search model |
@@ -122,7 +125,9 @@ is the index, not the entry.
 | `AnnotationsAxisBrowseTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 1 skipped on the iPhone (the matrix), 0 on the iPad; run it with `VolumeAnnotationsSectionTests` |
 | `IndexSeeLinkTests` | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `ScreenTextCensusTests` | iPhone 17 and iPad Pro 13-inch (M5), booted first; once a release | 4 tests, 4 passed on each, all 18 stops reached; a record, not a guard; export its attachments into `Docs/EditableContent/Census/<release>/`; allow 600 s a test |
-| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 8 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
+| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 9 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
+| `EditingWhileIndexingTests` (in `ArchivesVisitPlanTests.swift`) | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 6 tests, 6 passed on each; never skips; needs no library; allow 600 s a test |
+| `ProjectHomePlanVisitGateTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 1 test, 1 passed on each; never skips; needs no volume and no index; allow 600 s |
 | `WordCloudLensTests`, `NaturalLanguageReadinessWarmUpTests` (unit target) | iPad Pro 13-inch (M5), `OS=27.0` | a guard only on iOS 27.0; a control elsewhere |
 
 Five rules hold for every UI run, and the runbook gives the measurement behind each:
@@ -143,7 +148,8 @@ Five rules hold for every UI run, and the runbook gives the measurement behind e
   stall ends the run. A suite that measures a screen at rest sets `FRUS_UI_TEST_DISABLE_ANIMATIONS=1`.
 - **A suite that opens a presentation closes it in `tearDown`** with
   `UITestPresentation.dismissAnyPresentation(in:)`. Terminating the app is not enough: the next
-  launch restores what the last one had open. Since L125 (#2214) an iPad simulator under iOS 27.2
+  launch restores what the last one had open. The app's own guide, which opens by itself while a queue is
+  indexed, stays closed in a UI test (row L200) unless the launch sets `FRUS_UI_TEST_SHOW_GUIDE=1`. Since L125 (#2214) an iPad simulator under iOS 27.2
   opens on the window left in front, as itself. Before, that window came back as a main one, which
   hid a miss. After a run stopped partway, uninstall the app from that simulator.
 - **A test that opens on the onboarding wizard was handed another process.** A Live Activity

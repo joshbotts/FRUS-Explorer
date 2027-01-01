@@ -214,6 +214,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///          corpus, and VoiceOver has the menu's items as the row's actions
 ///   1.16 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the highlight colors by the reader's names for them, with
 ///          *Rename* on each; and in a color's list a document's passages in that color come first
+///   1.17 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
+///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -343,9 +345,7 @@ struct ResearchView: View {
         // settles — NOT on `indexedVolumeIds`, which a re-index leaves unchanged (the id was already
         // in the set), so a change-set read keyed on it would never refresh after an update.
         .task { await loadUnreviewedRevisions() }
-        .onChange(of: appState.indexingBatch) { _, batch in
-            if batch == nil { Task { await loadUnreviewedRevisions() } }
-        }
+        .modifier(RunsWhenIndexingEnds { await loadUnreviewedRevisions() })
         // R-5 P3: a review write anywhere (the sheet, a document, the hub) re-reads the set.
         .onChange(of: appState.revisionReviewToken) { _, _ in
             Task { await loadUnreviewedRevisions() }
@@ -1901,5 +1901,28 @@ extension ResearchView {
         CountCopy.phrase(count,
                          one: String(localized: "research.row.summaries.one", defaultValue: "%@ summary"),
                          many: String(localized: "research.row.summaries.many", defaultValue: "%@ summaries"))
+    }
+}
+
+// MARK: - RunsWhenIndexingEnds
+
+/// Runs something once an indexing batch has ended (row L200).
+///
+/// A modifier, so that the reading is its own and not the page's. The batch changes several times a second while the app
+/// indexes, and a page that reads it in its body is drawn again each time, with every sheet that it has presented: over a
+/// visit opened from Research, the rows of *Priority Tiers* slid aside and back four times a second in **Edit**, and a row's
+/// **Delete** was gone before it could be tapped.
+private struct RunsWhenIndexingEnds: ViewModifier {
+
+    /// What to run.
+    let action: @MainActor () async -> Void
+
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appState.indexingBatch == nil) { _, hasEnded in
+                if hasEnded { Task { await action() } }
+            }
     }
 }

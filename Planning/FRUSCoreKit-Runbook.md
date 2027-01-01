@@ -726,3 +726,16 @@ Row L209 of the plan of record from 2026-12-26 (the owner's answers 970, 971, 97
 - **`ArchivalFlowEndpoint.holderUnderLabel`,** new and public, is who holds a collection, for the line under its label, and `nil` where the label ends in it already. Two collections of one name have the holder in their labels, and said it twice.
 - **A page of the front matter has a title** in a document's graph: "1917, p. IX", from `CrossReferenceStore`, where the page went by its id, `pg_IX`. The label on the canvas is the app's own. **Ask `CrossReferenceNodeMetadata.isPage`, new and public, whether a node is a page.** `citedPage` is the number of an arabic page alone, so a host that opens a node with a title and no `citedPage` would offer to open this one, and there is no such document.
 - **Every caveat on names** (`archival.export.caveat.flows.files.names`) says that 00 is The World and that the wars' files are named for the war.
+
+### L200 (#2388): what the Query Inspector says from a search's words alone
+
+Row L200 of the plan of record from 2026-12-26. No index version, no new stored property and no statement of a search.
+
+**Why.** The strip under Search's field waits for each term's count, and the results could be on the screen first. They then moved down by its line. The line needs nothing from the index: it's the expression, or why there is none.
+
+- **`SearchService.expressions(from:)`**, static: the pair of expressions a search is run by, from its parameters alone. `makeMatchExpressions(from:)` returns the same function's answer, so what the strip prints and what the search runs can't come apart. `renderExpression(from:columns:)` is static with it.
+- **`QueryInspector.firstLine(of:indexedVolumeCount:)`**, static: the inspection before any term has been looked up. `inspect(parameters:indexedVolumeCount:)` builds on the same private function, `inspection(of:parameters:operands:indexedVolumeCount:)`, so all that the words and the filters decide is decided once. `QueryInspectionTests` holds the two to the same answer for each kind of query, but for the stems and the counts.
+- **`InspectedOperand.awaitsCount`**, `false` by default: a word whose stem and counts are still to come. **Without it a term drawn early reads as one the index doesn't have,** since `nil` says that too. It's never set for a phrase, a prefix or a `NEAR(…)`, which have no count, or for an excluded word, whose line gives none.
+- **The host draws the first line in the turn that sends the search,** and nothing at a keystroke. The app does it in `QueryInspectorController.searchSent(parameters:service:indexedVolumeCount:)`.
+
+They're internal, since the app compiles the kit into its own module. A host that wants them asks for `public`.

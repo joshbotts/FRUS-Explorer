@@ -52,6 +52,8 @@ import SwiftUI
 ///          and what the score measures; the refusals say what the app compares, in the app's own words
 ///   1.10 — 2026-12-28 (row L185, the owner's answer 945): VoiceOver reads the score a row ends in under *Evidence* (#2372);
 ///          the first of those sentences is gone, since a phrase is read as one; and *No Collocates* says what's left to say
+///   1.11 — 2026-12-31 (row L200): *No Collocates* takes the room there is, so the Mac's rows above it stay where they are;
+///          the list says when it comes up, to be put back where the reader had it when a phone is turned (`ComesUpInReading`)
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -175,6 +177,7 @@ struct CollocationView: View {
                 }
             }
         }.measuresLastRows()
+        .modifier(ComesUpInReading())
         #if os(iOS)
         .listStyle(.plain)
         #else
@@ -325,7 +328,9 @@ struct CollocationView: View {
             .listStyle(.inset)
             #endif
         } else {
-            message
+            // All the room there is, or a Mac's Search window centers its rows around the page (L18), as it did here: the search
+            // field and every row under it sank by about 50 points, under an empty band (row L200).
+            message.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
