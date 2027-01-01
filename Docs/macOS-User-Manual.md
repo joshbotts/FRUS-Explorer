@@ -1595,6 +1595,13 @@ Ready-made demonstrations that need nothing but the app and a screen:
 | Open document from result | Return (with a result selected) |
 | Check or clear the highlighted result, with **Select** on (Section 7.7a) | Space |
 
+### In the Research Window
+
+| Action | Shortcut |
+|--------|----------|
+| Move to a document, or in **All Notes** to a note | ↑ / ↓ |
+| Open it | Return |
+
 ### In a Document
 
 | Action | Shortcut |
