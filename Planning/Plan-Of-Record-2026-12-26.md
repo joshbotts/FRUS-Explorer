@@ -883,6 +883,30 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1880. **VoiceOver still says "the State Department's decimal classification schedule" of the source label in Source Explorer.** That label stands beside decimal files alone, so it's exact there, and the owner's answer 1082 was about a picture and its tables. The two were one string in the code, and are two now.
 
+### L207's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1881. **A tap where two highlights overlap is on the one whose color is on top,** and of two in one color on the later. The card says a color and can change it, so it has to be the one the reader sees.
+
+1882. **All text in an exported highlight is black,** as on the reader's page. On the web page only links were until now: a person's name on purple would be 2.47 to 1, and a dateline 4.34. In Word a highlighted dateline kept its style's gray, 3.47 to 1 on purple. The PDF's text was black already.
+
+1883. **A color that this version doesn't know is gray,** on the page, in every list, and in an export, and *Gray* chooses it in *Add Highlighted Passages…*. What's stored stays as it is.
+
+1884. **The two dots and ⇧⌘H go by when each highlight was made.** Nothing is stored for them, and a highlight made on another device counts. A passage that moves to another color keeps its time, so only the newest one's move counts. The two dots stand in the colors' usual order.
+
+1885. **The card closes once a color or *Remove Highlight* is chosen,** so that the passage is seen as it is now, and *Remove Highlight* asks nothing more: it's two taps, as the question was.
+
+1886. **A name can be anything, of any length, and two colors can share one.** A menu shows its first 40 characters. A name with nothing in it, or the color's own, is no name.
+
+1887. **The names stay through *Erase Everything*,** with the app's other preferences, as its text says. They go with *Export as JSON*, and an older file leaves them alone.
+
+1888. **On iPhone and iPad at an accessibility text size, the colors in *Add Highlighted Passages…* fold under one row, *By Highlight*,** which is Research's word for them. At the largest size three of them and *Choose All* filled an iPhone SE's first screen (L192's looks). The count goes under a name that leaves it no room. The owner has it as question 1141, as it's built, with two pictures, and hasn't answered yet. If they want it otherwise, L216 changes it.
+
+1889. **In Settings a name is kept a moment after the last letter, and at once when the field or the page is left.** A save at each letter would have every open list read its records again.
+
+1890. **A passage that needs review prints in amber,** as the page shows it, and not in its own color: its words may not be the ones that were highlighted. Where two highlights overlap, paper has the upper color alone, where the screen shows a mixture of the two.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1867,6 +1891,8 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** one, `ipad/browse-archives.png`, for four of its ten names. No website picture and no App Store frame shows one.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2027-01-01):** `v2` at `5b3e01ee9` (#2470), merged from L195's tested head, `35e7b2193`, which both sides hold. Two documents conflicted, the analysis guide and the captures' ledger, and both keep both sides. Then `v2` at `cbdaaeb13` (#2471), two documents. Outside the documents the tree is the tested one, `f44cf092f`.
+- **Merged** as #2472, `63b3b0549`, a squash onto `cbdaaeb13` (#2471) at 02:26:47 UTC on 2027-01-01, by the orchestrator, from its head `2b8a42e04`, whose tree, `096d0d1bf`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B on the push before it, `b14930675`, in an hour; only documents changed between the two. Its landing set ran at `f44cf092f`. Recorded by L207, at its head.
+- **The analysis guide's third change merged after it,** as #2473, `b49bb881c`, a squash onto `63b3b0549` (#2472) at 03:13:11 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `7d8bf161c`, whose tree, `81a261924`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, and nothing that a test reads had changed. Two documents. Recorded by L207, at its head.
 
 ### Wave 3: collections
 
@@ -2467,6 +2493,53 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **It stores the names in one new field that syncs,** which goes in L193's iCloud deploy.
 - Before L201 and L202, which measure what it draws.
 - **Asks the owner:** how seven dots fit in an iPhone's menu, and its words.
+
+**L207's record, 2027-01-01.** Built on `claude/l207-seven-highlight-colors` from L193's head (`05292c824`), in L197's session and worktree, and merged with L209's head twice, which holds every row before it: `f1bf83992` with its `5ff001d8f`, and `6e0dbce4d` with its `f44cf092f`, which has L195's tested head in it. The owner's answers 963, 1058 to 1064, 1074, 1084, 1098, and 1099. Shared code: fourteen files of `FRUSCoreKit`, one of them new (`ReaderPrinting.swift`). No index version and no bundled file. **One stored property, `SyncedPreferences.highlightNamesJSON`,** in the one iCloud deploy with L193's.
+
+**Shown first, in 1.1.1:**
+
+- **A color's list in Research could show none of that color.** A document's row has its three newest passages, of any color.
+- **On the Mac a blue dot can't be seen in a chosen row,** which is blue too.
+- **In Word a quotation's bar was always gray,** though both manuals say that an export gives it its highlight's color, and blue came out as cyan, which is nearer the app's new teal than its blue.
+- **A tap where two highlights overlap was on the older,** whichever color was on top.
+- **On the Mac, *File ▸ Print…* printed a document without its highlights.** WebKit leaves what the CSS Custom Highlight API draws off the paper. A page with twelve highlights had 0 pixels of any of their colors in the PDF.
+- **A document read in the dark printed in a pale gray,** 2.05 to 1 on white, and its dateline at 1.50. WebKit leaves out the dark background and prints the light text nearly as it is. Found while the first was being mended.
+- **A footnote's card left open printed over the text.** Found the same way.
+- **A document printed while its images were still coming had none of them on paper:** 0 of the 4 charts of `frus1977-80v04` d95. The orchestrator asked for that moment. The panel waits for them now, and for the highlights, which the reader paints once a page has loaded.
+- **A color that a version doesn't know wasn't painted on the page, and was yellow in the lists.** So a passage highlighted in purple on an updated iPhone looks unmarked on an iPad with 1.1.1. The manuals say so.
+
+**What it does now:**
+
+- **Seven colors.** Purple, teal, and gray stand apart from the first four and from the amber of a passage that needs review, on the page and in an editorial note, light and dark, for a reader who sees every color and for one who can't see red or green. With *Differentiate Without Color*, each color but gray has a line of its own under the words.
+- **A name of the reader's own for each,** given in *Settings ▸ Research ▸ Highlight Colors* or with *Rename* on the color in Research. It shows wherever the color does, and VoiceOver says both where there's only a dot. No export prints one.
+- **On iPhone and iPad the menu over a selection has two dots and *Highlight*.** The Mac's bar has seven, *Document ▸ Highlight Selection* has all seven by name, and ⇧⌘H is on the color used last.
+- **A tap on a highlight opens its card:** the color's name, the seven colors, and *Remove Highlight*.
+- **Every export paints with the reader's own tints,** Word's by shading, and a quotation's bar has the color at full strength.
+- **On the Mac, *File ▸ Print…* prints the highlights in their colors** (answer 1084), with black words over them and with the lines where *Differentiate Without Color* is on. **It always prints in light mode** (answer 1098), so a document read in the dark prints exactly as in the light, and a note's open card stays off the paper. A copy of the page prints, which only paper shows and which goes once the panel has closed, so the page keeps its place, a selection, its highlights and a tap on one, while the panel is open too. A document printed the moment it opens has its charts and its highlights as well. **No iPhone or iPad prints a document.**
+
+**Checked:**
+
+- **Before any build:** every changed file type-checks on both platforms, and every suite against the sources. The reader page's eight pins and the script's were worked out from the source, by a reading that gives the old ones exactly (`l207/tools/headpins.py`), and so were the bytes each exported page and Word file gains (`exportbytes.py`): 490, 337 and 337 for the three pages, and 256 for the package. WebKit drew the page and an exported page from the code as written, with no window. In five cases of overlapping highlights the color it paints on top is the one the script takes. And a small program with the real menu, card and anchor over the reader's page, hidden, showed that the dots keep their colors in the Mac's menu, that ⇧⌘H moves to the color used last, and that the card points at the letter that was clicked (23 checks, all right). **Printing** was run in such a program too, by the app's own code, with the print panel answered and never shown: 32 checks, all right, over a real document. Its paper was read from the PDF's pixels: of each color 0 before, and from 10,674 of gray to 30,447 of green after. A page with no highlights and one with a figure print pixel for pixel as they did.
+- **While developing,** on `6e0dbce4d` and the commits after it. Every suite of the kit, 4,813 tests in 572 suites: the only failures were the four export pins that waited for this run, each at the size worked out (55,471, 36,183 and 35,481 bytes for the pages, and 49,994 for the Word package). 309 tests that read the sources. 135 of the app's tests on the Mac, and 4,679 on an iPhone 17 (iOS 27.0). Two failed by the test's own fault and were put right: one of this row's, and one that read an alert up to the next alert in the file, which this row had taken away. A third read test data that is in no branch. The edit menu's six UI tests and L192's, on the iPhone 17 and an iPad Pro 13-inch (27.2), 7 of 7 on each. **34 mistakes put back one at a time, and each was caught,** one of them only once its test had been mended. Four walks of a hidden Mac copy, 77 checks, all right, with what it printed read from the PDFs' pixels. And one collection with all seven colors as a Word file, a web page and a PDF.
+- **Looked at:** every picture, on the iPhone 17, an iPhone SE, the iPad and the Mac, from the usual text size to the largest, in light and dark. **That found what no test had.** The 27 systems leave a menu item's picture out unless the app asks for it, so *Highlight Selection* had no dots in an iPad's menu bar, nor, by AppKit's own header, on a Mac with macOS 27. At the largest size on an iPhone SE the count beside a color's name broke *Policy* and *Letters* in two. Once the dots were asked for, the iPad's menu bar drew them in black, since it fills a system symbol with the menu's ink: they're drawn as pictures now. And behind the edit menu's › on an iPhone, at an accessibility size, iOS leaves the pictures out, so the two untitled dots were two blank rows (1.1.1 has four, by its code): each has its name there now, from iOS 27 on. Each form was seen once in one build before one was kept.
+- **The landing set,** on `c3e45d86a` over `f44cf092f` (05:50 to 06:30 UTC on January 1): `swift test`, 7,233 tests in 844 suites, none failed; the unit target on an iPhone 17 under iOS 27.0, 11,596 tests in 1,475 suites, 17 skipped and one failed; both apps, with no new warning; and the repository's eight checks. **The one that failed is a test of this row's, and the fault was the test's:** it reads the page beside its paper copy. It had passed in its first large run, and then failed in the next two, L200's and this one. L200 repeated it by itself on an idle iPhone 17, and it failed in ten runs of twenty. The page said that it was at the top, before any copy was made, or it had said 40 and didn't stay as it was. The test scrolled with the page's own script straight after the load, and until the scroll view has made such a scroll, it can put the page back. `6867e36ba` mends the test alone: it scrolls in the scroll view, where a finger does, and waits until the two agree. The orchestrator merges once that suite has passed twenty times by itself.
+- **Not run:** a device, and iOS 26. **Not seen:** an iPad's menu bar in the dark. L216, which has this row in it, looks at the last two.
+
+**Found, and left:**
+
+- **An import doesn't bring a moved passage's new color** to a library that has the passage. A highlight has no date of change, so the library's copy stays, as it does for a highlight confirmed after an update. iCloud brings it.
+- **Without red, today's green looks like the amber of a passage that needs review** (1.0 to 1.4 apart). It's so in 1.1.1. The banner over the page says that something needs review.
+- **On an iPad at the largest text size, a collection's *Contents* column breaks nearly every word,** since it's as narrow as at any other size. Seen behind the passages sheet. Not this row's.
+- **On paper a chart's heading can stand at the foot of a page, with its chart on the next** (`frus1977-80v04` d95, *Chart 2* and *Chart 3*). In 1.1.1 too.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1064), on iPhone and iPad: "Highlights have seven colors, and you can give each a name of your own, such as Policy, in Settings ▸ Highlight Colors or by touching and holding the color in Research. The menu over a selection starts with the two colors you used last, and Highlight lists all seven." On the Mac: "Highlights have seven colors, and you can give each a name of your own, such as Policy, in Settings ▸ Highlight Colors or by right-clicking the color in Research. ⇧⌘H highlights in the color you used last." And for printing (approved, answer 1099): "File ▸ Print… always prints a document in light mode, with your highlights in their colors."
+- **For the release day,** each for the owner's word then: both Quick Starts' "four color dots", the website's copies of them, the tour's "highlighting in four colors", and the marketing frames' "Highlights come in four colors" (`tools/marketing/shots.json`, three lines, and `Planning/Launch-Marketing-Kit-2026-10-13.md`). **And one the page didn't have:** the Privacy Policy lists what syncs through iCloud under *Your research*, and says that the app's settings sync only if you turn that on. The names of the colors are given in Settings and sync all the same. **The owner's words, answer 1083:** "Notes, highlights and the names you give their colors, tags, collections and the collection templates you save, projects, …" (`Docs/Privacy-Policy.md`, line 35, and `Docs/Website/privacy.html`). It goes in on the release day, and not from this row.
+- **For the owner's device pass:** highlight in teal from *Highlight*; name a color on the iPhone and find the name on the iPad; and turn on *Differentiate Without Color*.
+- **Pictures it makes stale:** one, `macos/settings-working-corpora-combine`, which is stale already.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `b49bb881c` (#2473), merged as `1cef56b0c` from L209's tested head, `f44cf092f`, which both sides hold, with no conflict. Outside the documents the tree is the tested one, `c3e45d86a`, but for the one test that `6867e36ba` mends.
 
 **L210. A read of the index that fails says so** (answer 984). Medium; shared code.
 - L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
