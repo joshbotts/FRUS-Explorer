@@ -39,7 +39,7 @@ import TEIHeaderKit
 /// Section C counts a reference as mixed only where the file's end names no collection: 4,629 and 4,424 at index version 81.
 /// `ProvenanceFlowIndex.Crossing` has 16,307, since most notes that give a number from 1950 on name the Department's Central
 /// Files too, and it leaves out the 304 of these that a number at both ends puts between central files (row L208, the owner's
-/// answer 1003).
+/// answer 1003). A number is one class here, though the file has those with two meanings as two (row L215).
 public enum ProvenanceFlowMeasurement {
 
     /// The five era bands the archival surfaces use, as (firstYear, lastYear, title).
@@ -63,6 +63,11 @@ public enum ProvenanceFlowMeasurement {
 
     /// Volume → the band its middle year falls in, by the rule the app places volumes by (`VolumeYears`).
     static func bandByVolume(manifestPath: String) throws -> [String: Int] {
+        try yearsByVolume(manifestPath: manifestPath).mapValues { band(forMidpoint: $0.middle) }
+    }
+
+    /// The years each volume of the manifest covers.
+    static func yearsByVolume(manifestPath: String) throws -> [String: VolumeYears] {
         struct Entry: Decodable {
             let volumeId: String
             struct Range: Decodable { let earliest: String?; let latest: String? }
@@ -72,13 +77,10 @@ public enum ProvenanceFlowMeasurement {
         }
         let entries = try JSONDecoder().decode(
             [Entry].self, from: Data(contentsOf: URL(fileURLWithPath: manifestPath)))
-        var out: [String: Int] = [:]
-        for e in entries {
-            guard let years = VolumeYears(title: e.title ?? "", subseries: e.subseries ?? "",
-                                          earliest: e.dateRange?.earliest, latest: e.dateRange?.latest) else { continue }
-            out[e.volumeId] = band(forMidpoint: years.middle)
+        return entries.reduce(into: [:]) { years, entry in
+            years[entry.volumeId] = VolumeYears(title: entry.title ?? "", subseries: entry.subseries ?? "",
+                                                earliest: entry.dateRange?.earliest, latest: entry.dateRange?.latest)
         }
-        return out
     }
 
     struct Pair: Hashable { let from: String; let to: String }

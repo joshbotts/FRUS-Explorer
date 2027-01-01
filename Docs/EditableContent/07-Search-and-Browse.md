@@ -3278,7 +3278,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4794–4794, 5406–5406| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4797–4797, 5409–5409| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -4501,7 +4501,7 @@ The National Archives divides its records into record groups. Collections whose 
 <!-- END SOURCE: browser.archives.accessory.share %@ %@ -->
 
 #### Over the list of classes — its first paragraph
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 313–314 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 342–343 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
 
 These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.
 
@@ -4509,7 +4509,7 @@ These are the classes of the Department of State’s central files that FRUS’s
 
 #### Over the list of classes — its second paragraph
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 315–316 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 344–345 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
 
 The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.
 
@@ -4519,21 +4519,21 @@ The app puts a volume in the section for the years it covers. One that runs to 1
 
 *`%1$@` is the documents and `%2$@` the volumes, each with its noun: “14,947 documents”, “44 volumes”. The app counts both, and leaves the sentence out when there is nothing to count.*
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 318–319 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 347–348 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
 
 <!-- END SOURCE: browser.archives.classes.unlisted %@ %@ -->
 
 #### Over the list of collections in Browse
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 611–612 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 609–610 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
 
 About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes.
 
 <!-- END SOURCE: browser.archives.collections.ceiling %@ -->
 
 #### A class’s page — over its volumes
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 384–387 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 401–404 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class.
 
@@ -4543,7 +4543,7 @@ About %@%% of FRUS’s source notes name a collection, and their documents are c
 
 #### Archives Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 596–597 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 594–595 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -4551,7 +4551,7 @@ The app couldn’t read its data on FRUS’s source notes. Quit the app and open
 
 #### Collection Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 687–688 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 685–686 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app can’t find this collection. Its name may have changed in an update, so look for it under Collections.
 
@@ -4687,7 +4687,7 @@ Volumes filed by the type of source their documents cite, and the archival colle
 
 #### Tooltip — a type in the list of types
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 578–579 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 576–577 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
 
 Show the volumes whose source notes cite this type of source
 

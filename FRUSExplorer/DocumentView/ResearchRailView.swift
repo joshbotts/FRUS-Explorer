@@ -65,6 +65,12 @@ enum RailFocusStop: Hashable {
     case addNoteToHighlight
     /// "Add Note".
     case addNote
+    /// A highlight's row.
+    case highlight(UUID)
+    /// The … of a highlight's row.
+    case highlightMenu(UUID)
+    /// The highlights' "+N more".
+    case moreHighlights
     /// An applied tag's chip.
     case tag(UUID)
     /// The tags' add button.
@@ -73,7 +79,7 @@ enum RailFocusStop: Hashable {
     case addToCollection
 }
 
-private extension View {
+extension View {
     /// Marks this control as a stop the rail scrolls to when keyboard focus lands on it (L87).
     func railStop(_ stop: RailFocusStop, _ focus: FocusState<RailFocusStop?>.Binding) -> some View {
         focused(focus, equals: stop).id(stop)
@@ -85,14 +91,15 @@ private extension View {
 /// The trailing **Research rail** — the shared document research surface introduced by the
 /// Research-rail redesign (Phase C1). It replaces the macOS research strip + bottom accordion with
 /// one panel: a `RESEARCH` header, a three-column grid of document-scoped action tiles, and a stack
-/// of expandable accordions (Topics · Summary · Notes · Tags · Collections).
+/// of expandable accordions (Topics · Summary · Notes · Highlights · Tags · Collections).
 ///
 /// ## Ownership
 /// The rail is largely self-contained — it owns its tile actions (macOS windows/popovers), its tag
-/// and collection pickers, and re-declares the notes/tags/collection-membership `@Query`s from
-/// `entry`. Only note *editing* is injected (`onAddNote`/`onEditNote`), because it differs by
+/// and collection pickers, and re-declares the notes/highlights/tags/collection-membership `@Query`s from
+/// `entry`. Note *editing* is injected (`onAddNote`/`onEditNote`), because it differs by
 /// platform (macOS opens the note-composer window; iOS presents a sheet) and is shared with the
-/// ⌘⇧N Document-menu command.
+/// ⌘⇧N Document-menu command. So is what a highlight's row asks of the page (`onGoToHighlight`,
+/// `onReviewChanges`; L216).
 ///
 /// ## Platform status
 /// C1 mounted the rail on macOS (inside `MacDocumentView.webKitDocumentView`), where the tiles open
@@ -128,8 +135,14 @@ struct ResearchRailView: View {
     /// as the highlight is created/consumed.
     let pendingHighlightLink: UUID?
 
-    /// Opens the note composer for a note linked back to `pendingHighlightLink`.
+    /// Opens the note composer for a note linked back to a highlight: `pendingHighlightLink`, or one whose row asks for it.
     let onAddNoteToHighlight: (UUID) -> Void
+
+    /// Goes to a highlight's passage on the page, once its row is chosen, and puts away a rail that covers it (L216).
+    let onGoToHighlight: (DocumentHighlight) -> Void
+
+    /// Opens the review of what a volume update changed in the document, from the row of a highlight that needs it (L216).
+    let onReviewChanges: () -> Void
 
     /// Asks the host to open a document tool (iOS tile/summary routing — see ``ResearchRailTool``).
     /// Defaults to a no-op so the macOS mount, whose tiles self-open windows, need not pass it.
@@ -168,6 +181,8 @@ struct ResearchRailView: View {
     @AppStorage("frus.document.researchPanel.subjects")    private var subjectsExpanded    = false
     @AppStorage("frus.document.researchPanel.summary")     private var summaryExpanded     = true
     @AppStorage("frus.document.researchPanel.notes")       private var notesExpanded       = true
+    /// New in L216. Folded at first (the owner's answer 1107): the count shows either way.
+    @AppStorage("frus.document.researchPanel.highlights")  private var highlightsExpanded  = false
     @AppStorage("frus.document.researchPanel.tags")        private var tagsExpanded        = false
     /// New in C1: the Collections membership accordion's expansion state.
     @AppStorage("frus.document.researchPanel.collections") private var collectionsExpanded = false
@@ -180,6 +195,9 @@ struct ResearchRailView: View {
     // MARK: Data (re-declared from `entry`)
 
     @Query private var documentNoteCopies: [ResearchNote]
+    @Query private var documentHighlightCopies: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
     @Query private var documentTagAssignments: [DocumentTagAssignment]
     @Query(sort: \UserTag.name) private var allUserTags: [UserTag]
     /// The document's `.document`-kind collection entries — which collections it belongs to (D5:
@@ -218,6 +236,8 @@ struct ResearchRailView: View {
          onAddNote: @escaping () -> Void,
          onEditNote: @escaping (ResearchNote) -> Void,
          onAddNoteToHighlight: @escaping (UUID) -> Void,
+         onGoToHighlight: @escaping (DocumentHighlight) -> Void,
+         onReviewChanges: @escaping () -> Void,
          onOpenTool: @escaping (ResearchRailTool) -> Void = { _ in },
          opensAtSummary: Bool = false,
          onClassificationChanged: (() -> Void)? = nil) {
@@ -227,6 +247,8 @@ struct ResearchRailView: View {
         self.onAddNote = onAddNote
         self.onEditNote = onEditNote
         self.onAddNoteToHighlight = onAddNoteToHighlight
+        self.onGoToHighlight = onGoToHighlight
+        self.onReviewChanges = onReviewChanges
         self.onOpenTool = onOpenTool
         self.opensAtSummary = opensAtSummary
         self.onClassificationChanged = onClassificationChanged
@@ -235,6 +257,9 @@ struct ResearchRailView: View {
         _documentNoteCopies = Query(
             filter: #Predicate<ResearchNote> { $0.volumeId == vId && $0.documentId == dId },
             sort: \.lastModified, order: .reverse)
+        _documentHighlightCopies = Query(
+            filter: #Predicate<DocumentHighlight> { $0.volumeId == vId && $0.documentId == dId },
+            sort: DocumentHighlight.pageOrder)
         _documentTagAssignments = Query(
             filter: #Predicate<DocumentTagAssignment> { $0.volumeId == vId && $0.documentId == dId })
         _memberships = Query(
@@ -272,11 +297,14 @@ struct ResearchRailView: View {
                     Divider()
                     notesAccordion
                     Divider()
+                    highlightsAccordion
+                    Divider()
                     tagsAccordion
                     Divider()
                     collectionsAccordion
                 }
             }
+            .letsRowsSwipe()
             .onChange(of: focusedStop) { _, stop in
                 guard let stop else { return }
                 withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(stop) }
@@ -744,7 +772,8 @@ struct ResearchRailView: View {
                 // Transient: appears right after a highlight is created (a colour chosen on the Mac
                 // bar or the iOS edit menu), so the note anchors back to that highlight — the macOS
                 // restoration of the retired strip's conditional "Add Note" verb (C1b review F1).
-                if let link = pendingHighlightLink {
+                // Not once that highlight is gone, which its row under *Highlights* can see to (L216).
+                if let link = pendingHighlightLink, documentHighlightCopies.contains(where: { $0.id == link }) {
                     Button {
                         onAddNoteToHighlight(link)
                     } label: {
@@ -781,6 +810,26 @@ struct ResearchRailView: View {
                 .padding(.vertical, 10)
                 .railStop(.addNote, $focusedStop)
             }
+        }
+    }
+
+    /// The document's highlights, in the order of the page (``RailHighlights``, L216; the owner's answers 1107 and 1108).
+    @ViewBuilder private var highlightsAccordion: some View {
+        let highlights = documentHighlights
+        accordionHeader(
+            title: RailHighlightCopy.title,
+            badge: highlights.isEmpty ? nil : "\(highlights.count)",
+            isExpanded: $highlightsExpanded)
+        if highlightsExpanded {
+            Divider()
+            RailHighlights(
+                highlights: highlights, notes: documentNotes, names: highlightNames,
+                version: vm.renderModel.map { ASTToRenderNodeConverter.renderingVersion(for: $0) },
+                actions: .init(go: onGoToHighlight, review: onReviewChanges, recolor: recolor, openNote: onEditNote,
+                               addNote: { onAddNoteToHighlight($0.id) }, remove: removeHighlight),
+                focusedStop: $focusedStop)
+                // Another document in the same rail begins with its first ten.
+                .id(entry.id)
         }
     }
 
@@ -1020,7 +1069,17 @@ struct ResearchRailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(Self.openState(isExpanded.wrappedValue))
         .railStop(.header(title), $focusedStop)
+    }
+
+    /// What VoiceOver says of a section besides its name and its count (L216): whether it's open, which only the arrow at the
+    /// header's end showed. The words are those of the other screens that have sections to fold.
+    ///
+    /// - Parameter isOpen: Whether what's under the header shows.
+    static func openState(_ isOpen: Bool) -> String {
+        isOpen ? String(localized: "panel.section.expanded", defaultValue: "Expanded")
+               : String(localized: "panel.section.collapsed", defaultValue: "Collapsed")
     }
 
     // MARK: - Tag helpers (donated)
@@ -1460,6 +1519,37 @@ extension ResearchRailView {
     /// (`DuplicateCopies`), newest first as the query sorts them. The Notes accordion's rows and
     /// badge read this, so a note stored twice is listed and counted once.
     private var documentNotes: [ResearchNote] { ResearchNote.oneCopyEach(documentNoteCopies) }
+
+    /// The document's highlights in the same way, in the order of the page (L216).
+    private var documentHighlights: [DocumentHighlight] { DuplicateCopies.oneEach(documentHighlightCopies, id: \.id) }
+}
+
+// MARK: - What a highlight's row does to it (L216)
+
+extension ResearchRailView {
+
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
+
+    /// Moves a highlight's passage to `color`, and says so to VoiceOver. Its own color is no change, and nothing is said of it.
+    private func recolor(_ highlight: DocumentHighlight, to color: DocumentHighlight.Color) {
+        guard highlight.color != color else { return }
+        copies(of: highlight).forEach { HighlightReview.recolor($0, to: color) }
+        HighlightAnnouncement.colored(color).post(highlightNames)
+    }
+
+    /// Takes a highlight off, and says so to VoiceOver. A note on it stays with the document.
+    private func removeHighlight(_ highlight: DocumentHighlight) {
+        copies(of: highlight).forEach { HighlightReview.delete($0, in: modelContext) }
+        HighlightAnnouncement.removed.post(highlightNames)
+        // One that needed review may have been the last thing the document had to review, which other screens list.
+        appState.revisionReviewToken += 1
+    }
+
+    /// Every copy that's stored under a highlight's id, so that one taken off doesn't come back from another.
+    private func copies(of highlight: DocumentHighlight) -> [DocumentHighlight] {
+        documentHighlightCopies.filter { $0.id == highlight.id }
+    }
 }
 
 #if os(macOS)

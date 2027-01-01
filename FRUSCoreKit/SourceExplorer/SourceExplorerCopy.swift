@@ -30,6 +30,7 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-12-23: row L175 (the owner's answers 806 to 809)
 ///   1.1 — 2026-12-28 (row L187, the owner's answer 957): the days a roll covers, where its title in the Catalog misprints a year
+///   1.2 — 2026-12-31 (row L214, the owner's answer 1106): the name and the days of a roll that the Catalog gives no title
 public enum SourceExplorerCopy {
 
     // MARK: - What kind of source it is
@@ -269,6 +270,27 @@ public enum SourceExplorerCopy {
         return String(format: String(localized: "source.explorer.countrySeries.misprintedTitle %@",
                                      defaultValue: "The NARA Catalog’s title for this roll misprints a year. The roll covers %@."),
                       SemanticMapDateRange(first, last).name(locale: locale))
+    }
+
+    /// What a roll is called: its title in the NARA Catalog, or "Untitled roll" for one of the twelve that the Catalog gives none (row
+    /// L214).
+    public static func rollName(_ roll: CountryRoll) -> String {
+        roll.isUntitled ? String(localized: "source.explorer.countrySeries.untitled.name", defaultValue: "Untitled roll") : roll.title
+    }
+
+    /// Under a roll that the NARA Catalog gives no title: the days it covers, and whose list says so, or `nil` for any other roll (row
+    /// L214, the owner's answer 1106).
+    ///
+    /// - Parameters:
+    ///   - roll: The roll.
+    ///   - locale: The locale that names its days.
+    /// - Returns: The sentences, or `nil`.
+    public static func untitledRoll(_ roll: CountryRoll, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard roll.isUntitled, let list = roll.datesFrom, let first = roll.startISO.flatMap(day(iso:)),
+              let last = roll.endISO.flatMap(day(iso:)) else { return nil }
+        return String(format: String(localized: "source.explorer.countrySeries.untitled %@ %@",
+                                     defaultValue: "The NARA Catalog gives this roll no title. It covers %1$@, by the %2$@’s list of the film."),
+                      SemanticMapDateRange(first, last).name(locale: locale), list)
     }
 
     /// A day written `yyyy-MM-dd`, as days since January 1, 1970, or `nil` where it isn't one.

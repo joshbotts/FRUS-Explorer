@@ -32,20 +32,21 @@ import SourceNoteKit
 /// and the network. The live calls run once this value is complete; the Mac view reads its key first.
 ///
 /// ## The order
-/// The steps run in the order the views ran them, and `resolved` hands its host the value after each, so a
+/// The steps run in the order the views ran them, but for the second, and `resolved` hands its host the value after each, so a
 /// view draws each panel as its step completes, as it did when each step wrote the view's state:
 /// 1. the parse, at once (``init(rawSourceNote:)``);
-/// 2. the authority record, which reads no year and so goes before the evaluation, which may parse the
+/// 2. the presidential-library catalogue's answer, for a library's citation. It needs no index, no key and no network (#681), so it
+///    goes first: until it was in, both views said over such a document that a NARA Catalog key is required (row L214);
+/// 3. the authority record, which reads no year and so goes before the evaluation, which may parse the
 ///    volume for the document's enclosures;
-/// 3. the country series (`CentralFilesClassifier.evaluate`), which also reads a year the route did not
+/// 4. the country series (`CentralFilesClassifier.evaluate`), which also reads a year the route did not
 ///    pass, so it runs before every step that reads the year;
-/// 4. the document's day, before the related documents, so that the line above them does not change band
+/// 5. the document's day, before the related documents, so that the line above them does not change band
 ///    once they land (#1407 review);
-/// 5. the classification marking the index stores (index version 72);
-/// 6. the unprinted pointers, each carrying the note this value parsed (#1390);
-/// 7. the related documents: the widened, anchor-excluding archival neighbours (#217), with a value saying
-///    they are being searched handed to the host first;
-/// 8. the presidential-library catalogue's answer, which needs neither a key nor the network (#681).
+/// 6. the classification marking the index stores (index version 72);
+/// 7. the unprinted pointers, each carrying the note this value parsed (#1390);
+/// 8. the related documents: the widened, anchor-excluding archival neighbours (#217), with a value saying
+///    they are being searched handed to the host first.
 ///
 /// Version history:
 ///   1.0 — 2026-11-10 (FRUS Explorer Light, S22b): initial implementation, the sequence both views'
@@ -61,6 +62,7 @@ import SourceNoteKit
 ///   1.4 — 2026-12-05 (#2071, L105): `documentRollsNote`, the line both views print above the document's own rolls,
 ///         `CountrySeriesRollDates.correctedNote` where the dateline misprints its date
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.6 — 2026-12-31 (row L214): the libraries' catalogue is asked first, and `isLibraryAnswerPending` says when it hasn't been yet
 public struct SourceExplorerResolution: Sendable {
 
     /// The source note as the host passed it: blank for a document that prints none.
@@ -69,25 +71,25 @@ public struct SourceExplorerResolution: Sendable {
     /// The note, parsed (step 1).
     public let parsed: ParsedSourceNote
 
-    /// The bundled cross-volume authority's record for the note (step 2, Phase 4), or `nil` when the note's
+    /// The bundled cross-volume authority's record for the note (step 3, Phase 4), or `nil` when the note's
     /// keys land in no tracked collection, and for a blank note.
     public internal(set) var authorityRecord: AuthorityCollectionRecord? = nil
 
-    /// The document with the route's gaps filled from the index: header, dateline, year and serial (step 3).
+    /// The document with the route's gaps filled from the index: header, dateline, year and serial (step 4).
     /// `nil` until the step has run.
     public internal(set) var documentContext: SourceExplorerDocumentContext? = nil
 
-    /// What the pre-1906 section knows (step 3): `.loading` until the step has run.
+    /// What the pre-1906 section knows (step 4): `.loading` until the step has run.
     public internal(set) var countrySeries: CountrySeriesOutcome = .loading
 
-    /// The document's own day from the index (step 4, #1407 review), or `nil`: before the step, and for a
+    /// The document's own day from the index (step 5, #1407 review), or `nil`: before the step, and for a
     /// document the index does not date to the day.
     public internal(set) var documentDay: DecimalFileSegment.DocumentDay? = nil
 
-    /// The classification marking the index stores for the document (step 5, index version 72), or `nil`.
+    /// The classification marking the index stores for the document (step 6, index version 72), or `nil`.
     public internal(set) var storedClassification: String? = nil
 
-    /// The document's footnote pointers at material FRUS did not print, in reading order (step 6, #829a).
+    /// The document's footnote pointers at material FRUS did not print, in reading order (step 7, #829a).
     public internal(set) var unprintedPointers: [UnprintedPointer] = []
 
     /// The pointers the Archives Visit packet's pointed-at channel takes (`ExternalCitation
@@ -118,13 +120,22 @@ public struct SourceExplorerResolution: Sendable {
         return documentContext?.rollDates.note
     }
 
-    /// The documents from the same archival collection (step 7): `.notRun` until the step, and when there
+    /// The documents from the same archival collection (step 8): `.notRun` until the step, and when there
     /// is no index.
     public internal(set) var relatedDocuments: RelatedDocumentsLookup = .notRun
 
-    /// The bundled catalogue's answer for a presidential-library citation (step 8, #681); `.none` for every
+    /// The bundled catalogue's answer for a presidential-library citation (step 2, #681); `.none` for every
     /// other note.
     public internal(set) var presidentialLibrary: PresidentialLibraryOutcome = .none
+
+    /// Whether step 2 has run, so that `.none` in ``presidentialLibrary`` is its answer.
+    private(set) var hasAskedLibraries = false
+
+    /// Whether a library's citation still waits for the bundled catalogue's answer (row L214). Until it has it, a view doesn't know
+    /// whether the document needs a search of the NARA Catalog, and so a key.
+    public var isLibraryAnswerPending: Bool {
+        if case .presidentialLibrary = parsed { !hasAskedLibraries } else { false }
+    }
 
     /// The value with the note parsed and nothing else resolved: what a view shows the moment a load of
     /// another document starts, before any await, so that no part of the previous document's answer stays on
@@ -194,13 +205,23 @@ public struct SourceExplorerResolution: Sendable {
             return read
         }
 
-        // 2. The cross-volume authority (Phase 4), for a document that carries a note.
+        // 2. The bundled library catalogue, which needs neither a key nor the network: withheld behind one,
+        // the offline answer would be withheld from exactly the users who have no other (#681).
+        if case .presidentialLibrary(let library, let collection, _) = note {
+            resolution.presidentialLibrary = PresidentialLibraryOutcome.resolve(
+                repository: library, collection: collection, note: rawSourceNote,
+                index: dependencies.presidentialLibraries(), curated: dependencies.curatedLibraries())
+            resolution.hasAskedLibraries = true
+            await update?(resolution)
+        }
+
+        // 3. The cross-volume authority (Phase 4), for a document that carries a note.
         if resolution.hasSourceNote {
             resolution.authorityRecord = authority()?.record(forParsed: note, note: rawSourceNote)
         }
         await update?(resolution)
 
-        // 3. The pre-1906 country series, with the header, dateline and year a route did not pass, read from
+        // 4. The pre-1906 country series, with the header, dateline and year a route did not pass, read from
         // the index.
         let evaluated = await CentralFilesClassifier.evaluate(
             route: route, hasSourceNote: resolution.hasSourceNote, pipeline: pipeline,
@@ -211,23 +232,23 @@ public struct SourceExplorerResolution: Sendable {
         resolution.countrySeries = evaluated.outcome
         await update?(resolution)
 
-        // 4. The document's day, which a date-form file year is checked against.
+        // 5. The document's day, which a date-form file year is checked against.
         resolution.documentDay = await SourceExplorerDocumentContext.documentDay(
             pipeline: pipeline, volumeId: route.volumeId, documentId: route.documentId)
         await update?(resolution)
 
-        // 5. The marking the index stores, for the chip beside the note.
+        // 6. The marking the index stores, for the chip beside the note.
         resolution.storedClassification = await SourceExplorerDocumentContext.storedClassification(
             pipeline: pipeline, volumeId: route.volumeId, documentId: route.documentId)
         await update?(resolution)
 
-        // 6. The footnote pointers, whether or not the document has a note: a document printed without a
+        // 7. The footnote pointers, whether or not the document has a note: a document printed without a
         // provenance can still point at unprinted files.
         resolution.unprintedPointers = await Self.unprintedPointers(
             sourceNote: note, route: route, pipeline: pipeline, authority: authority())
         await update?(resolution)
 
-        // 7. The related documents, which need no API key.
+        // 8. The related documents, which need no API key.
         if let pipeline {
             resolution.relatedDocuments = .searching
             await update?(resolution)
@@ -237,18 +258,10 @@ public struct SourceExplorerResolution: Sendable {
             await update?(resolution)
         }
 
-        // 8. The bundled library catalogue, which needs neither a key nor the network: withheld behind one,
-        // the offline answer would be withheld from exactly the users who have no other (#681).
-        if case .presidentialLibrary(let library, let collection, _) = note {
-            resolution.presidentialLibrary = PresidentialLibraryOutcome.resolve(
-                repository: library, collection: collection, note: rawSourceNote,
-                index: dependencies.presidentialLibraries(), curated: dependencies.curatedLibraries())
-            await update?(resolution)
-        }
         return resolution
     }
 
-    /// Step 6: this document's footnote pointers, each joined to the authority.
+    /// Step 7: this document's footnote pointers, each joined to the authority.
     ///
     /// Every pointer carries the note this value parsed (#1390), so a row's same-lot marker is decided
     /// against the note of the resolution that built the row, and `UnprintedPointer.list` is the one
@@ -274,7 +287,7 @@ public struct SourceExplorerResolution: Sendable {
         }
     }
 
-    /// Step 7: the documents from the same archival collection.
+    /// Step 8: the documents from the same archival collection.
     ///
     /// Anchored to an indexed document, through the widened, anchor-excluding
     /// `archivalNeighbors(forVolumeId:documentId:documentYear:)` entry point the dedicated Archival Neighbors
@@ -315,15 +328,15 @@ extension SourceExplorerResolution {
     /// builds its own from its stores and its `AppState` (`SourceExplorerResolution+App.swift`).
     public struct Dependencies: Sendable {
 
-        /// `collection-authority.json`: the authority record (step 2) and the pointers' join (step 6).
+        /// `collection-authority.json`: the authority record (step 3) and the pointers' join (step 7).
         let collectionAuthority: @Sendable () -> CollectionAuthorityIndex?
-        /// `central-files-index.json`: the country series' rolls (step 3).
+        /// `central-files-index.json`: the country series' rolls (step 4).
         let centralFiles: @Sendable () -> CentralFilesIndex?
-        /// The chiefs of mission the addressee rule reads (step 3), read only once both gates have passed.
+        /// The chiefs of mission the addressee rule reads (step 4), read only once both gates have passed.
         let chiefsOfMission: @Sendable () -> ChiefsOfMissionRoster
-        /// `presidential-library-catalog.json` (step 8).
+        /// `presidential-library-catalog.json` (step 2).
         let presidentialLibraries: @Sendable () -> PresidentialLibraryIndex?
-        /// `curated-library-resolutions.json` (step 8).
+        /// `curated-library-resolutions.json` (step 2).
         let curatedLibraries: @Sendable () -> CuratedLibraryResolutions?
         /// The documents the host has parsed, read before the volume is parsed again for an enclosure.
         let parsedDocuments: any DocumentASTSource
@@ -359,7 +372,7 @@ extension SourceExplorerResolution {
 
 extension SourceExplorerResolution {
 
-    /// Where step 7 stands, and what it found.
+    /// Where step 8 stands, and what it found.
     public enum RelatedDocumentsLookup: Sendable {
         /// The step has not run: before it, and when there is no index.
         case notRun

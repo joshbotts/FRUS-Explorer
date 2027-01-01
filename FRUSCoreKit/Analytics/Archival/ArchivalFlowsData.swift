@@ -104,18 +104,31 @@ public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
 ///   1.1 — 2026-12-31 (row L209, the owner's answer 976): the names a search finds it by, ``searchNames``
+///   1.2 — 2026-12-31 (row L214, the owner's answer 1102): the number its other places are filed under, ``countryNumber``
+///   1.3 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings is two files, each with its
+///          own ``years``
 public struct CentralFile: Identifiable, Hashable, Sendable {
     /// The number, as a source note writes it and a pull slip needs it.
     public let key: String
-    /// What the Department's filing manuals say the number means ("China and Japan"), or `nil` where the app can't say.
+    /// What the Department's filing manuals say the number means ("China and Japan"), or `nil` where the app can't say. It ends with
+    /// the file's ``years`` where it has them: "Greece — Political affairs (1910–1949)".
     public let name: String?
     /// The other places the number's country code also names, alphabetically (#1257): Thailand, for `892.00`'s Siam.
     public let otherNames: [String]
+    /// The country's number that ``otherNames`` are filed under (`92`), or `nil` where there are none (row L214).
+    public var countryNumber: String? = nil
     /// The other names a search finds the file by, which aren't other places: what *FRUS* prints for a World War's file, "European War
     /// 1939" for `740.0011-EW`, and the two countries of a number whose name has them in other words (row L209).
     public var searchNames: [String] = []
+    /// The years the number had this meaning, where it had another too, or `nil`: `868.00` is Greece's until 1949, and Yugoslavia's from
+    /// 1950 (row L215, the owner's answer 1122).
+    public var years: ClosedRange<Int>? = nil
 
-    public var id: String { key }
+    /// The file, told apart from another with its number: `868.00|1910-1949` (``CentralFileID``).
+    public var id: String { CentralFileID(number: key, years: years).text }
+
+    /// The number for a sentence with no room for the name: "793.94", or "868.00 (1910–1949)" where another file has it too.
+    public var numberInWords: String { years.map { DecimalClassLabelTable.dated(key, $0) } ?? key }
 
     /// The number and its meaning on one line: "793.94, China and Japan".
     public var title: String {
@@ -131,15 +144,20 @@ public struct CentralFile: Identifiable, Hashable, Sendable {
 /// A file's meaning comes from the years of the volumes whose source notes cite it, as the Collections ranking's does
 /// (`ArchivalCollectionsData`), since the Department gave its numbers new meanings in 1950. The ranking asks within one era,
 /// and this asks of every volume, so many of the largest files are cited on both sides of 1950. `893.00`, the largest of
-/// those, is in volumes from 1910 to 1960. There it says what the manuals agree on
-/// (`DecimalClassLabelTable.agreedGloss(for:coveringYears:)`), which is at least the country for nearly all of them.
+/// those, is in volumes from 1910 to 1960. **A number that had two meanings is two files** (the owner's answer 1122), and the flow index
+/// says which of them each document is from: `893.00` is "China — Political affairs (1910–1949)" and "China — Economic matters
+/// (1950–1963)". A number cited on both sides whose manuals agree is one, and so is one that only some of them can read
+/// (`DecimalClassLabelTable.file(_:citedIn:)`).
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+///   1.1 — 2026-12-31 (row L215, the owner's answer 1113): a file's years carry its documents in each volume's, which decide where
+///          the manuals differ
+///   1.2 — 2026-12-31 (row L215, the owner's answer 1122): a file with years of its own is named by the manuals of those
 public struct CentralFileNames: Sendable {
 
-    /// The years of the volumes that cite each file, from the first to the last.
-    private let years: [String: ClosedRange<Int>]
+    /// The years of the volumes that cite each file, with its documents in each.
+    private let years: [String: FileYears]
     /// The decimal file's manuals.
     private let labels: DecimalClassLabelTable?
     /// The Subject-Numeric File's handbooks.
@@ -154,14 +172,16 @@ public struct CentralFileNames: Sendable {
     ///   - subjectNumericLabels: The Subject-Numeric File's, or `nil`, which leaves its files as they are cited.
     public init(usage: CollectionUsageIndex?, coverage: [String: ArchivalVolumeCoverage],
                 labels: DecimalClassLabelTable?, subjectNumericLabels: SubjectNumericLabelTable?) {
-        var years: [String: ClosedRange<Int>] = [:]
+        var years: [String: FileYears] = [:]
         if let usage {
-            let spans = usage.volumes.map { coverage[$0] }
+            let spans = usage.volumes.map { coverage[$0].map { $0.firstYear...$0.lastYear } }
             years.reserveCapacity(usage.classKeys.count)
             for row in usage.classes where usage.classKeys.indices.contains(row.key) {
-                let cited = row.volumes.compactMap { spans.indices.contains($0) ? spans[$0] : nil }
-                guard let first = cited.map(\.firstYear).min(), let last = cited.map(\.lastYear).max() else { continue }
-                years[usage.classKeys[row.key]] = first...last
+                var cited = FileYears()
+                for (volume, documents) in zip(row.volumes, row.counts) where spans.indices.contains(volume) {
+                    if let span = spans[volume] { cited.add(documents, in: span) }
+                }
+                if cited.span != nil { years[usage.classKeys[row.key]] = cited }
             }
         }
         self.years = years
@@ -171,10 +191,17 @@ public struct CentralFileNames: Sendable {
 
     /// A file with its meaning, where the manuals of its years give one.
     ///
-    /// - Parameter key: The file's number, as the usage index and the flow index write it.
+    /// - Parameter id: The file, as the flow index writes it: its number, with its years where another file has the number too
+    ///   (``CentralFileID``).
     /// - Returns: The file.
-    public func file(_ key: String) -> CentralFile {
-        guard let span = years[key] else { return CentralFile(key: key, name: nil, otherNames: []) }
+    public func file(_ id: String) -> CentralFile {
+        let id = CentralFileID(id), key = id.number
+        if let own = id.years {
+            let named = labels?.file(key, in: own) ?? .init()
+            return CentralFile(key: key, name: named.name.map { DecimalClassLabelTable.dated($0, own) }, otherNames: named.otherNames,
+                               countryNumber: named.countryNumber, searchNames: named.searchNames, years: own)
+        }
+        guard let years = years[key], let span = years.span else { return CentralFile(key: key, name: nil, otherNames: []) }
         if CollectionKeying.isSubjectNumericClass(key) {
             // The country is part of the file here, so the reading is the leaf's, not the ranking's group's. A category cited
             // alone has only the group's: "Files with no subject number".
@@ -182,13 +209,9 @@ public struct CentralFileNames: Sendable {
                 ?? subjectNumericLabels?.gloss(for: key, coveringYears: span)
             return CentralFile(key: key, name: name, otherNames: [])
         }
-        let searched = labels?.searchNames(for: key, coveringYears: span) ?? []
-        if let name = labels?.gloss(for: key, coveringYears: span) {
-            return CentralFile(key: key, name: name, otherNames: labels?.alternates(for: key, coveringYears: span) ?? [],
-                               searchNames: searched)
-        }
-        return CentralFile(key: key, name: labels?.agreedGloss(for: key, coveringYears: span),
-                           otherNames: labels?.agreedAlternates(for: key, coveringYears: span) ?? [], searchNames: searched)
+        let named = labels?.file(key, citedIn: years) ?? .init()
+        return CentralFile(key: key, name: named.name, otherNames: named.otherNames, countryNumber: named.countryNumber,
+                           searchNames: named.searchNames)
     }
 }
 
@@ -202,6 +225,8 @@ public struct CentralFileNames: Sendable {
 ///   1.1 — 2026-12-30 (row L208, the owner's answer 1012): a collection too, found by its name, by who holds it, or by its lot's
 ///          number, in the one list for Flows between collections and central files
 ///   1.2 — 2026-12-31 (row L209): a file is found by its ``CentralFile/searchNames`` too
+///   1.3 — 2026-12-31 (row L214, the owner's answer 1103): and by a country's other spelling
+///   1.4 — 2026-12-31 (row L215, the owner's answer 1122): a number that is two files has a line for each, and finds both (``listedName``)
 public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
 
     /// What a line is of.
@@ -222,14 +247,15 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
     /// The number, the name and each other name, as a search compares them. A collection's number is its lot's, and its name has
     /// who holds it beside it.
     private let number: String, name: SearchText, others: [SearchText]
-    /// The other names as they are written, in ``others``' order: what *FRUS* prints for a file, then the other places of its number.
+    /// The other names as they are written, in ``others``' order: what *FRUS* prints for a file, its country's other spellings, then the
+    /// other places of its number.
     private let otherNames: [String]
 
-    /// The file's number, or the collection's id.
+    /// The file (``CentralFile/id``), or the collection's id.
     public var id: String {
         switch subject {
         case .collection(let record): record.id
-        case .file(let file): file.key
+        case .file(let file): file.id
         }
     }
 
@@ -249,8 +275,10 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
         self.references = references
         number = SearchText(file.key).together
         name = SearchText(file.name ?? "")
-        otherNames = file.searchNames + file.otherNames
-        others = otherNames.map(SearchText.init)
+        // A country's other spelling finds the file with its subject too, and is all that the list says: "(also Roumania)".
+        let spelled = ([file.name].compactMap(\.self) + file.searchNames).flatMap(DecimalClassLabelTable.inOtherSpellings)
+        otherNames = file.searchNames + spelled.map(\.spelling) + file.otherNames
+        others = (file.searchNames + spelled.map(\.name) + file.otherNames).map(SearchText.init)
     }
 
     /// A collection in the list, the same way.
@@ -345,7 +373,7 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
 
 /// One block in the hand-off diagram.
 public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
-    /// Authority collection id, a central file's number, or ``ArchivalFlowsData/remainderId`` for the folded block.
+    /// Authority collection id, a central file's (``CentralFile/id``), or ``ArchivalFlowsData/remainderId`` for the folded block.
     public let id: String
     /// Display label, disambiguated within the diagram.
     public let label: String
@@ -366,6 +394,10 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
     /// Who holds the collection, for the line under its label; `nil` where the label ends in it already: "NSC Institutional Files · Nixon
     /// Library", where another of the diagram's collections has the first name too (row L209, from L208).
     public var holderUnderLabel: String? { repository.flatMap { label.hasSuffix($0) ? nil : $0 } }
+
+    /// What VoiceOver calls this end: a file by its number and what that means, "893.51, China — Financial conditions", and a collection
+    /// by its name and who holds it, "National Security Files, Kennedy Library", which the page has under the name (row L214).
+    public var spokenName: String { file?.title ?? [label, holderUnderLabel].compactMap(\.self).joined(separator: ", ") }
 }
 
 // MARK: - ArchivalFlowsData
@@ -387,7 +419,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 /// 2. **A diagram that mixes the two axes.** The approved design had a class focus beside the collections'. Files are drawn since
 ///    row L188 (the owner's answer 947), as a layer of their own, and row L208 (969) draws what runs from one kind to the other.
 ///    In every diagram the blocks at one side are all collections or all files. The file axis is thin, 28,092 references over
-///    15,079 pairs, and two pairs in three rest on one.
+///    15,085 pairs, and two pairs in three rest on one.
 /// 3. **"Browse these citations in your library."** No query joins `cross_references` to
 ///    `document_sources`, and `cross_references.reference_type` defaults body-text references to
 ///    `"footnote"`, so a local browse could not reproduce the split this whole surface is framed
@@ -397,10 +429,11 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 /// ## Between central files (row L188)
 /// `ArchivalFlowLayer.betweenCentralFiles` runs the same diagram over the index's other axis. A file is drawn as it is cited
 /// (``CentralFile``), and never folded. 39,832 of that axis's references stay inside one file, more than run between two, so
-/// the page gives both numbers.
+/// the page gives both numbers. A number that had two meanings is two files (row L215, the owner's answer 1122), and no reference in the
+/// series runs from one of them to the other.
 ///
 /// ## Between collections and central files (row L208)
-/// `ArchivalFlowLayer.betweenCollectionsAndFiles` has a collection at one end and a file at the other: 16,307 references over 6,714
+/// `ArchivalFlowLayer.betweenCollectionsAndFiles` has a collection at one end and a file at the other: 16,307 references over 6,715
 /// pairs. The focus is either, and the blocks are the other kind. A document whose note gives a number counts under its file,
 /// though most such notes from 1950 on name the Central Files too, so 7,558 of these references are also in the layer between
 /// collections, and the page says so (``CrossingFacts``).
@@ -430,6 +463,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///          the authority is built on ("Nixon", "Naval Historical")
 ///   1.10 — 2026-12-31 (row L209, from L208): a block whose label has the holder doesn't say it again
 ///          (``ArchivalFlowEndpoint/holderUnderLabel``)
+///   1.11 — 2026-12-31 (row L214): VoiceOver says who holds a collection, as its block shows it (``ArchivalFlowEndpoint/spokenName``)
+///   1.12 — 2026-12-31 (row L215, the owner's answer 1122): a file is asked for by its ``CentralFile/id``, since a number can be two
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -683,7 +718,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     /// One central file: where its documents point, or what points at them.
     ///
     /// - Parameters:
-    ///   - key: The file's number.
+    ///   - key: The file (``CentralFile/id``).
     ///   - direction: Which way.
     ///   - index: The flow index.
     ///   - names: What the files are called.
@@ -796,7 +831,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     /// One central file: the collections its documents point to, or the ones whose documents point to it.
     ///
     /// - Parameters:
-    ///   - key: The file's number.
+    ///   - key: The file (``CentralFile/id``).
     ///   - direction: Which way.
     ///   - index: The flow index.
     ///   - authority: The collections' names and holders.
@@ -997,9 +1032,9 @@ public struct ArchivalFlowsData: Sendable, Equatable {
                              count: count, foldedCount: 0)
     }
 
-    /// A central file as a block: its number is the label, which no other file has, and its meaning goes under it.
+    /// A central file as a block: its number is the label, and its meaning goes under it, which tells two files of one number apart.
     private static func endpoint(_ file: CentralFile, count: Int) -> ArchivalFlowEndpoint {
-        ArchivalFlowEndpoint(id: file.key, label: file.key, repository: nil, category: .stateDepartment,
+        ArchivalFlowEndpoint(id: file.id, label: file.key, repository: nil, category: .stateDepartment,
                              count: count, foldedCount: 0, file: file)
     }
 
@@ -1475,5 +1510,26 @@ public enum ArchivalFlowsCopy {
         let why = String(localized: "archival.flows.scope.why",
                          defaultValue: "The ⓘ says why there’s so little from before 1945.")
         return "\(found) \(volumes) \(why)"
+    }
+}
+
+// MARK: - What a line of the list says
+
+extension ArchivalFlowChoice {
+
+    /// A file's name under its number, with the other name that a search found it by: "Siam — Political affairs (also Thailand)".
+    ///
+    /// Where the name has its years, since another file has the number too, the other name goes in with them, as it does in a saved table
+    /// (``ArchivalCounts/tableLabel(of:)``): "Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)" (row L215).
+    /// `nil` for a file with no name, and for a collection, which is never found by another.
+    public var listedName: String? {
+        guard let file, let name = file.name else { return nil }
+        guard let foundBy else { return name }
+        let ending = file.years.map { DecimalClassLabelTable.dated("", $0) } ?? ""
+        guard let years = file.years, name.hasSuffix(ending) else {
+            return String(format: String(localized: "archival.flows.picker.files.alsoNamed %@ %@", defaultValue: "%1$@ (also %2$@)"), name, foundBy)
+        }
+        return String(format: String(localized: "archival.flows.picker.files.alsoNamed.dated %@ %@ %@", defaultValue: "%1$@ (%2$@; also %3$@)"),
+                      String(name.dropLast(ending.count)), DecimalClassLabelTable.inWords(years), foundBy)
     }
 }

@@ -69,6 +69,7 @@ import SwiftUI
 ///   1.4 — 2026-12-31 (row L207; the owner's answers 963, 1058 and 1062): purple, teal and gray; a color that this
 ///          version doesn't know reads as gray, where it read as yellow; and the PDF paints a highlight as the reader's page
 ///          does (`HighlightColor.tint`). What is stored doesn't change
+///   1.5 — 2026-12-31 (row L216): `pageOrder`, for the lists of a document's highlights
 @Model final class DocumentHighlight {
 
     // MARK: - Identity
@@ -141,6 +142,18 @@ import SwiftUI
         self.selectedText = selectedText
         self.renderingVersion = renderingVersion
         self.createdAt = .now
+    }
+}
+
+// MARK: - Order
+
+extension DocumentHighlight {
+
+    /// The order of the page, for a list of one document's highlights (row L216): by where the passage begins. Of two that begin
+    /// at one letter the shorter comes first, and of two over the same words the one that was made first, so that a list doesn't
+    /// change its order from one look to the next.
+    static var pageOrder: [SortDescriptor<DocumentHighlight>] {
+        [SortDescriptor(\.startOffset), SortDescriptor(\.endOffset), SortDescriptor(\.createdAt)]
     }
 }
 

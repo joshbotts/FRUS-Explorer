@@ -59,9 +59,8 @@ public enum DecimalClassLabelRunner {
         ///
         /// So the layer is refused wholesale rather than shipped mislabelling. The class, country
         /// and relations layers are verified and DO ship, which is what makes `611.93` read
-        /// *United States and China*. A future pass that bounds the scan to the subdivision tables
-        /// can turn this back on; until then a suffix simply does not narrow a post-1950 gloss. The headings that
-        /// follow a SECOND country are another matter: ``PairedHeadings`` has them typed from the pages (row L209).
+        /// *United States and China*. The two handbooks' subjects are typed from the pages instead, in ``LaterNames`` (row L215), as the
+        /// headings that follow a SECOND country are in ``PairedHeadings`` (row L209).
         let shipsSubjects: Bool
     }
 
@@ -148,6 +147,13 @@ public enum DecimalClassLabelRunner {
                 for (suffix, gloss) in nestedSubjects(text, ofClass: "8")
                 where subjects["8"]?[suffix] == nil {
                     subjects["8", default: [:]][suffix] = gloss
+                }
+                for slip in Self.subjectSlips {
+                    guard subjects[slip.digit]?[slip.figures] == slip.printed else {
+                        throw GenerationError(description: "\(source.id): `\(slip.digit)**.\(slip.figures)` no longer reads "
+                            + "“\(slip.printed)”, which a correction is for")
+                    }
+                    subjects[slip.digit]?[slip.figures] = slip.reads
                 }
             }
             // The COLUMN SPAN of each claim — how many eras this row holds this code across.
@@ -253,8 +259,8 @@ public enum DecimalClassLabelRunner {
             // `coverage.notShipped` records it with these counts, so nothing about it is silent.
             //
             // #1204 found the floor is sound for a REASON THIS COMMENT DID NOT STATE, and the
-            // difference matters to anyone tempted to lower it. `DecimalClassLabelTable.gloss`
-            // never reads `classes` at all — it needs a governing schedule,
+            // difference matters to anyone tempted to lower it. `DecimalClassLabelTable.file(_:citedIn:)`
+            // never names a file by `classes` — it needs a manual of the file's years,
             // `countryArrangedClasses` and `countries`, and its last line returns a BARE COUNTRY
             // NAME, shaped exactly like a complete gloss. The country table comes from a
             // different, born-digital PDF that parses cleanly for all three eras (200 and 215
@@ -305,9 +311,14 @@ public enum DecimalClassLabelRunner {
                 }
             }
 
+            // The names typed from the later manuals' pages (row L215), and what one of the two that cover 1950–59 has alone.
+            let later = LaterNames.names(for: source.id)
+
             print("[DecimalClassLabels] \(source.id): \(classes.count) classes, "
                 + "\(byCode.count) countries, \(subjectCount) subject suffixes, "
-                + "\(paired.values.reduce(0) { $0 + $1.count }) headings under a second country")
+                + "\(paired.values.reduce(0) { $0 + $1.count }) headings under a second country, "
+                + "\(later.all.subjects.values.reduce(0) { $0 + $1.count }) typed subjects, \(later.all.headings.count) numbers of their own "
+                + "and \(later.all.forms.count) forms, with \(later.editions.count) editions")
             schedules.append(DecimalClassLabels.Schedule(
                 id: source.id, startYear: source.start, endYear: source.end, source: source.title,
                 classes: glossed,
@@ -315,14 +326,15 @@ public enum DecimalClassLabelRunner {
                 relationsClasses: relationsClasses(for: source.id),
                 subjectHeads: subjectHeads(for: source.id),
                 pairClasses: PairedHeadings.classes(for: source.id),
-                pairSubjects: paired,
-                ownHeadings: PairedHeadings.ownHeadings(for: source.id),
+                pairSubjects: paired.merging(later.all.pairSubjects) { $0.merging($1) { $1 } },
+                ownHeadings: PairedHeadings.ownHeadings(for: source.id).merging(later.all.headings) { $1 },
+                forms: later.all.forms, editions: later.editions,
                 countries: byCode,
                 // The claimants the tie-break did not take. Already computed to be logged; now
                 // shipped, so a surface can say a code names more than one place.
                 countryAlternates: Self.alternates(claimants: claimants, vended: byCode,
                                                    alreadySaid: Self.namesAlreadySaid(for: source.id)),
-                subjects: shippableSubjects,
+                subjects: shippableSubjects.merging(later.all.subjects) { $0.merging($1) { $1 } },
                 sources: .init(schedule: source.title, countries: countryTitle)))
         }
 
@@ -367,7 +379,8 @@ public enum DecimalClassLabelRunner {
 
         let table = DecimalClassLabels(
             // 3 since row L209: `pairClasses`, `pairSubjects` and `ownHeadings`, and classes 2 to 4 among the ones arranged by country.
-            schemaVersion: 3,
+            // 4 since row L215: `forms` and `editions`, and a key of `ownHeadings` that ends in a dash or a space.
+            schemaVersion: 4,
             generated: environment["GENERATED_DATE"] ?? Self.today(),
             provenance: "Parsed from NARA's published classification manuals and the 1910–1963 "
                 + "country-number table. The manuals are not redistributed here; every vocabulary "
@@ -380,6 +393,12 @@ public enum DecimalClassLabelRunner {
                 + "country are in `pairSubjects`: `724.3415` is Bolivia (24), Paraguay (34) and "
                 + "Boundary questions (15). `pairClasses` says what the two countries of a class are to "
                 + "each other where they don't stand alike. A few long headings are shortened there. "
+                + "From 1950, `ownHeadings` has the files that aren't arranged by country, such as `320`, the General Assembly. "
+                + "A key there that ends in a dash or a space stands for the number with any initials or name after it. "
+                + "`forms` has the numbers with a country inside, `**` the first and `##` the second: `7**.563##` makes "
+                + "`711.56396` a base of the United States in the Philippines. Two manuals cover 1950–1959, and `editions` has what "
+                + "each has alone. The subjects and names of 1950 to 1963 are typed from the manuals' pages, for the numbers that "
+                + "FRUS cites, and some are shortened or worded from the documents. "
                 + "Otherwise a gloss is the manual's wording "
                 + "and is not unique — `.711` and `.731` are both Laws and regulations, of postal "
                 + "and of cable service — so it supplements the key rather than replacing it.",
@@ -860,6 +879,9 @@ public enum DecimalClassLabelRunner {
         /// What in the source establishes the pairing. Not decoration: D-2 requires every row to
         /// carry its source, and these rows did not come from the parser.
         let evidence: String
+        /// Names the combined table has under the number that no file cited by it is about, so they aren't listed as other places of
+        /// its files (row L214).
+        var notOfItsFiles: Set<String> = []
     }
 
     /// The OTHER places a code files, for every code that files more than one.
@@ -917,7 +939,40 @@ public enum DecimalClassLabelRunner {
     /// name shown was a part of what that manual says, or one it doesn't have, with the same place's numbers in the other
     /// periods. It isn't here where both names are the place's own (*Korea* for `95 Chosen (Korea)`), nor where the corpus
     /// cites none of its numbers. West Germany's, 62a, is in ``corrections``.
+    ///
+    /// **Seven places have two spellings in one row of the combined table** (`Roumania/ Rumania`), and a file's name had both. Each has
+    /// the one that the volumes' own headings of 1910 to 1963 print (row L214, the owner's answer 1103). A search in Flows finds the
+    /// file by the other as well (`DecimalClassLabelTable.inOtherSpellings(_:)`).
     static let mainNames: [MainName] = [
+        MainName(name: "Argentina", numbers: ["1910-1949": "35", "1950-1959": "35", "1960-1963": "35"],
+                 evidence: "`35 Argentine Republic.` (p. 74); `35 Argentina` (p. 1; p. 63). The volumes' headings have Argentina "
+                    + "2,394 times and Argentine Republic twice.",
+                 alreadySaid: ["Argentine Republic/ Argentina"]),
+        MainName(name: "Rumania", numbers: ["1910-1949": "71", "1950-1959": "66", "1960-1963": "66"],
+                 evidence: "`71 Rumania (Roumania).` (p. 80); `66 Rumania (Roumania)` (p. 5; p. 67). The volumes' headings have "
+                    + "Rumania 612 times, Roumania 77 and Romania 52.",
+                 alreadySaid: ["Roumania/ Rumania"]),
+        MainName(name: "Tunisia", numbers: ["1910-1949": "51s", "1950-1959": "72", "1960-1963": "72"],
+                 evidence: "`51s Tunis.` (p. 77); `72 Tunis` (p. 5); `72 Tunisia` (p. 67). The volumes' headings have Tunisia 57 times, "
+                    + "and Tunis for the city.",
+                 alreadySaid: ["Tunis/Tunisia"]),
+        MainName(name: "Baltic Provinces", numbers: ["1910-1949": "60n"],
+                 evidence: "`60n Baltic Providences.` (p. 78, so spelled). The volumes' headings have Baltic Provinces 15 times, all by "
+                    + "1922.",
+                 alreadySaid: ["Baltic Provinces/States"]),
+        MainName(name: "Baltic States", numbers: ["1950-1959": "60a", "1960-1963": "60a"],
+                 evidence: "`60a Baltic States` (p. 5; p. 66), as the volumes from the 1930s on print it.",
+                 alreadySaid: ["Baltic Provinces/States"]),
+        MainName(name: "Kwantung Leased Territory", numbers: ["1910-1949": "94c"],
+                 evidence: "`94c Kwantung Leased Territory.` (p. 81).",
+                 alreadySaid: ["Kwan-tung/ Kwantung Leased Territory"]),
+        MainName(name: "Macao", numbers: ["1910-1949": "53e", "1950-1959": "53e", "1960-1963": "53e"],
+                 evidence: "`53e Macao (Macau).` (p. 77); `53e Macao (Macau)` (p. 4; p. 66).",
+                 alreadySaid: ["Macao/Macau"]),
+        MainName(name: "Tuamotu", numbers: ["1910-1949": "51n", "1950-1959": "51p", "1960-1963": "51p"],
+                 evidence: "`51n Lesser groups. Tuamotu (Tumotu) or Low Archipelago, …` (p. 76), and 51p in the later two (p. 3; p. 65). The "
+                    + "one file cited is on the Tuamotu Islands (851N.014, frus1939v02).",
+                 alreadySaid: ["Tuamotu/Tumoto"]),
         MainName(name: "Palestine", numbers: ["1910-1949": "67n"],
                  evidence: "`67n Palestine.` (p. 80). The combined table adds `Israel 67n 84a 84a Beginning in 1948.`"),
         MainName(name: "Netherlands Indies", numbers: ["1910-1949": "56d"],
@@ -970,10 +1025,12 @@ public enum DecimalClassLabelRunner {
         MainName(name: "Libya", numbers: ["1910-1949": "65c"],
                  evidence: "`65c Libya (Libia). Tripoli, Barca, Msurata, Bengasi, Derna.` (p. 80).",
                  alreadySaid: ["Libia"]),
-        MainName(name: "Tripoli (Libya or Libia)", numbers: ["1950-1959": "73", "1960-1963": "73"],
-                 evidence: "`73 Tripoli (Libya or Libia) Barca, Misurata, …` (p. 5; p. 67). Its brackets stay: *Tripoli* alone "
-                    + "is a city to a reader today.",
-                 alreadySaid: ["Tripoli", "Libya", "Libia"]),
+        // The manuals' own words were the name until row L215. A longer name had them inside it, "Bases in Tripoli (Libya or Libia)", so the
+        // owner gave the country its name from before 1950 (answer 1119, which amends 953). `DecimalClassLabelTable.inOtherSpellings(_:)`
+        // has the other two for a search.
+        MainName(name: "Libya", numbers: ["1950-1959": "73", "1960-1963": "73"],
+                 evidence: "`73 Tripoli (Libya or Libia) Barca, Misurata, …` (p. 5; p. 67).",
+                 alreadySaid: ["Tripoli", "Libia"]),
         MainName(name: "New Caledonia and dependencies", numbers: ["1910-1949": "51l", "1950-1959": "51m", "1960-1963": "51m"],
                  evidence: "`51L New Calendonia and dependencies.` (p. 76, so spelled); `51m New Caledonia and dependencies.` "
                     + "(p. 3; p. 65)."),
@@ -1015,6 +1072,10 @@ public enum DecimalClassLabelRunner {
                  alreadySaid: ["Ryuku Islands"]),
         MainName(name: "Czechoslovakia", numbers: ["1950-1959": "49", "1960-1963": "49"],
                  evidence: "`49 Czechoslovakia` (p. 3; p. 65), as 60f is in the schedule before."),
+        MainName(name: "French Zone of Morocco", numbers: ["1950-1959": "71a"],
+                 evidence: "`71 Morocco`, then `71a French Zone` (p. 5); `Morocco, French Zone 71a` in its list by name. The combined "
+                    + "table has the two words the other way round, which no phrase can take: *Bases in Morocco. French Zone*.",
+                 alreadySaid: ["Morocco. French Zone", "French Zone (Morocco)"]),
         MainName(name: "Netherlands Miscellaneous Islands", numbers: ["1950-1959": "56c", "1960-1963": "56c"],
                  evidence: "`56c Miscellaneous Islands (Riau-Lingga Archipelago, Bangka-Banca; … Bali and Lombok, Netherlands "
                     + "New Guinea or Western New Guinea)` (p. 4; p. 66). The combined table's name for it says whose islands "
@@ -1061,9 +1122,9 @@ public enum DecimalClassLabelRunner {
     /// The names of one schedule's numbers that the shown name says already (``MainName/alreadySaid``).
     ///
     /// - Parameter schedule: The schedule's id.
-    /// - Returns: The names, by lower-cased number.
+    /// - Returns: The names, by lower-cased number, with those that are ``Correction/notOfItsFiles``.
     static func namesAlreadySaid(for schedule: String) -> [String: Set<String>] {
-        mainNames.reduce(into: [:]) { out, place in
+        mainNames.reduce(into: (corrections[schedule] ?? [:]).mapValues(\.notOfItsFiles).filter { !$0.value.isEmpty }) { out, place in
             guard let number = place.numbers[schedule], !place.alreadySaid.isEmpty else { return }
             out[number] = place.alreadySaid
         }
@@ -1214,7 +1275,8 @@ public enum DecimalClassLabelRunner {
                     + "under 51k is Vietnam's from 1960 alone. FRUS cites 312 documents under a number with 51k, each in a chapter on "
                     + "Vietnam or Cambodia, and all but one of 1960 or later (frus1955-57v01 d150, of April 29, 1955). Ten of those files, "
                     + "277 documents, are in volumes that begin before 1960, so this table is asked about them too, and 751K.00, 172 of "
-                    + "them, had no name (counted 2026-12-31; row L209)."),
+                    + "them, had no name (counted 2026-12-31; row L209).",
+                notOfItsFiles: ["Australasia and Oceania"]),
             "91": Correction(
                 name: "India",
                 evidence: "A PART STANDING FOR THE WHOLE. The table files several places under one number and "
@@ -1360,6 +1422,29 @@ public enum DecimalClassLabelRunner {
                 evidence: "The scan splits the first word as `Inte rnational`; the 1950–59 manual's "
                     + "same block reads `International Informational and Educational Relations,`."),
         ],
+    ]
+
+    /// Headings for one country in the 1910–49 manual that a reader of the app can't take as they stand, with what they say (row L215).
+    ///
+    /// The manual is the National Archives' own typing of the Department's, and has slips in it: a word mistyped (*towns* for
+    /// *towers*), *ect*, a heading that breaks off where its subheadings begin (`.111 Residence, trade, travel, …`), and the marks for
+    /// the two countries where the app has put their names. `printed` is what the text gives, and the
+    /// run stops where it gives something else. The numbers are on the manual's pages 43 to 68.
+    static let subjectSlips: [(digit: String, figures: String, printed: String, reads: String)] = [
+        ("6", "00", "Import trade of country", "Import trade"),
+        ("8", "0492", "Requirements of country ** regarding authentication of documents for use therein",
+         "Requirements regarding authentication of documents for use therein"),
+        ("8", "11", "Regulations governing –", "Regulations governing residence, trade, and travel"),
+        ("8", "1243", "Hygiene of schools, ect", "Hygiene of schools"),
+        ("8", "208", "Tender of services to country ** by person, corporations, ect", "Tender of services"),
+        ("8", "2423", "Trench mortars. Bombs. Grenades. Flame throwers, ect", "Trench mortars. Bombs. Grenades. Flame throwers"),
+        ("8", "345", "Naval and coaling stations of country ** in country ††", "Naval and coaling stations"),
+        ("8", "44", "Special mention of citizens or subjects of country ** not", "Special mention of citizens or subjects"),
+        ("8", "46", "Entertainment in country **", "Entertainment"),
+        ("8", "5037", "Commercial agencies for determining and ascertaining financial standing, ect",
+         "Commercial agencies for determining and ascertaining financial standing"),
+        ("8", "7962", "Stations. Landing fields. Mooring towns. Seadromes. Fueling. Fuel stations",
+         "Stations. Landing fields. Mooring towers. Seadromes. Fueling. Fuel stations"),
     ]
 
     /// The `CLASSES OF RECORDS` block read off the PAGE, for a scan whose text layer flattens it.

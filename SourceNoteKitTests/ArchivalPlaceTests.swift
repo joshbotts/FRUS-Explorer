@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Foundation
 import Testing
 @testable import SourceNoteKit
 
@@ -18,6 +19,7 @@ import Testing
 ///   1.0 — 2026-12-28 (row L182, the owner's answer 930)
 ///   1.1 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's jobs
 ///   1.2 — 2026-12-28 (row L182, the owner's answer 965): the shipment an agency's own files are cited in
+///   1.3 — 2026-12-31 (row L214, the owner's answer 1100): a series that a visit's notes name two ways
 @Suite("Where a National Archives note puts its document (row L182)")
 struct ArchivalPlaceTests {
 
@@ -540,6 +542,61 @@ struct PrintedBoxesTests {
     ])
     func anAgencysBox(note: String, number: String, words: String) throws {
         #expect(try Self.boxes(note) == PrintedBoxes(numbers: [number], wordsBefore: words))
+    }
+
+    // MARK: One series under two names (row L214)
+
+    /// How many series a set of notes is, by the rule: each note with the lot the index stores for it.
+    private static func series(_ notes: [(String, String?)]) throws -> Int {
+        let placed = try notes.map { (place: try place($0.0), lot: $0.1) }, one = ArchivalPlace.namedTwoWays(placed)
+        return Set(placed.map { one[$0.place.identity] ?? $0.place.identity }).count
+    }
+
+    /// Each of the ways the 29 numbers' names differ: a word that says nothing, a plural, a misplaced apostrophe, a shortening, the years,
+    /// one more word, the office before the records, and the lot's own number for a name.
+    @Test("Two names of one series under one number are one series", arguments: [
+        [("Source: National Archives, RG 59, Records of the Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 2, D—Chron August 1976.", nil),
+         ("Source: National Archives, RG 59, Records of Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 4, D—Chron, December 1976 and January 1977.", nil)],
+        [("Source: National Archives, RG 59, General Administrative Correspondence Files of the Deputy Under Secretary for Management, 1968–75: Lot 78 D 295, 1973–74 EEO . No classification marking.", "78 D 295"),
+         ("Source: National Archives, RG 59, General Correspondence Files of the Deputy Under Secretary for Management 1968–1975: Lot 78 D 295, Box 1, M Chron September 1974.", "78 D 295")],
+        [("Source: National Archives, RG 306, Director’s Subject Files, 1967–1967, Entry UD WW 108, Box 7, IOP —Research, 1967.", nil),
+         ("Source: National Archives, RG 306, Director Subject’s Files, 1967–1967, Entry UD WW 108, Box 5, Government Agencies—White House—General, 1967.", nil)],
+        [("Source: National Archives, RG 306, DIRCTR Sub Files, 1963–69, Bx 6–29 63–69: Acc: #72A5121, Entry UD WW 257, Box 8, FIELD—Far East (IAF) 1963.", nil),
+         ("Source: National Archives, RG 306, DIRCTR Subj Files, 1963–69, Bx 6–29 63–69: Acc: #72A5121, Entry UD WW 257, Box 8, Field—Far East (IAF) 1963.", nil)],
+        [("Source: National Archives, RG 306, Policy Guidance Files, 1953–1969, Entry UD WW 266, Box 315, Cuba (one 1960) 1962–1965.", nil),
+         ("Source: National Archives, RG 306, Policy Guidance Files: 1953–1969, Entry UD WW 266, Box 315, Berlin (to 1964).", nil)],
+        [("Source: National Archives, RG 59, Office of the Deputy Secretary, Records of Warren Christopher, 1977–1980, Lot 81D113, Box 11, Beagle Channel.", "81D113"),
+         ("Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Box 27, Human Rights—Argentina III.", "81D113")],
+        [("Source: National Archives, RG 84, American Embassy, Panama, Panama Canal Treaty Negotiation Files, Lot 81F1, Box 126, POL 33.3–2/Treaty Negotiations, July–Dec 1976.", "81F1"),
+         ("Source: National Archives, RG 84, American Embassy Panama, Panama Canal Treaty Negotiations, Department of State, Lot 81F1, Box 125, POL 33.3–2/Canal Treaty Negotiations/General, July–Dec 1975.", "81F1"),
+         ("Source: National Archives, RG 84, Lot 81F1, American Embassy, Panama, Panama Canal Treaty Negotiations Files, Box 125, POL 33.3–2/Jurisdiction, 1975.", "81F1")],
+    ] as [[(String, String?)]])
+    func oneSeriesUnderTwoNames(_ notes: [(String, String?)]) throws {
+        #expect(try Self.series(notes) == 1, "\(notes.map(\.0))")
+    }
+
+    /// An office and one of its series, two offices, or a man's papers and the office that kept them: the number says that they're one, and the
+    /// names don't, so a reader would look for each.
+    @Test("Two names with a word of their own each stay two, whatever number they share", arguments: [
+        [("Source: National Archives, RG 59, Muskie Papers, Lot 83D66, Box 2, Memoranda 1980–1981.", "83D66"),
+         ("Source: National Archives, RG 59, Office of the Secretariat Staff, Records of Edmund Muskie, 1980–1981, Lot 83D66, Box 2, Memoranda 1980–1981.", "83D66")],
+        [("Source: National Archives, RG 306, Office of Plans, Subject Files, 1955–1971, Entry UD WW 148, Box 263, Youth Policy.", nil),
+         ("Source: National Archives, RG 306, Subject Files 1955–1971, Acc. #68–J–1415, Entry UD WW 148, Box 261, Replies to CA–4402. Confidential.", nil)],
+        [("Source: National Archives, RG 59, Office of the Executive Secretariat, Official Working Papers of S/P Director Anthony Lake, 1977–January 1981, Lot 82D298, Box 3, S/P - Lake Papers—10/16–31/77.", "82D298"),
+         ("Source: National Archives, RG 59, Office of the Secretariat Staff, Official Working Papers of S/P Director Anthony Lake, 1977–January 1981, Lot 82D298, Box 5, S/P - Lake Papers—3/1–15/79.", "82D298")],
+    ] as [[(String, String?)]])
+    func twoSeriesOfOneNumber(_ notes: [(String, String?)]) throws {
+        #expect(try Self.series(notes) == 2, "\(notes.map(\.0))")
+    }
+
+    /// The same words under another number, or in another record group, are another series'.
+    @Test("Names that say the same stay apart without a number in common")
+    func noNumberInCommon() throws {
+        let robinson = "Source: National Archives, RG 59, Records of the Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5176, Box 2, D—Chron August 1976."
+        let other = "Source: National Archives, RG 59, Records of Deputy Secretary of State Charles W. Robinson, 1976–1977, Entry 5177, Box 4, D—Chron, December 1976 and January 1977."
+        #expect(try Self.series([(robinson, nil), (other, nil)]) == 2)
+        #expect(try Self.series([(robinson, nil), (other.replacingOccurrences(of: "RG 59", with: "RG 84").replacingOccurrences(of: "5177", with: "5176"), nil)]) == 2)
+        #expect(try Self.series([(robinson, nil), (other.replacingOccurrences(of: "5177", with: "5176"), nil)]) == 1, "the control")
     }
 
     @Test("The National Archives' notes, the CIA's and a central file's are read by other rules, or by none", arguments: [

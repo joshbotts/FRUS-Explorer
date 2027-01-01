@@ -37,6 +37,7 @@ import Foundation
 ///         itself, which their saved table begins with, on a device or on a server
 ///   1.8 — 2026-12-31 (row L209, the owner's answer 985): `tableLabel`, how a ranking's tables name a unit, a central file with what
 ///         its number means
+///   1.9 — 2026-12-31 (row L214, the owner's answer 1102): `alsoNames`, what else a file's number names, for "and 1 other"
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -658,61 +659,59 @@ public enum ArchivalCounts {
 
     // MARK: Shared class codes (#1257)
 
-    /// "and 1 other" / "and 21 others" — the link after a gloss whose class code names other
-    /// places too.
+    /// The link under a file whose country's number other places have too: "61 also names Russia", "11F also names 4 other places".
     ///
-    /// It read "and 1 others" for every code with exactly two claimants: 48, 44 and 39 codes in
-    /// the three schedules' `countryAlternates`, each a row on Archives ▸ Classes and in the
-    /// Archival ranking.
-    ///
-    /// - Parameter count: How many other places the code names.
-    /// - Returns: The phrase.
-    public static func andOthers(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "archival.gloss.andOthers.one", defaultValue: "and %@ other"),
-                         many: String(localized: "archival.gloss.andOthers.many", defaultValue: "and %@ others"))
-    }
-
-    /// The link's VoiceOver label: "11f also names 1 other place".
+    /// It stood after the name and said "and 1 other", which read as one more subject once names had a subject at their end: "Cuba —
+    /// Financial conditions and 1 other" (the owner's answer 1102). Three such files in four have one other place, so the line names it.
     ///
     /// - Parameters:
-    ///   - key: The class key the gloss belongs to.
-    ///   - count: How many other places the code names.
-    /// - Returns: The label.
-    public static func andOthersAccessibilityLabel(key: String, count: Int) -> String {
-        String(format: String(localized: "archival.gloss.andOthers.a11y %@ %@",
-                              defaultValue: "%1$@ also names %2$@"),
-               key,
-               CountCopy.phrase(count,
-                                one: String(localized: "archival.gloss.andOthers.a11y.places.one",
-                                            defaultValue: "%@ other place"),
-                                many: String(localized: "archival.gloss.andOthers.a11y.places.many",
-                                             defaultValue: "%@ other places")))
+    ///   - number: The country's number, as the file's prints it.
+    ///   - places: The other places, one or more.
+    /// - Returns: The line.
+    public static func alsoNames(number: String, places: [String]) -> String {
+        guard places.count > 1 else {
+            return String(format: String(localized: "archival.gloss.alsoNames.one %@ %@", defaultValue: "%1$@ also names %2$@"),
+                          number, places.first ?? "")
+        }
+        return String(format: String(localized: "archival.gloss.alsoNames.many %@ %@", defaultValue: "%1$@ also names %2$@ other places"),
+                      number, places.count.formatted())
     }
 
-    /// A gloss as the ranking's CSV writes it: the name alone, or "Panama Canal Zone (and 1
-    /// other)" when the code names other places too — a spreadsheet cannot pop over, so the COUNT
-    /// travels instead of the list.
+    /// ``alsoNames(number:places:)`` for a ranked file, or `nil` for a row whose name is one place's.
+    public static func alsoNames(_ row: ArchivalRankingRow) -> String? {
+        row.glossAlternates.isEmpty ? nil : alsoNames(number: row.countryNumber ?? row.label, places: row.glossAlternates)
+    }
+
+    /// A name as a saved table writes it: alone, or with what else its number names, since a spreadsheet can't open a list: "Union of
+    /// Soviet Socialist Republics — Railway (61 also names Russia)".
     ///
     /// - Parameters:
-    ///   - gloss: The vended name.
-    ///   - alternates: How many other places the code names.
+    ///   - gloss: The name.
+    ///   - others: ``alsoNames(number:places:)``, or `nil`.
     /// - Returns: The cell's reading.
-    public static func exportReading(gloss: String, alternates: Int) -> String {
-        guard alternates > 0 else { return gloss }
-        return String(format: String(localized: "archival.export.andOthers %@ %@",
-                                     defaultValue: "%1$@ (%2$@)"),
-                      gloss, andOthers(alternates))
+    public static func exportReading(gloss: String, others: String?) -> String {
+        guard let others else { return gloss }
+        return String(format: String(localized: "archival.export.alsoNames %@ %@", defaultValue: "%1$@ (%2$@)"), gloss, others)
     }
 
     /// A ranked unit as a table names it, in the chart's own table and in the full list's: a collection by its name, and a central
-    /// file by its number and what that means, "793.94 — China and Japan" (rows L188 and L209, the owner's answer 985).
+    /// file by its number and what that means, "793.94 — China and Japan" (rows L188 and L209, the owner's answer 985). Where the name has
+    /// its years, since another file has the number too, what else the number names goes in with them: "861.00 — Union of Soviet Socialist
+    /// Republics — Political affairs (1910–1949; 61 also names Russia)" (row L215).
     ///
     /// - Parameter row: The ranked row.
     /// - Returns: The cell.
     public static func tableLabel(of row: ArchivalRankingRow) -> String {
         guard let gloss = row.gloss else { return row.label }
-        return "\(row.label) — \(exportReading(gloss: gloss, alternates: row.glossAlternates.count))"
+        var name = gloss, also = alsoNames(row)
+        if let years = row.years, let others = also {
+            let ending = DecimalClassLabelTable.dated("", years)
+            if name.hasSuffix(ending) {
+                name.removeLast(ending.count)
+                also = "\(DecimalClassLabelTable.inWords(years)); \(others)"
+            }
+        }
+        return "\(row.label) — \(exportReading(gloss: name, others: also))"
     }
 }
 

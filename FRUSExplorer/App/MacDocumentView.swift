@@ -113,6 +113,8 @@ import WebKit
 ///          their colors, and a page in the dark as a light one (`DocumentPrinter`)
 ///   2.19 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says that a passage is highlighted, and in what
 ///          color, and the Research rail's button says whether the rail is open
+///   2.20 — 2026-12-31 (row L216; the owner's answers 1100, 1107 and 1108): the rail lists the document's highlights, and a row
+///          of the list goes to its passage. In a narrow window, where the rail lies over the page, it closes for it
 @MainActor
 struct MacDocumentView: View {
 
@@ -163,6 +165,8 @@ struct MacDocumentView: View {
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
+    /// The highlight to go to, the one whose row was chosen in the rail (L216), or `nil`.
+    @State private var revealedHighlight: HighlightReveal? = nil
     /// The highlight clicked last. It's kept once the reader has chosen, so that the card doesn't move as it closes.
     @State private var tappedHighlight: HighlightTap?
     /// Whether the card over ``tappedHighlight`` is up.
@@ -484,7 +488,7 @@ struct MacDocumentView: View {
                     documentColumn(renderModel: renderModel, wide: wide)
                     if panelVisible && wide {
                         Divider()
-                        researchRail(width: 300)
+                        researchRail(width: 300, isOverThePage: false)
                     }
                 }
 
@@ -509,7 +513,7 @@ struct MacDocumentView: View {
                                                            defaultValue: "Close Research rail"))
                                 .padding(8)
                             }
-                            researchRail(width: 300)
+                            researchRail(width: 300, isOverThePage: true)
                         }
                         .frame(width: 300)
                         // Opaque so the full-width document underneath doesn't ghost through the
@@ -554,8 +558,12 @@ struct MacDocumentView: View {
 
     /// The Research rail wired to this document's actions. Extracted so the side-by-side and
     /// overlay presentations (C2.3) share one construction; width is applied by the caller.
+    ///
+    /// - Parameters:
+    ///   - width: The rail's width.
+    ///   - isOverThePage: Whether it's the overlay, which closes once a highlight's row is chosen, so that the passage shows.
     @ViewBuilder
-    private func researchRail(width: CGFloat) -> some View {
+    private func researchRail(width: CGFloat, isOverThePage: Bool) -> some View {
         ResearchRailView(
             entry: shown,
             vm: vm,
@@ -566,8 +574,12 @@ struct MacDocumentView: View {
                 // Restore the highlight-linked note path the retired strip carried (C1b review F1):
                 // compose a note linked back to the just-created highlight.
                 openNoteComposer(linkedHighlightId: highlightId)
-                highlightCoordinator.pendingHighlightLink = nil
+                if highlightCoordinator.pendingHighlightLink == highlightId { highlightCoordinator.pendingHighlightLink = nil }
             },
+            onGoToHighlight: { highlight in
+                if goToHighlight(highlight), isOverThePage { withAnimation(.easeInOut(duration: 0.2)) { panelVisible = false } }
+            },
+            onReviewChanges: { showReviewChanges = true },
             onClassificationChanged: {
                 // #279 / W-4: the body's shape, the badge and the title follow the document's type. L173: drawn again
                 // where it is, since `load` does nothing for a document already on screen.
@@ -577,6 +589,20 @@ struct MacDocumentView: View {
                 }
             })
             .frame(width: width)
+    }
+
+    /// Goes to a highlight's passage, once its row in the rail is chosen (L216; the owner's answer 1108). Where the page has no
+    /// such passage, since an update made the document shorter, the review opens, which can find the passage's words elsewhere
+    /// or take the highlight off.
+    ///
+    /// - Returns: Whether the page has the passage.
+    private func goToHighlight(_ highlight: DocumentHighlight) -> Bool {
+        if let model = vm.renderModel, !HighlightReview.isOnThePage(highlight, of: model) {
+            showReviewChanges = true
+            return false
+        }
+        revealedHighlight = HighlightReveal(id: highlight.id)
+        return true
     }
 
     /// The document column — identity header, web-view body (with the floating selection-bar
@@ -604,6 +630,7 @@ struct MacDocumentView: View {
                 model: renderModel,
                 footnoteAnchor: revealedFootnoteAnchor,
                 indexEntry: revealedIndexEntry,
+                highlightReveal: revealedHighlight,
                 onPersonTap: { person in
                     vm.selectedPerson = person
                     if let person {

@@ -3963,14 +3963,14 @@ The rail's **On the Map** tile is a menu since L147 (the owner's answer 674). It
 for its maps: §13.9's blocks under *Choosing the view*.
 
 #### Research-rail tile
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1216–1216 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1275–1275 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
 
 On the Map
 
 <!-- END SOURCE: researchRail.tile.semanticMap -->
 
 #### Research-rail tile help
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1217–1218 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1276–1277 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
 
 Show this document on one of the series maps: Meaning, Timeline, or Cross-References
 

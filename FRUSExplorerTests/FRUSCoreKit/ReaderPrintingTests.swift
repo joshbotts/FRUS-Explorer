@@ -23,6 +23,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207; the owner's answer 1084): initial implementation
+///   1.1 — 2026-12-31 (row L216; the owner's answer 1109): the line over a passage that needs review
 @Suite("FRUSCoreKit — what the reader's page prints (L207)")
 struct ReaderPrintingTests {
 
@@ -67,7 +68,7 @@ struct ReaderPrintingTests {
 
     @Test("A mark prints in the color an export has on white paper, and its words in black, at least 4.5:1; and so does the amber of a passage that needs review")
     func theTintsAreTheExports() throws {
-        let rules = Self.marks(lines: false)
+        let rules = Self.marks(lines: false).filter { $0.declarations["background-color"] != nil }
         #expect(rules.map(\.name) == HighlightColor.allCases.map { "frus-\($0.rawValue)" } + ["frus-stale"])
         let tints = HighlightColor.allCases.map(\.tint) + [HighlightTint.needsReview]
         #expect(rules.map(\.declarations) == tints.map { ["background-color": "#\($0.onWhiteHex)"] })
@@ -103,7 +104,16 @@ struct ReaderPrintingTests {
         let lined = Self.marks(lines: true).suffix(from: Self.marks(lines: false).count)
         #expect(lined.map { "::highlight(\($0.name))" } == page.flatMap(\.selectors))
         #expect(lined.map(\.declarations) == page.map(\.declarations))
-        #expect(!page.isEmpty && Self.marks(lines: false).allSatisfy { $0.declarations["text-decoration"] == nil })
+        #expect(!page.isEmpty && Self.marks(lines: false).allSatisfy { $0.declarations["text-underline-offset"] == nil })
+    }
+
+    /// The owner's answer 1109, on paper: the light page's line, since paper always has the light palette.
+    @Test("A passage that needs review prints with the page's line over its words, for every reader", arguments: [false, true])
+    func theLineOverIsThePages(lines: Bool) {
+        let page = Page.rules(in: ReaderPage.reviewLineCSS(appearance: .light))
+        let over = Self.marks(lines: lines).filter { $0.declarations["text-decoration"]?.hasPrefix("overline") == true }
+        #expect(over.map { "::highlight(\($0.name))" } == page.flatMap(\.selectors) && page.count == 1)
+        #expect(over.map(\.declarations) == page.map(\.declarations))
     }
 
     @Test("The script holds its stylesheet whole: nothing in it can end the string it stands in", arguments: [false, true])

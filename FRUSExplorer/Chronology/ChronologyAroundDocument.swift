@@ -61,7 +61,7 @@ enum ChronologyAroundDocument {
     ///
     /// One read of the index's dates (`dateMetadataByDocumentKey`), by the document's key since row L172:
     /// 0.2 ms over a full index on a Mac, where it read every row and took about 20 ms with the index's
-    /// pages in memory, and 270 ms without. It runs on the index's own actor, off the main thread, once for
+    /// pages in memory, and 270 ms without. It runs on an actor of the index's, off the main thread, once for
     /// each document the rail shows.
     ///
     /// - Parameters:

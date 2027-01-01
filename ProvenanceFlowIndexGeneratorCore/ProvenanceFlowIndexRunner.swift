@@ -10,6 +10,7 @@ import Foundation
 import CollectionAuthorityGeneratorCore
 import CrossRefKit
 import CrossRefValidationGeneratorCore
+import FRUSCoreKit
 import GeneratorKit
 import SourceExplorerExportGeneratorCore
 import SourceNoteKit
@@ -25,7 +26,8 @@ import SourceNoteKit
 /// `CollectionUsageIndexGenerator` uses, so the two artifacts agree on what a document belongs
 /// to), and `RefHarvester` + `CrossRefGrammar` for the references (the same two the validator
 /// uses, so an edge here is an edge there). A reference that gives a printed page leads where the
-/// app's index placed it (``CitedPagePlacements``), and nowhere when the app left it on the page.
+/// app's index placed it (``CitedPagePlacements``), and nowhere when the app left it on the page. A central file whose number had two
+/// meanings is two units, by the year each document was filed in (``DocumentFilings``).
 ///
 /// Entirely offline and deterministic.
 ///
@@ -38,10 +40,12 @@ import SourceNoteKit
 ///   1.3 — 2026-12-22 (row L171, the owner's answer 739): a reference to a printed page counts where the app places it
 ///          on a document, read from a full index (`INDEX_DB`, or one the run builds)
 ///   1.4 — 2026-12-30 (row L208, the owner's answers 969 and 1003): the references between a collection and a central file
+///   1.5 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings is two files
+///          (``separateRenumbered(_:labels:filings:volumeYears:)``)
 public enum ProvenanceFlowIndexRunner {
 
-    /// The artifact schema version.
-    public static let schemaVersion = 1
+    /// The artifact schema version: 2 since a class key can end in its years.
+    public static let schemaVersion = 2
 
     /// Reads configuration from the environment and runs the build.
     public static func run() async throws {
@@ -52,6 +56,7 @@ public enum ProvenanceFlowIndexRunner {
             manifestPath: env["MANIFEST"] ?? "FRUSExplorer/Resources/manifest.json",
             collectionAuthorityPath: env["COLLECTION_AUTHORITY"]
                 ?? "FRUSExplorer/Resources/collection-authority.json",
+            decimalLabelsPath: env["DECIMAL_LABELS"] ?? "FRUSExplorer/Resources/decimal-class-labels.json",
             outputPath: env["OUTPUT"] ?? "FRUSExplorer/Resources/provenance-flow-index.json",
             generated: generatorDateStamp(override: env["GENERATED_DATE"]),
             index: indexSource(environment: env))
@@ -68,18 +73,22 @@ public enum ProvenanceFlowIndexRunner {
 
     /// The parameterized build.
     public static func run(volumesDir: URL, manifestPath: String,
-                           collectionAuthorityPath: String, outputPath: String,
+                           collectionAuthorityPath: String, decimalLabelsPath: String, outputPath: String,
                            generated: String, index source: CitedPagePlacements.IndexSource) async throws {
         let authority = try AuthorityLookup(
             indexURL: URL(fileURLWithPath: collectionAuthorityPath))
+        let labels = try DecimalClassLabelTable(contentsOf: URL(fileURLWithPath: decimalLabelsPath))
         let shippable = try shippableVolumeIds(manifestPath: manifestPath)
         let allFiles = try VolumeCorpusEnumerator.volumeFiles(in: volumesDir)
         let files = allFiles.filter { shippable.contains(VolumeCorpusEnumerator.volumeId(for: $0)) }
         guard !files.isEmpty else { throw GeneratorError.noVolumes(volumesDir.path) }
         generatorLog("[ProvenanceFlow] \(files.count) shippable volumes")
 
-        let index = try build(files: files, authority: authority,
-                              pages: try await CitedPagePlacements.load(from: source, files: files), generated: generated)
+        let read = try await CitedPagePlacements.withIndex(from: source, files: files) {
+            (pages: try CitedPagePlacements.read(database: $0), filings: try DocumentFilings.read(database: $0))
+        }
+        let index = try build(files: files, authority: authority, pages: read.pages, labels: labels, filings: read.filings,
+                              volumeYears: try volumeYears(manifestPath: manifestPath), generated: generated)
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -107,6 +116,7 @@ public enum ProvenanceFlowIndexRunner {
         \(index.crossing.toFiles.count) and \(index.crossing.fromFiles.count) pairs over \
         \(index.crossing.collectionIds.count) collections and \(index.crossing.classKeys.count) files, \
         from \(index.crossing.volumes) volumes; \(index.crossing.alsoBetweenCollections) of them are between collections too
+          two files:   \(index.renumbered.count) numbers had two meanings
           output: \(outputPath)
         """)
     }
@@ -114,8 +124,19 @@ public enum ProvenanceFlowIndexRunner {
     // MARK: - The build
 
     /// Scans `files` and aggregates. Pure apart from reading the volume bytes.
+    ///
+    /// - Parameters:
+    ///   - files: The volumes.
+    ///   - authority: What tells a document's collection.
+    ///   - pages: Where the app places each reference to a printed page.
+    ///   - labels: What the Department's manuals say a number means, or `nil`, which leaves each number one file.
+    ///   - filings: When each document was filed.
+    ///   - volumeYears: The years each volume covers.
+    ///   - generated: The day to write.
+    /// - Returns: The index.
     public static func build(files: [URL], authority: AuthorityLookup, pages: CitedPagePlacements,
-                             generated: String) throws -> ProvenanceFlowIndex {
+                             labels: DecimalClassLabelTable? = nil, filings: DocumentFilings = DocumentFilings(),
+                             volumeYears: [String: ClosedRange<Int>] = [:], generated: String) throws -> ProvenanceFlowIndex {
         let parser = SourceNoteParser()
 
         // Pass 1: every document's archival unit, and every volume's document-id inventory.
@@ -139,6 +160,11 @@ public enum ProvenanceFlowIndexRunner {
                 }
             }
         }
+
+        // A number that had two meanings is two files, and each document counts under its own.
+        let renumbered = labels.map {
+            separateRenumbered(&classOf, labels: $0, filings: filings, volumeYears: volumeYears)
+        } ?? [:]
 
         // Pass 2: every reference, resolved to a target document and joined to both units.
         var collectionFlows: [Pair: Int] = [:]
@@ -233,7 +259,8 @@ public enum ProvenanceFlowIndexRunner {
                     joinedReferences: classJoined, sameUnitReferences: classSame,
                     pairCount: classRows.count, unitCount: classKeys.count, volumesBetweenUnits: classVolumes)),
             crossing: crossing(toFiles: toFiles, fromFiles: fromFiles, volumes: crossingVolumes,
-                               alsoBetweenCollections: crossingAlsoBetweenCollections))
+                               alsoBetweenCollections: crossingAlsoBetweenCollections),
+            renumbered: renumbered)
     }
 
     // MARK: - The references

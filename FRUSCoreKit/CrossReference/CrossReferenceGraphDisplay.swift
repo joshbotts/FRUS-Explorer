@@ -13,11 +13,11 @@ import Foundation
 /// The reader-facing gloss for a central-file class on a graph node — **`nil` in this version, and
 /// that is a decision rather than an omission** (#834 / #828).
 ///
-/// `DecimalClassLabelStore.gloss(for:coveringYears:)` needs the coverage span of the material being
+/// `DecimalClassLabelTable.file(_:citedIn:)` needs the coverage span of the material being
 /// labelled, because the classification was RENUMBERED in 1950: class 7 is Political Relations of
 /// States before that date and Internal Political and National Defense Affairs after it, and Iran
-/// moves from 91 to 88. Three schedules ship — 1910-1949, 1950-1959, 1960-1963 — and `gloss`
-/// picks among them BY SPAN. A node here knows its CITING document, not the span of the file it
+/// moves from 91 to 88. Three schedules ship — 1910-1949, 1950-1959, 1960-1963 — and a name
+/// is picked among them BY SPAN. A node here knows its CITING document, not the span of the file it
 /// points at, so no schedule can be selected for it — and #828's standard is that where the
 /// table cannot place something it says NOTHING, because a wrong gloss on an archival citation
 /// is worse than a bare number: the reader cannot tell it is wrong.
