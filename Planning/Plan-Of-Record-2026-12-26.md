@@ -927,6 +927,30 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1898. **What a search by meaning found under a search that found nothing stands** when the phone is turned, and when the reader comes back from a document, where it ran again each time. Another search, or the same one asked for again, runs it.
 
+### L201's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1899. **A document's four sizes are held back together** where its text would pass the app's own, so a heading stays larger than the text under it. None is smaller than *Document Text Size* alone makes it.
+
+1900. **The page's sizes grow by the sizes of iOS's own styles:** the text as *Body*, a heading as *Title 2*, the dateline as *Subheadline*, and the footnotes as *Footnote*. `UIFontMetrics` goes by the height of a line, and a document would have outgrown the lists beside it.
+
+1901. **At the five sizes for accessibility the bar is there whether or not *Edge-Tap Page Turn* is on,** as an iPad's is with its rail open. With the edges gone it's the only way on.
+
+1902. **An iPad's window as narrow as an iPhone gets the same page and the same bar.** A page counts as narrow up to 600 points, on any device. A Mac's window 900 points wide with its rail open has a page of 600, so a footnote's card there is as wide as the page.
+
+1903. **A larger text size is for the screen.** A printed page and every export have the reader's own choice.
+
+1904. **At the sizes for accessibility a footnote's card takes two fifths of the screen at most,** and scrolls, so that the text it belongs to is still there.
+
+1905. **VoiceOver hears of a highlight half a second after it's made,** when the menu has closed, and it interrupts what's being said, as the app's toasts do. A highlight's own color chosen again says nothing.
+
+1906. **A page remembers the letter it landed by** as long as that stands where it landed. Without that, a reader climbed a line in four changes of text size.
+
+1907. **On an iPad the ⓘ at the head of the rail moves 20 points to the left,** so that it and the window's button have 44 points each and share none. It's drawn as that one is, in the plain style, on iPhone and iPad. The ⓘ of every other page stays as it was.
+
+1908. **No control of the app may have another element in its place,** which a test reads from the source on both platforms.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2503,6 +2527,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Pictures it makes stale:** eight of the iPad's in the manual, six of Search and two of the packet, and the 31 that L186 had dated already. *Stale since L200*, in `Docs/screenshots/README.md`, has them, with the store's four frames.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2027-01-01):** `v2` at `f174afe6e` (#2474), merged as `e1fcbe066` from L207's pushed head, `ea90946d6`, which both sides hold, with no conflict. Outside the documents the tree is the tested one.
+- **Merged** as #2475, `6376c0f1f`, a squash onto `f174afe6e` (#2474) at 12:24:14 UTC on 2027-01-01, by the orchestrator, from its head `8790b6a79`, whose tree, `4e6155f1a`, it keeps; auto-merge was off, and it closed #2365, #2388, #2419 and #2420. A passed. GitHub had no machine for B, so it was merged on the Mac's landing set, by answer 648. That set ran at `1c4cca7d9`: 7,234 package tests in 40 targets with none failed, and 11,625 unit tests, of which 11,608 passed, none failed and 17 were skipped, with no new warning. Recorded by L201, at its head.
 
 **L205. A new volume on the Office's own day** (answer 933, "List and announce it"). Medium; shared code.
 - The app reads GitHub's list of files at each launch, and finds a new volume there. No screen shows it. This row lists it from the day the Office gives in the file, and says so in Browse. It changes D-1 of `New-Volume-Release-Plan.md`, decision 849 and answer 557.
@@ -2821,6 +2846,69 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **First, each point is tried with the setting on:** in a simulator where that can tell, and in a short walk of the owner's for what VoiceOver says. A small one that's confirmed is mended here. The rest get an issue each, on the owner's word.
 - **Then the reader's text follows the system's size.** It doesn't today, and stops at 19 points (`FRUSCoreKit/TEI/TextSizePreference.swift:38`). It changes the kit, its pinned pages and both manuals.
 - **Asks the owner:** the walk; and the reader's page at the largest sizes, from pictures, before it's built.
+
+**L201's record, 2027-01-01.** Built on `claude/l201-accessibility` from L207's head (`f1bf83992`), in L185's session and worktree. L200's pushed head `8790b6a79` is in since 12:32 UTC on January 1, 2027, with L207's pushed head and `v2` at `b49bb881c` in it. Three earlier ones came before it: `ce64c30c3` at 01:56 UTC, `b4137d7f1` at 09:09, and `1c4cca7d9` at 11:17. The owner's answers 1090 to 1096, and 1111. Shared code: eight files of `FRUSCoreKit`. No index version, no stored property, no iCloud change, and no bundled file. Part of issue #2428: its highlights' list is L216's, and *Provenance* without color is L217's.
+
+**Tried first, in the app as it was,** on an iPhone 17 under iOS 27.0, with VoiceOver itself where a simulator lets a test hear it:
+
+- **A document's text stopped at 19 points** while the app's own lists grew to 53.
+- **A highlight was made, and VoiceOver said nothing** for eight seconds. It then read the passage like any other.
+- **One row of Research was ten stops,** none of them a button. One read *All Mailboxes*, the name of a symbol. Pressed through the tree, the title did nothing.
+- **The rail's ⓘ** is 14 points across, and iOS widens it by itself to about 44 by 32. A touch 18 points under it opened the tile below, which begins 23 points under its middle. On an iPad a touch 14 points to its left opened *Source Explorer*, from the same tile, in a window of its own, where one at 10 points and one at 18 opened *Document tools*: iOS gives a near miss to one neighbor or another.
+- **A collection's step and its template's card answered no to a press,** on the iPhone and in a small program on the Mac. A touch opened both.
+- ***Collocates* didn't say a word's place,** which it draws.
+- **A wide table took the page 299 points sideways,** at the usual text size, and the text went off with it.
+- **A footnote's card could be out of sight,** which no issue had. With its number on the last line in view, 12 of a memorandum's 13 cards opened wholly below the screen, on an iPhone, and in WebKit on an iPad's and a Mac's page too. And a number near its line's end left its card a column: one was 113 points wide and 808 tall, in a view of 635.
+- **The Mac's three buttons** said by their color alone that they were on. The tree gave *Research rail* and *Facets* no value, beside a *Checklist* that says *Off*.
+
+**One point didn't hold.** *Timeline* and Chronology's chart each have an audio graph, which Swift Charts makes. VoiceOver says "Audio graph available" on the first. Nothing is changed there.
+
+**What it does now:**
+
+- **A document's text grows with the text size set in iOS's Settings,** on iPhone and iPad, on top of *Document Text Size*: at *Medium* from 14 points to 44, and at *Extra Large* to 53. A Mac's own text size reaches only the apps that its Settings list.
+- **At iOS's five sizes for accessibility, on an iPhone held upright,** the page's margins are 16 points, a bar under the text turns the page in place of its edges, and a summary is one line that opens it in the rail.
+- **A table wider than the page slides by itself,** under a title that stays, at every size, on the Mac too.
+- **A footnote's card stays on the screen:** above its number where there's no room below, and as wide as the page on a narrow one.
+- **VoiceOver says** *Highlighted in yellow*, or *Highlighted as Policy, blue*, and *Highlight removed*; a word's place in *Collocates*, with *Copy* as its action; and *On* or *Off* for the Mac's rail and *Facets*.
+- **A document in Research is one button,** with the rest of its menu as VoiceOver's actions. **A collection's steps and templates answer a press.** And the two small buttons at the rail's head have 44 points each.
+- **A page that's drawn again keeps the reader's line,** whatever changed: iOS's text size, the app's own, the width, or the dark. It went to the document's top.
+
+**Checked:**
+
+- **Before any build,** in WebKit on the Mac, with the page as the kit writes it: 13 footnotes at three places on the screen, at five sizes and three widths, none off the screen or over its own number; a footnote inside a table that has been slid; and the reader's line through seven sizes and back, in two documents at two places each, within a point.
+- **The tests' own pages were tried in WebKit too, before the tests had run once:** every card of `LargeTextRenderTests` at three places, six sizes and three screens; the line of `SameDocumentDrawnAgainTests` through its nine sizes; and nine of the planned mistakes. That found one expectation that was wrong, and one mistake that nothing would have caught.
+- **The closed issues and the merged pull requests, by each screen's name** (04:41 UTC on January 1). Nothing that this row undoes: #2006's four mends of Collections stand, its cards' among them, and none of the six places in #2381, which is open, is on a page that it changes. #2137 had the one thing I'd missed, which is under *Found, and left*.
+- **On paper, a boxed table is the table it was.** The Mac's print operation was run on two documents with the box and without it, with L207's printed copy and L212's page breaks: up to 27 pages each, in the light and in the dark, and not a pixel differs.
+- **On an iPhone 17 and an iPhone SE,** the owner's memorandum at five of iOS's sizes: the sizes are the page's, it never slides sideways, the bar turned Document 95 to 96, and the summary's line opened the rail.
+- **On an iPad Pro 13-inch** (iPadOS 27.2), a collection's step and a template's card each answer yes to a press through the tree, where an iPhone's had answered no before. A document in Research was ten elements there too, and a press on its title answered no and opened nothing; it's one now, answers yes, and the document opens (`4c-again`, 08:42 to 09:08 UTC on January 1). The owner's memorandum at five of iOS's sizes: the page never slides sideways, each card is on the screen, and the same letter stays at the top through four changes of size while it's open. The window's button at the rail's head opens the window from 22 points to either side of its middle and below it, where a touch 14 points below it had opened *Source Explorer*. **The ⓘ took none of its 44 points at first:** see *What went wrong*. Now each touch within 18 points of its middle opens *Document tools*, 16 of 16 on the iPad and 10 of 10 on the iPhone 17, and each within 18 of the button beside it opens the document's window, 5 of 5 (`10-phone`, 12:43 to 12:54 UTC).
+- **In the Mac app itself,** hidden (`5-mac`, 03:42 to 03:53 UTC on January 1): the rail's button says *On*, *Off*, and *On* again; a collection's step and a template's card answer yes to a press, and VoiceOver is sent what the card changed; a table of 656 points slides in its box while the page stays; a page that turns dark keeps its line; *Collocates* gives "1, unit"; and *Timeline* and Chronology have their audio graphs. `4c-again` had what was missing (08:39 to 08:42 UTC, and 09:34): the same button in a document's own window; *Checklist*, *Select* and *Facets*, each saying *Off*, *On*, and *Off* again as it's pressed, with the last two in the » menu of a window 1,240 points wide; *Highlighted as Letters, purple* and *Highlight removed*, as VoiceOver is sent them; and a document in Research, which is one button whose press opens it, with *Show Cross-References* as VoiceOver's action. Every window stayed off the display.
+- **466 unit suites that the change can reach,** in an iPhone 17 (`6-app`, 09:24 to 09:34 UTC on January 1, at `58d614328`): 3,949 tests passed of 3,955, and one skipped itself. Three of the five that failed read the helper that I put in the app for the walks, which no build of ours ships. Two were this row's own, and wrong: one counted a new place, and one guessed a height. They're put right in `e95344958`, and passed in `8-faults` with the 72 other tests of their seven suites (12:14 UTC, at `46b5a6593`). Then the 214 that the commits since can reach (`10-phone`, 12:26 to 12:33 UTC, at `46b5a6593`): 1,885 tests passed of 1,889, and one skipped itself. The three that failed read the same helper.
+- **The suites that read the sources, and the kit's own** (`7-check`, 09:07 to 09:20 UTC, on the tree before L200's newest head): 8 failures, and the 4,818 tests of the kit otherwise passed. Seven were waiting in the merge, as tests that L200 and L207 had put right since. One was mine: a place in *Collocates* written as a bare number (`58d614328`).
+- **The branch's own UI suite** (`9-pad`, at `7ab5f5a52`): 3 of 3 on an iPhone 17 and 3 of 3 on an iPhone SE, both under iOS 27.0. **The suite for the rail's two buttons:** 1 of 1 on the iPhone 17 and on the iPad Pro 13-inch (`11-head`, 13:01 and 13:03 UTC, at `a86016f2a`).
+- **On the iPhone 17, the suites that open a document from Research's list, make a highlight, or press a collection's steps and cards** (`10-phone`, 12:33 to 12:43 UTC): 17 passed, and 2 that are an iPad's skipped themselves. The one that listens to VoiceOver from such a row on passed too.
+- **On an iPad Pro 13-inch** (iPadOS 27.2), eleven suites that open a document from Research's list, or read the page, the rail's head, or a collection's steps: in Full Screen Apps 26 passed, 5 skipped, and 1 failed; in Windowed Apps 5 passed and 2 failed. **On an iPad mini** (27.0), 2 of 2. None of the three failures is this row's. One expected the names that L207's dots had before they had subtitles, and is put right (`4e246af08`). Two started on a document's window that another suite had left, with no tabs in it. All three passed in `8-faults`, the two on a fresh app (12:09 to 12:12 UTC).
+- **The Mac's copy of this tree,** hidden (10:18 to 10:22 UTC): the buttons and the announcements, 15 of 15; Research, 10 of 10; and a document of 20 notes, whose cards at the end of a line are the question in `L201-page-3.md`.
+- **Twenty-nine mistakes put back, to see each caught** (`8-faults`, 12:14 to 12:22 UTC, at `46b5a6593`). Twenty went into one build, each asleep until a run named it, and were tried one at a time: 19 failed the tests that are for them. Nine went into the sources' text at once, for the tests that read it: eight were caught. The two others are under *What went wrong*. `11-head` saw both caught, each by the one test that's for it (13:04 UTC, at `a86016f2a`).
+- **The landing set,** at `a86016f2a` over `8790b6a79`, passed the first time (13:05 to 13:47 UTC on January 1): 7,238 package tests in 40 targets with none failed; 11,655 unit tests, of which 11,638 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+- **Not run:** a device, and VoiceOver on one, which `L201-walk.md` has for the owner. And nothing ran under iOS 26, which the app still supports.
+
+**Found, and left:**
+
+- **A footnote's card at the end of a line is still a narrow column on an iPad and a Mac,** and where it doesn't fit above its number either, it runs off the screen: 19 of 412 notes on an iPad Pro with its rail open, and 37 in the Mac's narrowest window. The owner would have it open to the left (answer 1143, 12:47 UTC on January 1). That goes into L217, since this row's landing set was already waiting.
+- **On a Mac no key opens a document in the Research window,** before this row or after it. A list there takes the keyboard as a whole, and Tab reaches no button in its rows, as #2137 found in two other lists. The owner: both of Research's lists get ↑, ↓ and Return, in L217 (answer 1142). At least 15 more of the Mac's lists are the same (`L201-findings.md`, 6), and stay for a later version.
+- **VoiceOver reads Chronology's daily bars in spans of two weeks, with the hour:** "Apr 9, 1961 at 12 AM to Apr 23, 1961 at 12 AM varies between 1 a…". Offered for L217's item 26 (`L201-findings.md`, 4).
+- **Four small buttons of Search** haven't the 44 points that #1918 meant for them (`L201-findings.md`, 7). L217 gives them to them.
+- **The banner over a document that has changed** is cut at iOS's largest text size (`L201-findings.md`, 8). It's one line in L217 (answer 1144).
+- **The cross-reference graph's date range and its list button** are L217's (`L201-findings.md`, 1 and 2).
+- **A very wide table is cut on the Mac's paper,** as it was: 51 tables, in 36 documents, lose words on US Letter (`L201-findings.md`, 5). It's L217's.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1096), on iPhone and iPad: "A document's text grows with the text size you've set in iOS's Settings, up to the largest."
+- **For the owner's device pass:** `L201-walk.md`, five things to listen to, in about six minutes.
+- **Pictures it makes stale:** the six iPad captures with the rail in them, which are stale since L197 already (`Docs/screenshots/README.md`).
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `6376c0f1f` (#2475), merged as `4b6418835` from L200's pushed head, `8790b6a79`, which both sides hold, with no conflict. Outside the documents the tree is the tested one.
 
 **L212. A collection that another device changed, and what prints** (answer 1100, items 1 and 29 to 34). Medium; shared code. By L193's session.
 - **First, a note that another device changed.** L192 found, in a small program with two contexts over one store, that such a change doesn't reach a collection that's open. A save there could then send the older text back over the newer. It's shown in the app before anything is mended, and then asked of a research note, a project's page and an Archives Visit.

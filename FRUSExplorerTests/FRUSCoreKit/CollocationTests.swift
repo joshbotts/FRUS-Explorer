@@ -493,6 +493,8 @@ struct WhatHasNoLineTests {
         let counts = "15× more often here · 3,000 nearby · 20,000 series-wide"
         #expect(CollocationView.spokenNumbers(score, order: .evidence, cutoffCount: 110) == "Score 10,277.3. \(counts)")
         #expect(CollocationView.spokenNumbers(score, order: .effect, cutoffCount: 110) == counts)
+        // Its place first, which the list draws and VoiceOver said nowhere (L201, #2428).
+        #expect(CollocationView.spokenWord(score, rank: 3) == "3, \(score.term)")
         let unpriced = KeynessScore(term: "komar", scopeCount: 6, referenceCount: 0, logLikelihood: 41.2, logRatio: 3)
         #expect(CollocationView.spokenNumbers(unpriced, order: .evidence, cutoffCount: 110)
                 == "Score 41.2. 8.0× more often here · 6 nearby · fewer than 110 series-wide (unpriced)")

@@ -216,6 +216,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///          *Rename* on each; and in a color's list a document's passages in that color come first
 ///   1.17 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
 ///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
+///   1.18 — 2026-12-31 (row L201, #2428): a document's row is a button, with its menu's other items as VoiceOver's actions. It
+///          was up to a dozen texts with a tap on them
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -1008,10 +1010,18 @@ struct ResearchView: View {
             } else {
                 List {
                     ForEach(docs) { entry in
-                        documentRow(entry)
-                            .contentShape(Rectangle())
-                            .onTapGesture { openDocument(entry) }
-                            .contextMenu { contextMenuItems(for: entry) }
+                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is
+                        // (L201, #2428). It was up to a dozen texts with a tap on them. A Mac's Tab reaches no row's button (#2137).
+                        Button { openDocument(entry) } label: {
+                            documentRow(entry)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu { contextMenuItems(for: entry) }
+                        // VoiceOver offers no menu of a row's, so it has the items as the row's actions (#2006), but for the
+                        // one that the button is.
+                        .accessibilityActions { otherRowActions(for: entry) }
                     }
                 }.measuresLastRows()
                 .listStyle(.plain)
@@ -1281,7 +1291,12 @@ struct ResearchView: View {
                 systemImage: "arrow.up.right.square"
             )
         }
+        otherRowActions(for: entry)
+    }
 
+    /// What a row offers besides opening its document: its menu's other items, and VoiceOver's actions on it.
+    @ViewBuilder
+    private func otherRowActions(for entry: ResearchDocumentEntry) -> some View {
         // R-5 P3: the per-document review of what an update changed. Offered on any row with an
         // unreviewed change, whichever sidebar filter is showing — and it is the ONLY route for a
         // vanished document, which no document view can open.

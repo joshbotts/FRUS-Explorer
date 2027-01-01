@@ -111,6 +111,8 @@ import WebKit
 ///          for them, in the bar and in the Document menu; a click on a highlight says its color, moves it to another and takes
 ///          it off (`HighlightCard`), where an alert asked only whether to remove it; and File ▸ Print prints the highlights in
 ///          their colors, and a page in the dark as a light one (`DocumentPrinter`)
+///   2.19 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says that a passage is highlighted, and in what
+///          color, and the Research rail's button says whether the rail is open
 @MainActor
 struct MacDocumentView: View {
 
@@ -904,6 +906,7 @@ struct MacDocumentView: View {
             renderingVersion: renderingVersion
         )
         modelContext.insert(highlight)
+        HighlightAnnouncement.colored(color).post(highlightNames)
         highlightCoordinator.webKitSelectionRange = nil
         highlightCoordinator.pendingHighlightLink = highlight.id
     }
@@ -1580,6 +1583,7 @@ struct MacDocumentWindowView: View {
                              defaultValue: "Research rail (⌘⇧R)"))
                 .accessibilityLabel(String(localized: "researchRail.toggle.a11y",
                                            defaultValue: "Research rail"))
+                .speaksWhetherOn(researchPanelVisible)
                 .accessibilityIdentifier("researchRailToggle")
             }
         }

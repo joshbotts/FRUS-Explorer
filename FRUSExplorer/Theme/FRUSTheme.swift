@@ -155,6 +155,8 @@ struct FeatureInfoItem: Identifiable {
 ///   1.16 — 2026-12-29 (row L188, the owner's answer 947): Flows draws the central files, so its rows say where the years
 ///         before 1945 are, what the unprinted layer alone leaves out, and how a file gets its name
 ///   1.17 — 2026-12-30 (row L194, the owner's answer 1023): Corpus Analytics' has a row on charting the reader's own research
+///   1.18 — 2027-01-01 (row L201, #2428): one that stands close to others can keep the 44 points around it to itself, on
+///         iPhone and iPad (`hasItsOwnRoom`)
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -162,6 +164,9 @@ struct FeatureInfoButton<Footer: View>: View {
     /// callers need not set it; a caller with a more descriptive one-liner (e.g. Corpus Analytics'
     /// "What do the numbers mean? …") passes it to preserve that hover text.
     var helpText: String?
+    /// Whether every touch in the 44 points around the glyph is this button's, on iPhone and iPad, for one that stands close to
+    /// others. It's then drawn in the color it's given, and not in the app's tint.
+    var hasItsOwnRoom: Bool
     /// The titled explanation rows.
     let items: [FeatureInfoItem]
     /// Content appended below the rows — `EmptyView` for the plain info popover.
@@ -169,10 +174,11 @@ struct FeatureInfoButton<Footer: View>: View {
 
     @State private var isPresented = false
 
-    init(heading: String, helpText: String? = nil, items: [FeatureInfoItem],
+    init(heading: String, helpText: String? = nil, hasItsOwnRoom: Bool = false, items: [FeatureInfoItem],
          @ViewBuilder footer: () -> Footer) {
         self.heading = heading
         self.helpText = helpText
+        self.hasItsOwnRoom = hasItsOwnRoom
         self.items = items
         self.footer = footer()
     }
@@ -196,16 +202,35 @@ struct FeatureInfoButton<Footer: View>: View {
     /// ideal height up to `macMaximumHeight` and offers it no more, so the same fallback takes over,
     /// and a short popover still hugs its rows.
     var body: some View {
-        Button {
-            isPresented.toggle()
-        } label: {
-            Image(systemName: "info.circle")
-                .accessibilityLabel(heading)
+        button
+            .help(helpText ?? heading)
+            .popover(isPresented: $isPresented, arrowEdge: .top) {
+                InfoPopoverScrolling { explanation }
+            }
+    }
+
+    /// The button, before its popover.
+    ///
+    /// A button with the plain style takes touches in its label's content shape, and one with the default style takes no notice of
+    /// it: iOS gives a touch near it to whichever control it likes. At the head of the Research rail, 18 points under the glyph,
+    /// that was the tile below (L201, measured in iOS 27.0).
+    @ViewBuilder
+    private var button: some View {
+        #if os(iOS)
+        if hasItsOwnRoom {
+            Button { isPresented.toggle() } label: { glyph.minimumHitTarget() }
+                .buttonStyle(.plain)
+        } else {
+            Button { isPresented.toggle() } label: { glyph }
         }
-        .help(helpText ?? heading)
-        .popover(isPresented: $isPresented, arrowEdge: .top) {
-            InfoPopoverScrolling { explanation }
-        }
+        #else
+        Button { isPresented.toggle() } label: { glyph }
+        #endif
+    }
+
+    private var glyph: some View {
+        Image(systemName: "info.circle")
+            .accessibilityLabel(heading)
     }
 
     /// The heading, the rows and the footer — the popover's whole content.
