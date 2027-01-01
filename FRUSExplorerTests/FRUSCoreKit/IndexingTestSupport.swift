@@ -137,14 +137,13 @@ final class Hold: @unchecked Sendable {
         go.signal()
     }
 
-    /// Returns once something is held.
-    func untilHeld() async {
-        await withCheckedContinuation { goOn in
-            DispatchQueue.global().async { [reached] in
-                reached.wait()
-                goOn.resume()
-            }
+    /// Returns once something is held. Where nothing has come in a minute it says so and returns, so that a test whose question
+    /// never gets there fails, and the suite goes on to the next.
+    func untilHeld(sourceLocation: SourceLocation = #_sourceLocation) async {
+        let came = await withCheckedContinuation { goOn in
+            DispatchQueue.global().async { [reached] in goOn.resume(returning: reached.wait(timeout: .now() + 60) == .success) }
         }
+        if !came { Issue.record("nothing came to be held in a minute", sourceLocation: sourceLocation) }
     }
 }
 
