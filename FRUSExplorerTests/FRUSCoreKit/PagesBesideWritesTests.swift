@@ -252,18 +252,39 @@ struct PagesBesideWritesTests {
 
     // MARK: What a page waits for
 
+    /// The statements that a connection has begun, however each was prepared.
+    private final class BegunStatements: @unchecked Sendable {
+        private let lock = NSLock()
+        private var text = ""
+
+        /// Adds one.
+        func add(_ statement: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            text += statement + "\n"
+        }
+
+        /// All of them, a line after another.
+        var all: String {
+            lock.lock()
+            defer { lock.unlock() }
+            return text
+        }
+    }
+
     /// What `question` reads that a reader of the app can change, or that is made again now and then, by the columns and the tables
-    /// its statements name.
+    /// its statements name. By every statement that its connection begins: a trace keeps the text of those alone that `auxPrepare`
+    /// made, and a read can prepare one by itself, as `archivalNeighborsEmptyState(forVolumeId:documentId:)` does.
     private func whatItReads(_ question: PageQuestion) async throws -> AwaitedWrites.Change {
         // As a search does, whatever its filters are.
         if question.testDescription.hasPrefix("documentKeysMatching(") { return .all }
         // Each reads a document's whole row, for its text or its number alone.
         if question.testDescription.hasPrefix("fetchDocumentBodyText(") || question.testDescription.hasPrefix("documentNumber(") { return .documents }
-        let library = try Library(opensPagesReaders: false), trace = StatementTraceForTesting()
-        await library.pipeline.setStatementTraceForTesting(trace)
+        let library = try Library(opensPagesReaders: false), begun = BegunStatements()
+        await library.pipeline.setStatementTraceForTesting(StatementTraceForTesting { begun.add($0) })
         _ = try await question.ask(library.pipeline)
-        let statements = trace.statements.joined(separator: "\n")
-        try #require(!statements.isEmpty, "it ran nothing that the trace knows of")
+        let statements = begun.all
+        try #require(statements.contains("SELECT"), "it ran nothing that reads: \(statements)")
         let named: [(String, AwaitedWrites.Change)] = [
             ("is_editorial_note", .types), ("note_text", .notes), ("summary_text", .summaries), ("user_tag_ids", .tags),
             ("frus_documents", .text), ("user_content", .text), ("document_subject", .subjects),
