@@ -502,13 +502,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("57bf82782085b8a98e8e708496cef9c581b441f9afb4a0cd35dbd8ea830cb73d", 54_981),
-        "everything.docx": ("3e0aa2840dc5e7a6dec02081dc5de23ea5084bf1fc4d995643b0360be79fbd62", 49_738),
+        "everything.html": ("0ccca40439de96ea4ecbaa82d4e0b36d6ba51a18309a24fe43a567d7e3ecdaae", 55_471),
+        "everything.docx": ("d31f31af06eb6e6768916d0fbee3966679a83dd62952d3d4e55dd0dd09d8f18e", 49_994),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("f82cfe4097af83d952dd636f0f0a2bfdf918599df0dc41ac3b532e6050d3ec8a", 35_846),
+        "plain.html": ("0110055c9947dc52bcfb1af80b4cf4d5fdcca2e2e8f00826a2ba5473828c8050", 36_183),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("0d78fff008fe4ad9b938415802499b96ec3af655593f8c8efe4b29d07c2841b0", 35_144),
+        "preview.html": ("e4ffc7da3fa1c9e9a023faae06a550f48e151e54c30aa3594decb70722de6eef", 35_481),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {
