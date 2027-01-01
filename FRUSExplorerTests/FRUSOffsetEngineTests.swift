@@ -3647,13 +3647,14 @@ struct IndexEntryLandingWebKitTests {
 
 // MARK: - VoiceOverLandingTests
 
-/// Where VoiceOver is once a link has led to a footnote or an index entry (row L217; L216 found it for a highlight). It isn't
-/// where a page is scrolled to, and it goes where the keyboard's focus goes. So with VoiceOver on, the entry takes that as well.
+/// Where VoiceOver is once a link has led to a footnote or an index entry (row L217), or a row of the Research rail to a highlight
+/// (L216). It isn't where a page is scrolled to, and it goes where the keyboard's focus goes. So with VoiceOver on, the entry, or
+/// the paragraph that the highlight begins in, takes that as well.
 /// Nothing here hears it: that was tried on an iPhone and an iPad.
 ///
 /// Version history:
 ///   1.0 — 2027-01-01 (row L217): initial implementation
-@Suite("With VoiceOver on, the footnote or index entry that a link leads to takes the keyboard's focus as well (L217)")
+@Suite("With VoiceOver on, the footnote, index entry or highlight that the page goes to takes the keyboard's focus as well (L217)")
 @MainActor
 struct VoiceOverLandingTests {
 
@@ -3661,6 +3662,7 @@ struct VoiceOverLandingTests {
     enum Landing: String, CaseIterable, Sendable {
         case footnote = "fnote-x-d1fn1"
         case indexEntry = "ix-in50"
+        case highlight = "ix-in60"
     }
 
     /// An index of eighty entries with a footnote after it. What the page is asked to do later, it does once
@@ -3691,6 +3693,13 @@ struct VoiceOverLandingTests {
         case .indexEntry:
             coordinator.pendingIndexEntry = IndexEntryReveal(anchor: "in50", tap: (coordinator.pendingIndexEntry?.tap ?? 0) + 1)
             isThere = await coordinator.revealIndexEntry(on: harness.webView)
+        case .highlight:
+            let words = try #require(try await harness.evaluateString("window.FRUSOffsets.flatText") as String?) as NSString
+            let passage = words.range(of: "Entry 60"), highlight = DocumentHighlight(
+                volumeId: "v1", documentId: "d1", startOffset: passage.location, endOffset: NSMaxRange(passage), renderingVersion: "now")
+            coordinator.pendingHighlights = [highlight]
+            coordinator.pendingHighlightReveal = HighlightReveal(id: highlight.id)
+            isThere = await coordinator.revealHighlight(on: harness.webView)
         }
         try #require(isThere, "the page has no such entry")
     }

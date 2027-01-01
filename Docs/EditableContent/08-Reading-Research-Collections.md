@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 951 blocks · no ⚑ wording issues
+**In this file:** 961 blocks · no ⚑ wording issues
 
 ---
 
@@ -497,140 +497,140 @@ sentence's place in its macOS tooltip and its iOS VoiceOver hint, and the popove
 sentence.
 
 #### The popover's heading
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.toolsInfoHeading | lines: 426–426 | key: researchRail.tools.info.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.toolsInfoHeading | lines: 454–454 | key: researchRail.tools.info.heading | shared: iOS+macOS (single edit point) -->
 
 Document tools
 
 <!-- END SOURCE: researchRail.tools.info.heading -->
 
 #### Cite — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1223–1223 | key: researchRail.tile.cite | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1282–1282 | key: researchRail.tile.cite | shared: iOS+macOS (single edit point) -->
 
 Cite
 
 <!-- END SOURCE: researchRail.tile.cite -->
 
 #### Cite — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1224–1225 | key: researchRail.tile.cite.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.cite | lines: 1283–1284 | key: researchRail.tile.cite.help | shared: iOS+macOS (single edit point) -->
 
 Cite this document — copy a formatted citation or export BibTeX/RIS
 
 <!-- END SOURCE: researchRail.tile.cite.help -->
 
 #### Word Cloud — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1230–1230 | key: researchRail.tile.wordCloud | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1289–1289 | key: researchRail.tile.wordCloud | shared: iOS+macOS (single edit point) -->
 
 Word Cloud
 
 <!-- END SOURCE: researchRail.tile.wordCloud -->
 
 #### Word Cloud — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1231–1232 | key: researchRail.tile.wordCloud.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.wordCloud | lines: 1290–1291 | key: researchRail.tile.wordCloud.help | shared: iOS+macOS (single edit point) -->
 
 Show a word cloud of this document’s most frequent terms
 
 <!-- END SOURCE: researchRail.tile.wordCloud.help -->
 
 #### Sources — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1237–1237 | key: researchRail.tile.sources | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1296–1296 | key: researchRail.tile.sources | shared: iOS+macOS (single edit point) -->
 
 Sources
 
 <!-- END SOURCE: researchRail.tile.sources -->
 
 #### Sources — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1238–1239 | key: researchRail.tile.sources.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.sources | lines: 1297–1298 | key: researchRail.tile.sources.help | shared: iOS+macOS (single edit point) -->
 
 Resolve this document’s source note in the NARA Catalog or RG-59 records
 
 <!-- END SOURCE: researchRail.tile.sources.help -->
 
 #### Graph — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1244–1244 | key: researchRail.tile.graph | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1303–1303 | key: researchRail.tile.graph | shared: iOS+macOS (single edit point) -->
 
 Graph
 
 <!-- END SOURCE: researchRail.tile.graph -->
 
 #### Graph — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1245–1246 | key: researchRail.tile.graph.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.graph | lines: 1304–1305 | key: researchRail.tile.graph.help | shared: iOS+macOS (single edit point) -->
 
 Show this document’s cross-reference graph
 
 <!-- END SOURCE: researchRail.tile.graph.help -->
 
 #### Related — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1251–1251 | key: researchRail.tile.related | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1310–1310 | key: researchRail.tile.related | shared: iOS+macOS (single edit point) -->
 
 Related
 
 <!-- END SOURCE: researchRail.tile.related -->
 
 #### Related — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1252–1253 | key: researchRail.tile.related.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.related | lines: 1311–1312 | key: researchRail.tile.related.help | shared: iOS+macOS (single edit point) -->
 
 Find related documents by archival provenance, cross-references, date, and shared people
 
 <!-- END SOURCE: researchRail.tile.related.help -->
 
 #### Meanwhile — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1258–1258 | key: researchRail.tile.week | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1317–1317 | key: researchRail.tile.week | shared: iOS+macOS (single edit point) -->
 
 Meanwhile
 
 <!-- END SOURCE: researchRail.tile.week -->
 
 #### Meanwhile — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1259–1260 | key: researchRail.tile.week.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.week | lines: 1318–1319 | key: researchRail.tile.week.help | shared: iOS+macOS (single edit point) -->
 
 Show the documents dated within a week of this one, in Chronology
 
 <!-- END SOURCE: researchRail.tile.week.help -->
 
 #### Meanwhile — why it's dimmed, for a document with no date
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUndated | lines: 1265–1266 | key: researchRail.tile.week.undated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUndated | lines: 1324–1325 | key: researchRail.tile.week.undated | shared: iOS+macOS (single edit point) -->
 
 This document has no date, so there’s no week to show
 
 <!-- END SOURCE: researchRail.tile.week.undated -->
 
 #### Meanwhile — why it's dimmed, for a volume that isn't indexed
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnindexed | lines: 1271–1272 | key: researchRail.tile.week.unindexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnindexed | lines: 1330–1331 | key: researchRail.tile.week.unindexed | shared: iOS+macOS (single edit point) -->
 
 Index this volume to see what else was happening that week
 
 <!-- END SOURCE: researchRail.tile.week.unindexed -->
 
 #### Meanwhile — why it's dimmed, for a document whose date couldn't be read
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnread | lines: 1278–1279 | key: researchRail.tile.week.unread | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnread | lines: 1337–1338 | key: researchRail.tile.week.unread | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read this document’s date, so there’s no week to show
 
 <!-- END SOURCE: researchRail.tile.week.unread -->
 
 #### Share — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1290–1290 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1349–1349 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
 
 Share
 
 <!-- END SOURCE: researchRail.tile.share -->
 
 #### Share — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1291–1292 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1350–1351 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
 
 Share or export this document
 
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2701–2701 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2724–2724 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2702–2703 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2725–2726 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -669,7 +669,7 @@ Highlight as %@
 
 #### Highlight — the list of all seven colours
 
-<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1109–1109 | key: selectionBar.highlight | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1193–1193 | key: selectionBar.highlight | shared: iOS only -->
 
 Highlight
 
@@ -760,6 +760,98 @@ Highlight removed
 
 <!-- END SOURCE: highlight.said.removed -->
 
+### Research rail — the document's highlights (row L216)
+
+*Your answers 1107 to 1110, the last a “Yes” to every word here. The rail lists a document's highlights between Notes and Tags, each with the color's name, a menu, and a tap that goes to its passage. The section's title, **Highlights**, and **Review…**, **Add Note**, and **Remove Highlight** in the menu are the app's words for these elsewhere, so none has a block here. What VoiceOver says once a highlight changes is in the section before this one.*
+
+#### With no highlights
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.none | lines: 26–27 | key: panel.highlights.empty | shared: iOS+macOS (single edit point) -->
+
+No highlights yet. To make one, select a passage and choose a color.
+
+<!-- END SOURCE: panel.highlights.empty -->
+
+#### Under a passage’s words, where there’s a note on it
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.note | lines: 31–31 | key: panel.highlights.note | shared: iOS+macOS (single edit point) -->
+
+Note
+
+<!-- END SOURCE: panel.highlights.note -->
+
+#### Under a passage’s words, where an update changed the document since
+
+*In the warning color, beside a warning sign. VoiceOver says it too.*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.needsReview | lines: 34–34 | key: panel.highlights.needsReview | shared: iOS+macOS (single edit point) -->
+
+Needs review
+
+<!-- END SOURCE: panel.highlights.needsReview -->
+
+#### After the first ten
+
+*%@ is how many more there are: “+30 more.”*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.more(_:) | lines: 41–41 | key: panel.highlights.more %@ | shared: iOS+macOS (single edit point) -->
+
++%@ more
+
+<!-- END SOURCE: panel.highlights.more %@ -->
+
+#### In a row’s menu, where there’s a note on the passage
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.openNote | lines: 37–37 | key: panel.highlights.openNote | shared: iOS+macOS (single edit point) -->
+
+Open Note
+
+<!-- END SOURCE: panel.highlights.openNote -->
+
+#### A row — what VoiceOver calls it
+
+*The color, as VoiceOver says it, and then the passage’s first words: “Policy, blue. so strange to our form of thought.”*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.spoken(_:_:) | lines: 57–57 | key: panel.highlights.row.a11y %1$@ %2$@ | shared: iOS+macOS (single edit point) -->
+
+%1$@. %2$@
+
+<!-- END SOURCE: panel.highlights.row.a11y %1$@ %2$@ -->
+
+#### A row with a note — what VoiceOver says next
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.spokenState(hasNote:needsReview:) | lines: 62–62 | key: panel.highlights.hasNote.a11y | shared: iOS+macOS (single edit point) -->
+
+Has a note
+
+<!-- END SOURCE: panel.highlights.hasNote.a11y -->
+
+#### What a row does — what VoiceOver says last
+
+<!-- SOURCE: FRUSExplorer/DocumentView/RailHighlights.swift | RailHighlightCopy.goesToThePassage | lines: 48–48 | key: panel.highlights.row.hint | shared: iOS+macOS (single edit point) -->
+
+Goes to the passage
+
+<!-- END SOURCE: panel.highlights.row.hint -->
+
+#### Every section’s header, open — what VoiceOver says after its name
+
+*All six sections of the rail, in the words of the two other screens whose sections fold.*
+
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.openState(_:) | lines: 1081–1081 | key: panel.section.expanded | shared: iOS+macOS (single edit point) -->
+
+Expanded
+
+<!-- END SOURCE: panel.section.expanded -->
+
+#### Every section’s header, folded
+
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.openState(_:) | lines: 1082–1082 | key: panel.section.collapsed | shared: iOS+macOS (single edit point) -->
+
+Collapsed
+
+<!-- END SOURCE: panel.section.collapsed -->
+
 ### Research rail — the classification disagreement (R-5 P3b-5)
 
 The one sentence the rail prints when a reader has reclassified a document. It was never mirrored
@@ -769,28 +861,28 @@ mistag the app went on quoting the old reading — and the Undo beside it put th
 into the index. Both now read FRUS's parse as it stands.
 
 #### When FRUS adopts the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1414–1415 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1473–1474 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
 
 FRUS now tags this the same way, so your correction no longer changes anything. You can restore FRUS’s classification.
 
 <!-- END SOURCE: panel.classification.overrideNowRedundant -->
 
 #### FRUS's own tagging, beside the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1417–1418 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1476–1477 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
 
 FRUS tags this as %@ — reclassified by you.
 
 <!-- END SOURCE: panel.classification.overridden %@ -->
 
 #### The inline noun for an editorial note
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1420–1421 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1479–1480 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
 
 an editorial note
 
 <!-- END SOURCE: panel.classification.note.inline -->
 
 #### The inline noun for a document
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1422–1423 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1481–1482 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
 
 a document
 
@@ -927,7 +1019,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3137–3138 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3160–3161 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -970,7 +1062,7 @@ Stop summarizing
 <!-- END SOURCE: summary.run.stop.a11y -->
 
 #### Under a finished summary that was made in parts
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3209–3210 | key: document.summary.chunked | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3232–3233 | key: document.summary.chunked | shared: iOS only -->
 
 Summarized in parts
 
@@ -980,7 +1072,7 @@ Summarized in parts
 
 *At iOS's text sizes for accessibility the summary over the page is one line, *Summary*, which opens it in the rail (row L201, your answers 1093 and 1095).*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3045–3046 | key: document.summary.openInRail.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3068–3069 | key: document.summary.openInRail.hint | shared: iOS only -->
 
 Opens the summary in the Research rail
 
@@ -5125,14 +5217,14 @@ This figure only counts the volumes in “%@”. *(A paragraph of its own under 
 ### The document reader's person and term popovers
 
 #### This volume was indexed before the app recorded definitio…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 420–421 | key: glossNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 424–425 | key: glossNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded definitions. To add them, re-index the volume in Settings → Volumes & Storage.
 
 <!-- END SOURCE: glossNotFound.detail.v2 -->
 
 #### This volume was indexed before the app recorded details a…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 410–411 | key: personNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 414–415 | key: personNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded details about people. To add them, re-index the volume in Settings → Volumes & Storage.
 
@@ -5298,7 +5390,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2647–2648 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2670–2671 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -5314,7 +5406,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2715–2715 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2738–2738 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -5622,7 +5714,7 @@ out would turn a disclosed limit into a silent inconsistency. Restoring FRUS's c
 its own since L174, and an iPhone's leaves out other windows, which it never has.*
 
 #### The question before a correction, on iPad and the Mac
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1330–1331 | key: classification.override.warning.v3 | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1389–1390 | key: classification.override.warning.v3 | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. Other open windows show the change when you reopen them. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5630,7 +5722,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before a correction, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1333–1334 | key: classification.override.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1392–1393 | key: classification.override.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5638,7 +5730,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPad and the Mac
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1336–1337 | key: classification.restore.warning | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1395–1396 | key: classification.restore.warning | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync. Other open windows show the change when you reopen them.
 
@@ -5646,7 +5738,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1339–1340 | key: classification.restore.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1398–1399 | key: classification.restore.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync.
 
@@ -6357,14 +6449,14 @@ Artifact: drawn from the bundled source-provenance aggregate generated %@. Every
 *Text a reader meets while reading: the missing-volume state, the rail's subject and summary notes, the Related list's pool and off-device captions, the Chronology's footers and its overflow chip's VoiceOver label, the cross-reference graph's banners and help, citation lookup, the notice for a link that only works inside a document, and the line a volume's page in Browse shows when a page link opened it.*
 
 #### This is a “%@” link from inside a FRUS document. It works…
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3938–3939| key: deepLink.inAppOnly %@ -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3941–3942| key: deepLink.inAppOnly %@ -->
 
 This is a “%@” link from inside a FRUS document. It works while reading that document in the app, not on its own.
 
 <!-- END SOURCE: deepLink.inAppOnly %@ -->
 
 #### Alert message — The linked document is in %@, which isn’t downloaded yet.… (macOS)
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 453–454 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 457–458 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
 
 The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.
 
@@ -7182,7 +7274,7 @@ Open Page %@ on history.state.gov
 *A button under the line that says why a page link opened the volume's page (#2107), drawn as a link on the Mac (#2231). It opens the Office of the Historian's page for that printed page, the scan of the page with its documents, in the app's built-in browser. It shows for a volume that isn't downloaded, and for a downloaded volume whose copy prints the page; the site has no page for one the volume doesn't print. `%@` is the page as the link names it.*
 
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1869–1870 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1874–1875 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 
@@ -7190,7 +7282,7 @@ Read mode also enables edge-tap navigation to the previous and next document in 
 
 #### The Research rail’s button, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1894–1894 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1899–1899 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
 
 Research rail
 
@@ -7198,7 +7290,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1581–1582 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1608–1609 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail
 
@@ -7206,7 +7298,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1579–1580 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1606–1607 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail (⌘⇧R)
 
@@ -7214,7 +7306,7 @@ Research rail (⌘⇧R)
 
 #### The button that closes the rail over a narrow window — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 505–506 | key: researchRail.overlay.close.a11y | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 509–510 | key: researchRail.overlay.close.a11y | shared: macOS only -->
 
 Close Research rail
 
@@ -7222,7 +7314,7 @@ Close Research rail
 
 #### The button that closes the rail over a narrow window — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 503–504 | key: researchRail.overlay.close.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 507–508 | key: researchRail.overlay.close.help | shared: macOS only -->
 
 Close Research rail
 
@@ -7230,7 +7322,7 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4731–4732 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4734–4735 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
@@ -7238,7 +7330,7 @@ Show Research Rail
 
 #### The same item while the rail is showing
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4730–4730 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4733–4733 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
 
 Hide Research Rail
 
@@ -7265,14 +7357,14 @@ The app’s catalog doesn’t list this volume. The app can’t confirm it’s p
 
 #### Most distinctive first. (after the subject data's caption)
 <!-- The app shows the subject data's caption (`subjects.caption`, 07-Search-and-Browse.md §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.subjectsAccordion | lines: 551–552 | key: panel.subjects.caveat -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.subjectsAccordion | lines: 579–580 | key: panel.subjects.caveat -->
 
 Most distinctive first.
 
 <!-- END SOURCE: panel.subjects.caveat -->
 
 #### Apple Intelligence is not available on this device, so new…
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.summaryAccordion | lines: 695–696 | key: panel.summary.unavailable | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.summaryAccordion | lines: 723–724 | key: panel.summary.unavailable | shared: iOS only -->
 
 Apple Intelligence is not available on this device, so new summaries cannot be generated. Summaries from your other devices still appear here via iCloud.
 
@@ -7281,7 +7373,7 @@ Apple Intelligence is not available on this device, so new summaries cannot be g
 *L20 (#1920, HCD-5): the sentence above is now said only where the device cannot run Apple Intelligence. Turned off, or with its model not ready yet, the rail says why (below), then its own last sentence, the next block.*
 
 #### Summaries from your other devices still appear here…
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.summaryAccordion | lines: 697–698 | key: panel.summary.unavailable.otherDevices | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ResearchRailView.summaryAccordion | lines: 725–726 | key: panel.summary.unavailable.otherDevices | shared: iOS only -->
 
 Summaries from your other devices still appear here via iCloud.
 

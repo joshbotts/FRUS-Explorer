@@ -313,6 +313,8 @@ enum DocumentSheet: Identifiable {
 ///          as on an iPhone held upright, has narrow margins, and the bar under the text turns it in place of its edges; and
 ///          the summary over it is one line, which opens it in the rail. The summary's heading stands on several lines where
 ///          one can't hold it. VoiceOver says that a passage is highlighted, and in what color (#2428)
+///   3.40 — 2026-12-31 (row L216; the owner's answers 1100, 1107 and 1108): the rail lists the document's highlights, and a row
+///          of the list goes to its passage. A rail that covers the page closes for it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -387,6 +389,8 @@ struct DocumentView: View {
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
+    /// The highlight to go to, the one whose row was chosen in the rail (L216), or `nil`.
+    @State private var revealedHighlight: HighlightReveal? = nil
     /// Selected detent for the cross-reference graph sheet; starts at `.large`
     /// so the graph never opens half-height (Session 161).
     @State private var graphSheetDetent: PresentationDetent = .large
@@ -672,6 +676,7 @@ struct DocumentView: View {
             // its `entry`) picks up the new entry's anchor and drops the previous document's.
             revealedFootnoteAnchor = entry.footnoteAnchor
             revealedIndexEntry = nil
+            revealedHighlight = nil
             // R-5 P2: this document's recorded change, if an update stamped one. Per entry, so a
             // reused view swaps it with the document.
             revision = await DocumentChangeBanner.revision(volumeId: entry.volumeId,
@@ -1949,9 +1954,11 @@ struct DocumentView: View {
             onAddNote: { activeSheet = .noteEditor },
             onEditNote: { note in activeSheet = .editNote(note) },
             onAddNoteToHighlight: { highlightId in
-                pendingHighlightLink = nil
+                if pendingHighlightLink == highlightId { pendingHighlightLink = nil }
                 activeSheet = .noteEditorForHighlight(highlightId)
             },
+            onGoToHighlight: { goToHighlight($0, vm: vm) },
+            onReviewChanges: { activeSheet = .reviewChanges },
             onOpenTool: { tool in openRailTool(tool, vm: vm) },
             opensAtSummary: railOpensAtSummary,
             onClassificationChanged: {
@@ -1971,6 +1978,21 @@ struct DocumentView: View {
         // PD21). The column, drawn by this view, inherits both.
         .environment(appState)
         .modelContext(modelContext)
+    }
+
+    /// Goes to a highlight's passage, once its row in the rail is chosen (L216; the owner's answer 1108). Where the rail is a
+    /// sheet it covers the page, and closes. Where the page has no such passage, since an update made the document shorter, the
+    /// review opens, which can find the passage's words elsewhere or take the highlight off.
+    ///
+    /// The rail opens before the document has loaded, and where its volume isn't on the device. The page goes to the passage
+    /// then once it's here.
+    private func goToHighlight(_ highlight: DocumentHighlight, vm: DocumentViewModel) {
+        if let model = vm.renderModel, !HighlightReview.isOnThePage(highlight, of: model) {
+            activeSheet = .reviewChanges
+            return
+        }
+        revealedHighlight = HighlightReveal(id: highlight.id)
+        if railIsSheet { activeSheet = nil }
     }
 
     /// Fulfils a rail tile/summary tap with `DocumentView`'s existing iOS presentation. Cite and
@@ -2151,6 +2173,7 @@ struct DocumentView: View {
                 model: model,
                 footnoteAnchor: revealedFootnoteAnchor,
                 indexEntry: revealedIndexEntry,
+                highlightReveal: revealedHighlight,
                 onPersonTap: { person in
                     vm.selectedPerson = person
                     if let person {

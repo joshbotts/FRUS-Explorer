@@ -126,7 +126,9 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card that stays on the screen
 ///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export), under a
 ///          title that stays (`tableTitleInViewCSS`). A page whose host adds none is the page it was
-///   1.12 — 2027-01-01 (row L217; the owner's answer 1143): a card in `cardsInViewCSS` keeps its own width, and opens to the left
+///   1.12 — 2026-12-31 (row L216; the owner's answer 1109): one more, a line over the words of a passage that needs review
+///          (`reviewLineCSS(appearance:)`)
+///   1.13 — 2027-01-01 (row L217; the owner's answer 1143): a card in `cardsInViewCSS` keeps its own width, and opens to the left
 ///          of its number where there's no room on the right
 public enum ReaderPage {
 
@@ -921,8 +923,8 @@ public enum ReaderPage {
     /// head, in a `<style>` element, through the `head` of
     /// ``build(model:appearance:textSize:measure:serializer:head:)``.
     ///
-    /// The amber of a passage that needs review has none, as gray has none: the banner over the page says that something
-    /// needs review.
+    /// Gray has none. The amber of a passage that needs review has a line too, over the words and for every reader
+    /// (``reviewLineCSS(appearance:)``).
     public static let highlightLinesCSS = """
     ::highlight(frus-yellow) { text-decoration: underline solid 1.5px; text-underline-offset: 0.12em; }
     ::highlight(frus-green)  { text-decoration: underline dashed 2px; text-underline-offset: 0.12em; }
@@ -931,6 +933,24 @@ public enum ReaderPage {
     ::highlight(frus-purple) { text-decoration: underline double 1.5px; text-underline-offset: 0.12em; }
     ::highlight(frus-teal)   { text-decoration: underline solid 3.5px; text-underline-offset: 0.12em; }
     """
+
+    /// A line over the words of a passage that needs review, since its document has changed (row L216; the owner's answer 1109).
+    /// It's for every reader, whatever they've asked the system for.
+    ///
+    /// The amber behind such a passage is hard to tell by itself. A reader who can't see red has it for green, and to one who
+    /// sees every color it is closer to yellow, on a light page, than any other two of the eight are to each other. The lines in
+    /// ``highlightLinesCSS`` are all under the words, so one over them can only mean this.
+    ///
+    /// The line is in the color that the app draws a warning in (`FRUSTheme.warningText`). Over the amber that reads 3.64 to 1 at
+    /// the least, where a mark needs 3.
+    ///
+    /// No part of ``documentCSS``, as ``highlightLinesCSS`` isn't, and added by a host in the same way. On paper the page's copy
+    /// brings its own (`ReaderPrinting`).
+    ///
+    /// - Parameter appearance: The palette that the page is drawn in.
+    public static func reviewLineCSS(appearance: ReaderAppearance) -> String {
+        "::highlight(frus-stale) { text-decoration: overline solid 2px \(appearance == .dark ? "#FF9230" : "#A84F00"); }"
+    }
 
     // MARK: - What a host may add for large text (L201)
 

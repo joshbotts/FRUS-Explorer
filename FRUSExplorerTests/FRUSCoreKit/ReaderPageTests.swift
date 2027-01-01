@@ -62,6 +62,8 @@ import Crypto
 ///          text colour
 ///   1.11 — 2026-12-31 (row L201): the page's sizes at each of iOS's text sizes, and the style a host adds for them, which
 ///          is a screen's alone. `LargeTextRenderTests`, Xcode's alone, measures the page in WebKit. No head is re-pinned
+///   1.12 — 2026-12-31 (row L216): text inside a highlight is measured on the wash too, where a row of the Research rail lands;
+///          and a passage that needs review has a line over its words
 @Suite("FRUSCoreKit — the reader's page")
 struct ReaderPageTests {
 
@@ -508,6 +510,33 @@ struct ReaderPageTests {
         #expect(abs(lowest - 5.08) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
     }
 
+    /// A row of the Research rail brings the reader to its highlight, and for two seconds the passage stands on the wash that a
+    /// footnote's landing has (`HighlightLanding`, L216). The tint lies over the wash there, and the words over both.
+    @Test("Text inside a highlight keeps 4.5:1 while the passage is washed, as a reader is brought to it")
+    func textInsideAWashedHighlightMeetsAA() throws {
+        var measured = 0
+        var lowest = Double.infinity
+        for appearance in ReaderAppearance.allCases {
+            let variables = Self.variables(appearance)
+            let grounds = try Self.grounds(appearance)
+            let text = try #require(CSSColour(variables["color-highlight-text"] ?? ""))
+            let wash = try #require(CSSColour(variables["color-accent-wash"] ?? ""), "\(appearance): no wash")
+            for rule in Self.highlightRules(in: ReaderPage.documentCSS) {
+                let tint = try #require(CSSColour(rule.declarations["background-color"] ?? ""))
+                for (name, ground) in [("the page", grounds.page), ("an editorial note", grounds.note)] {
+                    let under = tint.over(wash.over(ground))
+                    let ratio = text.over(under).contrast(with: under)
+                    #expect(ratio >= 4.5, "\(appearance): washed text in a \(rule.name) highlight on \(name) is \(String(format: "%.2f", ratio)):1")
+                    lowest = min(lowest, ratio)
+                    measured += 1
+                }
+            }
+        }
+        #expect(measured == 32, "two palettes, eight tints, two grounds")
+        // White on yellow inside an editorial note in the dark again, with less to spare: 4.60.
+        #expect(abs(lowest - 4.60) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
+    }
+
     // MARK: - L207: one tint for a colour everywhere, and a line for a reader who can't go by colour
 
     /// The page writes its own tints, and every export paints with `HighlightColor.tint` (the owner's answer 1062), so the
@@ -541,6 +570,34 @@ struct ReaderPageTests {
                 "thin for yellow, dashed for green, dotted for blue, wavy for pink, double for purple, thick for teal")
         #expect(lines.allSatisfy { Set($0.declarations.keys) == ["text-decoration", "text-underline-offset"] },
                 "a line takes the text's own colour, and the tint and the text's colour stay the page's")
+    }
+
+    /// The owner's answer 1109. A mark that isn't text needs 3:1 (WCAG 1.4.11), and this one stands on the amber.
+    @Test("A passage that needs review has a line over its words, at least 3:1 on the amber, and no colour of the reader's has one there")
+    func aPassageThatNeedsReviewHasALineOverIt() throws {
+        let amber = try #require(CSSColour(
+            Self.declarations(of: "::highlight(frus-stale)", in: ReaderPage.documentCSS)["background-color"] ?? ""))
+        var lowest = Double.infinity
+        for appearance in ReaderAppearance.allCases {
+            let css = ReaderPage.reviewLineCSS(appearance: appearance)
+            let rules = Self.highlightRules(in: css)
+            #expect(rules.map(\.name) == ["frus-stale"] && Self.rules(in: css).count == 1, "a rule is about something else")
+            let declarations = try #require(rules.first?.declarations)
+            #expect(Set(declarations.keys) == ["text-decoration"], "the amber and the words' colour stay the page's")
+            let line = (declarations["text-decoration"] ?? "").split(separator: " ").map(String.init)
+            #expect(line.dropLast() == ["overline", "solid", "2px"], "\(line)")
+            let colour = try #require(CSSColour.hex(line.last ?? ""), "\(appearance): the line has no colour of its own")
+            let grounds = try Self.grounds(appearance)
+            for (name, ground) in [("the page", grounds.page), ("an editorial note", grounds.note)] {
+                let ratio = colour.contrast(with: amber.over(ground))
+                #expect(ratio >= 3, "\(appearance): the line on \(name) is \(String(format: "%.2f", ratio)):1")
+                lowest = min(lowest, ratio)
+            }
+        }
+        // The lowest is the dark palette's, inside an editorial note: 3.64.
+        #expect(abs(lowest - 3.64) < 0.01, "the lowest ratio is \(String(format: "%.2f", lowest))")
+        #expect(Self.highlightRules(in: ReaderPage.highlightLinesCSS)
+            .allSatisfy { $0.declarations["text-decoration"]?.hasPrefix("underline ") == true })
     }
 
     @Test("The lines are no part of the page's stylesheet: a host adds them to its head, and without them the page is what it was")
@@ -616,7 +673,7 @@ struct ReaderPageTests {
 
     @Test("What a host may add is no part of the page's stylesheet, and the reader's boxed tables are the export's")
     func whatAHostMayAddIsNoPartOfThePage() {
-        for added in ["position-try", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type"] {
+        for added in ["position-try", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type", "overline"] {
             #expect(!ReaderPage.documentCSS.contains(added), "\(added): every host's page has it")
         }
         let cards = Self.rules(in: ReaderPage.cardsInViewCSS)
@@ -846,10 +903,12 @@ struct ReaderPageTests {
         let model = try await model()
         for (scheme, appearance) in [(ColorScheme.light, ReaderAppearance.light), (.dark, .dark)] {
             for size in TextSizePreference.allCases {
-                // The app's page has a footnote's card that stays on the screen besides (L201).
+                // The app's page has two styles besides: a footnote's card that stays on the screen (L201), and the line over
+                // a passage that needs review (L216).
+                let added = [ReaderPage.cardsInViewCSS, ReaderPage.reviewLineCSS(appearance: appearance)]
                 #expect(HTMLTemplate.build(model: model, colorScheme: scheme, textSize: size)
                         == ReaderPage.build(model: model, appearance: appearance, textSize: size,
-                                            head: "<style>\n\(ReaderPage.cardsInViewCSS)\n</style>\n"))
+                                            head: added.map { "<style>\n\($0)\n</style>\n" }.joined()))
                 #expect(FRUSTheme.cssVariables(colorScheme: scheme, textSize: size)
                         == ReaderPage.cssVariables(appearance: appearance, textSize: size))
             }
