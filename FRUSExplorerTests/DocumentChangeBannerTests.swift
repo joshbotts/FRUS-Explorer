@@ -151,6 +151,8 @@ struct DocumentChangeBannerTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
         #expect(try String(contentsOf: root.appendingPathComponent("DocumentView/DocumentView.swift"), encoding: .utf8).contains("isShortAtLargeText: railIsSheet)"))
         #expect(try !String(contentsOf: root.appendingPathComponent("App/MacDocumentView.swift"), encoding: .utf8).contains("isShortAtLargeText"))
+        #expect(try String(contentsOf: root.appendingPathComponent("DocumentView/DocumentChangeBanner.swift"), encoding: .utf8).contains("sign.accessibilityLabel(line)"),
+                "VoiceOver has no sentence where the eye has the sign alone")
     }
     #endif
 }

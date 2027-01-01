@@ -1089,6 +1089,8 @@ struct ResearchChosenRowTests {
         let words = try picture.inks(in: CGRect(x: passage.minX + 8, y: passage.minY, width: passage.width - 16, height: passage.height), on: strip)
         #expect(words.count == 1 && words.allSatisfy { DrawnView.same($0, title) }, "the passage is \(words.map(CaptionStyleTests.name)), and the title \(CaptionStyleTests.name(title))")
         #expect(!DrawnView.same(strip, blue), "the passage has no ground of its own on the blue")
+        let edge = try picture.color(at: CGPoint(x: passage.minX + 3, y: passage.midY))
+        #expect(DrawnView.same(edge, 0xFFFFFF), "a blue highlight's bar has no white edge on the blue: \(CaptionStyleTests.name(edge))")
     }
 
     @Test("No line of a document's row has a color that doesn't ask what the row is drawn on")
