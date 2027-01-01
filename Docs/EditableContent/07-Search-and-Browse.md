@@ -884,11 +884,11 @@ Compared with the whole series, no word is used more often near your matches. Th
 
 *The place, then the word: “3, missile.” Its score and its counts follow (row L201, your answer 1095).*
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.spokenWord | lines: 283–283 | key: search.collocation.row.a11y %lld %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.spokenWord | lines: 283–283 | key: search.collocation.row.a11y %@ %@ | shared: iOS+macOS (single edit point) -->
 
-%1$lld, %2$@
+%1$@, %2$@
 
-<!-- END SOURCE: search.collocation.row.a11y %lld %@ -->
+<!-- END SOURCE: search.collocation.row.a11y %@ %@ -->
 
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.bounded | key: search.collocation.caveat.bounded.v3 %@ %@ -->
 

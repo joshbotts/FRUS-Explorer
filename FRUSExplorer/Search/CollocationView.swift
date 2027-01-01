@@ -280,7 +280,7 @@ struct CollocationView: View {
     /// The row's word as VoiceOver reads it, after its place in the list, "3, missile": the number drawn before it was said
     /// nowhere (L201, #2428; the owner's answer 1095). Not private, so that a test can read it.
     static func spokenWord(_ score: KeynessScore, rank: Int) -> String {
-        String(format: String(localized: "search.collocation.row.a11y %lld %@", defaultValue: "%1$lld, %2$@"), Int64(rank), score.term)
+        String(format: String(localized: "search.collocation.row.a11y %@ %@", defaultValue: "%1$@, %2$@"), rank.formatted(), score.term)
     }
 
     /// The row's numbers as VoiceOver reads them after its word (#2372): under *Evidence* the score the list is ordered by, which
