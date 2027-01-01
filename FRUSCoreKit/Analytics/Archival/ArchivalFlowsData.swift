@@ -103,6 +103,7 @@ public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+///   1.1 — 2026-12-31 (row L209, the owner's answer 976): the names a search finds it by, ``searchNames``
 public struct CentralFile: Identifiable, Hashable, Sendable {
     /// The number, as a source note writes it and a pull slip needs it.
     public let key: String
@@ -110,6 +111,9 @@ public struct CentralFile: Identifiable, Hashable, Sendable {
     public let name: String?
     /// The other places the number's country code also names, alphabetically (#1257): Thailand, for `892.00`'s Siam.
     public let otherNames: [String]
+    /// The other names a search finds the file by, which aren't other places: what *FRUS* prints for a World War's file, "European War
+    /// 1939" for `740.0011-EW`, and the two countries of a number whose name has them in other words (row L209).
+    public var searchNames: [String] = []
 
     public var id: String { key }
 
@@ -178,11 +182,13 @@ public struct CentralFileNames: Sendable {
                 ?? subjectNumericLabels?.gloss(for: key, coveringYears: span)
             return CentralFile(key: key, name: name, otherNames: [])
         }
+        let searched = labels?.searchNames(for: key, coveringYears: span) ?? []
         if let name = labels?.gloss(for: key, coveringYears: span) {
-            return CentralFile(key: key, name: name, otherNames: labels?.alternates(for: key, coveringYears: span) ?? [])
+            return CentralFile(key: key, name: name, otherNames: labels?.alternates(for: key, coveringYears: span) ?? [],
+                               searchNames: searched)
         }
         return CentralFile(key: key, name: labels?.agreedGloss(for: key, coveringYears: span),
-                           otherNames: labels?.agreedAlternates(for: key, coveringYears: span) ?? [])
+                           otherNames: labels?.agreedAlternates(for: key, coveringYears: span) ?? [], searchNames: searched)
     }
 }
 
@@ -195,6 +201,7 @@ public struct CentralFileNames: Sendable {
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947), as `CentralFileChoice`
 ///   1.1 — 2026-12-30 (row L208, the owner's answer 1012): a collection too, found by its name, by who holds it, or by its lot's
 ///          number, in the one list for Flows between collections and central files
+///   1.2 — 2026-12-31 (row L209): a file is found by its ``CentralFile/searchNames`` too
 public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
 
     /// What a line is of.
@@ -210,11 +217,13 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
     /// The references it is at an end of, on the layer the list is for.
     public let references: Int
     /// The file's other name that the search matched, where that matches better than its number and its name do: "Thailand",
-    /// for Siam's.
+    /// for Siam's, and "European War 1939", for the Second World War's in Europe.
     public var foundBy: String? = nil
     /// The number, the name and each other name, as a search compares them. A collection's number is its lot's, and its name has
     /// who holds it beside it.
     private let number: String, name: SearchText, others: [SearchText]
+    /// The other names as they are written, in ``others``' order: what *FRUS* prints for a file, then the other places of its number.
+    private let otherNames: [String]
 
     /// The file's number, or the collection's id.
     public var id: String {
@@ -240,7 +249,8 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
         self.references = references
         number = SearchText(file.key).together
         name = SearchText(file.name ?? "")
-        others = file.otherNames.map(SearchText.init)
+        otherNames = file.searchNames + file.otherNames
+        others = otherNames.map(SearchText.init)
     }
 
     /// A collection in the list, the same way.
@@ -253,6 +263,7 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
         self.references = references
         number = SearchText(collection.lotFileNorm ?? "").together
         name = SearchText([collection.name, collection.repositoryName].compactMap(\.self).joined(separator: " "))
+        otherNames = []
         others = []
     }
 
@@ -299,7 +310,7 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
                 var match = choice
                 if !matches(choice.name) {
                     guard let other = choice.others.firstIndex(where: matches) else { return false }
-                    match.foundBy = choice.file?.otherNames[other]
+                    match.foundBy = choice.otherNames[other]
                 }
                 found[group].append(match)
                 return true
@@ -351,6 +362,10 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 
     /// Whether this is the folded remainder rather than one collection.
     public var isRemainder: Bool { foldedCount > 0 }
+
+    /// Who holds the collection, for the line under its label; `nil` where the label ends in it already: "NSC Institutional Files · Nixon
+    /// Library", where another of the diagram's collections has the first name too (row L209, from L208).
+    public var holderUnderLabel: String? { repository.flatMap { label.hasSuffix($0) ? nil : $0 } }
 }
 
 // MARK: - ArchivalFlowsData
@@ -413,6 +428,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///          ``focusedCrossing(onFile:direction:index:authority:names:)``), and the block that folds the rest is named by what it folds
 ///   1.9 — 2026-12-30 (row L208, the owner's answer 1071): a block has its repository's name, where two of them had the keyword
 ///          the authority is built on ("Nixon", "Naval Historical")
+///   1.10 — 2026-12-31 (row L209, from L208): a block whose label has the holder doesn't say it again
+///          (``ArchivalFlowEndpoint/holderUnderLabel``)
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.

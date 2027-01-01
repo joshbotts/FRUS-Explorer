@@ -851,6 +851,38 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1866. **A list of citations asks the index as a search does,** through the app's search service, and what it asks of one volume is one read. So a list doesn't wait while the app groups its people, and no document has the date of one moment and the title of another. Where there is no service, which is where no index is open, there is no list.
 
+### L209's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1867. **What follows a second country is a subject only where all of its figures are a heading's.** `312.52611` is `312.52/611` with its slash lost, so it names Spain and Mexico and stops. By the longest heading that fits, it would have been on cemeteries.
+
+1868. **In the manual's classes on claims and extradition, two countries stand alike where the smaller number comes first and no case's mark follows,** since that's where it files a treaty and letters on the claims of both. A mark, as in `422.11G93`, makes it one country's claim against the other.
+
+1869. **A letter after a second country is the country's only where nothing, a figure or initials follow it.** So `793.94Commission` is Japan's and not Kwantung's, and in claims `11G` is a case of the United States' and not the Virgin Islands'.
+
+1870. **The plain `740.0011` and `740.00111` aren't World War II's.** They hold Locarno, the Four Power Pact and the neutrality of 1936 to 1939, and keep the manual's heading. Every other number under `740.0011` was read by its documents' years.
+
+1871. **A World War's file lists no other places.** "World War I, and 1 other" would have been Austria-Hungary.
+
+1872. **A country printed twice is said once in relations and in trade,** where it's a misprint, and twice in a claim or a protection, which can be a country's own citizens'.
+
+1873. **Where a file's years reach two manuals that agree on both countries and not on the subject, it has both countries.** It had the first alone.
+
+1874. **`51K` is Vietnam in the table for the 1950s too,** though that decade's manual gives it to French Oceania. The number changed hands in 1960, and ten files, with 277 documents, begin in volumes from before that. None of them is about Oceania. The link beside the name still says that the number was Oceania's.
+
+1875. **A search's other names for a file aren't counted as other places,** so "and 1 other" doesn't grow by them.
+
+1876. **The chart's rows are as tall as their type,** measured in the reader's own size, and a name beside the bars takes two lines at most. A saved picture has the names beside the bars at the standard size, whatever the page shows.
+
+1877. **A tap is read by the middle of a name and its bar,** 7.5 points over the bar's own, so that a tap on the top of a name doesn't open the file above it.
+
+1878. **At the five largest text sizes the ranking is a list of buttons,** and each opens what its bar would.
+
+1879. **An older table reads as it did.** The three new lists are optional in the reader, so a host that keeps the older file has the older names, and nothing fails.
+
+1880. **VoiceOver still says "the State Department's decimal classification schedule" of the source label in Source Explorer.** That label stands beside decimal files alone, so it's exact there, and the owner's answer 1082 was about a picture and its tables. The two were one string in the code, and are two now.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1789,6 +1821,53 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Asks the owner:** how a claim's, an extradition's and a protection file's name reads, and the ⓘ's sentence on what the app names.
 - **Shows:** every other file's name as it was, by a dump before and after.
 
+**L209's record, 2027-01-01.** Built on `claude/l209-central-files-names` from L194's head (`05b696a43`), in L187's session and worktree. It took L195's head in twice, `8f3b35119` and then the tested one, `35e7b2193`, with L196's, L193's, L210's and L199's in it. The owner's answers 970, 971, 976, 985, 1051, 1053 to 1057 and 1082. Shared code: nine files of `FRUSCoreKit`, one of them new (`Analytics/DecimalFileNames.swift`). No index version, no stored property and no iCloud change. One bundled file is made again, `decimal-class-labels.json`.
+
+**Shown first:**
+
+- **The reader took a number's second country only where nothing follows it.** `724.3415`, the Chaco dispute's, read "Bolivia". The brief had this of class 7. It was so of trade between two countries too, 745 files with 9,521 documents, and the owner took those in (1055).
+- **Two of the brief's examples were read against the manual, and it says otherwise.** `411.12` is the file of the claims of the United States and Mexico against each other, by the manual's rule for a treaty, and not a claim of Mexico's. `211.65` is an extradition treaty.
+- **The manual of 1950 was revised in 1955,** and renumbered trade. The app reads the first edition for all ten years. A name read from it alone would have been wrong for 1955 to 1959, so a subject in trade is given only where both editions have it.
+
+**What it does now:**
+
+- **2,168 of the 9,158 decimal files that *FRUS* cites read differently, with 51,563 documents, and none loses its name.** A file on two countries has both, with its subject. Protection, claims and extradition say what each country is there. The World Wars' files go by the war.
+- **The ranking of central files shows the names,** over the bars on an iPhone and under the numbers elsewhere, in the picture saved from it and in its table. At the five largest text sizes it's a list, a file to a row.
+- **A picture of that ranking says in one line where its names come from** (answer 1082). It would have taken 75 words, as 1.1.1's does where it counts unprinted pointers. The saved tables name the Department's filing manuals, where they named the decimal schedule alone.
+- **A search in *Flows* finds a file by the name *FRUS* prints for it,** and by either of its countries.
+- **On the Mac, *Classes* gives each filing period its own count and name** (L187's find 17, in 1.1.1 too).
+- **A page of a volume's front matter goes by its numeral** in a document's graph (from L190).
+- **Four small mends from L208:** two lists say when a search finds nothing; a block in *Flows* says who holds it once; and at the largest text sizes the Network's slider and *Your Library*'s keys are whole.
+
+**Checked:**
+
+- **The table:** the base's own code gives the file it ships, byte for byte. The new one is the rule's in all 24 comparisons, and the subject-numeric table over it comes out as it ships.
+- **The suites, while developing:** the source scans (212 tests), the kit's (4,800), both generators' (59 and 92), 170 of the app's tests on a Mac, and 281 suites on an iPhone 17 under iOS 27.0 (2,510 tests). Two tests failed, and the app was right both times. One expected a file to be found by the name that *FRUS* prints, where the manual's own name has the same words; it's mended. The other is an iPad's, run on a Mac by mistake.
+- **Mistakes put in, one at a time:** 22, each caught, 16 in the kit, three in the app on a Mac and three on an iPhone. With a 23rd, five of 20 taps on the chart opened the wrong file, and without it none did.
+- ***Flows* as a reader comes to it:** its UI suite's four tests passed.
+- **The pictures:** 206, all looked at: an iPhone 17, an iPad Pro 13-inch under 27.2 and a hidden Mac copy, and windows of an iPhone SE's size, in the light and in the dark, up to the largest text size. Nothing of the Mac copy was on a display.
+- **The landing set,** on `f44cf092f` over `35e7b2193`, all passing (00:39 to 01:19 UTC on 2027-01-01): `swift test`, 7,220 tests in 843 suites; the unit target on an iPhone 17 under iOS 27.0, 11,557 tests in 1,470 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks.
+
+**Found, and left** (`L209-findings.md`):
+
+- **1955 to 1959 could have a table of its own,** from the revised manual. I haven't read its classes 7 to 9 for changes.
+- **78 numbers have a slash that fell out in print,** and each makes a file of its own. The index could know them, and that's an index version.
+- **Three countries' names have two spellings and a slash,** such as *Argentine Republic/ Argentina*. They're on about 2,400 documents' files now.
+- **"and 1 other" can follow a subject,** though it's about the country: about 1,000 files.
+- **About ten documents of the 1950s have a subject in trade that both editions print,** and that the typed table leaves out.
+- **Counted by *Unprinted pointers*, a file that none of the era's documents comes from has no name:** 1,503 decimal files that the manuals do name, with 2,016 pointers. They're in *All Classes* and none is on the chart. It's so in 1.1.1.
+- **Both manuals still say that a saved figure prints the table's whole method,** which most have not done since row Copy-5.
+- **At the largest text sizes the Network's first controls can't be reached on an iPhone,** and *Your Library*'s second chart draws its counts over each other. Both were so before this row, which gave that chart its bars back. For L202.
+- ***About the Series ▸ Archival Sourcing* may have its key cut at the largest text sizes,** as *Your Library* had. By the code; not seen.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1057): "Central files have fuller names. `724.3415` is *Bolivia and Paraguay — Boundary questions. Composition of differences*, where it was *Bolivia*. The app names the World Wars' files for the war. Claims, extradition, and the protection of citizens have names for the first time. The names are on the ranking's chart too."
+- **For the owner's device pass:** the ranking of central files on the iPhone, a tap on a name, and the same page at the largest text size.
+- **Pictures it makes stale:** one, `ipad/browse-archives.png`, for four of its ten names. No website picture and no App Store frame shows one.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `5b3e01ee9` (#2470), merged from L195's tested head, `35e7b2193`, which both sides hold. Two documents conflicted, the analysis guide and the captures' ledger, and both keep both sides. Then `v2` at `cbdaaeb13` (#2471), two documents. Outside the documents the tree is the tested one, `f44cf092f`.
+
 ### Wave 3: collections
 
 **L191. What a collection prints** (#2373, #2374, #2395, #2396, #2397, #2426). Medium to large; shared code.
@@ -2087,6 +2166,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Pictures it makes stale:** six of the iPad's captures and one of the website's tour, by the words of all 150 pictures, read by machine, and by looking. `Docs/screenshots/README.md` has a section on them. `browse-working-corpora` and `browse-working-corpora-select` have the old words under the list, and so has `working-corpus-combine-question`, behind its question. `browse-corpus-drill` lacks the third item in its bar. `research-history` has the heading *Collections Exported*, and `data-recovery-export` the old words under *Export as JSON*. The tour's `browse.jpg` is cut from the first.
 - **Owed:** the web edition's note, one for both rows, after the merge.
 - **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
+- **Merged** with L199, in #2470 (its line has the facts).
 
 ### Wave 5: the app around them
 
@@ -2315,6 +2395,8 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **`CLAUDE.md`:** one sentence on how a search reads, at the end of *Key Data Flows*' **Search** paragraph, on the owner's answer 1076 ("Add it"). The orchestrator wrote that commit, `c4cc0cd6d`, since the owner's word was given to it.
 - **Owed:** the web edition's note, one for both rows, after the merge.
 - **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
+- **Merged** as #2470, `5b3e01ee9`, a squash onto `35ada8a42` (#2469) at 00:35:11 UTC on 2027-01-01, by the orchestrator, from its head `d008d4e24`, whose tree, `9e2e2896c`, it keeps; auto-merge was off, and it closed #2410. A passed on that head, and B on the push before it, `cf20d6aa9`, in 64 minutes; only documents changed between the two. Its landing set ran at `35e7b2193`. Recorded by L209, at its head.
+- **The analysis guide's second change merged after it,** as #2471, `cbdaaeb13`, a squash onto `5b3e01ee9` (#2470) at 01:48:59 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `a72b8b971`, whose tree, `64ae08548`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Two documents. Recorded by L209, at its head.
 
 **L200. Search's room, and three more on iPhone and iPad** (#2365, #2387, #2388, #2419, #2420). Medium, partly unknown.
 - **Look again first** at #2365: its page has changed in six pull requests since it was seen.

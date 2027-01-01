@@ -713,6 +713,18 @@ Row L195 changes four texts that say how a working corpus is made, the name of H
 - **One thing is made from these:** the tour's `browse.jpg`, cut from `browse-working-corpora`.
 - **No capture shows what's new:** *Save as Working Corpus…* in the menu of a collection, a tag or a saved search, *Export Citations* and its three kinds, or a search opened inside the set it was saved in.
 
+### Stale since L209, and in no list above (2026-12-31)
+
+Row L209 reads a central file's number as the two countries it gives, and names the World Wars' files for the war. One capture shows files with
+what they mean.
+
+- `browse-archives`, in `ipad/` (no. 16): four of the ten files in the frame read anew. *740.00119* is *World War II — Termination of war*, and
+  *740.0011-EW* is *World War II in Europe*, where each was *Europe*; *740.00119-EW* is *World War II in Europe — Termination of war*; and *763.72*
+  is *World War I*, where it was *Austria and Serbia*, *and 1 other*. The order and every count stand, and so does the iOS manual's alt text.
+- **`archival-analytics`, in both folders, stands:** it ranks named collections. The names on the chart are the ranking of central files', which no
+  capture shows.
+- **No capture shows Flows or the Network,** where the other changes are.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

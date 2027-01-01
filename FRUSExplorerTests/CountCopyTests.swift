@@ -1156,7 +1156,7 @@ struct ArchivalOneCountTests {
         #expect(ArchivesAxis.spec(forCategory: "lotFile", usage: usage).accessories == expected)
 
         // The class drill.
-        let row = ArchivesClassAxis.ClassRow(key: "POL 7", gloss: nil, glossAlternates: [], documents: 14,
+        let row = ArchivesClassAxis.ClassRow(eraId: "subject:1964-1973", key: "POL 7", gloss: nil, glossAlternates: [], documents: 14,
                                              volumeIds: ["frus-b", "frus-a", "frus-c"])
         let era = ArchivesClassAxis.FilingEra(id: "subjectNumeric:1964-1973", scheduleId: "1964",
                                               system: .subjectNumeric, span: 1964...1973)

@@ -11335,3 +11335,34 @@ On `claude/agentic-guide-reader-facing`, from `v2` at `5b3e01ee9`, by the sessio
 - **The bottom line is printed on a collection's title page,** so the models take no contractions, as the app's exports take none (D2).
 
 **Not done.** No run has tested the new wording, and no historian has checked the models. `CollectionTests` wasn't run: it opens §15.1a's example, where one string changed, the introduction's, and checks only that there is one.
+
+## Session 2027-01-01 — L209: what a central file on two countries, on a war, or on a claim is called (the owner's answers 970, 971, 976, 985, 1051, 1053 to 1057 and 1082)
+
+Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-names`, from L194's head at `05b696a43`, in L187's session and worktree. Written on December 31 and tested that night. Shared code. One bundled file, made by its own generator. No index version, no stored property, no iCloud change and no National Archives quota.
+
+**What was missing.** The app read the country before the point of a file's number and, where something followed the second country, left that country out. So the Chaco dispute's file was "Bolivia", and both World Wars' went by two of the countries in them. Files on claims, extradition and the protection of citizens showed a number and no name. And the chart that ranks the files showed numbers alone.
+
+**What it did.**
+
+- **`DecimalFileNames.swift`** (FRUSCoreKit) reads a number that gives two countries, with what the two are to each other and the heading after them. It names the wars' files, and knows the names a search finds a file by (`CentralFile.searchNames`).
+- **`decimal-class-labels.json` is schema 3:** `pairSubjects`, `pairClasses` and `ownHeadings` in each schedule. `PairedHeadings.swift`, beside the generator, has the headings typed from the manuals' pages.
+- **`RankingChartLabels.swift`** draws the names, over the bars on an iPhone and under the numbers elsewhere, in rows as tall as their type, and reads a tap by the middle of a name and its bar. At the five largest text sizes the chart is a list of buttons.
+- **`ProvenanceStatement.plateSourceLine(for:)`** has one line for a picture of the central files, and a saved table names the filing manuals.
+- **`ArchivesClassAxis`:** a row's identity holds its filing period. On the Mac two periods' rows of one file had shared one, and with it a count and a name.
+- **`CrossReferenceNodeMetadata.isPage`** and a title for a page of the front matter, "1917, p. IX".
+- **From L208:** two lists that were blank say *No Results*; `ArchivalFlowEndpoint.holderUnderLabel` says a holder once; and the Network's slider and *Your Library*'s keys are whole at the largest text sizes.
+
+**Found.**
+
+- **A rule written in words can be wrong about its own examples.** The brief had `411.12` as a claim of Mexico's, and the manual's page says that a number with the smaller country first is where it files treaties and what concerns both. Each example was read against the manual before any code was written.
+- **The manual of the 1950s is two manuals.** It was revised on January 1, 1955, and trade was renumbered. The app reads the first edition for the whole decade, so a name taken from it alone would have been wrong for half of it.
+- **A model of the rule in another language, run over every file,** gave the same name for all of the 9,158 but four: two misprints that give one country twice, one country's import trade from all others, and one subject.
+- **The chart's own code, drawn on a Mac and asked as a tap asks it,** showed that a name over its bar was read 7.5 points too low. A tap on its top opened the file above. No picture shows that.
+- **A test can be wrong where the app is right.** It expected *Far Eastern Commission* to be the name that a file is found by. The manual's name for it, *Far Eastern Advisory Commission*, has the same three words, so the file is found by its own.
+- **A suite written for the unit target has never run on a Mac.** One of its tests says where an iPad sends a page, and a Mac sends it elsewhere. It failed the first time it ran there.
+- **A hidden copy's driver can hide what it's meant to show.** It scrolled a list to its far left edge, which is under the sidebar, and every picture lost the start of each row.
+- **Once two rows have a third row's branch in them, its squash is a conflict everywhere they touched the same file:** 23 files here. Given the commit that both sides really share (`git merge-tree --merge-base=`), two documents were left, and a comparison of each side's own change proved the rest.
+
+**Records.** The plan: L209's record, its decisions, #2470's Merged line, and a line on #2471, the analysis guide's second change. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
+
+**Not done:** a device, and iOS 26.

@@ -136,6 +136,7 @@ struct NavigationHistoryEntry: Sendable {
 ///          leads each circle back to the center, and no network leaves two circles touching (`settled(_:)`). The graph is laid
 ///          out again once the connection counts are in, since they size its circles. Three columns that would run off the
 ///          canvas give way to the spring layout. A volume the catalog doesn't list has a name
+///   1.14 — 2026-12-31 (row L209, from L190): a page of the front matter has its numeral on the canvas, "p. IX", where it had no label
 @Observable
 @MainActor
 final class CrossReferenceGraphViewModel {
@@ -962,7 +963,7 @@ final class CrossReferenceGraphViewModel {
     /// The entry that opens a node's document, or `nil` for a node with no document to open: one
     /// with no header, and a page node (#1799), whose header is its title and whose id names a page.
     func makeEntry(for nodeKey: String) -> DocumentBrowserEntry? {
-        guard let meta = graph?.nodeMetadata[nodeKey], meta.citedPage == nil,
+        guard let meta = graph?.nodeMetadata[nodeKey], !meta.isPage,
               let header = meta.header else { return nil }
         return DocumentBrowserEntry(
             documentId: meta.documentId,
@@ -1364,6 +1365,10 @@ final class CrossReferenceGraphViewModel {
             // A page the index left on its volume (#1799), named as a document is by its
             // number; the panel's title names the volume too.
             return [String(format: String(localized: "graph.node.page %lld", defaultValue: "p. %lld"), Int64(page))]
+        }
+        if let page = FRUSURLScheme.romanPage(ofAnchor: documentId.lowercased()) {
+            // A page of the front matter, by the numeral the volume prints on it (row L209).
+            return [String(format: String(localized: "graph.node.page.roman %@", defaultValue: "p. %@"), PageLink.romanNumeral(page))]
         }
         if let number = node.metadata?.documentNumber { return numbered(number) }
         if let header = node.metadata?.header?.trimmingCharacters(in: .whitespaces), !header.isEmpty {

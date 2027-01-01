@@ -942,6 +942,47 @@ struct ArchivalFlowsCentralFilesTests {
     }
 }
 
+// MARK: - FlowHolderTests
+
+/// Who holds a collection, under its block's label (row L209, from L208's second find).
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L209): initial implementation
+@Suite("Archival analytics — a flow's block says who holds it once (L209)")
+struct FlowHolderTests {
+
+    @Test("A label that has its holder, since another collection has its name, isn't followed by the holder again")
+    func theHolderIsSaidOnce() {
+        func block(_ id: String, _ name: String, _ holder: String?) -> ArchivalFlowEndpoint {
+            ArchivalFlowEndpoint(id: id, label: name, repository: holder, category: .otherInstitution, count: 1, foldedCount: 0)
+        }
+        let blocks = ArchivalFlowsData.disambiguate([
+            block("a", "NSC Institutional Files", "Nixon Library"), block("b", "NSC Institutional Files", "National Archives"),
+            block("c", "Whitman File", "Eisenhower Library"), block("d", "White House Tapes", nil),
+        ])
+        #expect(blocks.map(\.label) == ["NSC Institutional Files · Nixon Library", "NSC Institutional Files · National Archives",
+                                        "Whitman File", "White House Tapes"])
+        #expect(blocks.map(\.holderUnderLabel) == [nil, nil, "Eisenhower Library", nil])
+        #expect(blocks.map(\.repository) == ["Nixon Library", "National Archives", "Eisenhower Library", nil], "the saved table still has each")
+    }
+
+    @Test("In the series' diagrams between collections, a block's label and its line never say the holder twice")
+    func inTheSeriesDiagrams() throws {
+        let index = try #require(ProvenanceFlowIndexStore.shared), authority = try #require(CollectionAuthorityStore.shared)
+        var saidInLabel = 0, blocks = 0
+        for candidate in ArchivalFlowsData.focusCandidates(index: index, authority: authority).prefix(200) {
+            let data = ArchivalFlowsData.focused(on: candidate.record, direction: .outgoing, index: index, authority: authority)
+            for block in data.endpoints {
+                blocks += 1
+                guard let holder = block.repository else { continue }
+                #expect(!(block.label.hasSuffix(holder) && block.holderUnderLabel != nil), "\(block.label)")
+                saidInLabel += block.holderUnderLabel == nil ? 1 : 0
+            }
+        }
+        #expect(blocks > 1_000 && saidInLabel > 0, "\(saidInLabel) of \(blocks) blocks have the holder in their label")
+    }
+}
+
 // MARK: - ArchivalFlowsCrossingTests
 
 /// The Flows mode's layer between collections and the State Department's central files (row L208, the owner's answers 969,

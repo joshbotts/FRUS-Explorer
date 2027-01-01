@@ -879,7 +879,7 @@ struct ArchivalCollectionsDataTests {
         let sites: [(file: String, key: String, has: [String], lacks: [String])] = [
             ("Theme/FRUSTheme.swift", "archival.info.units.detail.v3",
              ["inside one of the State Department’s central filing systems",
-              "763.72 in the decimal file for the European War",
+              "763.72 in the decimal file for World War I",
               "POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam"],
              ["inside one filing system"]),
             ("Analytics/ArchivalNetworkView.swift", "archival.network.class.caption.v2",

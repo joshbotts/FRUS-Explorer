@@ -81,6 +81,7 @@ import FTS5Store
 ///          doesn't list with those to the later one it does (``listedEditions``)
 ///   1.16 — 2026-12-30 (row L210): a node past the graph's first circle whose row can't be read throws, as one in it does,
 ///          where it was drawn as a document that isn't on the device
+///   1.17 — 2026-12-31 (row L209, from L190): a page of the front matter is titled by its numeral, "1917, p. IX", where it went by its id
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -1671,7 +1672,8 @@ public actor CrossReferenceStore {
         }
         return CrossReferenceNodeMetadata(
             documentId: documentId, volumeId: volumeId, documentNumber: nil,
-            header: page.map { pageTitle(volumeId: volumeId, subseries: volume?.subseries, page: $0) },
+            header: page.map { pageTitle(volumeId: volumeId, subseries: volume?.subseries, page: $0) }
+                ?? romanPageTitle(volumeId: volumeId, subseries: volume?.subseries, documentId: documentId),
             dateline: nil,
             dateISO: span?.lowerBound,
             dateISOMax: span.flatMap { $0.upperBound == $0.lowerBound ? nil : $0.upperBound },
@@ -1704,6 +1706,15 @@ public actor CrossReferenceStore {
     nonisolated static func pageTitle(volumeId: String, subseries: String?, page: Int) -> String {
         String(format: String(localized: "graph.node.pageTitle %@ %lld", defaultValue: "%1$@, p. %2$lld"),
                volumeCitation(volumeId: volumeId, subseries: subseries), Int64(page))
+    }
+
+    /// The title of a page of the front matter, by the numeral the volume prints on it, "1917, p. IX", or `nil` for any other id (row
+    /// L209). Such a page went by its id, `pg_IX`: in a full index 117 references go to 79 of them.
+    nonisolated static func romanPageTitle(volumeId: String, subseries: String?, documentId: String) -> String? {
+        FRUSURLScheme.romanPage(ofAnchor: documentId.lowercased()).map { page in
+            String(format: String(localized: "graph.node.pageTitle.roman %@ %@", defaultValue: "%1$@, p. %2$@"),
+                   volumeCitation(volumeId: volumeId, subseries: subseries), PageLink.romanNumeral(page))
+        }
     }
 
     /// A volume as a footnote names it, "1943, vol. III" or "1952–54, vol. II, pt. 1", where its id

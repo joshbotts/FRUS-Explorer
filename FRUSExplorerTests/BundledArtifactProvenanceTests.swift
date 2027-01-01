@@ -125,7 +125,7 @@ struct BundledArtifactProvenanceTests {
             #expect(!source.label.isEmpty)
             #expect(!source.methodSentence.isEmpty)
             if source.tier == .joined {
-                #expect(source.methodSentence.contains(source.partnerName),
+                #expect(source.methodSentence.contains(source.methodPartnerName),
                         Comment(rawValue: "\(source) is a join and must name what it joined to"))
             }
         }

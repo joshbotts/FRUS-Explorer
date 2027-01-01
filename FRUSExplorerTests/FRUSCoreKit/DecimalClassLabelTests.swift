@@ -581,13 +581,13 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
-        // And 704 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
+        // And 715 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
         // of them are among the chart's twelve, and were bare numbers.
         let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
         #expect(first.count == ArchivalCollectionsData.rowCap)
         #expect(first.contains { $0.id == "795.00" && $0.gloss == "Korea" } && first.contains { $0.id == "893.00" && $0.gloss == "China" },
                 "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
-        #expect(band1.count > 2_700, "\(band1.count): 2,164 are named by one schedule, and 704 by what two agree on")
+        #expect(band1.count > 2_900, "\(band1.count): 2,218 are named by one schedule, and 715 by what two agree on (2,164 and 704 until row L209)")
         #expect(band1.contains { $0.id == "400.116" && $0.gloss == "United States — Export trade" }, "two schedules (row L187)")
         #expect(!band1.contains { $0.id == "868.00" }, "Greece's number until 1949, and Yugoslavia's after")
 
@@ -759,9 +759,9 @@ struct DecimalClassLabelTests {
             `11g` is one island.
             """)
 
-        // The chart is the named exception, and it is not an omission: its Y axis carries the
-        // bare key, the gloss reaches the reader only through VoiceOver, and a popover cannot
-        // hang off a chart mark. So the count goes into the spoken label instead.
+        // The chart is the named exception, and it is not an omission: a popover cannot hang off a
+        // chart mark, nor off the name beside it (row L209). So the count goes into the spoken label
+        // and the chart's own table instead.
         let chart = try String(
             contentsOf: root.appendingPathComponent("Analytics/ArchivalAnalyticsView.swift"),
             encoding: .utf8)
@@ -770,6 +770,20 @@ struct DecimalClassLabelTests {
         #expect(chart.contains("ArchivalCounts.andOthers(row.glossAlternates.count)"))
     }
     #endif
+
+    @Test("A table names a file by its number and what it means, with how many other places the number names")
+    func theTableCell() {
+        func cell(_ gloss: String?, others: [String] = []) -> String {
+            ArchivalCounts.tableLabel(of: ArchivalRankingRow(
+                id: "k", label: "811g.00", name: "811g.00", category: .stateDepartment, value: 9, glossAlternates: others, gloss: gloss))
+        }
+        #expect(cell(nil) == "811g.00")
+        #expect(cell("Virgin Islands (U.S.)") == "811g.00 — Virgin Islands (U.S.)")
+        // A spreadsheet can't open a popover, so the count is written out: without it `11g` is one island.
+        #expect(cell("Virgin Islands (U.S.)", others: ["St. Croix Island", "St. John Island", "St. Thomas Island"])
+                == "811g.00 — Virgin Islands (U.S.) (and 3 others)")
+        #expect(cell("Cuba", others: ["Isle of Pines"]) == "811g.00 — Cuba (and 1 other)")
+    }
 
     #if !SWIFT_PACKAGE // reads the app's views' source
     @Test("The uncapped list and its CSV both carry the gloss")
@@ -780,22 +794,17 @@ struct DecimalClassLabelTests {
                 .appendingPathComponent("FRUSExplorer/Analytics/ArchivalAllUnitsSheet.swift"),
             encoding: .utf8)
         #expect(sheet.contains("if let gloss = row.gloss"))
-        #expect(sheet.contains("[row.label, reading].compactMap { $0 }.joined(separator: \" — \")"), """
-            A spreadsheet of bare decimal numbers is the same problem one layer out from the \
-            screen.
-            """)
-        // And the CSV says when a name is one of several claimants. On screen that disclosure is
-        // a popover, which an export cannot carry — so it is written out as a count, and a reader
-        // who has only the spreadsheet still knows the name is not the whole answer.
-        // The cell's wording is `ArchivalCounts.exportReading` since #1374's review, round 1
-        // ("(and 1 other)" at one, where it wrote "(and 1 others)").
-        #expect(sheet.contains("ArchivalCounts.exportReading("), """
-            The `and N others` link is the ONLY thing telling a reader that `11g` covers three \
-            islands. Dropped from the export, the CSV asserts a single name the screen refuses to.
-            """)
-        #expect(sheet.contains("alternates: row.glossAlternates.count"), """
-            The count must come from the row's OWN alternates. Formatting a constant, or the \
-            popover's list length, would put a number in the cell that no longer describes it.
+        // A spreadsheet of bare decimal numbers is the same problem one layer out from the screen, and one whose name leaves
+        // out the other places is the same assertion the popover is there to stop. One function writes the cell for this table
+        // and for the chart's own (row L209), and `theTableCell` holds its words.
+        #expect(sheet.contains("rowCells: ranking.rows.map { row in") && sheet.contains("[ArchivalCounts.tableLabel(of: row), "))
+        let view = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("FRUSExplorer/Analytics/ArchivalAnalyticsView.swift"),
+            encoding: .utf8)
+        #expect(view.contains("rowCells: ranking.rows.map { [ArchivalCounts.tableLabel(of: $0), "), """
+            The chart shows what each number means, and the table saved from it had the number alone until row L209.
             """)
     }
     #endif
@@ -842,8 +851,9 @@ struct DecimalClassLabelTests {
         // The suffix read as a SECOND country — the relations idiom the guide demonstrates with
         // `611.41: U.S.-U.K. relations`. A naive composer applies it wherever the suffix happens
         // to match a country number, which is how `.48` becomes "British Africa"; the schedule
-        // itself reserves that reading for `relationsClasses` (class 7 alone), but nothing in the
-        // file stops a consumer from taking it, and #1204's report is that one did.
+        // says which classes have a second country (`relationsClasses`, and `pairClasses` since row
+        // L209), but nothing in the file stops a consumer from reading one anywhere, and #1204's
+        // report is that one did.
         if parts.count > 1, let second = countries[parts[1].lowercased()] {
             return "\(className) — \(country) and \(second)"
         }
@@ -872,11 +882,11 @@ struct DecimalClassLabelTests {
     /// The defect is real and reachable from the file alone — then the contract stops it.
     ///
     /// The FIRST expectation is the one that makes this test mean anything. #1204's own wording
-    /// ("composing 411.48 with a 1958 date returns no gloss") is satisfied by the app **today**,
-    /// with no fix: `gloss(for:coveringYears:)` refuses class 4 outright because it is not
-    /// country-arranged under the 1910–49 schedule. A test written that way passes against the
-    /// unfixed artifact and proves nothing. So this drives a hand composer instead — the actual
-    /// failing consumer — and shows the wrong answer exists before showing it gone.
+    /// ("composing 411.48 with a 1958 date returns no gloss") was satisfied by the app with no fix: until row
+    /// L209 `gloss(for:coveringYears:)` refused class 4 of the 1910–49 schedule outright. A test
+    /// written that way passed against the unfixed artifact and proved nothing. So this drives a
+    /// hand composer instead — the actual failing consumer — and shows the wrong answer exists
+    /// before showing it gone.
     ///
     /// ## What the contract means now that three schedules ship
     /// #1204 was written against a one-schedule file, where the contract could only be a date
@@ -934,7 +944,7 @@ struct DecimalClassLabelTests {
         let schedules = try #require(artifact["schedules"] as? [[String: Any]])
         let spans = try #require(coverage["glossableYears"] as? [[String: Any]])
 
-        #expect(artifact["schemaVersion"] as? Int == 2, "the coverage block is schema 2")
+        #expect(artifact["schemaVersion"] as? Int == 3, "the coverage block came with schema 2, and the headings after a second country with 3")
         #expect(coverage["keyOutsideGlossableYears"] as? String == "no-gloss", """
             The verdict is stated in a word so a consumer need not infer it. Changing the \
             spelling silently breaks every consumer branching on it.
@@ -1281,11 +1291,11 @@ struct DecimalClassLabelTests {
         #expect(table.alternates(for: "400.119", coveringYears: 1950...1959).isEmpty)
         #expect(table.alternates(for: "400.009", coveringYears: 1950...1959).isEmpty,
                 "the World's Universe stands beside no name")
-        // A heading with no exporter has no name, and class 4 in the first schedule is Claims, which no country arranges.
+        // A heading with no exporter has no name, and class 4 in the first schedule is Claims (row L209).
         #expect(table.gloss(for: "400", coveringYears: 1950...1959) == nil)
-        #expect(table.gloss(for: "400.11", coveringYears: 1910...1949) == nil)
-        // The rest of class 4 still reads by its importing country.
-        #expect(table.gloss(for: "411.4131", coveringYears: 1950...1959) == "United States")
+        #expect(table.gloss(for: "400.11", coveringYears: 1910...1949) == "The World and United States — Claims")
+        // The rest of class 4 reads by its importing country and the exporting one (row L209).
+        #expect(table.gloss(for: "411.4131", coveringYears: 1950...1959) == "United States and Great Britain")
     }
 
     /// Where a file's volumes reach both later manuals, the ranking of classes and Flows between files say what the two agree on
@@ -1304,7 +1314,7 @@ struct DecimalClassLabelTests {
         #expect(table.agreedAlternates(for: "400.379", coveringYears: both) == ["Isle of Pines"])
         #expect(table.agreedAlternates(for: "400.119", coveringYears: both).isEmpty)
         #expect(table.agreedAlternates(for: "400.009", coveringYears: both).isEmpty)
-        // The manual of 1910 to 1949 has no such heading, so a file whose years reach that one too stays a number.
+        // In the manual of 1910 to 1949 class 4 is claims, so a file whose years reach that one too stays a number.
         #expect(table.agreedGloss(for: "400.119", coveringYears: 1948...1958) == nil)
     }
 

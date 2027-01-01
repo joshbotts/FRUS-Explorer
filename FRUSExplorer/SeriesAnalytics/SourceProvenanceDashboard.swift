@@ -814,4 +814,37 @@ extension View {
         let scale = SourceProvenanceCategory.chartColorScale
         return chartForegroundStyleScale(domain: scale.domain, range: scale.range)
     }
+
+    /// Puts the key of a chart colored by kind of source under the chart at the largest text sizes, one kind to a line, each on as many
+    /// lines as its name needs (row L209, from L208).
+    ///
+    /// Swift Charts gives each entry of a chart's own key one line. At those sizes "Presidential and Other Libraries" is wider than an
+    /// iPhone, and it ran off the page with no mark that it was cut.
+    func provenanceKeyUnderneath() -> some View { modifier(ProvenanceKeyUnderneath()) }
+}
+
+/// See ``SwiftUI/View/provenanceKeyUnderneath()``.
+private struct ProvenanceKeyUnderneath: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                content.chartLegend(.hidden)
+                ForEach(SourceProvenanceCategory.ordered, id: \.self) { category in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        FlowHolderDot(color: category.chartColor)
+                        Text(category.displayName)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                // Each mark of the chart says its kind to VoiceOver.
+                .accessibilityHidden(true)
+            }
+        } else {
+            content
+        }
+    }
 }

@@ -398,12 +398,13 @@ struct ArchivalCopyRulesTests {
     /// the Nixon Library in every list, block, label and saved table here, and "Naval Historical" for the Naval Historical Center.
     @Test("Archival Analytics names a repository in full: its keyword is read only to group, to color and to ask the index")
     func aRepositoryIsNamedInFull() throws {
-        // Each file that reads a `repository`, and how many times. A block of Flows (`endpoint.repository`) has the name already.
+        // Each file that reads a `repository`, and how many times. A block of Flows (`endpoint.repository`) has the name already, and its
+        // view asks `holderUnderLabel` since row L209, which doesn't repeat a name that the block's label has.
         let expected = [
             "../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift": 2,    // the kind of holder, which has a color
             "../FRUSCoreKit/Analytics/Archival/ArchivalLibraryProfile.swift": 2,   // the index's own column, not a record's
             "../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift": 2,        // a block's
-            "Analytics/ArchivalFlowsView.swift": 2,                                // a block's
+            "Analytics/ArchivalFlowsView.swift": 0,
             "Analytics/ArchivalAnalyticsView.swift": 1,                            // the query for a collection's documents
             "../FRUSCoreKit/Analytics/Archival/ArchivalCollectionsData.swift": 0,
             "../FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift": 0,
@@ -422,6 +423,17 @@ struct ArchivalCopyRulesTests {
                 \(file) reads `repository` \(lines.count) times, not \(count). Text a reader sees takes `repositoryName`, and a \
                 list that is searched `isFound(by:)`: \(lines.map { $0.trimmingCharacters(in: .whitespaces) })
                 """)
+        }
+    }
+
+    /// Archival Analytics has three lists to choose from: a collection for the Network, a collection for Flows, and a collection or a
+    /// central file for Flows. The last said so when a search found nothing, and the other two were blank (row L209, from L208).
+    @Test("Each list to choose from says so when a search finds nothing in it")
+    func anEmptiedListSaysSo() throws {
+        for (file, lists) in ["Analytics/ArchivalNetworkView.swift": 1, "Analytics/ArchivalFlowsView.swift": 2] {
+            let source = try Self.source(file)
+            #expect(source.components(separatedBy: ".searchable(text: $searchText,").count - 1 == lists, "\(file)")
+            #expect(source.components(separatedBy: "ContentUnavailableView.search(text: searchText)").count - 1 == lists, "\(file)")
         }
     }
 

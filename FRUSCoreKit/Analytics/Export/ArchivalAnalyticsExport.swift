@@ -94,6 +94,9 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          table of collections no longer calls left out; and `library`'s table of collections says of how many (#2400)
 ///   2.9 — 2026-12-30 (row L208, the owner's answer 1013): a table between collections and central files, which says which of
 ///          the two a document counts under where its note gives both
+///   2.10 — 2026-12-31 (row L209, the owner's answers 985 and 1057): the chart's own table of central files has what each number
+///          means, so it states the filing manuals too; and the line on names says what 00 is, and that a World War's files are
+///          named for the war
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -183,8 +186,8 @@ public enum ArchivalAnalyticsExport {
     ///   - unitsReached: Units the ranking ranks: every unit with a value above zero under the
     ///     weight, before the row cap, less a withheld umbrella (`ArchivalRanking.unitsReached`).
     ///   - bandVolumeCount: Volumes covering the era, within the scope when there is one.
-    ///   - glossesWritten: Whether the table writes a class's gloss beside it — the every-unit sheet's
-    ///     CSV does, the ranking card's does not (see `rankingSources`).
+    ///   - glossesWritten: Whether the table writes what a class means beside its number: the full list's does, and the chart's
+    ///     since row L209 (see `rankingSources`).
     ///   - counted: The count and the day of the file the ranking read under its lens and weight
     ///     (`ArchivalRanking.seriesCount`), which the corpus line names (row L118, answer 260).
     ///   - locale: The locale the counts are grouped in, the reader's own by default (row Copy-1).
@@ -515,7 +518,7 @@ public enum ArchivalAnalyticsExport {
     /// (`BundledArtifactProvenance`'s §1a case), and so is the pointers index's named-collections axis. Two things
     /// join the schedule: the pointers index's CLASS axis, which admits a decimal key only when it composes under the
     /// schedule (`external-citation-index.json` is `.stateDeptSchedule`, as Source Explorer badges a class citation),
-    /// and a class's gloss, which the every-unit sheet writes beside it (`decimal-class-labels.json`,
+    /// and what a class means, which the chart and both tables write beside its number (`decimal-class-labels.json`,
     /// `subject-numeric-labels.json`).
     public static func rankingSources(lens: ArchivalUnitLens, weight: ArchivalWeight,
                                       glossesWritten: Bool) -> Set<ProvenanceSource> {
@@ -906,7 +909,7 @@ public enum ArchivalAnalyticsExport {
     /// Where the names of the central files come from, on each table that has files in it.
     private static var fileNamesCaveat: String {
         String(localized: "archival.export.caveat.flows.files.names",
-               defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, and internal affairs. Most files with no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree or do not list the file.")
+               defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files with no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree or do not list the file.")
     }
 
     /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that

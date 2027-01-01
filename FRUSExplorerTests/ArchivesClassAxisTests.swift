@@ -225,7 +225,7 @@ struct ArchivesClassAxisTests {
         let usage = try #require(CollectionUsageIndexStore.shared)
         let era = ArchivesClassAxis.FilingEra(id: "subject:1963", scheduleId: "1963", system: .subjectNumeric, span: 1963...1963)
         func caption(_ volumes: [String]) -> String? {
-            ArchivesClassAxis.spec(for: .init(key: "SOC 14-1 S VIET", gloss: nil, glossAlternates: [], documents: 9, volumeIds: volumes),
+            ArchivesClassAxis.spec(for: .init(eraId: era.id, key: "SOC 14-1 S VIET", gloss: nil, glossAlternates: [], documents: 9, volumeIds: volumes),
                                    era: era, usage: usage).caption
         }
         #expect(caption(["frus1961-63v04", "frus1961-63v03"])
@@ -371,7 +371,8 @@ struct ArchivesClassAxisTests {
     /// In a relations class, 7 under the 1910–1949 schedule and 6 under the later ones, a key names two countries, the
     /// second after the point. Code 00 is the World, so a head of 00 names no second: `700.00` was listed as *The World
     /// and The World* and `600.12` as *The World and Mexico*. Asked with each era's own span, over the rows it lists.
-    /// 00 after the point is still a country.
+    /// 00 after the point is still a country. A subject can follow the World, as it can two countries: `600.0012` is *The World —
+    /// Limitation of arms* (row L209).
     @Test("Every decimal era lists a head of 00 in a relations class with no second country (L158)")
     func decimalErasListTheWorldsFilesWithNoSecondCountry() throws {
         let usage = try #require(CollectionUsageIndexStore.shared)
@@ -387,7 +388,7 @@ struct ArchivesClassAxisTests {
             let rows = ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage)
                 .filter { $0.key.prefix { $0 != "." } == worldHead }
             listed += rows.count
-            let paired = rows.filter { $0.gloss != "The World" }
+            let paired = rows.filter { $0.gloss != "The World" && $0.gloss?.hasPrefix("The World — ") != true }
             #expect(paired.isEmpty, """
                 \(era.title) lists \(paired.count) of its \(rows.count) files under \(worldHead) beside a second \
                 country: \(paired.map { "\($0.key) \($0.gloss ?? "nil") (\($0.documents))" })
@@ -396,6 +397,21 @@ struct ArchivesClassAxisTests {
         #expect(listed > 0, "no era lists a file under a head of 00 to check")
         let early = try #require(eras.first { $0.scheduleId == "1910-1949" })
         #expect(ArchivesClassAxis.gloss(for: "711.00", era: early) == "United States and The World")
+    }
+
+    /// The Mac's list tells its rows apart by their identities, whatever section they are in. By the file's number alone, 1950–1959
+    /// showed 1960–1963's count and name for a file that stands in both, or the first period's in each (L187's find 17, in 1.1.1 too).
+    /// A pass here says the identities are right, and not what the Mac draws: `l187/tools/mac-periods.zsh` reads that.
+    @Test("No two rows of the page share an identity, though a class of two periods has a row in each (L209)")
+    func aRowIsOneOfThePage() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let sections = ArchivesClassAxis.eras().map { ArchivesClassAxis.rows(inEra: $0, usage: usage, coverage: coverage) }
+        let rows = sections.flatMap { $0 }
+        #expect(rows.count > 9_000 && Set(rows.map(\.id)).count == rows.count)
+        let repeated = Dictionary(grouping: rows, by: \.key).values.filter { $0.count > 1 }
+        #expect(repeated.count > 300, "precondition: \(repeated.count) classes stand in two sections or more")
+        #expect(repeated.contains { Set($0.map(\.documents)).count > 1 && Set($0.map(\.gloss)).count > 1 }, "with other counts and other names")
     }
 
     @Test("Over the real corpus every era carries rows, and they are ordered and drillable")

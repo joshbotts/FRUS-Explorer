@@ -60,7 +60,8 @@ public enum DecimalClassLabelRunner {
         /// So the layer is refused wholesale rather than shipped mislabelling. The class, country
         /// and relations layers are verified and DO ship, which is what makes `611.93` read
         /// *United States and China*. A future pass that bounds the scan to the subdivision tables
-        /// can turn this back on; until then a suffix simply does not narrow a post-1950 gloss.
+        /// can turn this back on; until then a suffix simply does not narrow a post-1950 gloss. The headings that
+        /// follow a SECOND country are another matter: ``PairedHeadings`` has them typed from the pages (row L209).
         let shipsSubjects: Bool
     }
 
@@ -293,14 +294,29 @@ public enum DecimalClassLabelRunner {
                 continue
             }
 
+            // The headings under a second country (row L209). A class read short would name some files by both their countries and the
+            // next by the first alone, with nothing to say so, and it is this schedule's text that they are read from.
+            let paired = PairedHeadings.headings(for: source.id, in: text)
+            for (digit, floor) in PairedHeadings.floors.sorted(by: { $0.key < $1.key }) where source.id == "1910-1949" {
+                let found = paired[digit]?.count ?? 0
+                guard found >= floor else {
+                    throw GenerationError(description: "\(source.id): class \(digit) gave \(found) headings under a second country, and its "
+                        + "pages print \(floor)")
+                }
+            }
+
             print("[DecimalClassLabels] \(source.id): \(classes.count) classes, "
-                + "\(byCode.count) countries, \(subjectCount) subject suffixes")
+                + "\(byCode.count) countries, \(subjectCount) subject suffixes, "
+                + "\(paired.values.reduce(0) { $0 + $1.count }) headings under a second country")
             schedules.append(DecimalClassLabels.Schedule(
                 id: source.id, startYear: source.start, endYear: source.end, source: source.title,
                 classes: glossed,
                 countryArrangedClasses: countryArranged(for: source.id),
                 relationsClasses: relationsClasses(for: source.id),
                 subjectHeads: subjectHeads(for: source.id),
+                pairClasses: PairedHeadings.classes(for: source.id),
+                pairSubjects: paired,
+                ownHeadings: PairedHeadings.ownHeadings(for: source.id),
                 countries: byCode,
                 // The claimants the tie-break did not take. Already computed to be logged; now
                 // shipped, so a surface can say a code names more than one place.
@@ -350,7 +366,8 @@ public enum DecimalClassLabelRunner {
                 + "silence it.")
 
         let table = DecimalClassLabels(
-            schemaVersion: 2,
+            // 3 since row L209: `pairClasses`, `pairSubjects` and `ownHeadings`, and classes 2 to 4 among the ones arranged by country.
+            schemaVersion: 3,
             generated: environment["GENERATED_DATE"] ?? Self.today(),
             provenance: "Parsed from NARA's published classification manuals and the 1910–1963 "
                 + "country-number table. The manuals are not redistributed here; every vocabulary "
@@ -359,9 +376,11 @@ public enum DecimalClassLabelRunner {
                 + "and Internal Political and National Defense Affairs after it — so a key resolves "
                 + "only against the schedule governing its own era. Class 8's subject suffixes run "
                 + "the manual's full subdivision tree (`.6363 Petroleum` beneath `.636 Carbon. "
-                + "Graphite` beneath `.63 Mines. Mining`); classes 6 and 7 carry only the stems "
-                + "they state outright, because their own subdivisions name a second country and "
-                + "are compound keys this table does not express. A gloss is the manual's wording "
+                + "Graphite` beneath `.63 Mines. Mining`). The headings that follow a SECOND "
+                + "country are in `pairSubjects`: `724.3415` is Bolivia (24), Paraguay (34) and "
+                + "Boundary questions (15). `pairClasses` says what the two countries of a class are to "
+                + "each other where they don't stand alike. A few long headings are shortened there. "
+                + "Otherwise a gloss is the manual's wording "
                 + "and is not unique — `.711` and `.731` are both Laws and regulations, of postal "
                 + "and of cable service — so it supplements the key rather than replacing it.",
             schedules: schedules,
@@ -391,14 +410,16 @@ public enum DecimalClassLabelRunner {
     ///
     /// Read off the manuals rather than inferred: 1910–49 arranges classes 6, 7 and 8 by country
     /// ("Arranged by countries" in its summary block), and the 1950 renumbering arranges classes 4
-    /// to 9 by country. Class 3 of both later manuals, "International Conferences, Congresses,
+    /// to 9 by country. So are extradition, protection and claims, classes 2, 3 and 4 until 1949, and class 2, protection,
+    /// from 1950 (row L209): `3**.††` is "Protection in country ** of private and notional [national] interest of country ††",
+    /// on the 1910–49 manual's page 38. Class 3 of both later manuals, "International Conferences, Congresses,
     /// Meetings and Organizations", is arranged by conference and organization instead: `310` is
     /// the United Nations, `320` its General Assembly, `357` the pacific settlement of disputes,
     /// and `39d` a conference on class d's subjects (`396.1-GE`, the Geneva conferences). Its
     /// figures read as country codes, so while class 3 was listed here `396.1-GE` read as
     /// "Philippines" and `320` as "South and Central America" (plan of record row L158).
     private static func countryArranged(for id: String) -> [String] {
-        id == "1910-1949" ? ["6", "7", "8"] : ["4", "5", "6", "7", "8", "9"]
+        id == "1910-1949" ? ["2", "3", "4", "6", "7", "8"] : ["2", "4", "5", "6", "7", "8", "9"]
     }
 
     /// The heads a schedule files by subject, though their class is arranged by country.
@@ -425,8 +446,8 @@ public enum DecimalClassLabelRunner {
     /// The classes whose suffix is a second country rather than a subject.
     ///
     /// In 1910–49 that is class 7 alone — "Political Relations of States", read country-to-country
-    /// — while class 8, "Internal Affairs of States", is one country and a subject and class 6,
-    /// "Commerce", is one country and a commodity or agreement. The three are all arranged by
+    /// — while class 8, "Internal Affairs of States", is one country and a subject. Class 6, "Commerce", has a second country
+    /// too, but the first imports from it, so it is one of ``PairedHeadings/classes(for:)``. They are all arranged by
     /// country and their keys are identically shaped, so the reading cannot be inferred from the
     /// key: treating class 8 as relations turned `893.51` into "China and France" when it means
     /// China's internal affairs, subject .51.
@@ -616,6 +637,8 @@ public enum DecimalClassLabelRunner {
     ///   carry the second-country marker (`.††11 War. Peace. Friendship.`) and so are compound
     ///   keys this table's one-suffix lookup cannot express.
     /// - Class 6's subdivisions are `††`-marked throughout, importing country against exporting.
+    ///
+    /// ``PairedHeadings/headings(in:ofClass:)`` reads those, and class 3's, since row L209, into a table of their own.
     ///
     /// So the nested idiom is class 8's, and running the pass anywhere else would invent readings.
     ///
@@ -1058,8 +1081,9 @@ public enum DecimalClassLabelRunner {
     /// page).
     ///
     /// ## The rule for adding a row
-    /// **Every entry is established by the source document, never by outside knowledge**, and
-    /// carries the quotation that establishes it. A code whose pairing the document does not
+    /// **Every entry but one is established by the source document, never by outside knowledge**, and
+    /// carries the quotation that establishes it. The one is `51k` of 1950–59 (row L209), whose entry says why, and which the
+    /// owner's page for that row told them of. A code whose pairing the document does not
     /// settle is left out — the table stays silent rather than becoming confidently wrong, which
     /// is the same standard the parser is held to.
     ///
@@ -1183,6 +1207,14 @@ public enum DecimalClassLabelRunner {
                     + "the tie-break takes the shortest name, which here is a constituent of one of its own "
                     + "co-claimants rather than the term the code stands for. Annam against Indo China, of "
                     + "which it is a region."),
+            "51k": Correction(
+                name: "Vietnam",
+                evidence: "FOR THE DOCUMENTS, AGAINST THE TABLE. The combined table prints `Vietnam 51g 51g 51k`, and 51k for Australasia "
+                    + "and Oceania (French), `Discontinued 1960. See 51y.`, as this schedule's own manual does. So by the manuals a file "
+                    + "under 51k is Vietnam's from 1960 alone. FRUS cites 312 documents under a number with 51k, each in a chapter on "
+                    + "Vietnam or Cambodia, and all but one of 1960 or later (frus1955-57v01 d150, of April 29, 1955). Ten of those files, "
+                    + "277 documents, are in volumes that begin before 1960, so this table is asked about them too, and 751K.00, 172 of "
+                    + "them, had no name (counted 2026-12-31; row L209)."),
             "91": Correction(
                 name: "India",
                 evidence: "A PART STANDING FOR THE WHOLE. The table files several places under one number and "
