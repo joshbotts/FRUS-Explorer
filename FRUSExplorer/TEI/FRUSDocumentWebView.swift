@@ -191,7 +191,7 @@ struct HighlightTap: Equatable {
 ///          size set in iOS's Settings, with *Document Text Size* on top of it; and a document drawn again for any reason, a
 ///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
 ///          wider than the page slides in a box of its own, on the Mac too
-///   1.9 — 2026-12-31 (row L216): goes to a highlight by its id (`HighlightReveal`)
+///   1.9 — 2026-12-31 (row L216): goes to a highlight by its id (`HighlightReveal`), and takes VoiceOver along on iPhone and iPad
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -852,7 +852,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     #if os(iOS)
     /// How long the page waits before it takes VoiceOver to a highlight's passage, in milliseconds. A rail that covers the page
-    /// closes for it, and VoiceOver goes to the top of the screen by itself once the rail has gone.
+    /// closes for it in about half a second, and VoiceOver then goes to the top of the screen by itself.
     private static let voiceOverWaits = 1_000
     #endif
 
