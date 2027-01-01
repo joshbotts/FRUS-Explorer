@@ -711,11 +711,21 @@ A file’s number or name
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choiceCaption | lines: 1251–1251 | key: archival.flows.picker.files.alsoNamed %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowChoice.listedName | lines: 1530–1530 | key: archival.flows.picker.files.alsoNamed %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ (also %2$@) *(The file’s name, then the name the search found it by.)*
 
 <!-- END SOURCE: archival.flows.picker.files.alsoNamed %@ %@ -->
+
+#### The same — where the file has its years
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowChoice.listedName | lines: 1532–1532 | key: archival.flows.picker.files.alsoNamed.dated %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+
+%1$@ (%2$@; also %3$@) *(The file’s name, its years, then the name the search found it by: “Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)”.)*
+
+<!-- END SOURCE: archival.flows.picker.files.alsoNamed.dated %@ %@ %@ -->
 
 #### The same — where it stops
 

@@ -226,7 +226,7 @@ public struct CentralFileNames: Sendable {
 ///          number, in the one list for Flows between collections and central files
 ///   1.2 — 2026-12-31 (row L209): a file is found by its ``CentralFile/searchNames`` too
 ///   1.3 — 2026-12-31 (row L214, the owner's answer 1103): and by a country's other spelling
-///   1.4 — 2026-12-31 (row L215, the owner's answer 1122): a number that is two files has a line for each, and finds both
+///   1.4 — 2026-12-31 (row L215, the owner's answer 1122): a number that is two files has a line for each, and finds both (``listedName``)
 public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
 
     /// What a line is of.
@@ -1510,5 +1510,26 @@ public enum ArchivalFlowsCopy {
         let why = String(localized: "archival.flows.scope.why",
                          defaultValue: "The ⓘ says why there’s so little from before 1945.")
         return "\(found) \(volumes) \(why)"
+    }
+}
+
+// MARK: - What a line of the list says
+
+extension ArchivalFlowChoice {
+
+    /// A file's name under its number, with the other name that a search found it by: "Siam — Political affairs (also Thailand)".
+    ///
+    /// Where the name has its years, since another file has the number too, the other name goes in with them, as it does in a saved table
+    /// (``ArchivalCounts/tableLabel(of:)``): "Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)" (row L215).
+    /// `nil` for a file with no name, and for a collection, which is never found by another.
+    public var listedName: String? {
+        guard let file, let name = file.name else { return nil }
+        guard let foundBy else { return name }
+        let ending = file.years.map { DecimalClassLabelTable.dated("", $0) } ?? ""
+        guard let years = file.years, name.hasSuffix(ending) else {
+            return String(format: String(localized: "archival.flows.picker.files.alsoNamed %@ %@", defaultValue: "%1$@ (also %2$@)"), name, foundBy)
+        }
+        return String(format: String(localized: "archival.flows.picker.files.alsoNamed.dated %@ %@ %@", defaultValue: "%1$@ (%2$@; also %3$@)"),
+                      String(name.dropLast(ending.count)), DecimalClassLabelTable.inWords(years), foundBy)
     }
 }

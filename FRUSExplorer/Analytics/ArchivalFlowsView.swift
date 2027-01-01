@@ -1247,9 +1247,9 @@ struct ArchivalFlowsView: View {
                                     one: String(localized: "archival.flows.focusBlock.one", defaultValue: "%@ reference"),
                                     many: String(localized: "archival.flows.focusBlock.many", defaultValue: "%@ references"))
         }
-        let shown = choice.foundBy.map {
-            String(format: String(localized: "archival.flows.picker.files.alsoNamed %@ %@", defaultValue: "%1$@ (also %2$@)"), name, $0)
-        } ?? name
+        // The kit's words, where its tests can read them. They were put together here until row L215, and a file with years of its own
+        // would have had two brackets in a row: "(1910–1949) (also Russia)".
+        let shown = choice.listedName ?? name
         return CountCopy.phrase(choice.references,
                                 one: String(localized: "archival.flows.picker.caption.one",
                                             defaultValue: "%2$@ · %1$@ reference"),

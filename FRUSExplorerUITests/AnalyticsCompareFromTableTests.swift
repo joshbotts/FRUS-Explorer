@@ -401,10 +401,11 @@ final class ArchivalFlowsFilesTests: XCTestCase {
 
     func testAFileIsFoundByAnotherNameOfItsCountry() throws {
         try openFilesLayer()
-        // The manuals print Union of Soviet Socialist Republics, and list Russia under the same number.
+        // The manuals print Union of Soviet Socialist Republics, and list Russia under the same number. The file has its years in the
+        // same bracket, since 861.00 is another file from 1950 (row L215).
         search("russia")
         let file = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "861.00",
-                                                    "(also Russia)")).firstMatch
+                                                    "(1910–1949; also Russia)")).firstMatch
         XCTAssertTrue(file.waitForExistence(timeout: 20), "861.00 isn't found by Russia: \(buttonsOnScreen)")
         picture("a country found by another name")
     }

@@ -894,6 +894,10 @@ struct ArchivalFlowsCentralFilesTests {
         let russia = found("russia")
         #expect(russia.first?.file?.key == "861.00" && russia.first?.foundBy == "Russia",
                 "the file with the most references that the manuals also list as Russia's: \(russia.prefix(3).map(\.file?.title))")
+        #expect(russia.first?.listedName == "Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)",
+                "its years and that name share a bracket, as in a saved table")
+        #expect(russia.first { $0.file?.key == "861.77" }?.listedName == "Union of Soviet Socialist Republics — Railway (also Russia)")
+        #expect(number.first?.listedName != nil && number.first?.listedName == number.first?.file?.name, "found by its number, it has its name alone")
         // Sakhalin Island's is named "(Russian portion)", which holds the word and isn't it.
         let whole = russia.prefix { $0.foundBy == "Russia" }.count
         let part = try #require(russia.firstIndex { $0.file?.key == "861B.6363" }, "a part of a word is found too")
