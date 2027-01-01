@@ -6528,6 +6528,75 @@ struct ControlsOwnElementSourceTests {
     }
 }
 
+// MARK: - HitShapeSourceTests
+
+/// The shape that widens what a button takes (`minimumHitTarget()`) is only on the label of a plain button, the one style of
+/// iOS's that heeds it (row L217).
+///
+/// ## The defect it stops
+/// #1918 and the rows after it put the shape on the labels of nine buttons and three menus: Search's *Filter*, *Checklist* and two
+/// page arrows, Facets' *Clear* and *Apply*, the two under a document, and a summary's *Stop*. Nothing came of it, since a button
+/// of iOS's own style, a borderless or a bordered one takes no notice of its label's shape, and a menu takes none. L201 did it once
+/// more, on the ⓘ at the head of the Research rail, and the test of that had read that the line was in the source. Those stand in
+/// front of a hidden twin now (`hitTwin(disabled:action:)`, `SearchView.menuHitTwin`).
+///
+/// ## Where it can fail
+/// A scan of the source, as iOS compiles it. It reads the style on the button's own chain, so a style set on a view that holds the
+/// button isn't seen, and the button has to say it. What a finger meets is `SearchHitAreaTests`' and `RailHeadHitAreaTests`'.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+@Suite("A button's 44 points are given in a way that its style heeds (L217)")
+struct HitShapeSourceTests {
+
+    /// How many shapes `source` has, and the lines of those that no plain button's label holds.
+    private static func read(_ source: String) -> (shapes: Int, unheeded: [Int]) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let shapes = code.wordOffsets("minimumHitTarget").filter { $0 > 0 && code.bytes[$0 - 1] == UInt8(ascii: ".") }
+        let plain = code.wordOffsets("Button").compactMap { code.call(named: "Button", at: $0) }.filter { button in
+            code.modifierChain(after: button.end).contains { $0.name == "buttonStyle" && ($0.arguments.map(code.text) ?? "").contains(".plain") }
+        }
+        return (shapes.count, shapes.filter { shape in !plain.contains { $0.start < shape && shape < $0.end } }.map { code.line(at: $0) })
+    }
+
+    @Test("The shape is on no label whose button takes no notice of it")
+    func everyShapeIsHeeded() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var shapes = 0, unheeded: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let found = Self.read(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
+            shapes += found.shapes
+            unheeded += found.unheeded.map { "\(path):\($0)" }
+        }
+        // Anti-vacuity: six on 2027-01-01.
+        #expect(shapes >= 6, "read only \(shapes) shapes")
+        #expect(unheeded.isEmpty, "Give the button the plain style, or put a twin behind it (hitTwin). \(unheeded)")
+    }
+
+    @Test("The scan tells a plain button from the others, and from a menu")
+    func theScanTellsThemApart() {
+        let found = Self.read("""
+        struct Bar: View { var body: some View {
+            Button { go() } label: { Image(systemName: "a").minimumHitTarget() }
+                .disabled(isOff)
+                .buttonStyle(.plain)
+            Button { go() } label: { Image(systemName: "b").minimumHitTarget() }
+            Button { go() } label: {
+                Text("C")
+                    .minimumHitTarget()
+            }
+            .buttonStyle(.bordered)
+            Menu { items } label: { Image(systemName: "d").minimumHitTarget() }
+            // Button("E") { go() }.minimumHitTarget()
+        } }
+        func minimumHitTarget() {}
+        """)
+        #expect(found.shapes == 4)
+        #expect(found.unheeded == [5, 8, 11])
+    }
+}
+
 // MARK: - ChipHeadingSourceTests
 
 /// Every "Likely" or "Possible" chip stands in a `ChipHeading` with the title it qualifies.

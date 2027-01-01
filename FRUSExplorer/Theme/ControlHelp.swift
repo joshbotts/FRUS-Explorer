@@ -352,7 +352,8 @@ extension View {
     /// Apply it to the label of a button with the plain style, whose content shape is its hit area, and which SwiftUI then reports as
     /// the button's frame. A button of iOS's own style takes no notice of its label's (L201, on the Research rail's ⓘ), nor does a
     /// borderless or a bordered one (L217: six styles, each with real touches, on an iPhone 17 under iOS 27.0), and a menu's label
-    /// takes none. Those stand in front of a hidden twin of 44 points (`SearchView.buttonHitTwin` and `menuHitTwin`).
+    /// takes none. Those stand in front of a hidden twin of 44 points (``hitTwin(disabled:action:)``, and `SearchView.menuHitTwin`).
+    /// `HitShapeSourceTests` holds the app to it.
     ///
     /// - Parameter side: The least width and height, in points.
     /// - Returns: The view, with its content shape grown on iOS.
@@ -360,6 +361,39 @@ extension View {
     func minimumHitTarget(_ side: CGFloat = 44) -> some View {
         #if os(iOS)
         contentShape(MinimumHitShape(side: side))
+        #else
+        self
+        #endif
+    }
+
+    /// Gives a small button 44 points to touch each way on iPhone and iPad, by a hidden one behind it that does the same (IPH-5; row
+    /// L217). Nothing on the Mac, as ``minimumHitTarget(_:)`` has it.
+    ///
+    /// For a button of iOS's own style, a borderless or a bordered one, none of which takes notice of its label's content shape. iOS
+    /// takes a touch a little off a button by itself, until something else is as near: on an iPhone 17 (iOS 27.0) a touch 14 points
+    /// under the middle of a glyph of 15 opened the tile that began 9 points further down. A style of the app's own would heed the
+    /// shape. But the button's frame would then be the shape's, which UI suites read as the glyph's
+    /// (`SearchActionsBarFitTests`, `SearchWithinResultsTests`).
+    ///
+    /// Apply it last, after the button's accessibility modifiers: a twin inside the button's element makes the element 44 points.
+    ///
+    /// - Parameters:
+    ///   - disabled: Whether the button is off.
+    ///   - action: What the button does.
+    /// - Returns: The button, in front of its twin on iOS.
+    @ViewBuilder
+    func hitTwin(disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        background {
+            Button(action: action) {
+                Color.clear
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityHidden(true)
+        }
         #else
         self
         #endif

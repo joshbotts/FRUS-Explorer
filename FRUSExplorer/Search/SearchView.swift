@@ -322,7 +322,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         readings, goes back to where the reader had it (`ResultsPlace`, `KeepsReadingPlace`). An iPad has the project's
 ///         question in a line over the results, and not under the title
 ///   1.57 — 2027-01-01 (row L217): *Filter*, *Checklist* and the two arrows that turn the page have their 44 points to touch
-///         (`buttonHitTwin`). #1918's shape gave them none, since a button of iOS's own style takes no notice of it
+///         (`hitTwin(disabled:action:)`). #1918's shape gave them none, since a button of iOS's own style takes no notice of it
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -1581,7 +1581,6 @@ struct SearchView: View {
             examineMenuItems
         } label: {
             Image(systemName: activeReading == .list ? "binoculars" : "binoculars.fill")
-                .minimumHitTarget()
         }
         // #597 Phase 1. Anchored on the menu LABEL: `.popoverTip` cannot attach to a Button inside
         // a Menu's content, because a menu row is not a popover host — which is also why the tip's
@@ -1774,7 +1773,6 @@ struct SearchView: View {
             moreMenuItems
         } label: {
             Image(systemName: "ellipsis.circle")
-                .minimumHitTarget()
         }
         .controlHelp(
             String(localized: "search.moreActions.a11y", defaultValue: "More search actions"),
@@ -1979,13 +1977,13 @@ struct SearchView: View {
             // Applied here rather than on the control vars, three of which the macOS toolbar
             // shares (`SearchView.swift`'s `ToolbarItem`s).
             // IPH-5: each control's hit twin is a background outside its identified element, so its frame, which
-            // `SearchActionsBarFitTests` measures, stays the glyph's (`menuHitTwin`, `buttonHitTwin`).
+            // `SearchActionsBarFitTests` measures, stays the glyph's (`hitTwin(disabled:action:)`, `menuHitTwin`).
             filterButton.accessibilityIdentifier("search.actions.filter")
-                .background { buttonHitTwin(action: showFilters) }
+                .hitTwin(action: showFilters)
             examineMenu.accessibilityIdentifier("search.actions.examine")
                 .background { menuHitTwin(disabled: !examineOffered && !showFacetSheet) { examineMenuItems } }
             checklistButton.accessibilityIdentifier("search.actions.checklist")
-                .background { buttonHitTwin(disabled: vm.results.isEmpty, action: switchChecklist) }
+                .hitTwin(disabled: vm.results.isEmpty, action: switchChecklist)
             sortMenu.accessibilityIdentifier("search.actions.sort")
                 .background { menuHitTwin(disabled: !sortOffered) { sortMenuItems } }
             Spacer()
@@ -2028,29 +2026,6 @@ struct SearchView: View {
         .accessibilityHidden(true)
     }
 
-    /// A hidden twin of one of this screen's small buttons, 44 points each way about the button's centre, drawn behind it (row L217).
-    ///
-    /// A button of iOS's own style, or a borderless one, takes no notice of its label's content shape, so `minimumHitTarget()` on
-    /// these glyphs gave them nothing from #1918 on. iOS takes a touch a little off a button by itself, until something else is as
-    /// near: on an iPhone 17 (iOS 27.0) a touch 14 points under the middle of a glyph of 15 opened the tile that began 9 points
-    /// further down. A style of the app's own would heed the shape, and then the button's frame would be the shape's, which
-    /// `SearchActionsBarFitTests` and `SearchWithinResultsTests` read as the glyph's.
-    ///
-    /// - Parameters:
-    ///   - disabled: Whether the button it stands behind is off.
-    ///   - action: What the button does.
-    /// - Returns: The twin.
-    private func buttonHitTwin(disabled: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Color.clear
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(disabled)
-        .accessibilityHidden(true)
-    }
-
     /// The Sort menu's items, drawn by the menu and by its hit twin (`menuHitTwin`, IPH-5).
     @ViewBuilder
     private var sortMenuItems: some View {
@@ -2087,7 +2062,6 @@ struct SearchView: View {
                       ? "arrow.up.arrow.down"
                       : "arrow.up.arrow.down.circle.fill")
                 .labelStyle(.iconOnly)
-                .minimumHitTarget()
         }
         .disabled(!sortOffered)
         // #1307: Sort was the one capped control with no Large Content Viewer HUD, which is what
@@ -2855,9 +2829,7 @@ struct SearchView: View {
         Button(action: turn) { Image(systemName: glyph) }
             .disabled(disabled)
             .accessibilityLabel(name)
-            #if os(iOS)
-            .background { buttonHitTwin(disabled: disabled, action: turn) }
-            #endif
+            .hitTwin(disabled: disabled, action: turn)
     }
 
     /// Opens the chart of the search on screen: its words, in the documents that it looked in

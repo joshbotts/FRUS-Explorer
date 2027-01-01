@@ -472,6 +472,8 @@ final class FacetPanelController {
 ///   1.10 — 2026-12-22 (row L170, the owner's answers 822 and 832): a line under Document type counts the front matter that the
 ///         volumes' editors wrote, which is in neither row
 ///   1.11 — 2026-12-23 (row L178): ``awaitingTheList(_:)``, which both hosts put the panel out of sight by over a first page
+///   1.12 — 2027-01-01 (row L217): Clear and Apply have their 44 points by a twin behind each (`hitTwin(disabled:action:)`). 1.5's
+///         shape gave them none
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -1190,25 +1192,25 @@ struct FacetPanelView: View {
                         .lineLimit(3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Spacer(minLength: 4)
-                    // IPH-5: 44-pt hit areas on iPhone and iPad, outset from each button's label.
+                    // IPH-5: 44 points to touch on iPhone and iPad, by a twin behind each.
                     Button {
                         controller.clearAllSelections()
                     } label: {
                         Text(String(localized: "facets.selection.clear", defaultValue: "Clear"))
-                            .minimumHitTarget()
                     }
                     .buttonStyle(.bordered)
                     .accessibilityHint(String(localized: "facets.selection.clear.hint",
                                               defaultValue: "Takes away the rows you chose, and narrows nothing"))
+                    .hitTwin { controller.clearAllSelections() }
                     Button {
                         onApplySelection(controller.stagedChoices)
                     } label: {
                         Text(String(localized: "facets.selection.apply", defaultValue: "Apply"))
-                            .minimumHitTarget()
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityHint(String(localized: "facets.selection.apply.hint",
                                               defaultValue: "Narrows the search to the rows you chose"))
+                    .hitTwin { onApplySelection(controller.stagedChoices) }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
