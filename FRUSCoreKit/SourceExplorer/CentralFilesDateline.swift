@@ -66,9 +66,12 @@ enum DatelinePlace: Sendable, Equatable {
 /// Version history:
 ///   1.0 — 2026-12-21 (#2316, plan of record row L163): initial implementation
 ///   1.1 — 2026-12-28 (#2358, row L187): a chapter on one of the five Central American states looks up Central America's rolls as
-///         a dateline does (``geoKeys(ofChapter:)``), and both keep the state's own mission's (``centralAmericanRolls(_:ofStates:)``);
+///         a dateline does (``geoKeys(ofChapter:)``), and both keep the state's own mission's (``centralAmericanRolls(_:ofStates:index:)``);
 ///         and a letter that names no legation is its writer's, where he was a foreign envoy in Washington at the time
 ///         (``envoy(writing:dateline:rollDates:)``)
+///   1.2 — 2026-12-31 (row L214): a letter from the Department is a note where it went to such an envoy
+///         (``envoy(addressedIn:dateline:rollDates:)``), what a legation's chapter in another country's holds, and the mission of a
+///         Central American roll that the Catalog gives no title (``states(of:index:)``)
 extension CentralFilesClassifier {
 
     /// The mission a dateline names, or `nil` where it names none, or names no country for the one it has.
@@ -105,12 +108,20 @@ extension CentralFilesClassifier {
         centralAmericanStates.contains(country) ? [country, "central america"] : [country]
     }
 
+    /// The geo keys of the Central American state that a dateline names, or has a town of (`San Salvador, July 6, 1906`): none where it
+    /// names another country's instead (`Mexico, July 12, 1906`), and `nil` where it names no country's (row L214).
+    static func centralAmericanKeys(inDateline dateline: String) -> [String]? {
+        let countries = names(in: words(ofDateline: dateline), from: missionPlaces).map(\.country)
+        guard let state = countries.first(where: centralAmericanStates.contains) else { return countries.isEmpty ? nil : [] }
+        return withCentralAmerica(state)
+    }
+
     /// The geo keys a chapter's title is looked up by: those of the countries it names, and then Central America's where it names
     /// one of the five states and not the region (#2358).
     ///
     /// The Archives files our despatches and instructions, and the Department's notes, under Central America, and none under a
     /// state. So a chapter titled `Guatemala.` found none, and three hundred letters of these chapters had no answer, though a
-    /// dateline that names the state has looked there since #2316. ``centralAmericanRolls(_:ofStates:)`` keeps the state's.
+    /// dateline that names the state has looked there since #2316. ``centralAmericanRolls(_:ofStates:index:)`` keeps the state's.
     static func geoKeys(ofChapter title: String) -> [String] {
         let keys = GeoKeyNormalizer.keys(from: title)
         return keys.contains("central america") || centralAmericanStates.isDisjoint(with: keys) ? keys : keys + ["central america"]
@@ -332,27 +343,39 @@ extension CentralFilesClassifier {
     /// another (`…/Gautemala, Vol. 6./and/Nicaragua, Vol. 13, Follows`).
     ///
     /// The rolls were matched by date alone until row L187. Of the 869 letters given one, 389 had rolls beside their own that
-    /// can't hold them, and 86 had only such rolls: Baker's from Managua in 1896 (frus1896/d357) had Guatemala's. They have none
-    /// now. For 85 of them their own is one of the twelve rolls of this file unit whose title in the Catalog is `No Title`.
-    static func centralAmericanRolls(_ rolls: [CountryRoll], ofStates geoKeys: [String]) -> [CountryRoll] {
+    /// can't hold them, and 86 had only such rolls: Baker's from Managua in 1896 (frus1896/d357) had Guatemala's. For 85 of them their
+    /// own is one of the twelve rolls of this file unit that the Catalog gives no title, which have had their days since row L214.
+    static func centralAmericanRolls(_ rolls: [CountryRoll], ofStates geoKeys: [String], index: CentralFilesIndex) -> [CountryRoll] {
         let states = centralAmericanStates.intersection(geoKeys)
         guard !states.isEmpty else { return rolls }
         return rolls.filter { roll in
             guard roll.geoKeys.contains("central america") else { return true }
-            let words = foldName(roll.title).split(separator: " ").map(String.init)
-            let beforeItsDates = Array(words.prefix { HistoricalMonth.number($0) == nil })
-            let named = centralAmericanStates.intersection(names(in: beforeItsDates, from: countryNames).map(\.country))
+            let named = Self.states(of: roll, index: index)
             return named.isEmpty || !named.isDisjoint(with: states)
         }
+    }
+
+    /// The states whose mission a Central American roll is: those that its title names, before its dates.
+    ///
+    /// One that the Catalog gives no title is the mission's whose titled roll stands before it on the film. So three of the twelve are
+    /// Guatemala's and Honduras's, and nine are Nicaragua's, Costa Rica's and El Salvador's, as the list that gives them their days
+    /// has them too (``CountryRoll/datesFrom``).
+    private static func states(of roll: CountryRoll, index: CentralFilesIndex) -> Set<String> {
+        func place(_ roll: CountryRoll) -> Int { Int(roll.naId) ?? 0 }
+        let titled = !roll.isUntitled ? roll : index.series(category: .despatches)?.rolls
+            .filter { $0.geoKeys.contains("central america") && !$0.isUntitled && place($0) < place(roll) }
+            .max { place($0) < place($1) } ?? roll
+        let words = foldName(titled.title).split(separator: " ").map(String.init)
+        return centralAmericanStates.intersection(names(in: Array(words.prefix { HistoricalMonth.number($0) == nil }), from: countryNames).map(\.country))
     }
 
     // MARK: Places in the United States
 
     /// How a place in the United States ends in the datelines that no mission's name opens, folded: a state, a town
-    /// printed without one, or an office here. With Newport, they place 596 letters of the 39,273.
+    /// printed without one, or an office here. With Newport, they place 597 letters of the 39,273.
     private static let unitedStatesPlaces: Set = [
         // States.
-        "cal", "california", "conn", "fla", "illinois", "indiana", "la", "long island", "maryland", "mass", "md", "me",
+        "cal", "california", "conn", "fla", "ga", "illinois", "indiana", "la", "long island", "maryland", "mass", "md", "me",
         "minn", "minnesota", "n h", "n j", "n y", "new hampshire", "new jersey", "new york", "ohio", "pa", "r i",
         "texas", "va", "vt", "wash",
         // Towns, and two streets in New York.
@@ -378,14 +401,17 @@ extension CentralFilesClassifier {
         "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
     ]
 
-    // MARK: Who wrote it
+    // MARK: Who wrote it, and whom it went to
 
-    /// The foreign envoy who wrote a letter that names no legation: whose he was, and whose films hold his notes (#2358).
+    /// The foreign envoy who wrote a letter that names no legation, or whom the Department wrote to: whose he was, and whose films
+    /// hold his notes and the notes to him (#2358, row L214).
     struct LetterEnvoy: Sendable, Equatable {
         /// The country he represented, as a sentence names it.
         let country: String
         /// The geo keys his notes are looked up by.
         let geoKeys: [String]
+        /// Whether the header says it itself (`the Japanese Minister`), rather than give a name that ``envoys`` knows.
+        let isNamedByTitle: Bool
     }
 
     /// The foreign envoy in Washington who wrote a letter to the Department whose dateline names no mission, or `nil` where
@@ -407,21 +433,77 @@ extension CentralFilesClassifier {
               secretaryOfStateAddressee(inHeader: header.lowercased()) || assistantSecretary.contains(where: { sides.addressee.hasPrefix("Mr. \($0)") }),
               classify(header: header, dateline: dateline, chapterCountry: nil).isEmpty
         else { return nil }
-        let words = foldName(sides.sender).split(separator: " ").map(String.init)
+        return envoy(sides.sender, dateline: dateline, rollDates: rollDates)
+    }
+
+    /// The foreign envoy in Washington whom a letter from the Department went to, or `nil` where neither its header nor ``envoys``
+    /// says that it went to one (row L214): `Mr. Seward to Lord Lyons.` (frus1861/d101), `The Secretary of State to the Japanese
+    /// Minister.` (frus1905/d908).
+    ///
+    /// The app offered such a letter as an instruction to our own minister too, and by its chapter's country: Mr. Day's to Sir Julian
+    /// Pauncefote of July 1898 (frus1898/d921) had Spain's rolls. Of `Mr. Adams; (same to Mr. Dayton)` the first is read.
+    static func envoy(addressedIn header: String, dateline: String, rollDates: CountrySeriesRollDates?) -> LetterEnvoy? {
+        parties(inHeader: header).flatMap { sides in
+            envoy(String(sides.addressee.prefix { !";([".contains($0) }), dateline: dateline, rollDates: rollDates)
+        }
+    }
+
+    /// The foreign envoy that one side of a header names, by his title and his country's name, or by a name of ``envoys`` in a year of
+    /// his, or `nil`.
+    private static func envoy(_ side: String, dateline: String, rollDates: CountrySeriesRollDates?) -> LetterEnvoy? {
+        let words = foldName(side).split(separator: " ").map(String.init)
         // `The British Ambassador`, `Mr. Garcia, Peruvian minister`: the header says it. Not `The Siamese Minister of Foreign Affairs`,
         // who is no envoy, nor `Mr. Hauge, late Chargé d'Affaires of Sweden and Norway`, who was one no longer, nor a telegram
         // `received by the Japanese minister from his Government` (frus1904/d415), which he didn't write.
         if let title = words.firstIndex(where: envoyTitles.contains), !words.contains("late"), !words.contains("received"),
            title + 1 == words.count || !["of", "for"].contains(words[title + 1]),
            let country = names(in: Array(words[..<title]), from: countryNames).last?.country {
-            return LetterEnvoy(country: envoyCountryNames[country] ?? country.capitalized, geoKeys: withCentralAmerica(country))
+            return LetterEnvoy(country: envoyCountryNames[country] ?? country.capitalized, geoKeys: withCentralAmerica(country),
+                               isNamedByTitle: true)
         }
         guard let day = (rollDates ?? .reading(dateline: dateline, indexed: nil)).span?.from, let year = Int(day.prefix(4)) else { return nil }
-        let name = " " + foldName(sides.sender.components(separatedBy: ",")[0])
+        let name = " " + foldName(side.components(separatedBy: ",")[0])
         let found = envoys.filter { $0.years.contains { $0.contains(year) } && name.hasSuffix(" " + $0.name) }
         guard let first = found.first, found.allSatisfy({ $0.geoKey == first.geoKey }) else { return nil }
-        return LetterEnvoy(country: first.country, geoKeys: withCentralAmerica(first.geoKey))
+        return LetterEnvoy(country: first.country, geoKeys: withCentralAmerica(first.geoKey), isNamedByTitle: false)
     }
+
+    /// Whether a letter is printed in the chapter of an envoy's own legation, where the chapter says whose it is.
+    static func isInLegationChapter(of envoy: LetterEnvoy, _ sectionPath: [String]) -> Bool {
+        sectionPath.contains { title in
+            GeoKeyNormalizer.foreignLegationName(inChapterTitle: title) != nil
+                && GeoKeyNormalizer.keys(from: title).contains { envoy.geoKeys.contains($0) }
+        }
+    }
+
+    /// Whether a foreign legation's chapter stands in another country's (row L214): the French legation's in the one on Mexico
+    /// (frus1865p3), which holds the papers of ten legations and missions on the French in Mexico, and Denmark's in Korea's
+    /// (frus1885), on a treaty.
+    static func isLegationInAnotherCountrysChapter(_ sectionPath: [String]) -> Bool {
+        guard let at = sectionPath.lastIndex(where: { GeoKeyNormalizer.foreignLegationName(inChapterTitle: $0) != nil }) else { return false }
+        let own = GeoKeyNormalizer.keys(from: sectionPath[at])
+        return sectionPath[..<at].flatMap(GeoKeyNormalizer.keys).contains { countryNames[foldName($0)] != nil && !own.contains($0) }
+    }
+
+    /// How the letters open, less their serials, that the Department sent to someone at home and the volumes print in a foreign
+    /// legation's chapter; and whether he was an official, whose letters are in Domestic Letters (row L214).
+    ///
+    /// The register would take three of these men for ministers of the same surname: Daniel S. Dickinson, the attorney at New York, for
+    /// Andrew B. Dickinson in Nicaragua, and General Rousseau, who received Alaska, for Richard H. Rousseau in Honduras.
+    static let lettersAtHome: [(opening: String, isToAnOfficial: Bool)] = [
+        ("mr. seward to mr. welles", true),                      // the Secretary of the Navy (frus1863p1/d314)
+        ("mr. seward to mr. smith", true),                       // the U.S. attorney at New York (frus1863p1/d627)
+        ("mr. seward to mr. speed", true),                       // the Attorney General (frus1865p3/d468)
+        ("mr. seward to lieutenant general grant", true),        // frus1865p3/d541
+        ("mr. seward to mr. dickinson", true),                   // frus1865p3/d542
+        ("the secretary of state to clarence a. seward", false), // a lawyer of New York (frus1865p3/d543)
+        ("mr. seward to señor de santa anna", false),            // in exile there (frus1866p3/d101)
+        ("mr. seward to mr. courtney", true),                    // the U.S. attorney at New York (frus1866p3/d126)
+        ("mr. seward to general rousseau", true),                // frus1867p1/d350
+        ("mr. seward to getterai grant", true),                  // General, as the scan has it (frus1867p1/d356)
+        ("mr. bayard to mr. fairchild", true),                   // the Secretary of the Treasury (frus1888p2/d599)
+        ("mr. blaine to the president", false),                  // a report, which has a series of its own (frus1891/d42)
+    ]
 
     /// The Assistant Secretaries of State to whom envoys wrote as they did to the Secretary (`Mr. Assistant Secretary: …`,
     /// frus1876/d249), and whom ``secretaryOfStateAddressee(inHeader:)`` doesn't read, since other men of these names are in the
@@ -461,7 +543,8 @@ extension CentralFilesClassifier {
         ("raikes", "Great Britain", "great britain", [1902...1903]),
         ("berthemy", "France", "france", [1867...1870]),
         ("thiebaut", "France", "france", [1898...1900]),
-        ("gerolt", "the North German Union", "germany", [1867...1871]),
+        ("gerolt", "Prussia", "germany", [1861...1867]),
+        ("gerolt", "the North German Union", "germany", [1868...1871]),
         ("arco valley", "Germany", "germany", [1889...1891]),
         ("thielmann", "Germany", "germany", [1895...1897]),
         ("wydenbruck", "Austria", "austria", [1865...1867]),

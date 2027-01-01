@@ -79,7 +79,7 @@ struct ArchivalAnalyticsHostTests {
         let host = ArchivalCollectionsData.make(
             authority: tables.authority.collections, usage: tables.usage, coverage: coverage,
             external: tables.external, labels: tables.labels, subjectNumericLabels: tables.subjectNumeric,
-            authorityCount: tables.authority.seriesCount(countedWith: tables.usage.seriesCount))
+            authorityCount: tables.authority.seriesCount(countedWith: tables.usage.seriesCount), renumbered: tables.flows.renumbered)
         let app = ArchivalCollectionsData.make(authority: CollectionAuthorityStore.shared?.collections ?? [],
                                                usage: CollectionUsageIndexStore.shared, coverage: coverage)
         // Each names a file: the rankings compared below would agree on `nil` too.

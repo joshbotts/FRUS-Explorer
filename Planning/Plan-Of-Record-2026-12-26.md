@@ -951,6 +951,24 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1908. **No control of the app may have another element in its place,** which a test reads from the source on both platforms.
 
+### L216's, 2027-01-01
+
+*These are this row's own. The owner can change any.*
+
+1909. **A row whose passage the page no longer has opens the review.** An update that makes a document shorter can leave a highlight's places past the text's end, and then the page draws none of it. There's nowhere to go. The review can find the words elsewhere, or take the highlight off.
+
+1910. **A row chosen before the document is there waits for it.** On iPhone and iPad the rail opens while a document is still being read, and where its volume isn't on the device. The page goes to the passage once it has loaded.
+
+1911. **A row takes no more than 240 characters of its passage, and ends between two words.** That's more than its two lines hold on any device, and about a quarter of a minute of VoiceOver.
+
+1912. **Of two highlights that begin at one letter the shorter comes first,** and of two over the same words the older. The review lists them in this order too. It went by where a passage begins alone, so two that begin together could change places from one look to the next.
+
+1913. **After "+30 more" VoiceOver is on the first of the rows that came.** The button is gone then, and VoiceOver would have to look for its place.
+
+1914. ***Add Note to Highlight* goes when its highlight does,** and it stays while a note is added to another highlight from that one's row.
+
+1915. **With VoiceOver on, a row takes VoiceOver to its passage as well,** on iPhone and iPad: to the start of the paragraph that it's in, from where VoiceOver reads on. It gets there a second later, once an iPhone's rail has closed: VoiceOver goes to the top of the screen by itself then. A reader without VoiceOver keeps the keyboard where it is. On a Mac VoiceOver stays on the row, since nothing here could try it there.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2909,6 +2927,7 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **Pictures it makes stale:** the six iPad captures with the rail in them, which are stale since L197 already (`Docs/screenshots/README.md`).
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2027-01-01):** `v2` at `6376c0f1f` (#2475), merged as `4b6418835` from L200's pushed head, `8790b6a79`, which both sides hold, with no conflict. Outside the documents the tree is the tested one.
+- **Merged** as #2476, `abc727fd4`, a squash onto `6376c0f1f` (#2475) at 15:05:40 UTC on 2027-01-01, by the orchestrator, from its head `735f5a865`, whose tree, `f442ef976`, it keeps; auto-merge was off, and it closed no issue. A passed, and B in an hour, both on its one push. Its landing set ran at `a86016f2a`: 7,238 package tests in 40 targets with none failed, and 11,655 unit tests, of which 11,638 passed, none failed and 17 were skipped, with no new warning. Recorded by L216, at its head.
 
 **L212. A collection that another device changed, and what prints** (answer 1100, items 1 and 29 to 34). Medium; shared code. By L193's session.
 - **First, a note that another device changed.** L192 found, in a small program with two contexts over one store, that such a change doesn't reach a collection that's open. A save there could then send the older text back over the newer. It's shown in the app before anything is mended, and then asked of a research note, a project's page and an Archives Visit.
@@ -2923,11 +2942,64 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 
 **L215. What the files of 1955 to 1959 are called** (answer 1100, item 39). Small to medium; shared code. By L209's session, after L214.
 - The Department revised its manual for the 1950s in 1955, and the app reads the 1950 edition for all ten years. **It's read whole and counted first,** and the owner sees what it would gain before any code.
-- **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 155 numbers, most of them across 1950, with 25,504 documents. *Flows*' data file is made again. L214 and L215 run and land as one.
+- **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 102 numbers, 97 of them across 1950, with 22,359 documents, by the year each was filed in. (The answer was given on a count of 155 and 25,504, which compared the names by the volumes' years.) *Flows*' data file is made again. L214 and L215 run and land as one.
 
 **L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
 - A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.
 - With it, a mark that tells the amber of a passage that needs review from the green, without red.
+
+**L216's record, 2027-01-01.** Built on `claude/l216-highlights-in-the-rail` from L207's head (`a81612f1e`), in L207's session with a worktree of its own. L207's later heads are in it, and L201's, which landed before it, the last of them the pushed one, `735f5a865` (`5c6945ad9`, 14:37 UTC on January 1), with L200's pushed head and `v2` at `6376c0f1f` in it. The owner's answers 1100 and 1107 to 1110, with 1095 for what VoiceOver says of a change. Shared code: three files of `FRUSCoreKit`, one of them new (`HighlightLanding.swift`). No index version, no bundled file, no stored property, and no iCloud change. No pin moves: not the page's eight, the scripts' three, or the exports' three.
+
+**Shown first, in 1.1.1:**
+
+- **A highlight was a color on the page and nothing else.** To find one again, a reader scrolled until it showed. VoiceOver reads a highlighted passage like any other (L201's find), so its reader couldn't find one at all, and couldn't take one off, since that needs a tap on the page.
+- **A passage that needs review doesn't answer a tap,** so only the review's sheet could take it off.
+- **Its amber is hard to tell by itself.** On a light page it's closer to yellow than any other two of the eight colors are to each other (OKLab distance × 100: 5.8, and 7.8 for the next pair). Without red it looks like green (1.1 to 1.4).
+- **A note could be attached to a highlight only right after it was made.**
+- **VoiceOver wasn't told whether a section of the rail was open.** It read "Notes, 1" either way.
+- ***Add Note to Highlight* outlived its highlight.** Make one, take it off, and the rail still offered a note on it, which would then belong to nothing.
+
+**What it does now:**
+
+- **The Research rail has *Highlights*, between *Notes* and *Tags*,** on iPhone, iPad and Mac. It's folded at first, with its count. It lists the document's highlights in the order of the page, ten at first and the rest behind "+30 more". A row has a bar in the highlight's color, the passage's first words, the color's name (the reader's own, where they've given one), and *Note* and *Needs review* where they apply.
+- **A row goes to its passage,** which stands where a footnote's entry lands, and flashes. Where the rail covers the page, it closes.
+- **Its … has the seven colors, *Open Note* or *Add Note*, and *Remove Highlight*.** So has the row itself, touched and held or right-clicked. On iOS 27 a swipe to the left offers the removal too.
+- **To VoiceOver a row is one button,** and the menu's items are its actions. After a removal it's on the next row. On iPhone and iPad a chosen row takes VoiceOver to the passage too, to the start of its paragraph, from where it reads on.
+- **A passage that needs review has a line over its words,** for every reader, on the page and on the Mac's paper. Its row says *Needs review*, and *Review…* in its menu opens the review.
+- **All six sections of the rail say whether they're open.**
+
+**Checked:**
+
+- **Before any build:** the way to a passage was run in WebKit on two real documents, 15 cases, all right: two paragraphs, the page's top and its end, a wide table five ways, the dark, Reduce Motion, two rows in a moment, and places that aren't in the text, where nothing moves. No letter's place changed, and no page grew. The amber's line was drawn there too, on the page, in the dark and in a printed copy: 3.64 to 1 at the least against the tint. The … of a row was drawn on the Mac in four wrappings at two text sizes. All the scans that need no build pass. The section's own file was then run in a small hidden Mac program beside the telegram's page, with the guard watching: its rows, both its menus, the way to a passage and the words for VoiceOver, all right (13 checks).
+- **On the Mac, with no build of the app** (`1-types`, 15:27 to 15:37 UTC on January 1, at `5c6945ad9`): the compiler over every file this row wrote, for both systems, with nothing to say; the 314 tests that read the sources; and the 48 tests of the kit's five suites that it touches, all passed.
+- **Its own unit suites** in an iPhone 17 under iOS 27.0 (`2-app`, 15:43 UTC): 96 tests, of which one failed, every time: it counted a page's sheets of paper and then chose a row on the same page, which stays laid out for paper (`7f8107bdd`). The three suites that scroll a page then ran 20 times over, 460 repetitions in all, and nothing else failed in any of them. At `b3db6eeb9`, from which only the swipe's UI test has changed since, the 421 suites that the change can reach: 3,374 tests, all passed (`4-last`, 17:49 to 18:00 UTC).
+- **Its UI suite,** first at `5c6945ad9`: 3 of 4 on an iPhone 17 (iOS 27.0) and 3 of 4 on an iPad Pro 13-inch (27.2). The fourth gave up on "+3 more", which was in plain sight (`055dc2bcf`). At `b3db6eeb9` 4 of 4 on each, in 127 and 100 seconds (`4-last`, 18:12 to 18:32 UTC).
+- **The UI suites that meet the rail,** at `b3db6eeb9`, this row's own among them: on the iPhone 19 passed and 2 that are an iPad's skipped; on the iPad 13 passed and 2 skipped in Full Screen Apps, then the rail's four map tests one by one, and in Windowed Apps the rail's five and four of the auxiliary windows'. One of the map tests met the window that the one before it had left, and passed on a fresh app (`6-map`, 18:55 UTC).
+- **Looked at on the Long Telegram** (`2-app`, 15:58 to 16:32 UTC), with none, three, five and forty highlights: an iPhone 17 at the usual text size, at the largest ordinary one and at the first and the largest for accessibility, and on its side; an iPhone SE at the usual size and the largest; and the iPad at the usual size and the largest, and on its side. Nothing is cut that the owner's page doesn't cut. A row's passage stands 30% down the page on each, also when it's chosen again, and on a page that the reader has pinched larger. The menu is the same from the … and from a touch that's held, with its dots in their colors and a check at the row's own. Each … takes touches in 44 points by 44 at least. A full swipe takes nothing off by itself.
+- **With VoiceOver itself,** on the iPhone and the iPad: a row is one button, "Policy, blue. degree of cohesion, firmness and vigor which Western World can muster", with "Has a note", "Goes to the passage" and its actions. *Remove Highlight* from the menu, and as an action, says "Highlight removed", and VoiceOver is then on the next row. **After a row was chosen it went to the iPhone's Back button,** since the rail closes, and on the iPad it stayed on the row. The paragraph that the passage begins in takes the focus now (`6f53c0d1f`), and VoiceOver was there each time: after waits of 0.6, 1 and 1.5 seconds on the iPhone, and of 0.3 and 1 on the iPad (`3-mac`, 17:08 to 17:24 UTC). The next steps read on from there: "(2)", "Gauged against Western World as a whole, …", "(3)". And once more with the rail closing at its usual pace, where VoiceOver went straight there (18:25 UTC).
+- **In the dark,** the section and the amber on the page, on the iPhone and the iPad (17:14 and 17:24 UTC). `2-app`'s own pictures of it had come out light: the script had set the simulator's look at its start, and that held against the test's own change.
+- **Forty rows** scroll at 60 frames a second. In the walk, under XCTest, four drags through them had held the main thread for 2.7 seconds in all. So the app scrolled its own rail, on the iPad and with no test about: 573 to 575 frames over 3,498 points, 16.7 to 17.4 ms apart in the mean, and in the last of three runs none over 25 ms (17:42 to 17:46 UTC). On the iPhone, under XCTest, the rail opens in 0.1 second of the main thread with the section folded and in 0.15 to 0.19 with forty rows in it, ten rows unfold in about 0.1, and the other thirty in 0.17 to 0.26.
+- **Under iOS 26.5,** which L207 hadn't run either, on an iPhone 17 and an iPad Pro 13-inch (16:34 to 16:52 UTC): the section, its menus, the way to a passage and the sizes are as under 27, and the swipe isn't there, since a row can swipe in a list alone before iOS 27. A finger that's drawn sideways over a row counts as a tap, as on any button, and the page goes to the passage. L207's edit menu (6 tests), its card, its list at two sizes and *Add Highlighted Passages…* are as under 27 too. The menu bar of an iPad under 26.5 wasn't reached.
+- **L207's last look:** *Document ▸ Highlight Selection* in an iPad's menu bar in the dark has each dot in its color, and ⇧⌘H highlights in the color used last.
+- **In the Mac app itself,** hidden (`3-mac`, 17:31 to 17:35 UTC, at `6f53c0d1f`): three walks, 45 checks, all right, and nothing on a display. The section is folded at first, with its count, and has ten rows and then forty. A row's passage stands 30% down the page, and the rail stays. In a window 780 points wide, where the rail lies over the page, it closes. The menu is the same from the … and a right-click, with the dots in their colors. *Open Note* opens the note in its window. VoiceOver is sent "Highlighted as Succession, teal" and "Highlight removed". *Review…* and a row whose words are gone each open the review. *File ▸ Print…* puts the amber on paper with its line (1,757 pixels of it), and the page is as it was afterwards.
+- **Thirty-one mistakes put back one at a time** (`4-last` and `7-swipe`, 18:00 to 18:59 UTC), each asleep in its build until a run named it. Each failed the test that is for it, 24 in the unit suites and seven in the UI suite. Before the set started, a script had read every run of the last jobs, and it was tried first on results made up to be wrong in sixteen ways.
+- **The landing set,** at `63748b539` over `abc727fd4`, passed the first time (19:02 to 19:45 UTC on January 1): 7,247 package tests in 40 targets with none failed; 11,685 unit tests, of which 11,668 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+- **Not run:** a device, VoiceOver on a Mac, Tab through the rows there, and an iPad's menu bar under iPadOS 26.5.
+
+**Found, and left:**
+
+- **VoiceOver isn't taken along by the app's two older landings:** a footnote's entry, where a link leads to a note, and an index's entry, where a *See* link leads. By the code, and not tried. The way this row does it would serve both. Offered for L217.
+- **One part of `paragraphTakesTheFocus()` can't fail,** as L217's session found: that the paragraph has no ring. WebKit draws none on a page that isn't in front, and a test's page isn't: with the style taken out of the script it's the same. L217 mends it there, since it came after the landing set.
+- **A page that's drawn again lands a second time once its images are in,** also where the reader has scrolled by hand meanwhile (since L173). This row lets go of that place only for a reader who has chosen a highlight, and `placeIsLetGo()` holds both.
+
+**For what comes next:**
+
+- **For testers** (approved, answer 1110), on iPhone, iPad, and Mac: "The Research rail lists a document's highlights. Choose one to go to its passage, or use its menu to change its color, open its note, or remove it."
+- **For the release day,** for the owner's word then: both Quick Starts name the rail's sections (`iOS-Quick-Start.md:124`, `macOS-Quick-Start.md:117`).
+- **For the owner's device pass:** open *Highlights* in the rail, tap a row, and see the page go there; then a row's …, *Teal*, and look at the page.
+- **Pictures it makes stale:** eight in the manuals, all with the rail or an amber passage in them, of which six are stale already; the second frame of the App Store's sets for the iPad and the Mac; and the website tour's picture of the rail. The list is in `Docs/screenshots/README.md`.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-01):** `v2` at `abc727fd4` (#2476), merged as `631cc915a` from L201's pushed head, `735f5a865`, which both sides hold, with no conflict and no file changed.
 
 **L217. Accessibility, the rest of what was found** (answer 1100, items 22 to 26 and 28). Medium; shared code. By L201's session.
 - *Provenance* on the semantic map without color; the cross-reference graph's dates, its card and its list button; comparisons by month and by day in VoiceOver; and a dark blue word in the dark appearance.

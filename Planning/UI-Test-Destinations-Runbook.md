@@ -2483,16 +2483,17 @@ volume, and never skip.** They read data that ships with the app. Run both on th
 (M5), the iPad under 27.2 (#2253).
 
 `ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), and between
-collections and those files (answers 1011 and 1012), in four tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
+collections and those files (answers 1011 and 1012), in five tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
 and that file's page in Browse. It is the only test of the hand-off, since Browse opens the page from a value the
-analytics page leaves for it. On the iPad that page must begin with its name, since the tabs stand where the bar would
+analytics page leaves for it. The file is `893.00` as it was to 1949, one of the two that the number has had since row L215, so its page opens
+at once. Another test has a file that means the same in two filing periods, `396.1-GE`, whose button asks which. On the iPad that page must begin with its name, since the tabs stand where the bar would
 draw its title, and *Back* is a button of its own over the page. The analytics window is in the iPad's tree too, with a
 navigation bar of its own, so a test that presses the first bar's first button presses that one. One finds a file by
-another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
+another name of its country. One is at the largest text size, where the diagram is a list: it holds the card, its
 button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
-wider than an iPhone, and its words ran off both sides. The fourth chooses a file and then a collection from the one list
-that has both, the second in place of the first's search, and reads the card of each: a collection's opens the collection,
-and a file's its page in Browse.
+wider than an iPhone, and its words ran off both sides. The last chooses a file and then a collection from the one list
+that has both, and reads the card of each: a collection's opens the collection, and a file's its page in Browse. The list opens
+whole the second time, whatever was searched for the first (row L214), and the suite's `search(_:)` fails if it doesn't.
 
 **The suite taps *Mode* until *Flows* is there** (L208). The button exists while its sheet is still coming up, and a tap then
 can be lost: it was once in L187's run on an iPhone, in the test at the largest text size.
@@ -3401,6 +3402,27 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/ResearchRailMapsTests/testOnTheMapHoldsTheDocumentOnMeaning \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`ResearchRailHighlightsTests` (row L216 of the plan of record from 2026-12-26; the owner's answers 1100, 1107 and 1108) runs on an iPhone and an iPad.** On an iPhone the rail is a sheet, which closes as the page goes to a passage, and on an iPad it's a column, which stays, so one device alone is not the guard. It seeds the fixture volume with its third document in sixty paragraphs, and thirteen highlights on it (`FRUS_UI_TEST_SEED_HIGHLIGHTS`; `UITestHighlightSeeder` has what each is), opens the document from Research, where its highlights list it, and opens the rail.
+- `testARowGoesToItsPassage`: the section's header counts thirteen and is folded, unfolded it has ten rows and *+3 more*, and the row of paragraph 40 brings that paragraph to the upper part of the page, by its frame in the web view. Then the row of paragraph 5 brings the page back up.
+- `testARowsMenuMovesThePassageTakesItOffAndOpensItsNote`: *Teal* in the row's …, *Remove Highlight* in the menu that touching and holding the row brings, and *Open Note* on the second. A row says its color first, so its name is what shows that the passage moved.
+- `testAHighlightThatNeedsReviewOpensTheReview`: *Review…* on the third, and a tap on the thirteenth, whose places run past the text's end, each to the sheet that a highlight can be confirmed in.
+- `testASwipeTakesAHighlightOff`: a row in a scroll view can swipe since iOS 27, and the test skips below it. The finger is drawn across the row, which may take nothing off by itself. The swipe's button is hidden from VoiceOver, which has the removal among the row's actions, so the test taps where it stands. **The iPhone's run is the guard against a full swipe that removes by itself:** with one allowed (`allowsFullSwipe`) it fails there, where the finger goes 340 of the row's 402 points, and it passed on the iPad, where it goes 218 of 280. Without the rail's `swipeActionsContainer()` the row swiped all the same in iOS 27.0, so no test here guards that line.
+
+A launch folds the section again, since the setting outlives a launch and the store doesn't. What VoiceOver says of a row and where it goes is no part of the suite. It was listened to, and L216's record has it.
+
+**Measured on January 1, 2027,** each time after the app was removed: at `b3db6eeb9`, 4 of 4 on an iPhone 17 under iOS 27.0 (127 s) and 4 of 4 on an iPad Pro 13-inch (M5) under 27.2 (100 s). The swipe's test as it is now, at `63748b539`: 1 of 1 on each. In its first run the suite gave up on *+3 more*, which stands 113 points above an iPhone 17's foot at the rail's end, in plain sight: it scrolled until a row stood above 85% of the screen's height.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ResearchRailHighlightsTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ResearchRailHighlightsTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

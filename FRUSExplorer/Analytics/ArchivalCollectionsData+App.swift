@@ -20,6 +20,8 @@ import Foundation
 ///   1.1 — 2026-12-06 (row L118, the owner's answer 260): passes the bundled authority's count and day
 ///          (`CollectionAuthorityStore.seriesCount`), which a ranking of the named collections' Volumes weight names
 ///   1.2 — 2026-12-29 (row L188): `CentralFileNames` over the same stores, for Flows between central files
+///   1.3 — 2026-12-31 (row L215, the owner's answer 1122): the numbers that had two meanings, from the bundled flow index, so that the
+///          ranking counts the files that Flows does
 extension ArchivalCollectionsData {
 
     /// Builds the whole derivation in one pass over the two artifacts, against the app's bundled
@@ -38,16 +40,18 @@ extension ArchivalCollectionsData {
     ///   - external: The external-citation index; the app's bundled one unless given.
     ///   - labels: The decimal-class label table; the app's bundled one unless given.
     ///   - authorityCount: The authority's count and day; the bundled authority's unless given.
+    ///   - renumbered: The central files' numbers that had two meanings, with the years of each; the bundled flow index's unless given.
     static func make(authority: [AuthorityCollectionRecord],
                      usage: CollectionUsageIndex?,
                      coverage: [String: ArchivalVolumeCoverage],
                      external: ExternalCitationIndex? = ExternalCitationIndexStore.shared,
                      labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared,
-                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)
+                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount,
+                     renumbered: [String: [ClosedRange<Int>]] = ProvenanceFlowIndexStore.shared?.renumbered ?? [:])
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
              labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared },
-             authorityCount: authorityCount)
+             authorityCount: authorityCount, renumbered: renumbered)
     }
 }
 

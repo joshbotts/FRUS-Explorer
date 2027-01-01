@@ -174,7 +174,19 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         public let pairSubjects: [String: [String: String]]
         /// The numbers to which the manual gives a heading of their own, `710.001`, the Pan American Union. What else follows their heads
         /// isn't a second country, unless it is the head's own number again (row L209).
+        ///
+        /// From 1950 they are the files that aren't arranged by country too: `320`, the General Assembly. A key that ends in a dash or a
+        /// space has its heading whatever initials or name follow: `110.12-` and `123 ` (row L215).
         public let ownHeadings: [String: String]
+        /// The numbers with a country in them that the classes don't read, as the manual writes them, with the name each makes:
+        /// `"7**.563##"` → `"** — Bases[ in the ##]"`, for `711.56396`. `**` is the first country and `##` the second, "the ##" is one with
+        /// the article it takes, and what stands in brackets is left out where the country in it is 00, The World (row L215).
+        public let forms: [String: String]
+        /// What only some of the schedule's years have, where two manuals cover them; empty for the other schedules (row L215).
+        ///
+        /// The schedule's own tables hold what is true in all its years, so a reader who doesn't look here has fewer names and no wrong
+        /// one: `974.7301` is a file on Egypt's rivers and canals from 1955, and before then its figures were a science's.
+        public let editions: [Edition]
         /// The heads, a class digit and the figures before the point, that this schedule files by
         /// SUBJECT though their class is arranged by country: `"601"`, diplomatic representation,
         /// whose countries are in the suffix (plan of record row L158).
@@ -201,6 +213,37 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         /// Where each vocabulary came from, for the per-row stamp D-2 requires.
         public let sources: Sources
 
+        /// What one manual has alone, of the two that cover a schedule's years (row L215). Its four tables are the schedule's own of the
+        /// same names, for its years.
+        public struct Edition: Codable, Sendable, Equatable {
+            /// First year the manual was used.
+            public let startYear: Int
+            /// Last year.
+            public let endYear: Int
+            /// The manual's title.
+            public let source: String
+            /// As ``Schedule/subjects``.
+            public let subjects: [String: [String: String]]
+            /// As ``Schedule/pairSubjects``.
+            public let pairSubjects: [String: [String: String]]
+            /// As ``Schedule/ownHeadings``.
+            public let ownHeadings: [String: String]
+            /// As ``Schedule/forms``.
+            public let forms: [String: String]
+
+            /// Creates an edition.
+            public init(startYear: Int, endYear: Int, source: String, subjects: [String: [String: String]],
+                        pairSubjects: [String: [String: String]], ownHeadings: [String: String], forms: [String: String]) {
+                self.startYear = startYear
+                self.endYear = endYear
+                self.source = source
+                self.subjects = subjects
+                self.pairSubjects = pairSubjects
+                self.ownHeadings = ownHeadings
+                self.forms = forms
+            }
+        }
+
         /// The per-vocabulary provenance stamps.
         public struct Sources: Codable, Sendable, Equatable {
             /// Source of `classes` and `subjects`.
@@ -221,6 +264,7 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
                     relationsClasses: [String], subjectHeads: [String] = [],
                     pairClasses: [String: String] = [:], pairSubjects: [String: [String: String]] = [:],
                     ownHeadings: [String: String] = [:],
+                    forms: [String: String] = [:], editions: [Edition] = [],
                     countries: [String: String],
                     countryAlternates: [String: [String]],
                     subjects: [String: [String: String]], sources: Sources) {
@@ -235,6 +279,8 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
             self.pairClasses = pairClasses
             self.pairSubjects = pairSubjects
             self.ownHeadings = ownHeadings
+            self.forms = forms
+            self.editions = editions
             self.countries = countries
             self.countryAlternates = countryAlternates
             self.subjects = subjects

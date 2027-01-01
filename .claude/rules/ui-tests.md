@@ -93,7 +93,7 @@ is the index, not the entry.
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
 | `SummarizationPromptCopyTests` | iPhone 17 or iPad Pro 11-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the pane's first action |
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
-| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; needs no volume; the iPad under 27.2 |
+| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests, 5 passed on each (4 until row L215); never skips; needs no volume; the iPad under 27.2 |
 | `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the 11-inch, and 2 on a 13-inch, whose lists end above the banner; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |
@@ -109,6 +109,7 @@ is the index, not the entry.
 | `WorkingCorpusSetsUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests; never skips; allow 600 s a test |
 | `SeriesMapsViewsTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps; iPhone 17, `OS=27.0`; and iPhone SE (3rd generation), `OS=27.0`, by its id (`0D979960…`, named *A5L4 iPhone SE (3rd generation)* on this Mac) | 7 tests: on the iPad 5 run, each alone on a fresh boot of an erased simulator, and the iPhone's two skip; on an iPhone 6 run and the narrowed window's case skips, so no one device is the guard; an iPad in Full Screen Apps skips that case too, and a skip is not a pass; the case of *Dates* runs under 26.5 too; allow 900 s a test (#2252) |
 | `ResearchRailMapsTests` | iPhone 17 and iPad Pro 13-inch (M5), each iPad test alone on a fresh boot | 4 tests, 4 passed on each; never skips; allow 600 s |
+| `ResearchRailHighlightsTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 4 tests, 4 passed on each; the swipe's skips below iOS 27, and only the iPhone's run guards against a full swipe that removes by itself; allow 600 s |
 | `SemanticMapReaderSetScopeTests` (in `WorkingCorpusCloudUITests.swift`) | iPad Pro 13-inch (M5), alone on a fresh boot, and iPhone 17 | 1 test, 1 passed on each; never skips; allow 600 s |
 | `SearchBulkActionsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests, 5 passed on each; never skips; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first |
 | `SearchFirstPageScreenTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 1 skipped on the iPhone; allow 600 s a test |

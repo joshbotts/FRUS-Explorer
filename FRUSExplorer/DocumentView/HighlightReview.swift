@@ -37,6 +37,7 @@ import SwiftData
 ///          the kit's `status(renderingVersion:selectedText:currentVersion:)`
 ///   1.3 — 2026-12-31 (row L207; the owner's answer 1063): ``tapped(_:in:)`` and ``recolor(_:to:)``, for what a tap on a
 ///          highlight opens in the reader; and a passage that moves to another color is painted again
+///   1.4 — 2026-12-31 (row L216): ``isOnThePage(_:of:)``, for a row of the Research rail, which goes to the passage
 extension HighlightReview {
 
     /// The status of `highlight` against `currentVersion` — the open document's
@@ -76,6 +77,17 @@ extension HighlightReview {
     static func tapped(_ tap: HighlightTap, in highlights: [DocumentHighlight]) -> DocumentHighlight? {
         let here = highlights.filter { $0.startOffset == tap.start && $0.endOffset == tap.end }
         return here.last { $0.color.rawValue == tap.color } ?? here.last
+    }
+
+    /// Whether the page draws the highlight, and so has a passage to go to. It draws none whose places run past the text's end,
+    /// as an update that made the document shorter can leave them (`buildRanges`, in FRUSCoreKit's `kHighlightsJS`).
+    ///
+    /// - Parameters:
+    ///   - highlight: A highlight on the document.
+    ///   - model: The document as it reads now.
+    static func isOnThePage(_ highlight: DocumentHighlight, of model: FRUSDocumentRenderModel) -> Bool {
+        highlight.startOffset >= 0 && highlight.startOffset < highlight.endOffset
+            && highlight.endOffset <= buildFlatText(from: model).utf16.count
     }
 
     /// Moves the passage to another color. Its words, its note and the time it was made stay as they are, and so does a

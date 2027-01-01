@@ -28,6 +28,12 @@ import Foundation
 /// - **Classes**: 42.2% of edges have a class key at both ends, and **58.6% of those are within one class**, which leaves
 ///   28,092, with a largest single cell of 117.
 ///
+/// ## A number that had two meanings is two classes
+/// `868.00|1910-1949` is Greece's political affairs, and `868.00|1950-1963` Yugoslavia's economic matters (row L215, the owner's answer
+/// 1122). Each document counts under the one it was filed in (`DocumentFilings`). ``renumbered`` lists the numbers, 102 at index version
+/// 81, and has them all, whether or not a reference leads to one. No reference runs from one file of a number to its other, so the split
+/// moved no total but the pairs' and the classes'.
+///
 /// Until index version 81 this file read a reference to a document's number alone. That form isn't in the volumes that cover
 /// the years before 1945, which cite one another by page and are filed by central-file number, so the class axis was about a
 /// quarter of the collections'. A reference by page counts for the document the app places the page on now (the owner's
@@ -48,6 +54,7 @@ import Foundation
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
 ///   1.1 — 2026-12-30 (row L208, the owner's answers 969 and 1003): ``Crossing``
+///   1.2 — 2026-12-31 (row L215, the owner's answer 1122): a class key can end in its years, and ``renumbered``
 public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
 
     /// One ordered (source unit → target unit) pair and how many references run along it.
@@ -151,7 +158,7 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
     /// collection and a file. Here it counts under its file, and a document counts under its collection only where its note gives no
     /// number (the owner's answer 1003). Counted under the Central Files, 7,558 of these references would say only that they led there.
     ///
-    /// It has two vocabularies of its own: 61 of its collections and 412 of its files are in neither axis's, and adding them there
+    /// It has two vocabularies of its own: 61 of its collections and 415 of its files are in neither axis's, and adding them there
     /// would renumber the rows of both.
     public struct Crossing: Codable, Sendable, Equatable {
 
@@ -180,7 +187,7 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
 
         /// Authority collection ids at either end, sorted.
         public let collectionIds: [String]
-        /// Central-file class keys at either end, sorted.
+        /// Central-file class keys at either end, sorted, each with its years where the number had two meanings.
         public let classKeys: [String]
         /// From a document of the collection to one of the file, sorted by (collection, file).
         public let toFiles: [Link]
@@ -210,7 +217,7 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
     public let generated: String
     /// Authority collection ids appearing at either end of a collection flow, sorted.
     public let collectionIds: [String]
-    /// Central-file class keys appearing at either end of a class flow, sorted.
+    /// Central-file class keys appearing at either end of a class flow, sorted, each with its years where the number had two meanings.
     public let classKeys: [String]
     /// Collection-to-collection flows, sorted by (source, target).
     public let collectionFlows: [Flow]
@@ -220,11 +227,13 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
     public let coverage: Coverage
     /// What runs from one axis to the other.
     public let crossing: Crossing
+    /// The decimal file's numbers that the Department gave two meanings, by the documents of the series, with the years of each.
+    public let renumbered: [String: [String]]
 
     /// Creates a flow index.
     public init(schemaVersion: Int, generated: String, collectionIds: [String],
                 classKeys: [String], collectionFlows: [Flow], classFlows: [Flow],
-                coverage: Coverage, crossing: Crossing) {
+                coverage: Coverage, crossing: Crossing, renumbered: [String: [String]]) {
         self.schemaVersion = schemaVersion
         self.generated = generated
         self.collectionIds = collectionIds
@@ -233,5 +242,6 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
         self.classFlows = classFlows
         self.coverage = coverage
         self.crossing = crossing
+        self.renumbered = renumbered
     }
 }
