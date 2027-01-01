@@ -511,19 +511,21 @@ final class SearchActionsBarFitTests: XCTestCase {
 /// ## The defect
 /// The actions bar's five controls were default buttons and menus in an `HStack(spacing: 20)` with no frame or content
 /// shape, Filter's glyph about 19 × 19 pt on an iPhone, and the pager's two `.footnote` chevrons, the only way to page,
-/// smaller still (the review's IPH-5). `minimumHitTarget()` grows a button's content shape to 44 pt about its centre and
-/// leaves its frame as it was, which `SearchActionsBarFitTests` above measures. A menu's label takes no hit area beyond
-/// its frame, whatever its shape, so each of the three menus stands in front of a hidden twin (`SearchView.menuHitTwin`).
+/// smaller still (the review's IPH-5). Each stands in front of a hidden twin of 44 points that does the same
+/// (`SearchView.menuHitTwin` and `buttonHitTwin`), which leaves its frame as it was, and `SearchActionsBarFitTests` above
+/// measures that. A menu's label takes no hit area beyond its frame, whatever its shape, and a button of iOS's own style takes
+/// no notice of its label's. Until L217 the buttons here had such a shape in place of a twin.
 ///
 /// ## What it requires
 /// A tap beside or below a control's frame, inside the 44 pt and outside the glyph, does what a tap on the glyph does:
-/// beside and below Filter, Filters opens; below Examine, Sort and More, and beside More, each one's menu opens (the
-/// menus' taps reach their hit twins, `SearchView.menuHitTwin`); below the pager's ›, page 2 shows.
+/// beside and below Filter, Filters opens; below Examine, Sort and More, and beside More, each one's menu opens; below the
+/// pager's ›, page 2 shows. And a tap at the foot of a button's 44 points, 18 under its middle, does too: Filter's,
+/// Checklist's and the pager's.
 ///
 /// ## The control
-/// On the code before the fix (iPhone 17, iOS 27.0, 2026-11-15) the four menu taps fail, each opening nothing. **The
+/// On the code before #1918 (iPhone 17, iOS 27.0, 2026-11-15) the four menu taps fail, each opening nothing. **The
 /// Filter and pager taps pass there too**: the system already takes a tap 6–8 pt off a button's frame, so those three
-/// hold the declared 44 pt's taps without guarding it. The menus' four are the guard.
+/// hold the declared 44 pt's taps without guarding it.
 ///
 /// ## Fixture and devices
 /// The bulk volume (`FRUS_UI_TEST_SEED_BULK_VOLUME`, which `SearchBulkActionsTests` describes): thirty results, two
@@ -532,6 +534,7 @@ final class SearchActionsBarFitTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — #1918 (L18, IPH-5): initial implementation
+///   1.1 — 2027-01-01 (row L217): the foot of each button's 44 points, which a tap 6 pt below its glyph doesn't reach
 @MainActor
 final class SearchHitAreaTests: XCTestCase {
 
@@ -543,6 +546,8 @@ final class SearchHitAreaTests: XCTestCase {
     /// bar's own padding (16 pt across, 8 pt down). On the code before the fix only the menus' taps opened nothing.
     private static let besideAcross: CGFloat = 8
     private static let besideDown: CGFloat = 6
+    /// How far under a glyph's middle the foot of its 44 points is tapped: four points inside it, and eight or more past the glyph.
+    private static let foot: CGFloat = 18
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -572,6 +577,20 @@ final class SearchHitAreaTests: XCTestCase {
         tap(at: CGPoint(x: filter.frame.midX, y: filter.frame.maxY + Self.besideDown))
         XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: BulkActionsScreen.patience),
                       "A tap \(Self.besideDown) pt below Filter's glyph \(filter.frame) did not open Filters")
+    }
+
+    func testFilterAnswersATapAtTheFootOfItsArea() throws {
+        let filter = try control("search.actions.filter")
+        tap(at: CGPoint(x: filter.frame.midX, y: filter.frame.midY + Self.foot))
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: BulkActionsScreen.patience),
+                      "A tap \(Self.foot) pt under the middle of Filter's glyph \(filter.frame) did not open Filters")
+    }
+
+    func testChecklistAnswersATapAtTheFootOfItsArea() throws {
+        let checklist = try control("search.actions.checklist")
+        tap(at: CGPoint(x: checklist.frame.midX, y: checklist.frame.midY + Self.foot))
+        screen.waitFor("search.checklist.hidden", toHold: "Nothing hidden",
+                       "a tap \(Self.foot) pt under the middle of Checklist's glyph \(checklist.frame)")
     }
 
     func testMoreAnswersATapBesideItsGlyph() throws {
@@ -614,6 +633,15 @@ final class SearchHitAreaTests: XCTestCase {
         tap(at: CGPoint(x: next.frame.midX, y: next.frame.maxY + Self.besideDown))
         XCTAssertTrue(app.staticTexts["Page 2 of 2"].firstMatch.waitForExistence(timeout: BulkActionsScreen.patience),
                       "A tap \(Self.besideDown) pt below the › chevron \(next.frame) did not turn the page")
+    }
+
+    func testThePagerAnswersATapAtTheFootOfItsArea() throws {
+        let next = app.buttons["Next page"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: BulkActionsScreen.patience), "The results have no Next page control")
+        XCTAssertTrue(app.staticTexts["Page 1 of 2"].firstMatch.exists, "Thirty results should show page 1 of 2")
+        tap(at: CGPoint(x: next.frame.midX, y: next.frame.midY + Self.foot))
+        XCTAssertTrue(app.staticTexts["Page 2 of 2"].firstMatch.waitForExistence(timeout: BulkActionsScreen.patience),
+                      "A tap \(Self.foot) pt under the middle of the › chevron \(next.frame) did not turn the page")
     }
 
     // MARK: Steps
