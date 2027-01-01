@@ -27,7 +27,7 @@ is the index, not the entry.
 
 | Suite (name the TYPE in `-only-testing`) | Run it on | Expect |
 |---|---|---|
-| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 14a and 14b, the paged tab bar, on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 20 tests: 12 skipped on the iPhone and 6 on the iPad Pro; scenarios 4 (#238) and 6b are iPad-only; 14a and 14b skip on both: 2 passed on the mini (the entry has their names) |
+| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 6b (*Working on:*), 14a and 14b (the paged tab bar) on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 20 tests: 12 skipped on the iPhone and 6 on the iPad Pro; scenarios 4 (#238) and 6b are iPad-only; 14a and 14b skip on both; 3 passed on the mini (the entry has their names) |
 | `BrowseNestedSectionTests` | iPad Pro 13-inch (M5) and iPhone 17; `testLevelStateSurvivesTheTwoPaneGate` on iPad mini (A17 Pro), `OS=27.0` | 13 tests: 3 skipped on the iPad, 4 on the iPhone; allow 600 s a test on the iPhone and 1,500 on the iPad, which takes both allowance flags |
 | `TopicIndexArrivalTests` | iPad Pro 13-inch (M5), two-pane, and iPhone 17 | 3 passed on each; it never skips, so one device alone is not the guard |
 | `CollectionEditorTitleTests` | iPhone 17 and iPad Pro 13-inch (M5); iPad Air 11-inch (M4), `OS=26.5` | 9 tests: 0, 3 and 3 skipped; allow 600 s a test |

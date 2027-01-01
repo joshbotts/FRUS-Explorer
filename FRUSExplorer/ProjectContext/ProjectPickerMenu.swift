@@ -157,7 +157,8 @@ struct ProjectPickerMenu: View {
 ///   1.3 — A3c (#1701): the rule covers the Mac's split view too. No change to this view; the
 ///          Corpus Browser host moved the banner inside its detail column's stack.
 ///   1.4 — 2026-12-31 (row L200, the owner's answer 1087): a regular-width iPad has the line as well, in Browse
-///          and in Search, whichever way its tabs are drawn. Browse's two columns have one over both
+///          and in Search, whichever way its tabs are drawn. Browse's two columns have one over both. And a finger on the
+///          line stays on it
 struct WorkingOnBanner: View {
 
     @Environment(AppState.self) private var appState
@@ -182,6 +183,12 @@ struct WorkingOnBanner: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.bar)
             }
+            #if os(iOS)
+            // A finger on the line stays on it. The line is words over a material, and a button of the list that had been scrolled
+            // under it took the touch: in Browse a tap here opened People (row L200). A shape alone doesn't hold one.
+            .contentShape(Rectangle())
+            .onTapGesture {}
+            #endif
         }
     }
 
