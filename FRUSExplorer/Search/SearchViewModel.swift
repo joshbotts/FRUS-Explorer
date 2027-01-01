@@ -161,6 +161,7 @@ import Observation
 ///          And `isSearchingForTheSame`, by which Return leaves a search that is under way alone, as on the Mac
 ///   2.30 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the working corpus it was saved in, or
 ///          inside the documents it was saved with, and leaves out what it left out (`leftOut`)
+///   2.31 — 2026-12-31 (row L200): front matter left out has a chip in *Narrowed by* (`activeNarrowings`)
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2580,13 +2581,17 @@ final class SearchViewModel {
     /// The search as *Save this search* keeps it: inside a working corpus, with every document of the corpus, and not only the
     /// ones in volumes indexed here (row L195). So it opens inside the corpus on a device that has indexed more of it, and on
     /// this one once it has. The Mac's window saves its own parameters, by the same rule
-    /// (`SearchParameters.savedInsideAll(of:in:)`).
+    /// (`SearchParameters.savedInsideAll(of:projectGate:in:)`).
     ///
     /// - Parameter context: The store that holds the corpus.
     /// - Returns: The parameters to save.
     func parametersToSave(in context: ModelContext) -> SearchParameters {
-        searchParameters.savedInsideAll(of: appliedSet, in: context)
+        searchParameters.savedInsideAll(of: appliedSet, projectGate: projectDocumentGate, in: context)
     }
+
+    /// The documents that the project's scope limits a search to, as *History* does, or `nil` where it sets no such limit. The
+    /// Mac's window reads its filter view model's, for the search it saves.
+    var projectDocumentGate: [String]? { projectScopedGates.documentIds }
 
     /// The volume scope + History/Focus document gate the active project scope produces
     /// (#377 Phase 2). History gates `documentIds` to the engaged set. Focus scopes to
@@ -3131,6 +3136,13 @@ final class SearchViewModel {
         if documentTypeFilter != .all {
             out.append(ActiveNarrowing(id: "type", label: documentTypeFilter.searchName))
         }
+        // Only where the list could hold it, by the filter glyph's own rule (``hasActiveFilters(in:)``). Until row L200 the glyph
+        // alone said so once Filters was closed. The Mac has a filter of its own for it beside the field.
+        if !includeFrontMatter, listCanHoldFrontMatter(in: searchMode) {
+            out.append(ActiveNarrowing(
+                id: "frontMatter",
+                label: String(localized: "search.narrowing.frontMatter", defaultValue: "No front matter")))
+        }
         if let bucket = subjectBucketKey
             .flatMap({ DocumentSubjectStore.shared?.bucketVocabulary.id(forKey: $0) }) ?? subjectBucket {
             // Named from the vocabulary, not from the tap: this list is derived from live fields
@@ -3167,6 +3179,7 @@ final class SearchViewModel {
         case "subseries": selectedSubseriesIds = []
         case "person": clearPersonFilter()
         case "type": documentTypeFilter = .all
+        case "frontMatter": includeFrontMatter = true
         case "tag": selectedUserTagIds = []
         case "subject": subjectBucket = nil; subjectBucketKey = nil
         case "subjectRef": subjectRef = nil; subjectName = nil

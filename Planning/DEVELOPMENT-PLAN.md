@@ -11043,3 +11043,67 @@ Row L190 of the plan of record from 2026-12-26, on `claude/l190-the-two-graphs`,
 **Records.** The plan: L190's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 20 blocks added, 53 ranges. The screenshots' README. And the Merged lines of the three pull requests before this one: L192's, the release's and the note's.
 
 **Not done:** a device, and VoiceOver by ear.
+
+## Session 2026-12-30 — L208: *Flows* connects collections and central files (the owner's answers 969, 1003, 1004, 1011 to 1013, 1066, 1070 and 1071)
+
+Row L208 of the plan of record from 2026-12-26, on `claude/l208-flows-collections-and-files`, from L198's pushed head at `503fb15c6`, in L188's session and worktree. Shared code. One bundled file, `provenance-flow-index.json`. No index version, no stored property, no iCloud change, and no National Archives quota.
+
+**What was wrong.** *Flows* had references between collections and references between central files, and none that ran from one to the other. In a wide window its ribbons were a knot at the edge of an empty block. An Archives Visit sent a reader to College Park for the Roosevelt Papers, which are at Hyde Park. And Archival Analytics called the Nixon Library "Nixon", and couldn't find it by its name.
+
+**What it did.**
+
+- **`ProvenanceFlowIndexRunner`** counts them (`crossing`), and `ProvenanceFlowIndex.Crossing` reads them.
+- **`ArchivalFlowLayer.betweenCollectionsAndFiles`**, with `corpusWideCrossing`, two `focusedCrossing`s and `crossingChoices`. `CentralFileChoice` is `ArchivalFlowChoice`.
+- **`ArchivalFlowGeometry`** (the kit's) and **`FlowSides`** (the app's): the diagram from its words. The ribbons are drawn from where the blocks are, by an anchor each.
+- **`ResearchFacilityResolver.facility`**, its sixth step, and `NamedFileSeriesRouting`'s Truman, Clifford, Elsey and Forrestal Papers.
+- **`AuthorityCollectionRecord.repositoryName`** in every label, list and saved table of Archival Analytics, and **`isFound(by:)`**, which its two older lists are searched by. `ArchivalCopyRulesTests` fails where a screen there reads the keyword again.
+
+**Found.** **The approved drawing had a fault that only a larger look shows.** A ribbon 22 points thick that turns sharply folds over its own inner edge, and a small red point stood on the block at each end. Each ribbon is drawn only between its two blocks now. Two more came from the app's own pictures. "Focus Collection or File" was a large title, cut on an iPhone SE and in a narrow iPad window, and it stands on **Cancel**'s line now, as it was drawn. And at the largest text size the dot beside a name read as a period, ".740.00119", since it was 7 points at every size and stood on the line. **And `#expect` reads each side of a comparison by itself,** so `370 / 3` is 123 there, whatever it's compared with.
+
+**A test can meet what it never tried.** The suite's new UI test searches the one list twice, and no other had. The list keeps the last search, and on a 13-inch iPad under iOS 27.2 the button that clears it puts the keyboard away too, so the second search was typed into nothing. An iPhone keeps the keyboard. The test taps the field again now.
+
+**Records.** The plan: L208's record, and its decisions. Both manuals, the analysis guide's row, the kit's runbook and the generators'. EditableContent: 31 blocks, two of them in the place of two whose strings are gone, and the ranges the row moved. The export proof: the new table, and one collection's. `.claude/rules/ui-tests.md` and the UI runbook. No picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-30 — the note to the Office of the Historian, sent as a link, has a page of its own (the owner's answers 999a and 999b)
+
+Documents only: `Planning/OH-Note-2026-12-22.md`, the new `Planning/OH-Note-2026-12-22-Owner-Notes.md`, one word in the opening lines of `office_errors.py`, and the plan's §8. No app code, no test, no bundled file. No issue was filed.
+
+**What it did:**
+- **The page the Office opens holds only the note.** The owner sent the Office a link on December 30, 2026, and offered to post the findings as issues (999a). The page still opened with "DRAFT, not filed," and its second half was advice to the owner. That half has a file of its own now, and its sections keep their numbers.
+- **The note's words fit the page they are on.** They were written for an issue in the Office's repository, so "the TEI you publish here" and "a clone of this repository" named the wrong one, and the numbers of two of the Office's issues were bare. Seven places changed, and the words now fit the page and an issue alike. The rest is the text the owner approved, word for word.
+- **What to do if the Office asks for issues** is in that file's B.1, and in the plan's §8.
+- **The note, its folder, and `v2` keep their names and places,** since the Office has the link.
+
+**What went wrong on the way:** the note was laid out to be pasted into an issue, and nobody had read its page as the Office would. A document with a part for somebody else has to be two files before anyone is given its address.
+
+## Session 2026-12-31 — L194: Corpus Analytics takes a scope, and a cloud's word is searched inside its documents (the owner's answers 748, 749, 751, 951, 1015 to 1019, 1021 to 1024, 1028, 1037 and 1072)
+
+Row L194 of the plan of record from 2026-12-26, on `claude/l194-corpus-analytics-takes-a-scope`, from L197's pushed head at `640609a79`, in L185's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** Corpus Analytics counted volumes, and nothing else. A chart opened from a search kept inside a working corpus counted every volume on the device. A word tapped in a cloud was searched for in one form, where the cloud had counted several. A chart of one volume had its bars in a thirtieth of the page. And a question in the search log was looked up as words.
+
+**What it did.**
+
+- **`CorpusAnalyticsScope`** (the kit's): everything, some volumes, or a set of documents. Every method of `CorpusAnalyticsService` takes one where it took `volumeIds:`. An empty set counts nothing, where an empty list of volumes had meant all of them.
+- **`ReaderSetRecord`, `CorpusAnalyticsSetReading` and `CorpusAnalyticsSetReader`:** which set, how many of its documents can be counted here, and the app's reading of the four kinds. A chart follows its set by a query on the records.
+- **`AnalyticsYears` and `YearAxis`:** the years a chart opens on, the reader's own, and the axis.
+- **`NamedDocumentSet`:** the set that a search runs inside, by its record, its name and its documents. It travels beside a search and never in its parameters. `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` hands one over, and both view models hold it as `appliedSet`.
+- **`AnalyticsSearchHandoff`:** `chart(of:inside:tagName:volumesName:)`, the chart that a search opens, and `destination(…)`, the search that a chart's link opens, with the one to count.
+- **`CloudWordSearch` and `CloudWordPlace`:** the forms of a cloud's word, and where its two new items look.
+- **`PersonMentionStore.mainEntries(of:)`, `VolumeStructure.personsSectionId` and `FRUSCanonicalURL.personEntry(_:inSection:)`:** a person's entry.
+
+**How the table of forms was made,** since the kit's runbook sends its reader here. A cloud's count goes by Apple's base forms, and the index by SQLite's Porter stems. `forms.swift` counts a set of documents by `WordCloudTokenizer`'s rule and keeps the printed forms. `tablesix.py` and `table.py` find each form with another stem than its base form, and count two things for it: the documents it finds that the cloud counted and the base form misses, and the documents it finds that the cloud didn't count. The first did so over six clouds, 2,167 documents, and the second over sixty documents from each of forty volumes across the series. `tableswift.py` adds the two and prints the table: 301 words measured, and 343 forms of 269 of them kept. *Said* finds 870 documents and adds 3. *Later* finds 202 and adds 395, so it's out. The scripts are in `~/Library/Caches/FRUS-Explorer/l194/tools/`. A change to either tokenizer owes a new table.
+
+**Found.**
+
+- **A value that means "the usual one" needs to know whose usual it is.** A chart's years are kept only where they differ from its scope's own. For a moment after a chart is opened over another, the scope's years are still the last chart's. A search dated 1961 to 1963, opened over a chart of a volume from those years, lost its dates. Every test began with a fresh value, so none could show it, and the orchestrator found it by reading. The new tests begin with another scope already read.
+- **A failure can look like an empty answer.** A cloud whose set had been deleted opened Search inside a set of nothing, and Search said that it had found nothing.
+- **An element put in a button's place isn't a button.** `.accessibilityElement(children: .ignore)` on each row of a cloud's list took away the button's role, and on the Mac its count and its press as well. A label and a value set on the button itself keep all three. A small program that reads its own elements showed it in a minute. A unit test can't see it, and the UI test that looks for the word as a button now does.
+- **A test that has only been compiled hasn't been tried.** Four of this row's own failed at their first run, and none for the app's sake: a wrong expectation, a count that took in one line too many, a pixel's rounding, and a screen that an iPhone doesn't return to. Each was right by the compiler.
+- **A tool of a job needs a limit as much as a test does.** One that gave names to exported pictures looked for ever for a free one, for files that only a failed test exports, and held the Mac's queue for three hours. Every step of this row's jobs has a limit now.
+
+**Records.** The plan: L194's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 36 new blocks, two retired, and 221 ranges moved. Three proofs: Corpus Analytics', Person Analytics' and Search's. `.claude/rules/ui-tests.md` and the UI runbook. One picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.

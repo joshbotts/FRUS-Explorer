@@ -319,6 +319,7 @@ final class AuxWindowCloseTests: XCTestCase {
         keepScreenshot("1 Chronology as it was left")
 
         app.launchEnvironment["FRUS_UI_TEST_CHRONOLOGY_RANGE"] = "1861-01-01/1861-12-31"
+        leaveForAnotherApp()
         quitFromTheHomeScreenAndRelaunch()
         let onItsDays = waitUntil(timeout: 30) { self.anyHittable(inRange) }
         keepScreenshot("2 after the relaunch")
@@ -778,6 +779,24 @@ final class AuxWindowCloseTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The app did not come back.", file: file, line: line)
+    }
+
+    /// Opens another app, and waits until iPadOS has put this one in the background, which is when it saves what a window keeps.
+    ///
+    /// Home alone does that with a window of the screen's width. With one that floats it only uncovers the Home Screen: the status bar
+    /// went on naming the app, its window in front stayed in the foreground, and quit three seconds later it came back with nothing it
+    /// had kept (row L196, read in the recording and in SpringBoard's log, iPadOS 27.2).
+    private func leaveForAnotherApp(file: StaticString = #filePath, line: UInt = #line) {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        for _ in 0..<3 {
+            XCUIDevice.shared.press(.home)
+            settings.activate()
+            if app.wait(for: .runningBackground, timeout: 8) || app.wait(for: .runningBackgroundSuspended, timeout: 2) {
+                // Not left for the next test to find beside the app.
+                return settings.terminate()
+            }
+        }
+        XCTFail("The app is still in front of Settings, so iPadOS has saved nothing of its windows.", file: file, line: line)
     }
 
     /// Closes the document's own window, by swiping its card away in the app switcher, and leaves the main one open.

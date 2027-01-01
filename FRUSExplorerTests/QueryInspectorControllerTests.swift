@@ -31,6 +31,8 @@ import Foundation
 ///         screen (`zeroResultDecomposition(for:)`), and asserted whole; a count with no inspection is kept, so
 ///         `decompositionNeedsAnInspection` gives way to a first inspection of other terms clearing it; a second document
 ///         lets a two-term search find nothing while each term matches, which is told so only once counted
+///   1.3 — 2026-12-31 (row L200, #2388): the strip is up in the turn that sends a search, its counts follow, and the blame of a
+///         search that found nothing stays right through both; and both hosts put it up where they send one
 @Suite("Query inspector controller")
 @MainActor
 struct QueryInspectorControllerTests {
@@ -331,6 +333,137 @@ struct QueryInspectorControllerTests {
         await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
         #expect(zeroResultSentence(controller, submitted: search) == combination,
                 "the same words under the new filter, counted, and kept by the refresh that follows")
+    }
+
+    // MARK: - A search is sent (row L200, #2388)
+
+    /// The strip came in a third of a second after the last key, over results that were up already, and moved them down. Nothing
+    /// here waits before the first look: a strip that needed the index, or a later turn, wouldn't be there.
+    @Test("The strip's first line is up in the turn that sends the search, and its counts follow")
+    func theStripComesWithTheSearch() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let controller = QueryInspectorController()
+        #expect(controller.inspection == nil, "precondition: a first search, with no strip up")
+
+        let search = SearchParameters(keywords: "containment europe")
+        let lookup = controller.searchSent(parameters: search, service: service, indexedVolumeCount: 7)
+        let first = try #require(controller.inspection, "no strip in the turn that sent the search")
+        let runs = try await service.matchExpressions(for: search).corpus
+        #expect(first.showsStrip)
+        #expect(first.expression?.displayed == runs, "the line is the expression the search runs")
+        #expect(first.indexedVolumeCount == 7)
+        #expect(first.operands.map(\.operand.text) == ["containment", "europe"])
+        #expect(first.operands.allSatisfy { $0.awaitsCount },
+                "nothing has looked the terms up yet, and the strip doesn't say that they have no count")
+
+        await lookup?.value
+        let whole = try #require(controller.inspection)
+        #expect(whole.operands.allSatisfy { !$0.awaitsCount && $0.stem != nil && $0.corpusDocumentFrequency != nil },
+                "the counts came with the lookup, with no wait for the typing to settle")
+        #expect(whole.expression == first.expression, "under the same line")
+    }
+
+    @Test("A search whose strip is up already has nothing to do, and one with no index open does nothing")
+    func aStripThatIsUpIsLeftAlone() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let controller = QueryInspectorController()
+        let search = SearchParameters(keywords: "europe")
+        #expect(controller.searchSent(parameters: search, service: nil, indexedVolumeCount: 1) == nil)
+        #expect(controller.inspection == nil, "a strip with no index would wait for its counts for good")
+
+        // The typing settled before Return, as it does for a slow typist.
+        await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
+        await controller.loadScopedCounts(parameters: search, service: service)
+        let shown = controller.inspection
+        #expect(shown?.operands.first?.scopedCount == 1, "precondition: the reader has asked for the counts in scope")
+        #expect(controller.searchSent(parameters: search, service: service, indexedVolumeCount: 1) == nil)
+        #expect(controller.inspection == shown, "the counts the reader asked for would have gone")
+    }
+
+    /// Two searches in quick succession: the first one's lookup ends after the second's line is up.
+    @Test("A lookup that ends after another search was sent leaves the newer one's strip")
+    func anOlderLookupIsDropped() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let controller = QueryInspectorController()
+        let older = controller.searchSent(parameters: SearchParameters(keywords: "containment"), service: service,
+                                          indexedVolumeCount: 1)
+        let newer = controller.searchSent(parameters: SearchParameters(keywords: "strait"), service: service,
+                                          indexedVolumeCount: 1)
+        await older?.value
+        #expect(controller.inspection?.operands.map(\.operand.text) == ["strait"], "the older search's words came back over the newer's")
+        await newer?.value
+        #expect(controller.inspection?.operands.map(\.operand.text) == ["strait"])
+        #expect(controller.inspection?.operands.first?.awaitsCount == false)
+    }
+
+    /// L122's rule, with the strip now up before the search has run: the page that finds nothing blames the word that search held.
+    /// The strip going up holds the new terms from that moment, so the refresh after it sees no edit, and has nothing to clear.
+    @Test("A search that's sent takes the last one's blame down, and its own stays through the refresh that follows")
+    func theBlameIsTheSentSearchs() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let controller = QueryInspectorController()
+        let last = SearchParameters(keywords: "formosa europe")
+        controller.searchSent(parameters: last, service: service, indexedVolumeCount: 1)
+        await controller.decomposeZeroResult(parameters: last, service: service)
+        #expect(controller.emptyConjuncts.map(\.text) == ["formosa"], "precondition: formosa is blamed")
+
+        let next = SearchParameters(keywords: "zzzq")
+        let lookup = controller.searchSent(parameters: next, service: service, indexedVolumeCount: 1)
+        #expect(controller.emptyConjuncts.isEmpty, "the search that's sent holds no formosa")
+        await controller.decomposeZeroResult(parameters: next, service: service)
+        await lookup?.value
+        await controller.refresh(parameters: next, service: service, indexedVolumeCount: 1)
+        #expect(controller.emptyConjuncts.map(\.text) == ["zzzq"], "the refresh wiped what the search had measured")
+        #expect(zeroResultSentence(controller, submitted: next) == "“zzzq” matches no document in your current scope.")
+
+        // The same words under a new filter keep the blame until their own count comes, as before.
+        var narrowed = next
+        narrowed.volumeIds = ["vol1"]
+        controller.searchSent(parameters: narrowed, service: service, indexedVolumeCount: 1)
+        #expect(controller.emptyConjuncts.map(\.text) == ["zzzq"])
+    }
+
+    @Test("Counts in scope wait for the terms to be looked up, so that they're added to what the index said")
+    func countsInScopeWaitForTheLookup() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let controller = QueryInspectorController()
+        let search = SearchParameters(keywords: "containment")
+        let lookup = controller.searchSent(parameters: search, service: service, indexedVolumeCount: 1)
+        await controller.loadScopedCounts(parameters: search, service: service)
+        await lookup?.value
+        #expect(controller.inspection?.operands.first?.stem == "contain", "the stem was lost under the counts")
+        await controller.loadScopedCounts(parameters: search, service: service)
+        #expect(controller.inspection?.operands.first?.scopedCount == 1)
+        #expect(controller.inspection?.operands.first?.stem == "contain")
+    }
+
+    /// Where each host sends a search: `runSearch()` on iPhone and iPad, which every entry point goes through, and the Mac
+    /// window's one search task. The strip has to go up first, before anything there waits.
+    @Test("Both hosts put the strip up where they send a search, before they wait for anything")
+    func bothHostsPutTheStripUpFirst() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for (host, opening, runs, parameters) in [
+            ("FRUSExplorer/Search/SearchView.swift", "private func runSearch() async {", "vm.search()", "vm.searchParameters"),
+            ("FRUSExplorer/App/SearchSheet.swift", ".task(id: searchVM.searchTrigger) {",
+             "searchVM.performSearch(service: appState.searchService)", "searchVM.liveSearchParameters")
+        ] {
+            let source = try String(contentsOf: root.appendingPathComponent(host), encoding: .utf8)
+            // What stands between the opening and the first wait after it, for the one place that runs the search.
+            let sends = source.components(separatedBy: opening).dropFirst().compactMap { rest -> String? in
+                guard let wait = rest.range(of: "await ") else { return nil }
+                return rest[wait.upperBound...].hasPrefix(runs) ? String(rest[..<wait.lowerBound]) : nil
+            }
+            try #require(sends.count == 1, "\(host): \(sends.count) places wait first for «\(runs)» after «\(opening)»")
+            let before = sends[0].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            #expect(before.contains("inspectorController.searchSent(parameters: \(parameters), service: appState.searchService,"),
+                    "\(host): the strip doesn't go up before the search runs, for the field's words: \(before)")
+            #expect(source.components(separatedBy: "inspectorController.searchSent(").count == 2, "\(host): once")
+        }
     }
 
     // MARK: - The debounce

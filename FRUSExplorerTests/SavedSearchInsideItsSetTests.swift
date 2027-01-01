@@ -177,6 +177,20 @@ struct SavedSearchInsideItsSetTests {
         }
     }
 
+    @Test("Where two corpora hold the same documents, a search saved in either opens inside the one saved last")
+    func twoWithTheSame() async throws {
+        try await with { screen in
+            let newer = try screen.corpus("The airlift", Self.airlift), older = try screen.corpus("Berlin airlift", Self.airlift)
+            older.capturedAt = .now.addingTimeInterval(-86_400)
+            try screen.context.save()
+            let vm = screen.opened()
+            #expect(vm.apply(older, indexedVolumeIds: Self.indexed))
+            let saved = try await screen.save("embargo", on: vm)
+            await screen.open(saved, on: vm)
+            #expect(vm.isApplied(newer) && vm.appliedSet?.name == "The airlift")
+        }
+    }
+
     // MARK: A project's scope
 
     @Test("One saved in a project's History keeps to the documents there that day, and a corpus with it is no longer that corpus")
@@ -192,12 +206,23 @@ struct SavedSearchInsideItsSetTests {
             #expect(again.projectScope == .off && again.appliedSet == .savedWithASearch(["\(Self.first)/d1", "\(Self.first)/d2", "\(Self.first)/d3"]))
             #expect(Self.found(again) == ["\(Self.first)/d1", "\(Self.first)/d2"])
 
-            // Inside a corpus as well, what was searched is what both hold, and that is what's kept.
+            // Inside a corpus as well, what was searched is what both hold, and that is what's kept. The corpus's fourth document
+            // isn't indexed here and isn't the project's, though every other one is.
             #expect(vm.apply(try screen.corpus("Berlin airlift", Self.airlift), indexedVolumeIds: Self.indexed))
             let both = try await screen.save("embargo", on: vm)
             #expect(both.searchParameters.documentIds.map(Set.init) == ["\(Self.first)/d1", "\(Self.first)/d3", "\(Self.second)/d1"])
             await screen.open(both, on: again)
             #expect(again.appliedSet?.isWhatASearchWasSavedWith == true)
+            // Once the project has that one too, the whole corpus is kept, and the search opens inside it by name.
+            vm.projectEngagedDocumentKeys.append("frus9999v01/d1")
+            let all = try await screen.save("embargo", on: vm)
+            #expect(all.searchParameters.documentIds.map(Set.init) == Set(Self.airlift))
+            await screen.open(all, on: again)
+            #expect(again.appliedSet?.name == "Berlin airlift")
+            // Of a project that has less of the corpus, what both hold is kept, the document that isn't indexed here among them.
+            vm.projectEngagedDocumentKeys = ["\(Self.first)/d1", "frus9999v01/d1"]
+            let less = try await screen.save("embargo", on: vm)
+            #expect(less.searchParameters.documentIds.map(Set.init) == ["\(Self.first)/d1", "frus9999v01/d1"])
         }
     }
 
@@ -248,7 +273,9 @@ struct SavedSearchInsideItsSetTests {
             let leftOut = ProjectDocumentsLeftOut(documentKeys: ["\(Self.first)/d2"], asOf: .now)
             let id = UUID()
             appState.openSearch(SearchParameters(keywords: "embargo"), savedSearch: id, inside: set, leavingOut: leftOut, from: nil)
-            let handoff = try #require(appState.consumeHandoff(\.pendingSearch, for: SceneID("this window"), orAnyWindow: true))
+            // On an iPad any window takes it. On a Mac, where this suite can run with no simulator, the Search window does.
+            let window = appState.pendingSearch?.target == .macSearch ? SceneID.macSearch : SceneID("this window")
+            let handoff = try #require(appState.consumeHandoff(\.pendingSearch, for: window, orAnyWindow: true))
             #expect(handoff.savedSearch == id && handoff.set == set && handoff.leftOut == leftOut)
             let vm = screen.opened()
             #expect(vm.applyHandoff(handoff.parameters, savedSearch: handoff.savedSearch, inside: handoff.set, leavingOut: handoff.leftOut))
@@ -258,7 +285,8 @@ struct SavedSearchInsideItsSetTests {
         // Each of the three places reads the same rule, and both that save a search keep the whole corpus.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         for (path, saves) in [("App/SidebarShortcuts.swift", nil), ("Search/SearchView.swift", "vm.parametersToSave(in: modelContext)"),
-                              ("App/SearchSheet.swift", ".savedInsideAll(of: searchVM.appliedSet, in: modelContext)")] as [(String, String?)] {
+                              ("App/SearchSheet.swift", ".savedInsideAll(of: searchVM.appliedSet, projectGate: searchVM.filterVM?.projectDocumentGate, in: modelContext)")]
+            as [(String, String?)] {
             let source = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/\(path)"), encoding: .utf8)
             #expect(source.contains("saved.gates(in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)"), "\(path)")
             if let saves { #expect(source.contains(saves), "\(path) saves the part of the corpus that is indexed here") }

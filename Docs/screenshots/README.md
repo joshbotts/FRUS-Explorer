@@ -514,7 +514,7 @@ below.)
 | 56 | `collections` | §12.1, l. 786 | The toolbar collection picker, the Contents outline, the live preview, the document inspector | **Stale** (the entry above: the picker's count, #1446's name cap); A1 (*Smart collection* in the picker), A14 (Link to Saved Search… in ⚙); §12.1 changed | *The Long Telegram and Its Readers* with the inspector open; the kit's frame 08 |
 | 57 | `source-explorer` | §14, l. 947 | A lot-file source: the parsed note, provenance and collection on the left; the NARA query, the matched record with its HMS/MLR entry, Archival Neighbors on the right | §14's opening changed (Window ▸ Source Explorer's start; the ▤ popover); A15/A16/A18 do not touch this note; **stale since L171**: the collection is *S/S–NSC Files: Lot 63 D 351*, cited in 99 volumes, for *S/S – NSC Files: …* in 98, **retaken in T4**; **since L175** the sentences under the record and the key's request are reworded | `frus1952-54v02p1/d41` (recipe 9); the kit's frame 04 |
 | 58 | `trip-packet` | §14.8, l. 1058 | The Archives Visits window with a plan's packet open from Export packet: a target's two claim lists | **Stale** (the entry above: #1444 — the Mac packet has Options and Share, which the build-48 take lacks); A15; §14.8 changed (18 diff lines); **stale since L167**: Lot 63 D 351 is now *S/S–NSC Files, Lot 63 D 351, …* and Lot 62 D 1 is *S/P–NSC Files, Lot 62 D 1*, and in the window behind, both follow *Lot 66 D 95*, **retaken in T4**; **since L175** the counts, the lists' headings and the filter are reworded, and a target's lists have a button that shows them whole | The visit of recipe 5; the kit's frame 05 |
-| 59 | `analytics` | §15.1, l. 1082 | *Berlin* by year, 1944–1975, each bar color-coded by source volume with a legend | §15.1 rewritten (17 diff lines: Compare terms chips, the year chip's popover, Save query, Dispersion, View N documents ↗); **stale since L176**: the heading's quotation marks are curly, the line on volumes and the total under the chart read anew, and the curve no longer dips under a bar, **retaken in T4**; **stale since L188** by one arrow (its section, below) | The kit's frame 10 |
+| 59 | `analytics` | §15.1, l. 1082 | *Berlin* by year, 1944–1975, each bar color-coded by source volume with a legend | §15.1 rewritten (17 diff lines: Compare terms chips, the year chip's popover, Save query, Dispersion, View N documents ↗); **stale since L176**: the heading's quotation marks are curly, the line on volumes and the total under the chart read anew, and the curve no longer dips under a bar, **retaken in T4**; **stale since L188** by one arrow, and **since L194** by its first bar and its last (their sections, below) | The kit's frame 10 |
 | 60 | `analytics-table` | §15.1, l. 1097 | The same query in Table mode, a grid of year and count rows (no Copy CSV: Corpus Analytics has none) | As 59; **stale since L176**: the line on volumes reads anew, **retaken in T4**; **stale since L188** by one arrow (its section, below) | — |
 | 61 | `word-cloud` | §15.2, l. 1113 | Distinctive mode, the Concepts lens, the Soviet Union 1945-1950 scope, the eligibility line beneath the controls | §15.2 changed (8 diff lines; the fallback lines show only on a Limited launch, which a Mac has not had) | The scope must be in the copy's store (recipe: copy the iPad container) |
 | 62 | `person-analytics-trends` | §15.3, l. 1124 | Trends mode: the most-mentioned ranking and a multi-person trajectory comparison | A4's rollups; the build-48 take is 1072 pt tall so both sections fit; **stale since L176**: both charts count documents and say so, and a line on the years before 1952 stands under them, **retaken in T4**; **stale since L188** by one arrow (its section, below) | — |
@@ -676,6 +676,15 @@ names a volume in the graph's list and cards, where they had its file's name. It
 - **Two things are made from these:** the App Store's frame 06 on the iPad and on the Mac, and the tour's `graph.jpg` (step 12), cut from the iPad's.
 - **No capture shows Volume Connections,** whose colors, lines and key are new.
 
+### Stale since L194, by the ends of one chart (2026-12-31)
+
+Row L194 gives a chart over years half a year of room at each end of its axis. It looked at every capture of Corpus Analytics.
+
+- `analytics`, in `macos/`: the bar of 1944 hangs half off the plot, and the bar of 1975 stands on the axis's *0*. Each has room now, and nothing
+  else in the picture changes. It's stale since L188 already, by one arrow, so one retake answers both rows.
+- **Not `ipad/analytics`,** which draws lines over 132 years, where half a year can't be seen, and not `macos/analytics-table`, which is a table.
+- **No capture shows what's new:** the *Scope* menu's *Your Research*, the line that says what a set's chart counts, *Inside “…”* over the results
+  for a collection or a saved search, or the two new items of a word's menu.
 ### Stale since L196, on the Mac alone (2026-12-30)
 
 Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws **+ Filter** with its outline. It looked at every capture in
@@ -712,6 +721,24 @@ answers 963 and 1061). It looked at every capture that shows Settings' list, a h
 - **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
   three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
 - **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
+
+### Stale since L200 (2026-12-31)
+
+Row L200 says what a project is *Working on:* in a line on an iPad, in Browse and in Search, where it stood under the page's title.
+It makes a visit's packet the next page of the visit's own sheet, on an iPad and an iPhone. It looked at each of the 67 captures in
+`ipad/`, the eight in `ios/`, the store's 30 iPad frames and the website's pictures.
+
+- **In `ipad/`, 8 that no list above has as stale now:** `search-results`, `semantic-offer`, `semantic-search`,
+  `semantic-zero-result-matches`, `citation-batch` and `citation-paste` show Search, which gains the line over its results. In
+  `trip-packet` and `trip-packet-options` the packet is a sheet of its own, called *Archives Visit*, with *Done*. It's called
+  *Packet* now, with an arrow back to the visit and no *Done*.
+- **And the 31 that are stale since L186,** each for the line as well. In 30 the question stands under Browse's title.
+  `stage-manager` has Browse in the window behind.
+- **Not `document`, `research-rail` or `cite-sheet`:** a document read in another tab keeps the question under its title.
+- **The store's iPad frames:** 01, 07 and 10 of the listing show Search, and 11 the packet.
+- **The website's:** `browse`, `truman`, `meaning` and `packet`. It describes 1.1.1, so they're right until the next version is out.
+- **Not in `ios/` or `macos/`:** no iPhone capture has the phone on its side or shows the packet, and the Mac keeps its sheet.
+- **The alt texts stand.**
 
 ### Stale since L201, and in the lists above already (2026-12-31)
 

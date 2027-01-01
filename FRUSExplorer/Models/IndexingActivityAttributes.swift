@@ -60,6 +60,7 @@ public enum LiveActivityJobKind: String, Codable, Hashable, Sendable {
 ///   1.1 — 2026-10-12 (#1642): `ContentState.detail(isStale:)`
 ///   1.2 — 2026-10-20 (#1695): `ContentState.continuesInBackground`, `shownSecondsLeft` and
 ///          `stoppedLabel`, the last moved here from the widget so a unit test reads what it prints
+///   1.3 — 2026-12-31 (row L200, #2419): `ContentState.queuePosition(isStale:)`, which the Lock Screen prints
 public struct IndexingActivityAttributes: ActivityAttributes {
 
     /// Dynamic content that changes with each progress update.
@@ -135,6 +136,22 @@ public struct IndexingActivityAttributes: ActivityAttributes {
                 return String(localized: "liveactivity.stopped.summarizing",
                               defaultValue: "Summarizing has stopped. Open FRUS Explorer to continue.")
             }
+        }
+
+        /// Which volume of the queue is being indexed, "Volume 3 of 20", in the words of the app's own banner
+        /// (row L200, #2419).
+        ///
+        /// The Lock Screen prints it over the volume's title. The Dynamic Island, which has no room for the words,
+        /// prints "3/20" wherever this has something to say, and VoiceOver reads the words there.
+        ///
+        /// - Parameter isStale: Whether the system has marked the activity stale.
+        /// - Returns: The words, or `nil` for a volume that is indexed by itself, for the merge that ends a whole-library
+        ///   pass, which is after the last volume, and once the app has stopped updating the activity: it then says that
+        ///   indexing has stopped (``stoppedLabel``), and a count beside that would read as one still going on.
+        public func queuePosition(isStale: Bool) -> String? {
+            guard !isStale, !isOptimizing, let queueCurrent, let queueTotal else { return nil }
+            return String(localized: "liveactivity.queuePosition",
+                          defaultValue: "Volume \(queueCurrent) of \(queueTotal)")
         }
 
         /// What an activity shows under its title.

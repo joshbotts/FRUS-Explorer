@@ -197,7 +197,7 @@ enum TransientToast {
 /// The shape a line at the top of a view stands on: a toast's, and that of a line that says what the app is doing.
 ///
 /// Its corners keep one roundness however many lines it holds, and it keeps a margin at each side (row L195). It was a capsule with
-/// no margin, so a line that wrapped touched both edges of an iPhone's screen, and at the largest text sizes its letters ran out
+/// no margin, so a line that wrapped could touch both edges of an iPhone's screen, and at the largest text sizes its letters ran out
 /// of the round ends. A line that fits looks as it did, since the corners' radius is half its height. Where a long line would be
 /// taller than the screen, at the largest size on the smallest iPhone, its letters are made smaller until the whole of it shows.
 private struct ToastPlate: ViewModifier {

@@ -2171,7 +2171,8 @@ final class CollectionSettingsColumnTests: XCTestCase {
         if (showParts.value as? String) != "1" { flip(showParts) }
         XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
         let preview = app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
-        let number = preview.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Item 1")).firstMatch
+        // WebKit names an element by its letters as drawn, and the page draws a number in capitals.
+        let number = preview.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Item 1")).firstMatch
         XCTAssertTrue(number.waitForExistence(timeout: Self.patience), "The preview prints no number over the document")
         attachScreenshot("L193: the number over the document, its part outlined")
         number.tap()

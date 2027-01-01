@@ -22,7 +22,8 @@ import UIKit
 ///      after a live toggle (#238)
 ///   5. The same for Research content (#272)
 ///   6. The "Working on:" project banner (top safeAreaInset) — does not cover the Browse
-///      NAVIGATION BAR or its controls (#486)
+///      NAVIGATION BAR or its controls (#486); and 6b, on an iPad it is drawn under the bar in
+///      Browse and in Search, whichever way the tabs are drawn (row L200)
 ///
 /// Scenarios 1–5 assert on list content. Scenario 6 is the first to assert on a navigation-bar
 /// control, which is why #486 — a banner drawn straight over the back button, title, and trailing
@@ -199,6 +200,9 @@ import UIKit
 ///   2.4 — L93: the semantic map's window is chosen from Analysis Tools by its new name, *Series Maps*
 ///   2.5 — R14: scenario 5 reads, in two panes, where the opened list begins and not whether the bar over it is hittable,
 ///          which it no longer is: that bar is inline since L136 (#2244), with the floating tab bar over its middle
+///   2.6 — 2026-12-31 (row L200, the owner's answer 1087): "Working on:" is a line on an iPad too. Scenario 6b is new, and
+///          asks for one line under the bar in Browse and in Search with the tabs in the sidebar and with them floating.
+///          Scenarios 15 and 16 read it there, where they read the bar's subtitle
 //
 // Note: the iOS 26 SDK isolates the XCUI APIs (`XCUIApplication`/`XCUIElement`) to the main
 // actor. Every UI suite is therefore `@MainActor` and overrides the ASYNC `setUp()`/`tearDown()`:
@@ -1265,15 +1269,13 @@ final class UIObstructionTests: XCTestCase {
     ///     a hittability-only version of this scenario would have been a false green. They cover a
     ///     louder failure (chrome that genuinely swallows taps); geometry covers #486 itself.
     ///
-    /// iPhone-scoped: on regular-width iPad `WorkingOnBanner` deliberately renders nothing and the
-    /// research question is a navigation subtitle instead (#461/#462), so there is no banner to
-    /// obstruct anything and the scenario would assert nothing.
+    /// iPhone-scoped: its second half pushes a level and reads the Back button, which a wide iPad's
+    /// two columns don't have there. The iPad's line is scenario 6b's.
     func testWorkingOnBannerDoesNotObstructBrowseNavigationBar() throws {
         #if canImport(UIKit)
         try XCTSkipUnless(
             UIDevice.current.userInterfaceIdiom == .phone,
-            "iPhone-only: on regular-width iPad the banner is suppressed in favour of a "
-                + "navigation subtitle (#461/#462), so there is nothing to obstruct"
+            "iPhone-only: it reads the Back button of a pushed level, and scenario 6b reads an iPad's line"
         )
         #else
         throw XCTSkip("iPhone-only test")
@@ -1332,6 +1334,78 @@ final class UIObstructionTests: XCTestCase {
             "The Back button is not hittable at a pushed Browse level while the 'Working on:' "
                 + "banner is displayed — the banner may be drawn over the navigation bar (#486)"
         )
+    }
+
+    // MARK: - Scenario 6b · an iPad has the line however its tabs are drawn (row L200)
+
+    /// On an iPad the project's question is one line under the bar, in Browse and in Search, with the tabs in the sidebar and
+    /// with them floating.
+    ///
+    /// ## What this caught
+    /// Until row L200 a wide iPad had the question as the navigation bar's subtitle. While the tabs float over the bar iPadOS draws
+    /// no title and no subtitle on Search, on Browse's first page or on its lists (#1430), so none of them said what the project
+    /// was about there. The owner chose a line, as an iPhone has (answer 1087).
+    ///
+    /// ## The oracles
+    /// - **One line.** Browse's two columns could each draw their own, and the levels carry one for the single column.
+    /// - **Under the bar, and under the floating tabs.** A top inset outside the stack is drawn over the bar (#486), and the
+    ///   breadcrumb's was once beneath the floating tabs (#238).
+    /// - **Hittable where it stands,** so nothing is drawn over it.
+    ///
+    /// In landscape, where the sidebar is a column beside the page and not over it.
+    func testWorkingOnIsOneLineUnderTheBarOnAnIPadHoweverItsTabsAreDrawn() throws {
+        #if canImport(UIKit)
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad-only: an iPhone's line is scenario 6's")
+        #else
+        throw XCTSkip("UIKit-only test")
+        #endif
+
+        try ensureActiveProjectWithResearchQuestion()
+        turnToLandscape()
+        let found = navigator.sidebarIsExpanded
+        for expanded in [found, !found] {
+            if navigator.sidebarIsExpanded != expanded {
+                let toggle = try XCTUnwrap(sidebarToggleButton(timeout: 8), "the tabs have no button to move them with")
+                toggle.tap()
+                let deadline = Date().addingTimeInterval(4)
+                while navigator.sidebarIsExpanded != expanded, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+                XCTAssertEqual(navigator.sidebarIsExpanded, expanded, "the tabs didn't move")
+            }
+            let tabs = expanded ? "the tabs in the sidebar" : "the tabs floating"
+            selectBrowseSection()
+            assertOneWorkingOnLineUnderTheBar("Browse, with \(tabs)")
+            if !app.navigationBars["My Scopes"].exists {
+                let scopes = app.buttons["browse.root.scopesRow"].firstMatch
+                XCTAssertTrue(scopes.waitForExistence(timeout: 10), "Browse has no My Scopes row, with \(tabs)")
+                scopes.tap()
+            }
+            XCTAssertTrue(app.navigationBars["My Scopes"].waitForExistence(timeout: 10), "My Scopes didn't open, with \(tabs)")
+            assertOneWorkingOnLineUnderTheBar("My Scopes, with \(tabs)")
+            selectSection("Search")
+            assertOneWorkingOnLineUnderTheBar("Search, with \(tabs)")
+        }
+    }
+
+    /// Asserts that "Working on:" is on the screen once, under everything that stands at its top, with nothing drawn over it.
+    private func assertOneWorkingOnLineUnderTheBar(_ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(workingOnBanner.waitForExistence(timeout: 8),
+                      "No 'Working on:' line in \(context), and the active project has a research question", file: file, line: line)
+        Thread.sleep(forTimeInterval: 0.8)
+        let lines = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Working on:'")).allElementsBoundByIndex.map(\.frame)
+        XCTAssertEqual(lines.count, 1, "\(context) says 'Working on:' \(lines.count) times, at \(lines)", file: file, line: line)
+        let window = app.windows.firstMatch.frame, question = workingOnBanner.frame
+        let above = (app.navigationBars.allElementsBoundByIndex + app.tabBars.allElementsBoundByIndex).map(\.frame)
+            .filter { !$0.isEmpty && $0.midY < window.midY }
+        let foot = above.map(\.maxY).max() ?? 0
+        print("[L200] \(context): the line at \(question), under \(above)")
+        XCTAssertFalse(above.isEmpty, "\(context) has no bar to measure by", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(question.minY, foot - 0.5,
+                                    "In \(context) the 'Working on:' line (\(question)) isn't under what stands at the top (\(above))",
+                                    file: file, line: line)
+        XCTAssertTrue(window.insetBy(dx: -0.5, dy: -0.5).contains(question),
+                      "In \(context) the 'Working on:' line (\(question)) runs out of the window (\(window))", file: file, line: line)
+        XCTAssertTrue(workingOnBanner.isHittable, "In \(context) something is drawn over the 'Working on:' line (\(question))",
+                      file: file, line: line)
     }
 
     // MARK: - Scenario 7 · a discovery-tip popover — ATTEMPTED AND WITHDRAWN (#597 Phase 1)
@@ -1857,10 +1931,10 @@ final class UIObstructionTests: XCTestCase {
         }
     }
 
-    // MARK: - Scenario 15 · the two-pane's one bar names the level and carries the question (#1367)
+    // MARK: - Scenario 15 · the two-pane's one bar names the level, over the question (#1367)
 
-    /// In Browse's iPad two-pane, the navigation bar names the level the detail pane shows and
-    /// carries the "Working on:" research question, at every depth and after a search.
+    /// In Browse's iPad two-pane, the navigation bar names the level the detail pane shows, and the
+    /// "Working on:" line stands under it, at every depth and after a search.
     ///
     /// ## What this caught
     /// The two-pane puts the corpus list and the detail level in one `HStack` inside ONE
@@ -1878,9 +1952,9 @@ final class UIObstructionTests: XCTestCase {
     ///   that once `CorpusView` stops writing a title, the bar's title text keeps the CONTAINER's
     ///   label while drawing the level's words — the element even had the drawn title's width. The
     ///   identifier matched the drawn title in every screenshot.
-    /// - **"Working on:" must lie inside the bar's frame.** Before the fix it was inside too (as a
-    ///   subtitle under the large title), so this half is not what fails on `v2`; it pins that the
-    ///   question stays on the bar at every level now that the list pane no longer carries it.
+    /// - **"Working on:" must be one line under the bar.** It was the bar's subtitle until row L200,
+    ///   and this read that it lay inside the bar's frame. It pins that the question is there at every
+    ///   level now that no pane carries it.
     /// - **After the People search is activated and cancelled, the title element and the question
     ///   keep their frames.** People set `.large` itself, and every anomaly the probe saw — a title
     ///   that moved to the list pane's edge, a question cut at the divider — happened under a large
@@ -1901,8 +1975,8 @@ final class UIObstructionTests: XCTestCase {
     /// - **iPad only.** iPhone never shows the two-pane; there this is a skip, and iPhone 17 is
     ///   the control for the stack path through scenarios 6, 14 and 15b.
     /// - **The sidebar representation, set here and verified.** In the floating tab-bar
-    ///   representation iPadOS draws no inline title and no subtitle at all, on Search as well as
-    ///   Browse (#1430, where the owner accepted that for now). So there is nothing to assert in
+    ///   representation iPadOS draws no inline title at all, on Search as well as
+    ///   Browse (#1430, where the owner accepted that for now). So there is no title to assert in
     ///   the floating bar, and this test puts the sidebar up rather than trusting the install: the
     ///   representation is persisted per install and nothing pins it. `tearDown` puts it back, in
     ///   landscape, before it rotates (see `rotation`).
@@ -1929,9 +2003,9 @@ final class UIObstructionTests: XCTestCase {
         try ensureActiveProjectWithResearchQuestion()
         try enterLandscapeSidebarTwoPane()
 
-        // ── The empty path: the container's title, and the question on the bar ───────────────
+        // ── The empty path: the container's title, and the question under it ──────────────────
         assertArrived(at: .browse)
-        assertWorkingOnLiesInside(app.navigationBars["FRUS Corpus"], context: "the empty path")
+        assertOneWorkingOnLineUnderTheBar("the empty path")
         let rootTitle = barTitleText(in: app.navigationBars["FRUS Corpus"])
         XCTAssertTrue(rootTitle.exists, "The empty path's bar carries no title text")
         let rootTitleFrame = rootTitle.frame
@@ -2072,7 +2146,7 @@ final class UIObstructionTests: XCTestCase {
     /// Switching the active project from the two-pane's own bar leaves both panes as they were.
     ///
     /// ## What this caught
-    /// #1367 applies the research question once, to the two-pane's `HStack`, so BOTH panes sit
+    /// #1367 applied the research question once, to the two-pane's `HStack`, so BOTH panes sat
     /// inside `WorkingOnSubtitleModifier`. That modifier was an `if/else` over its content — the
     /// subtitle while a project with a question was active, the bare content otherwise — and
     /// SwiftUI gives the two branches different identities. Picking Global Context in the project
@@ -2082,20 +2156,20 @@ final class UIObstructionTests: XCTestCase {
     /// could flip; the detail level beside it was outside. Measured on the pre-fix build (iPad Pro
     /// 13-inch (M5), iPadOS 26.5): People's search field, holding "Kennan", was empty after the
     /// switch to Global Context. With the subtitle on a clear background it still held "Kennan"
-    /// after both switches.
+    /// after both switches. Since row L200 the question is a line over both panes, which comes and
+    /// goes inside its own view, and this holds that to the same rule.
     ///
     /// ## The oracle
     /// The text typed into People's search is still in the field after the switch to Global
     /// Context, and again after the switch back. The "Working on:" line going and coming back is
     /// what proves each switch happened. This runs where scenario 15 does — landscape, the tab
-    /// SIDEBAR, and the same 820 pt skip — because the sidebar representation draws that line; the
-    /// floating one draws no subtitle (#1430), and a switch there could not be seen to happen.
+    /// SIDEBAR, and the same 820 pt skip. The line is drawn with the tabs floating too since row
+    /// L200, so nothing but the shared set-up keeps it there.
     func testSwitchingTheProjectKeepsTheTwoPaneState() throws {
         #if canImport(UIKit)
         try XCTSkipUnless(
             UIDevice.current.userInterfaceIdiom == .pad,
-            "iPad-only: Browse is never two panes on iPhone, and on iPhone the subtitle modifier "
-                + "applies nothing that a project switch could flip"
+            "iPad-only: Browse is never two panes on iPhone"
         )
         #else
         throw XCTSkip("UIKit-only test")
@@ -2124,15 +2198,15 @@ final class UIObstructionTests: XCTestCase {
         // ── To Global Context: the question goes, the search stays ─────────────────────────
         switchProject(to: "Global Context")
         XCTAssertTrue(workingOnBanner.waitForNonExistence(timeout: 5),
-                      "The 'Working on:' line is still on the bar after switching to Global "
+                      "The 'Working on:' line is still there after switching to Global "
                           + "Context, so the switch did not happen")
         let peopleBar = app.navigationBars["People"]
         print("[#1367] People in Global Context: title=\(barTitleText(in: peopleBar).frame) "
               + "bar=\(peopleBar.frame) field=\(String(describing: field.value))")
         XCTAssertEqual(
             field.value as? String, text,
-            "Switching to Global Context emptied People's search: the panes were rebuilt. The "
-                + "subtitle modifier must keep ONE view identity whatever the project (#1367 review)")
+            "Switching to Global Context emptied People's search: the panes were rebuilt. What comes "
+                + "and goes with the project must never be around them (#1367 review)")
 
         // ── And back: the question returns, the search still stays ──────────────────────────
         switchProject(to: Self.bannerProjectName)
@@ -2161,18 +2235,21 @@ final class UIObstructionTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
     }
 
-    /// Rotates to landscape, puts up the tab SIDEBAR, selects Browse, and skips below the 820 pt
-    /// two-pane gate — the canvas scenarios 15 and 16 assert on.
-    ///
-    /// Records in `rotation` the orientation to go back to and the representation it found in
-    /// landscape, BEFORE changing either, so `tearDown` can undo both.
-    private func enterLandscapeSidebarTwoPane() throws {
+    /// Rotates to landscape, and records in `rotation` the orientation to go back to and the
+    /// representation it found in landscape, BEFORE a test changes either, so `tearDown` can undo both.
+    private func turnToLandscape() {
         rotation = RotationToUndo(orientation: XCUIDevice.shared.orientation)
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1.5)
         rotation?.sidebarExpandedAsFound = navigator.sidebarIsExpanded
         print("[#1367] landscape: the tab sidebar was "
               + (navigator.sidebarIsExpanded ? "expanded" : "collapsed") + " as found")
+    }
+
+    /// Rotates to landscape, puts up the tab SIDEBAR, selects Browse, and skips below the 820 pt
+    /// two-pane gate — the canvas scenarios 15 and 16 assert on.
+    private func enterLandscapeSidebarTwoPane() throws {
+        turnToLandscape()
         try showTabSidebar()
         selectBrowseSection()
 
@@ -2213,7 +2290,7 @@ final class UIObstructionTests: XCTestCase {
     }
 
     /// Asserts the Browse bar names `title`, the level the detail pane shows, and not the corpus
-    /// root — then that the research question is on that bar.
+    /// root — then that the research question is one line under that bar.
     private func assertBarNamesLevel(_ title: String,
                                      file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
@@ -2226,24 +2303,7 @@ final class UIObstructionTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["FRUS Corpus"].exists,
                        "At '\(title)' the bar still names the corpus root (#1367)",
                        file: file, line: line)
-        assertWorkingOnLiesInside(bar, context: "'\(title)'", file: file, line: line)
-    }
-
-    /// Asserts the "Working on:" line exists and its frame lies inside `bar`'s frame.
-    private func assertWorkingOnLiesInside(_ bar: XCUIElement, context: String,
-                                           file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(workingOnBanner.waitForExistence(timeout: 5),
-                      "No 'Working on:' line at \(context) with an active project that has a "
-                          + "research question", file: file, line: line)
-        XCTAssertTrue(bar.exists, "No navigation bar to measure at \(context)", file: file, line: line)
-        let barFrame = bar.frame
-        let question = workingOnBanner.frame
-        XCTAssertTrue(
-            barFrame.insetBy(dx: -0.5, dy: -0.5).contains(question),
-            "At \(context) the 'Working on:' line (\(question)) is not inside the navigation bar "
-                + "(\(barFrame)). In the two-pane it is the bar's subtitle, applied once to the whole "
-                + "bar (#1367)",
-            file: file, line: line)
+        assertOneWorkingOnLineUnderTheBar("'\(title)'", file: file, line: line)
     }
 
     /// The bar's title text: the static text inside `bar` that is not the "Working on:" line.

@@ -742,6 +742,7 @@ struct CountCopySiteTests {
 ///   1.6 — 2026-12-17: row L137 (#2239) — the Population caveat states the count Distinctive ranked
 ///   1.7 — 2026-12-18: row L139 (#2229) — History's result count, Volume Scopes' footer and both scope rows, Research's
 ///          summary count, and the three zeros' messages
+///   1.8 — 2026-12-31: row L196 (the owner's answer 1081) — the count after each search in the Mac's History menu
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -854,6 +855,11 @@ struct CountCopyWiringTests {
         Site(path: "FRUSExplorer/ProjectContext/SessionLogView.swift",
              declaration: "private var descriptionText: String",
              needle: "query, RecordedSearch.countLine(count, scopeSignature: scopeSignature))"),
+        // Row L196 (the owner's answer 1081): and the Mac's History menu ends each search with it. Driven by
+        // `HistoryPaneSnapshotTests.searchMenuLineEndsWithItsCount`.
+        Site(path: "FRUSExplorer/App/HistoryWindowView.swift",
+             declaration: "struct HistoryMenuContent: View",
+             needle: "Button(SearchHistoryTitle.label(for: entry)) {\n runSearch(entry)"),
         Site(path: "FRUSExplorer/Research/ResearchView.swift",
              declaration: "private func documentRow(_ entry: ResearchDocumentEntry) -> some View",
              needle: "Label(Self.summaryCountLine(entry.summaryCount),"),
@@ -880,7 +886,7 @@ struct CountCopyWiringTests {
              needle: "Text(Self.deleteSectionMessage(entries: sectionEntryCount))"),
         Site(path: "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
              declaration: "private func tierRow(_ tier: ArchiveVisitTier) -> some View",
-             needle: "Text(Self.tierDeleteMessage(targets: members))"),
+             needle: "Text(ArchiveVisitTierSheet.tierDeleteMessage(targets: members))"),
     ]
 
     /// `text` with every whitespace character removed.

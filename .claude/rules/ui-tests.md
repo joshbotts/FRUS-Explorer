@@ -27,7 +27,7 @@ is the index, not the entry.
 
 | Suite (name the TYPE in `-only-testing`) | Run it on | Expect |
 |---|---|---|
-| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 14a and 14b, the paged tab bar, on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 19 tests: 11 skipped on the iPhone and 6 on the iPad Pro; scenario 4 (#238) is iPad-only; 14a and 14b skip on both: 2 passed on the mini (the entry has their names) |
+| `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 14a and 14b, the paged tab bar, on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 20 tests: 12 skipped on the iPhone and 6 on the iPad Pro; scenarios 4 (#238) and 6b are iPad-only; 14a and 14b skip on both: 2 passed on the mini (the entry has their names) |
 | `BrowseNestedSectionTests` | iPad Pro 13-inch (M5) and iPhone 17; `testLevelStateSurvivesTheTwoPaneGate` on iPad mini (A17 Pro), `OS=27.0` | 13 tests: 3 skipped on the iPad, 4 on the iPhone; allow 600 s a test on the iPhone and 1,500 on the iPad, which takes both allowance flags |
 | `TopicIndexArrivalTests` | iPad Pro 13-inch (M5), two-pane, and iPhone 17 | 3 passed on each; it never skips, so one device alone is not the guard |
 | `CollectionEditorTitleTests` | iPhone 17 and iPad Pro 13-inch (M5); iPad Air 11-inch (M4), `OS=26.5` | 9 tests: 0, 3 and 3 skipped; allow 600 s a test |
@@ -110,6 +110,7 @@ is the index, not the entry.
 | `ResultSelectionBarFitTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; on a simulator just booted, run one test first |
 | `SearchWithinResultsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; needs no search model; allow 600 s a test; on a simulator just booted, run one test first |
 | `SearchLayerBaseRowFitTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 5 tests, 5 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
+| `SearchOnItsSideTests` (in `SearchWithinResultsTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 9 tests, 9 passed on each; iPhone-only, self-skips at iPad width; turns the phone; allow 300 s a test |
 | `SaveSearchSheetTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the launch's first Save this search; allow 600 s a test |
 | `SearchWithinTheWholeMatchTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `MeaningStripFitTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; needs no search model |
@@ -121,7 +122,8 @@ is the index, not the entry.
 | `AnnotationsAxisBrowseTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 1 skipped on the iPhone (the matrix), 0 on the iPad; run it with `VolumeAnnotationsSectionTests` |
 | `IndexSeeLinkTests` | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `ScreenTextCensusTests` | iPhone 17 and iPad Pro 13-inch (M5), booted first; once a release | 4 tests, 4 passed on each, all 18 stops reached; a record, not a guard; export its attachments into `Docs/EditableContent/Census/<release>/`; allow 600 s a test |
-| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 8 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
+| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 9 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
+| `EditingWhileIndexingTests` (in `ArchivesVisitPlanTests.swift`) | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 6 tests, 6 passed on each; never skips; needs no library; allow 600 s a test |
 | `WordCloudLensTests`, `NaturalLanguageReadinessWarmUpTests` (unit target) | iPad Pro 13-inch (M5), `OS=27.0` | a guard only on iOS 27.0; a control elsewhere |
 
 Five rules hold for every UI run, and the runbook gives the measurement behind each:
@@ -142,7 +144,8 @@ Five rules hold for every UI run, and the runbook gives the measurement behind e
   stall ends the run. A suite that measures a screen at rest sets `FRUS_UI_TEST_DISABLE_ANIMATIONS=1`.
 - **A suite that opens a presentation closes it in `tearDown`** with
   `UITestPresentation.dismissAnyPresentation(in:)`. Terminating the app is not enough: the next
-  launch restores what the last one had open. Since L125 (#2214) an iPad simulator under iOS 27.2
+  launch restores what the last one had open. The app's own guide, which opens by itself while a queue is
+  indexed, stays closed in a UI test (row L200) unless the launch sets `FRUS_UI_TEST_SHOW_GUIDE=1`. Since L125 (#2214) an iPad simulator under iOS 27.2
   opens on the window left in front, as itself. Before, that window came back as a main one, which
   hid a miss. After a run stopped partway, uninstall the app from that simulator.
 - **A test that opens on the onboarding wizard was handed another process.** A Live Activity

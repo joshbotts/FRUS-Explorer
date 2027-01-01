@@ -107,9 +107,10 @@ import WebKit
 ///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
 ///   2.17 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
 ///          where the page kept its old shape until it was opened again
-///   2.18 — 2026-12-31 (row L207; the owner's answers 963, 1060 and 1063): seven highlight colors, by the reader's names for
-///          them, in the bar and in the Document menu; and a click on a highlight says its color, moves it to another and takes
-///          it off (`HighlightCard`), where an alert asked only whether to remove it
+///   2.18 — 2026-12-31 (row L207; the owner's answers 963, 1060, 1063 and 1084): seven highlight colors, by the reader's names
+///          for them, in the bar and in the Document menu; a click on a highlight says its color, moves it to another and takes
+///          it off (`HighlightCard`), where an alert asked only whether to remove it; and File ▸ Print prints the highlights in
+///          their colors, and a page in the dark as a light one (`DocumentPrinter`)
 ///   2.19 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says that a passage is highlighted, and in what
 ///          color, and the Research rail's button says whether the rail is open
 @MainActor
@@ -177,6 +178,8 @@ struct MacDocumentView: View {
     /// live web view for `WKWebView.find`. One per document surface (main window + each
     /// standalone document window), so each searches its own document.
     @State private var findController = DocumentFindController()
+    /// Prints this page's document (File ▸ Print).
+    @State private var printer = DocumentPrinter()
     /// Excerpt capture pending presentation in the bar's Excerpt flow (unified with the
     /// research rail's picker state in C1).
     @State private var pendingExcerptCapture: CollectionExcerptCapture? = nil
@@ -827,25 +830,14 @@ struct MacDocumentView: View {
         )
     }
 
-    /// Prints the document through its own web view — File ▸ Print (⌘P), M-14.
+    /// Prints the document, with its highlights — File ▸ Print (⌘P), M-14 (``DocumentPrinter``).
     ///
     /// The web view is reached the same way find is: `DocumentFindController` was handed the live
     /// `WKWebView` when the representable created it, so this reuses that reference rather than
     /// adding a second channel that could go stale independently.
-    ///
-    /// **The frame assignment is load-bearing.** `WKWebView.printOperation(with:)` returns an
-    /// operation whose print view has a zero frame; run it bare and the sheet prints blank pages.
-    /// Sizing it to the print info's imageable area is the documented workaround.
     private func printCurrentDocument() {
-        guard let webView = findController.webView, let window = webView.window else { return }
-        let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
-        info.horizontalPagination = .fit
-        info.verticalPagination = .automatic
-        let operation = webView.printOperation(with: info)
-        operation.showsPrintPanel = true
-        operation.showsProgressPanel = true
-        operation.view?.frame = NSRect(origin: .zero, size: info.imageablePageBounds.size)
-        operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+        guard let webView = findController.webView else { return }
+        printer.printDocument(on: webView)
     }
 
     /// Hands this document (and optionally an existing note) to the research-note

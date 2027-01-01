@@ -176,8 +176,9 @@ import Foundation
 ///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
 ///   1.33 — L193: the collection's own number over each document, where it numbers them (`numberCSS`), said once by VoiceOver:
 ///          inside the document's heading where a title or the citation leads, and in its region's name where the volume's
-///          heading does. A page without numbers is unchanged to the byte. A document's table stands in a box that scrolls by
-///          itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways on a phone
+///          heading does. A page without numbers is unchanged to the byte. A table, a document's or the word cloud's, stands in
+///          a box that scrolls by itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways
+///          on a phone
 ///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
 ///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
 ///          of its own
@@ -1011,8 +1012,7 @@ public struct CollectionItemHTMLRenderer {
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
         let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
-        // L193: the collection's own numbers' style, and the box a document's table scrolls in, each appended ONLY when the page
-        // has one.
+        // L193: the collection's own numbers' style, and the box a table scrolls in, each appended ONLY when the page has one.
         let numberStyles = plan.items.contains { $0.document?.numberLine != nil } ? "\n" + Self.numberCSS : ""
         let tableStyles = body.contains("class=\"table-scroll\"") ? "\n" + Self.tableCSS : ""
         return """
@@ -1279,7 +1279,7 @@ public struct CollectionItemHTMLRenderer {
 
     /// Every stylesheet layer this renderer writes of its own, joined: the layout layer every
     /// page carries and the ten a page carries only when it uses them, the word cloud's tables' since L55, and the
-    /// collection's own numbers' and a document's tables' since L193. What
+    /// collection's own numbers' and the tables' box since L193. What
     /// `CollectionExportContrastTests` measures (#1602); no page is built from it.
     public static var ownLayersCSS: String {
         [collectionExportCSS, frameCSS, headnoteCSS, excerptCSS, relatedCSS, attributionCSS,
@@ -1634,8 +1634,10 @@ public struct CollectionItemHTMLRenderer {
     ///
     /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it
     /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
-    /// own, and in WebKit a clear box after its words. The box is 12rem, about the citation, the address and the first line of
-    /// the volume's heading.
+    /// own, and in WebKit a clear box after its words. The box is 16rem, a section heading's: the citation, the address and most
+    /// of what the volume's heading asks for itself. Of 182 documents set at random heights of a page, WebKit left the number, the
+    /// citation and the address alone at its foot in 22 with no box, in 8 with one of 12rem and in 1 with this. One of 20rem left
+    /// none, and is over a quarter of a page (2026-12-31).
     private static let numberCSS = """
     /* ── The collection's own numbers (L193) ───────────────────────────────── */
     .doc-number {
@@ -1652,13 +1654,13 @@ public struct CollectionItemHTMLRenderer {
       p.doc-number { break-after: avoid; }
       @supports (font: -apple-system-body) {
         p.doc-number { break-inside: avoid; }
-        p.doc-number::after { content: ""; display: block; height: 12rem; margin-bottom: -12rem; }
+        p.doc-number::after { content: ""; display: block; height: 16rem; margin-bottom: -16rem; }
       }
     }
     """
 
-    /// The box a document's table stands in (L193; L191's finding 9), appended by `pageHTML` **only where the page has one**:
-    /// ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
+    /// The box a table stands in, a document's or the word cloud's (L193; L191's finding 9), appended by `pageHTML` **only where
+    /// the page has one**: ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
     private static let tableCSS = """
     /* ── A table wider than the page (L193) ────────────────────────────────── */
     \(ReaderPage.tableBoxCSS)
@@ -2045,8 +2047,8 @@ extension CollectionItemHTMLRenderer {
     /// The word cloud's figure, and under it the tables of its terms (L55; the Collections design's A12): the image
     /// with its description, the collection's own where the cloud has terms, and its caption; then each of the
     /// cloud's tables (`CollectionWordCloud.tables(locale:)`) as a table with a caption and a header for each column,
-    /// numbers to the right, the sentences that go with it under it; a table with no columns as its caption and
-    /// sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
+    /// numbers to the right, in the box a wide table scrolls in (L193), the sentences that go with it under it; a table with no
+    /// columns as its caption and sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
     ///
     /// - Parameters:
     ///   - base64: The image, as base64 PNG.
@@ -2063,21 +2065,22 @@ extension CollectionItemHTMLRenderer {
             if table.columns.isEmpty {
                 html += "<p class=\"word-cloud-caption\">\(escaped(table.caption))</p>\n"
             } else {
-                html += "<table class=\"frus-table word-cloud-table\">\n"
-                html += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
-                html += "  <thead><tr>"
+                var drawn = "<table class=\"frus-table word-cloud-table\">\n"
+                drawn += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
+                drawn += "  <thead><tr>"
                 for (index, column) in table.columns.enumerated() {
-                    html += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
+                    drawn += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
                 }
-                html += "</tr></thead>\n  <tbody>\n"
+                drawn += "</tr></thead>\n  <tbody>\n"
                 for row in table.rows {
-                    html += "    <tr>"
+                    drawn += "    <tr>"
                     for (index, cell) in row.enumerated() {
-                        html += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
+                        drawn += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
                     }
-                    html += "</tr>\n"
+                    drawn += "</tr>\n"
                 }
-                html += "  </tbody>\n</table>\n"
+                drawn += "  </tbody>\n</table>"
+                html += FRUSRenderNodeHTMLSerializer.tableBox(drawn) + "\n"
             }
             for note in table.notes {
                 html += "<p class=\"word-cloud-note\">\(escaped(note))</p>\n"

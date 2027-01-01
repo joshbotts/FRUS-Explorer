@@ -17,8 +17,8 @@ import SwiftData
 /// and the degraded-row state decider — split from the views for testability.
 ///
 /// ## The settled stances this encodes
-/// - **Captured, or made from corpora.** A corpus is captured from a result set — Search
-///   results or the semantic map's lasso, among others. Until L66 Browse listed and opened
+/// - **Captured, or made from corpora.** A corpus is captured from a result set — Search results or the semantic map's lasso,
+///   among others — or, since row L195, from a collection, a tag or a saved search. Until L66 Browse listed and opened
 ///   corpora and never made one; since L66 (decision 265) its list makes a corpus from corpora
 ///   — combined, in common, one without another — and a corpus's screen makes one from a part of
 ///   it, each a new corpus that leaves its sources as they were. It never makes an empty one (the

@@ -290,6 +290,54 @@ struct LayerScreen {
     }
 }
 
+// MARK: - SearchResultRoom (row L200)
+
+/// Whether a result can be read under what stands over Search's list: the one rule of the suites that measure that at five text
+/// sizes on an iPhone, `SearchLayerBaseRowFitTests`, `ResultSelectionBarFitTests` and `MeaningStripFitTests`.
+///
+/// Until row L200 what stands over the list stayed there whatever it left, and those suites asked only that a result begin above
+/// the tab shell's banner, if by a point. Now it scrolls with the results where it leaves them less than a result needs. So a
+/// result has to have ``least`` points: at rest where the rows stay, and after a finger has moved the page where they scroll.
+@MainActor
+enum SearchResultRoom {
+
+    /// What has to show of a result, in points: a line of its heading at every text size.
+    static let least: CGFloat = 44
+
+    /// Requires a result to have ``least`` points between what stays at the top and the banner, moving the page by a finger beside
+    /// the rows' controls where it takes that, and then puts the page back at its top.
+    ///
+    /// - Parameters:
+    ///   - rows: The results listed.
+    ///   - foot: Where what stays at the top ends: the search field, or the bar over a selection.
+    ///   - bannerTop: Where the tab shell's banner begins.
+    ///   - place: The text size and what is on the screen, for the failure and the record.
+    static func require(_ rows: XCUIElementQuery, in app: XCUIApplication, under foot: CGFloat, above bannerTop: CGFloat,
+                        at place: String, file: StaticString = #filePath, line: UInt = #line) {
+        func room() -> CGFloat {
+            rows.allElementsBoundByIndex.map(\.frame).map { min($0.maxY, bannerTop) - max($0.minY, foot) }.max() ?? 0
+        }
+        /// A finger at the window's left edge, up for more than zero, that lets go at rest.
+        func move(_ points: CGFloat) {
+            let from = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 8, dy: points > 0 ? bannerTop - 12 : foot + 16))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -points)), withVelocity: 400,
+                       thenHoldForDuration: 0.2)
+        }
+        let atRest = room(), reach = min(140, max(60, bannerTop - foot - 20))
+        var moves = 0
+        while room() < least, moves < 10 {
+            move(reach)
+            moves += 1
+        }
+        print("[#2365] \(place): a result has \(Int(atRest)) points at rest, and \(Int(room())) after \(moves) moves of \(Int(reach)), "
+              + "between \(Int(foot)) and \(Int(bannerTop))")
+        XCTAssertGreaterThanOrEqual(room(), least, "no result can be read at \(place), after \(moves) moves of the page",
+                                    file: file, line: line)
+        for _ in 0..<(moves == 0 ? 0 : moves + 2) { move(-reach) }
+    }
+}
+
 // MARK: - SearchWithinResultsTests (#1577 lane 4)
 
 /// Search Within These Results on iPhone and iPad, end to end, through lane 3's Meaning seam.
@@ -663,7 +711,9 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 /// the search field, above the actions bar, its close button 44 points or more, and a result still starting between
 /// the bars and the tab shell's banner, which it requires, as `ResultSelectionBarFitTests` does. Holding the list hands
 /// the field the keyboard, and the banner gives way to a keyboard (#1070), so the layout is measured as a reader reads
-/// the list, with the keyboard put away. Each accessibility size proves it took effect by the search field's height.
+/// the list, with the keyboard put away. Each accessibility size proves it took effect by the search field's height. Since row
+/// L200 the row scrolls with the results where it leaves them no room, and a result has to be there after a scroll
+/// (``SearchResultRoom``).
 ///
 /// Since L152 it launches as a reader with iCloud off (`UITestLaunch.iCloudOffEnvironment`) and requires their banner,
 /// **iCloud Account Issue**. A UI test's own banner is **Local Only**, which is shorter at the accessibility sizes, so
@@ -691,6 +741,7 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 ///   1.2 — 2026-10-18: AX3 and AX5 measured with Swap too, since the Meaning strip's fix
 ///   1.3 — 2026-12-10, row 1.1's copy pass: the strip is one row from XXXL up on an iPhone (answer 474)
 ///   1.4 — L152: launches as a reader with iCloud off, and requires their banner
+///   1.5 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`)
 @MainActor
 final class SearchLayerBaseRowFitTests: XCTestCase {
 
@@ -788,11 +839,12 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
                                     "The base row is behind the search field at \(size)")
         XCTAssertGreaterThanOrEqual(barTop, max(baseFrame.maxY, leaveFrame.maxY) - 0.5,
                                     "The actions bar is drawn over the base row at \(size)")
-        // A result still starts between the bars and the banner, which the rows above the list give way to.
-        let rowTop = try XCTUnwrap(firstRow, "no result row is in the tree at \(size)")
-        XCTAssertGreaterThanOrEqual(rowTop, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size)")
+        // A result can be read, at rest or after a scroll. Where the rows scroll, it can be too far down to be in the tree yet.
+        if let firstRow {
+            XCTAssertGreaterThanOrEqual(firstRow, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
+        }
         XCTAssertLessThanOrEqual(barFoot, bannerTop + 0.5, "the actions bar is under the banner at \(size)")
+        SearchResultRoom.require(screen.fixtureRows, in: app, under: field.maxY, above: bannerTop, at: size)
 
         // The category really applied.
         if let category, category.contains("Accessibility") {
@@ -863,9 +915,10 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
                                     "The base row is behind the search field at \(size)")
         XCTAssertGreaterThanOrEqual(barTop, max(baseFrame.maxY, swapFrame.maxY, leaveFrame.maxY) - 0.5,
                                     "The actions bar is drawn over the base row at \(size)")
-        let rowTop = try XCTUnwrap(firstRow, "no result row is in the tree at \(size), with Swap on the row")
-        XCTAssertGreaterThanOrEqual(rowTop, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size), with Swap on the row")
+        if let firstRow {
+            XCTAssertGreaterThanOrEqual(firstRow, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
+        }
+        SearchResultRoom.require(screen.fixtureRows, in: app, under: field.maxY, above: bannerTop, at: "\(size), with Swap on the row")
     }
 
     private func launch(at category: String?) {
@@ -876,6 +929,303 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
         app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
         XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
                       "Could not open the Search tab, so this suite would read another screen")
+    }
+}
+
+// MARK: - SearchOnItsSideTests (row L200, #2365)
+
+/// Search with the phone on its side: the choice of Keywords or Meaning can be tapped, and a scroll leaves a result the room to be
+/// read in, whatever the reader's text size.
+///
+/// ## The defect
+/// On an iPhone SE (3rd generation) on its side the search field, the rows over the results and the iCloud banner took the whole
+/// height. At the standard size 15 points were left for the list, which didn't scroll them away, and from XXXL up the choice was
+/// behind the field as well.
+///
+/// ## What each test does
+/// It searches with the phone upright and turns it, as a reader with results up does, with the banner of a reader with iCloud
+/// off. Then the choice can be tapped, and shares a line with the buttons; the banner is one line. A finger moves the page until
+/// a result stands at its top, and the result has ``least`` points or more between the field and the banner. A pull brings the
+/// choice back.
+///
+/// Two more hold the phone upright at the largest text sizes, where the rows leave a result no room either: they scroll there too.
+///
+/// `testTheResultsKeepTheirPlace` brings a result from further down to the top and turns the phone, turns it back, and turns it
+/// over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another
+/// result's. `testTheOtherReadingsKeepTheirPlace` does the same for the Concordance, which it moves to the side first, and for the
+/// Timeline shown as a list: a turn makes those anew. `testTheStripsWholeTextStaysUp` turns it under the Meaning strip's sheet.
+/// The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
+///
+/// ## Devices
+/// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@MainActor
+final class SearchOnItsSideTests: XCTestCase {
+
+    /// What a result has to have between the field and the banner, in points: a heading's line and more at every size.
+    private static let least: CGFloat = 80
+
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        if let app {
+            LayerScreen(app: app).leave()
+            app.terminate()
+        }
+        app = nil
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testAResultCanBeReadAtTheStandardSize() throws { try assertAResultCanBeRead(at: nil, named: "L", onItsSide: true) }
+    func testAResultCanBeReadAtTheMiddleAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3", onItsSide: true)
+    }
+    func testAResultCanBeReadAtTheLargestAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: true)
+    }
+    func testAResultCanBeReadUprightAtTheMiddleAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3", onItsSide: false)
+    }
+    func testAResultCanBeReadUprightAtTheLargestAccessibilitySize() throws {
+        try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: false)
+    }
+
+    /// The result at the top of the list upright is there on its side too, and through a document.
+    func testTheResultsKeepTheirPlace() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL", iCloudOff: true)
+        let screen = LayerScreen(app: app)
+        findTheFixture(screen, "XXXL")
+        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the search listed nothing")
+        let atFirst = heading(of: results.firstMatch)
+        /// Moves the list by a finger beside the rows' controls, up for more than zero, and lets it go at rest.
+        func move(_ points: CGFloat) {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: listTop() + (points > 0 ? 190 : 20)))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(points, -160), 160))),
+                       withVelocity: 200, thenHoldForDuration: 0.4)
+        }
+        for _ in 0..<3 { move(160) }
+        // The next to begin under the list's top is the one, brought to the top.
+        let next = results.allElementsBoundByIndex.first { $0.frame.minY > listTop() - 12 }
+        let name = heading(of: try XCTUnwrap(next, "no result begins on the screen after a scroll"))
+        XCTAssertNotEqual(name, atFirst, "the list didn't scroll")
+        for _ in 0..<6 {
+            let row = results.allElementsBoundByIndex.first { heading(of: $0) == name }
+            let left = try XCTUnwrap(row, "\(name) left the screen").frame.minY - listTop()
+            guard abs(left) > 12 else { break }
+            move(left)
+        }
+        func requireTheSame(_ when: String) {
+            Thread.sleep(forTimeInterval: 1.5)
+            let first = resultAtTheTop(screen)
+            print("[#2365] XXXL, \(when): “\(first?.name ?? "none")” is \(Int(first?.under ?? -1)) points under the list's top, \(Int(listTop()))")
+            XCTAssertEqual(first?.name, name, "\(when), another result is at the top")
+        }
+        requireTheSame("upright")
+        turn(onItsSide: true)
+        requireTheSame("turned")
+        turn(onItsSide: false)
+        requireTheSame("turned back")
+
+        let row = try XCTUnwrap(results.allElementsBoundByIndex.first { heading(of: $0) == name })
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.midX, dy: max(row.frame.minY, listTop()) + 30)).tap()
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Search', 'Back'}")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the result opened no document")
+        turn(onItsSide: true)
+        XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the document has no way back on its side")
+        back.tap()
+        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the results didn't come back")
+        requireTheSame("back from a document that was read on its side")
+        turn(onItsSide: false)
+        requireTheSame("and turned back")
+    }
+
+    /// Once the phone has been turned and turned back, the Concordance is as far to the side, and the Timeline is still a list, as far
+    /// down.
+    func testTheOtherReadingsKeepTheirPlace() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(iCloudOff: true)
+        let screen = LayerScreen(app: app)
+        findTheFixture(screen, "the other readings")
+
+        read("Concordance", on: screen)
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Synthetic UI-test content'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: LayerScreen.patience), "the Concordance lists no line")
+        let edge = line.frame.minX
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX + 60, dy: line.frame.midY))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: 200, thenHoldForDuration: 0.4)
+        let moved = line.frame.minX
+        XCTAssertLessThan(moved, edge - 80, "the Concordance didn't move to the side")
+        turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertLessThan(line.frame.minX, edge - 40, "turned, the Concordance is back at its left edge")
+        turn(onItsSide: false)
+        Thread.sleep(forTimeInterval: 1.5)
+        print("[#2365] the Concordance's first line began at \(Int(edge)), at \(Int(moved)) moved aside, and at \(Int(line.frame.minX)) turned back")
+        XCTAssertEqual(line.frame.minX, moved, accuracy: 6, "turned back, the Concordance isn't where it was")
+
+        read("Timeline", on: screen)
+        let list = app.segmentedControls.buttons["List"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline has no List")
+        list.tap()
+        let third = results.element(boundBy: 2)
+        XCTAssertTrue(third.waitForExistence(timeout: LayerScreen.patience), "the Timeline lists nothing")
+        let name = heading(of: third), before = third.frame.minY
+        func stands() -> CGFloat { results.allElementsBoundByIndex.first { heading(of: $0) == name }?.frame.minY ?? -1 }
+        let hold = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: third.frame.midY))
+        hold.press(forDuration: 0.05, thenDragTo: hold.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: 200, thenHoldForDuration: 0.4)
+        let stood = stands()
+        XCTAssertLessThan(stood, before - 30, "the Timeline's list didn't move")
+        turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        turn(onItsSide: false)
+        XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline didn't come back")
+        XCTAssertTrue(list.isSelected, "the Timeline is a chart again once the phone is turned")
+        // Its dates are read again first.
+        Thread.sleep(forTimeInterval: 1.5)
+        print("[#2365] the Timeline's “\(name)” stood at \(Int(before)), at \(Int(stood)) once moved, and at \(Int(stands())) turned back")
+        XCTAssertEqual(stands(), stood, accuracy: 12, "turned back, the Timeline isn't where it was")
+    }
+
+    /// Chooses another way of reading the results from the binoculars' menu.
+    private func read(_ reading: String, on screen: LayerScreen) {
+        let examine = screen.element("search.actions.examine")
+        XCTAssertTrue(examine.waitForExistence(timeout: LayerScreen.patience), "the actions have no binoculars")
+        examine.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", reading)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: LayerScreen.patience), "the menu has no \(reading)")
+        item.tap()
+    }
+
+    /// From XXXL up the Meaning strip is one row, and its ⓘ opens its whole text. Turning the phone makes the row anew, and the sheet
+    /// stays up.
+    func testTheStripsWholeTextStaysUp() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL")
+        let screen = LayerScreen(app: app)
+        screen.waitForTheMeaningEngine()
+        app.segmentedControls.buttons["Meaning"].firstMatch.tap()
+        let more = screen.element("search.meaning.strip.more")
+        XCTAssertTrue(more.waitForExistence(timeout: LayerScreen.patience), "the Meaning strip has no ⓘ")
+        more.tap()
+        let sheet = app.navigationBars["Meaning Search"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: LayerScreen.patience), "the ⓘ opened no sheet")
+        for onItsSide in [true, false] {
+            turn(onItsSide: onItsSide)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(sheet.exists, "the strip's text closed by itself as the phone was turned \(onItsSide ? "on its side" : "back")")
+        }
+    }
+
+    /// The title is in the middle of the bar when the phone has been turned and turned back.
+    func testTheTitleIsInTheMiddleAgain() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch()
+        let title = app.navigationBars["Search"].staticTexts["Search"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: LayerScreen.patience), "Search has no title")
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 6, "the title isn't in the middle as the app opens")
+        turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        turn(onItsSide: false)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 6, "the title stays at the left once the phone is turned back")
+    }
+
+    /// Searches for what the fixture holds. The words are found once it's indexed; the count stands over the results at every size.
+    private func findTheFixture(_ screen: LayerScreen, _ place: String) {
+        screen.waitForTheMeaningEngine()
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' results'")).firstMatch
+        for _ in 1...5 {
+            screen.submit(LayerScreen.fixturePhrase, waitForEmptying: false)
+            if count.waitForExistence(timeout: 12) { break }
+        }
+        XCTAssertTrue(count.exists, "\(place): the search found nothing")
+    }
+
+    private func turn(onItsSide: Bool) {
+        XCUIDevice.shared.orientation = onItsSide ? .landscapeLeft : .portrait
+        let deadline = Date().addingTimeInterval(LayerScreen.patience)
+        while (app.frame.width > app.frame.height) != onItsSide, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+        XCTAssertEqual(app.frame.width > app.frame.height, onItsSide, "the phone did not turn")
+    }
+
+    /// Where the results begin: under the field, or under the rows that stay over them.
+    private func listTop() -> CGFloat {
+        let field = app.searchFields.firstMatch, list = app.collectionViews.firstMatch
+        return max(field.exists ? field.frame.maxY : 0, list.exists ? list.frame.minY : 0)
+    }
+
+    /// Every result of the fixture's six, top to bottom, where `LayerScreen.fixtureRows` is the three with vectors.
+    private var results: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'UI Test '")) }
+
+    /// A result's heading: its label up to the first comma, as `LayerScreen` reads one.
+    private func heading(of row: XCUIElement) -> String { String(row.label.prefix { $0 != "," }) }
+
+    /// The first result with a line or more of itself between the list's top and the banner, and how far under that top it begins.
+    private func resultAtTheTop(_ screen: LayerScreen) -> (name: String, under: CGFloat)? {
+        let top = listTop(), foot = screen.element("tabShell.syncBanner").frame.minY
+        for row in results.allElementsBoundByIndex {
+            let frame = row.frame
+            if min(frame.maxY, foot) - max(frame.minY, top) > 30 { return (heading(of: row), frame.minY - top) }
+        }
+        return nil
+    }
+
+    private func assertAResultCanBeRead(at category: String?, named size: String, onItsSide: Bool) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
+        let screen = LayerScreen(app: app), place = "\(size), \(onItsSide ? "on its side" : "upright")"
+        findTheFixture(screen, place)
+        if onItsSide { turn(onItsSide: true) }
+
+        let meaning = app.segmentedControls.buttons["Meaning"].firstMatch
+        XCTAssertTrue(meaning.waitForExistence(timeout: LayerScreen.patience) && meaning.isHittable,
+                      "\(place): the choice of Keywords or Meaning can't be tapped, at \(meaning.frame)")
+        let banner = screen.element("tabShell.syncBanner")
+        XCTAssertTrue(banner.waitForExistence(timeout: LayerScreen.patience), "\(place): no banner, so nothing here is measured against it")
+        let bannerFrame = banner.frame, fieldFoot = app.searchFields.firstMatch.frame.maxY
+        if onItsSide {
+            let filters = screen.element("search.actions.filter").frame
+            XCTAssertEqual(filters.midY, meaning.frame.midY, accuracy: 6, "\(place): the choice and the buttons don't share a line")
+            // Down to the tabs, which its background runs on under.
+            XCTAssertLessThan(app.tabBars.firstMatch.frame.minY - bannerFrame.minY, 60, "\(place): the banner is more than a line")
+        }
+
+        // By a finger beside the rows' controls, until a result stands under the field. Beside the field and not at the screen's edge,
+        // which on its side is the strip along a phone's camera.
+        let row = screen.fixtureRows.firstMatch, beside = app.searchFields.firstMatch.frame.minX - 8
+        var moves = 0
+        func room() -> CGFloat {
+            guard row.exists else { return 0 }
+            let foot = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch.frame.maxY : fieldFoot
+            return min(row.frame.maxY, banner.frame.minY) - max(row.frame.minY, foot)
+        }
+        while room() < Self.least, moves < 8 {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12 - min(120, bannerFrame.minY - fieldFoot + 40))))
+            moves += 1
+        }
+        print("[#2365] \(place): window \(app.frame.size), field foot \(Int(fieldFoot)), banner \(Int(bannerFrame.minY))-\(Int(bannerFrame.maxY)), "
+              + "the choice at \(meaning.exists ? String(Int(meaning.frame.midY)) : "none"), a result has \(Int(room())) points after \(moves) moves")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Search \(place)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertGreaterThanOrEqual(room(), Self.least, "\(place): no result can be read after \(moves) moves")
+
+        for _ in 0..<8 where !(meaning.exists && meaning.isHittable) {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside, dy: fieldFoot + 16))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: beside, dy: fieldFoot + 220)))
+        }
+        XCTAssertTrue(meaning.exists && meaning.isHittable, "\(place): a pull doesn't bring the choice back")
     }
 }
 
