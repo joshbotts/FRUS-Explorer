@@ -36,11 +36,15 @@ subtitle. Scenario 6 stays an iPhone's, for the Back button in its second half.
 mini's list has to be scrolled for *My Scopes*, which puts *People* under the line, and the log then says `with People under it`.
 On the larger iPads the list fits, and nothing lies there. Until the line had a tap of its own (`e553f0a2f`) a finger on it
 opened *People* on the mini, each time, and on an iPhone 17 at the largest standard text size. Not in *All Volumes*, in six tries.
-**The test doesn't ask `isHittable`.** Once a row of a list lies under the line, XCTest calls the line not hittable, on the mini
-and on the iPhone, with nothing over it. The app's own accessibility (`accessibilityHitTest`) answers with the line there.
+**The test doesn't ask `isHittable`.** With a row of a list under the line and nothing over it, XCTest called the line not
+hittable, on the mini and on the iPhone (and hittable where the question was longer). The app's own accessibility
+(`accessibilityHitTest`) answers with the line there.
 **Measured** on 2027-01-01 (`d1f988083`): of the suite's 20 tests 8 passed and 12 skipped on an iPhone 17 under iOS 27.0 (303 s), and
 14 passed and 6 skipped on an iPad Pro 13-inch (M5) under 27.2 (488 s). The line stood at y 91 to 105.5 in Browse and *My Scopes*,
 under a bar that ended at 86, and at 227 to 241.5 in Search, under its buttons, with the tabs either way.
+**With the line's own tap** (`e553f0a2f`, the same day): 1 of 1 on the mini (83 s), where the log has `with People under it` at *My
+Scopes*; the four scenarios that show the line, 4 of 4 on the iPad Pro 13-inch (280 s); and scenario 6 on the iPhone 17. The app
+before it fails the mini's run at *My Scopes*: after the tap the bar reads *People*. 14a and 14b passed on the mini (90 s).
 
 **`BrowseNestedSectionTests` (#1301) must run on BOTH an iPad and an iPhone, and one destination
 gives you only one idiom's layout tests.** The suite self-skips on the wrong idiom in both
@@ -2136,6 +2140,7 @@ and `tearDown` returns either to portrait. Measured on 2026-10-09:
 - **iPad Pro 13-inch (M5), iOS 27.2, landscape (row L200, 2027-01-01, `d1f988083`): 7 tests, 5 passed, 2 skipped** (149 s). The
   same two lists are too short there on its side as well: the Browse root ends at y 763.5 and Archives at 862, and the banner
   begins at 953.5. So an iPad's run of the suite is the 11-inch's.
+- **iPad Pro 11-inch (M5), iOS 27.2, landscape (the same day and commit): 7 tests, 7 passed** (216 s).
 
 **Since L110, 7 tests: `testAnnotationLayerPageRestsAboveTheBanner` reads a page in the iPad's two-pane detail
 column**, Browse ▸ Editors' Annotations ▸ People tagged, whose last row, *Volumes without it*

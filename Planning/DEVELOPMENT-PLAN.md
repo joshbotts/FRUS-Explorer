@@ -11420,3 +11420,37 @@ Row L207 of the plan of record from 2026-12-26, on `claude/l207-seven-highlight-
 **Records.** The plan: L207's record, its decisions, #2472's Merged line, and a line on #2473, the analysis guide's third change. The kit's runbook, the UI suites' runbook and index, and the reader page's rule. Both manuals. EditableContent: eight blocks new, and 217 ranges moved. The captures' ledger.
 
 **Not done:** a device, iOS 26, and the iCloud deploy, which is the owner's.
+
+## Session 2027-01-01 — L200: Search has room for its results on a phone on its side, a visit's packet is a page of its sheet, and the last row of a collection can be deleted (#2365, #2388, #2419, #2420; the owner's answers 1085 to 1089 and 1117)
+
+Row L200 of the plan of record from 2026-12-26, on `claude/l200-searchs-room`, from L194's pushed head at `437042d37`, in L181's session and worktree, with L207's pushed head merged in. Shared code: two files. No index version, no stored property, no iCloud change and no bundled file.
+
+**What was wrong.** On an iPhone SE on its side, what stands over Search's results and the line about iCloud took the whole height, so no result could be read at any text size. The strip that shows what's searched for came after the results and pushed them down. A visit's packet was a third sheet over two others. On an iPad with the sidebar hidden, the question a project is about was nowhere on Search. And deleting the last row of a collection closed the app, in 1.1.1 too.
+
+**What it did.**
+
+- **`SearchRowsRoom`** decides whether the rows over the results stay over them or scroll with them: always with them on a phone on its side, and upright where they'd leave a result less than 100 points, or more than that with larger text. It adds up what each part takes and never asks what's left, which depends on its own answer.
+- **`ResultsPlace` with `KeepsPlaceInResults`, and `ReadingPlace` with `KeepsReadingPlace`** (`TopAnchoredOverflow.swift`): the result at the top, and a reading's own scroll, kept through a turn. A list keeps its place in points, and on its side those are another result's.
+- **`QueryInspector.firstLine(of:indexedVolumeCount:)`** (the kit's) gives the strip's first line from the words alone, by the code that makes the search's own expression, and `QueryInspectorController.searchSent(…)` puts it up as the search is sent.
+- **`WorkingOnBanner`** says a project's question on an iPad too, over Search's results and over both of Browse's panes.
+- **The packet** is pushed on the visit's own sheet (`TripPacketSheet`), on iPhone and iPad.
+- **The collection editors** give each row its entry by value (`outlineRow(_:entry:)`), where a row had looked its entry up by position in a list that had just lost it.
+- **`RunsWhenIndexingEnds`, `DerivationWatch` and `ArchiveVisitTierList`:** what follows an index pass is read in views of its own, so a list in *Edit* isn't drawn again at each step of one.
+- **`IndexingActivityAttributes.ContentState.queuePosition(isStale:)`:** *Volume 3 of 20* on the Lock Screen.
+
+**Found.**
+
+- **What a view remembers belongs to where it stands.** Upright the rows stand over the list, and on its side in it, so a turn makes each of them anew. A sheet closed by itself, a download forgot that it was running, and a search ran twice. Whatever has to outlive a turn is the page's to hold.
+- **A list draws some things its own way.** A symbol that names no font is drawn there at the reader's own text size, past a limit set on its row. L193 had found the same of a label's icon.
+- **A row that looks its value up by position can outlive the value.** SwiftUI reads a deleted row once more as it closes. By then the first of several finds its neighbor's entry in its place, and the last one finds none, which is a crash.
+- **A sheet that hangs on a form's section hangs in two places,** its heading and its row, and the one closes what the other opened.
+- **`isHittable` isn't what a finger meets.** XCTest called *Working on:* not hittable with a row of the list under it and nothing over it, while the app's own accessibility answered with the line. What was wrong was the other way round: a finger on the line opened the row. So ask with a finger, and with a picture.
+- **A test that watches one thing can miss what a reader sees.** One asked whether the first result could be read, and its finger sent the list past it, with two others in plain sight.
+- **An index of suites isn't the list of them.** Nine of the 108 UI suites had no row in theirs, so a list of what to run, made from the index, left them out. Three have one now. And a count doesn't say that a suite ran on the right iPad: three of this row's ran first on a 13-inch alone, where their rows ask for a smaller one.
+- **A test that quotes the sources says nothing until it runs.** Seven of this row's would have stopped its landing set. Two quoted lines that had changed, and `pins.py` finds such a line by comparing every quotation with the sources before and after, in a minute and a half and without a build. The other five cut a declaration out and looked inside it, or counted, and only a run of the suites that read the sources shows those.
+
+**Checked.** Walks of an iPhone SE and an iPhone 17 at eight text sizes, an SE under iOS 26.5, an iPad Pro 13-inch and an iPad mini, and a hidden Mac copy, each beside the app as it was. The UI suites that reach what changed, on an iPhone and an iPad. 509 unit suites, and the package's tests whole. Then the landing set: at `1c4cca7d9` over `ea90946d6`, passed the first time: 7,234 package tests with none failed; 11,625 unit tests, of which 11,608 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones.
+
+**Records.** The plan: L200's record, and its eight decisions. Both manuals and the kit's runbook. EditableContent: three new blocks, and 94 ranges moved. `.claude/rules/ui-tests.md` and the UI runbook. Eight of the manual's iPad pictures are stale.
+
+**Not done:** a device, and #2387, which never showed.
