@@ -11494,3 +11494,37 @@ Row L201 of the plan of record from 2026-12-26, on `claude/l201-accessibility`, 
 **Records.** The plan: L201's record, and its decisions. Both manuals, the kit's runbook and the reader page's rule. EditableContent: seven blocks added, and 201 ranges moved. The UI suites' index and runbook: `ReaderAtLargeTextTests` and `RailHeadHitAreaTests`.
 
 **Not done:** a device, and VoiceOver by ear on one.
+
+## Session 2027-01-01 — L216: a document's highlights, in a list in the Research rail, and a line over the amber (the owner's answers 1100 and 1107 to 1110)
+
+Row L216 of the plan of record from 2026-12-26, on `claude/l216-highlights-in-the-rail`, from L207's head at `a81612f1e`, in L207's session with a worktree of its own. Shared code: three files of `FRUSCoreKit`, one of them new. No index version, no stored property, no iCloud change and no bundled file.
+
+**Why.** A highlight was a color on the page and nothing else. L201 found that a reader who uses VoiceOver or a keyboard couldn't find one, move it to another color or take it off, and would have filed it for later. The owner took it into this version. With it came L207's find, that without red the amber of a passage that needs review looks like green.
+
+**What it did:** the plan's record has it in full. In short, the Research rail lists a document's highlights, each row goes to its passage and has the menu that the passage has on the page, and a passage that needs review has a line over its words.
+
+**What went wrong on the way:**
+
+- **A page drawn again would have taken the reader back** from the highlight that they had just chosen, once its images were in: L201 lands such a page a second time. Found by reading the two rows' code together at the merge. That landing is let go now when a row is chosen, and a test holds it.
+- **The Mac's rail would have closed over a review that had just opened.** It closes for a passage that the page has, and for no other.
+- **Four of its tests scrolled a page as L207's unsteady one did,** and hadn't run yet. A page's scroll crosses two processes, and for a moment the page can say that it stands where its scroll view doesn't. They wait until both agree now.
+- **The walks would have passed over what they didn't find.** They printed a line for it, and a line fails nothing. L201 had met that the day before, and each such line fails its test now.
+- **A test chose a row on a page that had been laid out for paper.** A page whose sheets have been counted stays so, and the print style leaves nothing but the copy a place there. So the row had no passage to go to, 21 times of 21. Each count has a page of its own now. The app prints on the Mac alone, under a panel that holds the window, so no reader meets it.
+- **Its UI suite gave up on "+3 more", which was in plain sight.** It scrolled a row until it stood above 85% of the screen's height, and at the rail's end that one stands at 87%. A recording of the run showed it in a minute.
+- **VoiceOver didn't go where the row's hint says.** The page went to the passage, the rail closed, and VoiceOver stood at the Back button. The owner's page had said that this would be tried. Each way to a passage in the app scrolls, and VoiceOver doesn't follow a scroll.
+- **The script's clean-up never ran in its first form.** It waited for `blur`, and WebKit sends none on a page that isn't in front. Nine cases in WebKit on the Mac showed it before any simulator did.
+- **The pictures of the dark were light.** The script that starts a simulator sets its look, and what a test asks for later doesn't hold against that, on an iPhone either. The walk asks the app which look it has now.
+- **A walk took the rail for closed once its tiles had scrolled away,** and its next touches landed on a row's menu.
+- **Forty rows looked slow, and were measured against the wrong thing:** the "plain list" was Browse's first page, which hardly scrolls. The app's own scroll, with no test about, settled it.
+- **One planted mistake was none.** It took the rail's swipe container away, and the swipe's test passed: in iOS 27.0 a row in a scroll view swipes without one, though Apple's reference says that it has no effect there. The container stays, since it's what Apple asks for. Two others stand in for it: a row without its swipe, and a full swipe that removes by itself.
+- **And the second of those showed a test that claimed more than it tried.** XCTest's `swipeLeft()` is no full swipe, so nothing was taken off where a full swipe was allowed to. The test draws the finger across the row now (`63748b539`), and on an iPhone it fails where a full swipe may remove. On an iPad it still doesn't: the finger goes 218 of the row's 280 points there.
+- **The judge of the last runs took five caught mistakes for crashes.** In Xcode 27.3 a UI test that fails ends its runner, and the log says "Restarting after unexpected exit" each time. It reads the failure's own message now.
+- **The Amendment Log's count of this row's moved ranges was out of date** after the merges with L201, 58 for 54, and had been called right.
+
+**How it was checked.** The plan's record has it in full.
+
+**Found.** **VoiceOver follows the keyboard's focus, and not a scroll.** The app's two older landings scroll alone as well: a footnote's entry, where a link leads to a note, and an index's entry, where a *See* link leads (by the code, not tried). `HighlightLanding.focusScript` shows how. **And a page whose sheets have been counted stays laid out for paper,** so a test counts last.
+
+**Records.** The plan: L216's record, its decisions, and #2476's Merged line. Both manuals, the kit's runbook and the reader page's rule. EditableContent: ten blocks added, and 54 ranges moved. The UI suites' index and runbook: `ResearchRailHighlightsTests`. The captures' ledger.
+
+**Not done:** a device; VoiceOver on a Mac, and Tab through the rows there; and an iPad's menu bar under iPadOS 26.5.

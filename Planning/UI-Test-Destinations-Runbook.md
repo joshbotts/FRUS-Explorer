@@ -3408,9 +3408,11 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - `testARowGoesToItsPassage`: the section's header counts thirteen and is folded, unfolded it has ten rows and *+3 more*, and the row of paragraph 40 brings that paragraph to the upper part of the page, by its frame in the web view. Then the row of paragraph 5 brings the page back up.
 - `testARowsMenuMovesThePassageTakesItOffAndOpensItsNote`: *Teal* in the row's …, *Remove Highlight* in the menu that touching and holding the row brings, and *Open Note* on the second. A row says its color first, so its name is what shows that the passage moved.
 - `testAHighlightThatNeedsReviewOpensTheReview`: *Review…* on the third, and a tap on the thirteenth, whose places run past the text's end, each to the sheet that a highlight can be confirmed in.
-- `testASwipeTakesAHighlightOff`: a row in a scroll view can swipe since iOS 27, and the test skips below it. The swipe's button is hidden from VoiceOver, which has the removal among the row's actions, so the test taps where it stands.
+- `testASwipeTakesAHighlightOff`: a row in a scroll view can swipe since iOS 27, and the test skips below it. The finger is drawn across the row, which may take nothing off by itself. The swipe's button is hidden from VoiceOver, which has the removal among the row's actions, so the test taps where it stands. **The iPhone's run is the guard against a full swipe that removes by itself:** with one allowed (`allowsFullSwipe`) it fails there, where the finger goes 340 of the row's 402 points, and it passed on the iPad, where it goes 218 of 280. Without the rail's `swipeActionsContainer()` the row swiped all the same in iOS 27.0, so no test here guards that line.
 
-A launch folds the section again, since the setting outlives a launch and the store doesn't. What VoiceOver says of a row and where it goes is no part of the suite.
+A launch folds the section again, since the setting outlives a launch and the store doesn't. What VoiceOver says of a row and where it goes is no part of the suite. It was listened to, and L216's record has it.
+
+**Measured on January 1, 2027,** each time after the app was removed: at `b3db6eeb9`, 4 of 4 on an iPhone 17 under iOS 27.0 (127 s) and 4 of 4 on an iPad Pro 13-inch (M5) under 27.2 (100 s). The swipe's test as it is now, at `63748b539`: 1 of 1 on each. In its first run the suite gave up on *+3 more*, which stands 113 points above an iPhone 17's foot at the rail's end, in plain sight: it scrolled until a row stood above 85% of the screen's height.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -3418,7 +3420,7 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/ResearchRailHighlightsTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
