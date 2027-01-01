@@ -96,7 +96,7 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          the two a document counts under where its note gives both
 ///   2.10 — 2026-12-31 (row L209, the owner's answers 985 and 1057): the chart's own table of central files has what each number
 ///          means, so it states the filing manuals too; and the line on names says what 00 is, and that a World War's files are
-///          named for the war. 2.11 — the same day (row L215, answer 1113): and by which years a file is named, and what has no name
+///          named for the war. 2.11 — the same day (row L215, answers 1113, 1122 and 1138): that a number with two meanings is two files, and what has no name
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -909,7 +909,7 @@ public enum ArchivalAnalyticsExport {
     /// Where the names of the central files come from, on each table that has files in it.
     private static var fileNamesCaveat: String {
         String(localized: "archival.export.caveat.flows.files.names",
-               defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. Where the manuals for those years differ, a number counts as two files, each with its own years and name. FRUS Explorer also names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. From 1950 on, it names those of conferences, organizations, embassies, official visits, and the Department itself, too. Most files with no name are from before 1950, on conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree or do not list the file.")
+               defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. A number with two meanings counts as two files here, each with its own years and name. FRUS Explorer also names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. From 1950 on, it names those of conferences, organizations, embassies, official visits, and the Department itself, too. Most files with no name are from before 1950, on conferences, embassies, and the U.S. government’s own offices. For some, the manuals do not list the file.")
     }
 
     /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that
