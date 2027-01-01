@@ -1488,7 +1488,7 @@ struct SemanticMapKindTests {
         #expect(SemanticMapColouring.kindCount(none, locale: Self.english) == "No mapped documents in this scope.")
     }
 
-    /// The first sentence is the owner's, as approved (answer 1126).
+    /// The first sentence is the owner's, as approved (answer 1126), and so is the one for a scope of volumes (answer 1135).
     @Test("A figure, a table and a saved corpus say which kind is shown, in the scope's own words where there is one")
     func whatIsSaidOfIt() throws {
         let index = try SemanticMapFixture.load().mapIndex
@@ -1505,6 +1505,20 @@ struct SemanticMapKindTests {
         // The comma goes inside the name's closing mark.
         #expect(try plate(.kind(.era(.coldWar), within: .set(.collection, name: "Berlin")), 9)
                 == "This figure only colors the 9 documents in the collection “Berlin,” in volumes of the era 1945 to 1990.")
+        // Of a scope of volumes the kind is some of them, and "in volumes" is said once.
+        let subseries = SemanticMapPlateScope.volumes(name: "1961-63", volumeCount: 27)
+        #expect(try plate(.kind(libraries, within: subseries), 3_951)
+                == "This figure only colors the 3,951 documents in those of the 27 volumes of “1961-63” whose source notes name presidential and other "
+                + "libraries most often.")
+        #expect(try plate(.kind(.era(.coldWar), within: .volumes(name: "Vietnam", volumeCount: 12)), 9)
+                == "This figure only colors the 9 documents in those of the 12 volumes of “Vietnam” of the era 1945 to 1990.")
+        #expect(try plate(.kind(.downloaded(true), within: subseries), 9)
+                == "This figure only colors the 9 documents in those of the 27 volumes of “1961-63” downloaded on this device.")
+        #expect(try plate(.kind(.source(.lotFile), within: subseries), 0)
+                == "None of the documents is in those of the 27 volumes of “1961-63” whose source notes name lot files most often, so this figure colors none.")
+        // One volume has no "those of", and a sentence that called it a volume of the kind would be false where it isn't.
+        #expect(try plate(.kind(.source(.lotFile), within: .volumes(name: "1865", volumeCount: 1)), 0)
+                == "None of the documents is in “1865,” in volumes whose source notes name lot files most often, so this figure colors none.")
         #expect(try plate(.kind(libraries, within: nil), 0)
                 == "None of the documents is in volumes whose source notes name presidential and other libraries most often, so this figure colors none.")
         // The scope's line over it names the kind too, where it would say *Whole corpus*.
@@ -1527,6 +1541,13 @@ struct SemanticMapKindTests {
         for place in LibraryPlace.allCases {
             let phrases = SemanticMapLens.allCases.flatMap(\.kinds).map { $0.phrase(for: place) }
             #expect(Set(phrases).count == phrases.count && phrases.allSatisfy { $0.hasPrefix("in volumes ") && !$0.hasSuffix(".") }, "\(phrases)")
+            for name in ["1961-63", nil] {
+                let within = SemanticMapLens.allCases.flatMap(\.kinds).map {
+                    SemanticMapPlateScope.kind($0, within: .volumes(name: name, volumeCount: 27), place: place).phrase(locale: Self.english)
+                }
+                let opening = "in those of the 27 volumes " + (name.map { "of “\($0)” " } ?? "")
+                #expect(zip(within, phrases).allSatisfy { $0 == opening + $1.dropFirst("in volumes ".count) }, "\(within)")
+            }
         }
     }
 }

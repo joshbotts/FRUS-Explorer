@@ -1024,7 +1024,8 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
 
     /// Where the scope's documents are, as the words that follow their count: "in the working corpus “…”", "tagged
     /// “…”", "dated in the Kennedy administration, from …, the day Johnson took office", "dated from October 16 to 28, 1962",
-    /// "in the 26 volumes of “…”", "in volumes whose source notes name lot files most often".
+    /// "in the 26 volumes of “…”", "in volumes whose source notes name lot files most often", "in those of the 26 volumes of “…” whose
+    /// source notes name lot files most often".
     ///
     /// - Parameter locale: The locale that writes the days and groups a count of volumes.
     /// - Returns: The phrase.
@@ -1082,7 +1083,18 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
             }
         case let .kind(kind, scope, place):
             guard let scope else { return kind.phrase(for: place) }
-            return SemanticMapKind.joined(scope.phrase(locale: locale), kind.phrase(for: place))
+            // Of a scope of volumes, the kind is some of them (the owner's answer 1135), where its words by themselves would say "in
+            // volumes" a second time. One volume by its name has no "those", and is followed by the kind's own words.
+            guard case let .volumes(name, count?) = scope, count > 1 else {
+                return SemanticMapKind.joined(scope.phrase(locale: locale), kind.phrase(for: place))
+            }
+            let volumes = CountCopy.volumes(count, locale: locale), which = kind.whichVolumes(for: place)
+            guard let name else {
+                return String(format: String(localized: "semanticMap.plate.scope.kind.volumes.unnamed %@ %@",
+                                             defaultValue: "in those of the %1$@ %2$@"), volumes, which)
+            }
+            return String(format: String(localized: "semanticMap.plate.scope.kind.volumes %@ %@ %@",
+                                         defaultValue: "in those of the %1$@ of “%2$@” %3$@"), volumes, name, which)
         }
     }
 

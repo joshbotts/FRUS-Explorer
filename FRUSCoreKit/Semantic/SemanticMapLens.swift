@@ -354,28 +354,33 @@ public enum SemanticMapKind: Hashable, Sendable {
     /// - Parameter place: Where the host's volumes are.
     /// - Returns: The phrase.
     public func phrase(for place: LibraryPlace = .device) -> String {
+        String(format: String(localized: "semanticMap.kind.volumes %@", defaultValue: "in volumes %@"), whichVolumes(for: place))
+    }
+
+    /// Which volumes are of the kind, as the words that follow "volumes", or a scope's volumes where a figure names both ("in those of
+    /// the 27 volumes of “1961-63” whose source notes name lot files most often", ``SemanticMapPlateScope/phrase(locale:)``).
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The words.
+    func whichVolumes(for place: LibraryPlace) -> String {
         switch self {
         case .era(let era):
             switch era {
-            case .pre1900: return String(localized: "semanticMap.kind.era.pre1900", defaultValue: "in volumes of the era before 1900")
-            case .earlyTwentieth: return String(localized: "semanticMap.kind.era.earlyTwentieth",
-                                                defaultValue: "in volumes of the era 1900 to 1944")
-            case .coldWar: return String(localized: "semanticMap.kind.era.coldWar", defaultValue: "in volumes of the era 1945 to 1990")
-            case .contemporary: return String(localized: "semanticMap.kind.era.contemporary",
-                                              defaultValue: "in volumes of the era from 1991")
+            case .pre1900: return String(localized: "semanticMap.kind.era.pre1900", defaultValue: "of the era before 1900")
+            case .earlyTwentieth: return String(localized: "semanticMap.kind.era.earlyTwentieth", defaultValue: "of the era 1900 to 1944")
+            case .coldWar: return String(localized: "semanticMap.kind.era.coldWar", defaultValue: "of the era 1945 to 1990")
+            case .contemporary: return String(localized: "semanticMap.kind.era.contemporary", defaultValue: "of the era from 1991")
             }
         case .downloaded(let isHere):
             switch (isHere, place) {
-            case (true, .device): return String(localized: "semanticMap.kind.downloaded", defaultValue: "in volumes downloaded on this device")
-            case (false, .device): return String(localized: "semanticMap.kind.notDownloaded",
-                                                 defaultValue: "in volumes not downloaded on this device")
-            case (true, .server): return String(localized: "semanticMap.kind.downloaded.server", defaultValue: "in volumes on this server")
-            case (false, .server): return String(localized: "semanticMap.kind.notDownloaded.server",
-                                                 defaultValue: "in volumes not on this server")
+            case (true, .device): return String(localized: "semanticMap.kind.downloaded", defaultValue: "downloaded on this device")
+            case (false, .device): return String(localized: "semanticMap.kind.notDownloaded", defaultValue: "not downloaded on this device")
+            case (true, .server): return String(localized: "semanticMap.kind.downloaded.server", defaultValue: "on this server")
+            case (false, .server): return String(localized: "semanticMap.kind.notDownloaded.server", defaultValue: "not on this server")
             }
         case .source(let category):
             return String(format: String(localized: "semanticMap.kind.source %@",
-                                         defaultValue: "in volumes whose source notes name %@ most often"), category.nameInSentence)
+                                         defaultValue: "whose source notes name %@ most often"), category.nameInSentence)
         }
     }
 

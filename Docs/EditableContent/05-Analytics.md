@@ -4398,7 +4398,7 @@ Untitled
 #### The line under the controls, by kind of set
 *The first sentence of the line when the set has documents on the map. `%1$@` is its documents and `%2$@` the volumes they fall in, each a count with its noun: “12 documents”, “1 volume”.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 1150–1160 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 1155–1165 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A tag:** In scope: the tag’s %1$@ on the map, in %2$@.
 
@@ -4416,7 +4416,7 @@ Untitled
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(documents:volumes:ofVolumes:locale:) | lines: 955–958 | keys: semanticMap.scope.summary.one, semanticMap.scope.summary.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(documents:volumes:ofVolumes:locale:) | lines: 960–963 | keys: semanticMap.scope.summary.one, semanticMap.scope.summary.many | shared: iOS+macOS (single edit point) -->
 
 **One:** In scope: the %1$@ document on the map from %2$@ of the series’ %3$@ volumes.
 
@@ -4427,7 +4427,7 @@ Untitled
 #### Its documents a word cloud does not count
 *After the first sentence: the set's documents on the map that are in volumes this device has not indexed. The map draws them; a word cloud of the same set counts the text of what is indexed here, so where its count is smaller this says why (decision 355). `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 1106–1110 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 1111–1115 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of them is in a volume not indexed on this device, so a word cloud does not count it.
 
@@ -4438,7 +4438,7 @@ Untitled
 #### Its documents with no point on the map
 *After the first sentence, or after* No mapped documents in this scope. *when none has a point. A chapter's opening, front matter and an appendix carry no point, nor does a volume newer than the map. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1118–1122 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1123–1127 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of its documents has no point on the map.
 
@@ -4449,7 +4449,7 @@ Untitled
 #### What a search reached
 *For a saved search, and a collection linked to one, which run on the device over the volumes indexed there. `%@` in the second is a count of volumes with its noun, and in the third a number of results, 1,000: the most of a saved search the map places.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1127–1136 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1132–1141 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
 
 **No volume indexed:** No volume is indexed on this device, so the search found nothing.
 
@@ -4471,7 +4471,7 @@ Running the saved search…
 #### A set that has gone
 *The whole line, with no count: a set deleted here or on another device scopes the map to nothing, never to the whole series.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 1171–1181 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 1176–1186 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
 
 **A tag:** This tag has been deleted, here or on another device, so nothing is in scope.
 
@@ -4486,7 +4486,7 @@ Running the saved search…
 #### A search that cannot give documents
 *The whole line, with no count. The first is a collection linked to a saved search that has gone; the second a search the device could not run.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1087–1091 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 1092–1096 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
 
 **Its saved search gone:** The saved search this collection follows has been deleted, so nothing is in scope.
 
@@ -5468,7 +5468,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### The line under the controls
 *The first sentence of the line. `%1$@` is the term's documents on the map, a count with its noun (“10,376 documents”); `%2$@` and `%3$@` the term's first and last days in the reader's form of a date (“January 20, 1961”), the last being the day the successor took office; `%4$@` the volumes they fall in, a count with its noun. Where the reader's form of a date puts a comma before the year, `%2$@` takes one after it too: “January 20, 1961, to November 22, 1963” (answer 399). The sitting president's term has no last day.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 991–997 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 996–1002 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A term that has ended:** In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@.
 
@@ -5479,7 +5479,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### Its documents dated to a span
 *After the first sentence, where any of the term's documents is dated to a span of days, months or years rather than a day: such a document may begin before the term or end after it. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 1003–1009 | keys: semanticMap.scope.term.spans.one, semanticMap.scope.term.spans.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 1008–1014 | keys: semanticMap.scope.term.spans.one, semanticMap.scope.term.spans.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of them is dated to a span rather than a day, and is in scope because the span overlaps the term.
 
@@ -5559,7 +5559,7 @@ Clear Dates
 #### The line under the controls
 *Its first sentence, on screen and in every export. `%1$@` is the documents dated inside the range, a count with its noun (“304 documents”); `%2$@`, and `%@` in the other two, is the words below that say which days (“dated from October 16 to 28, 1962”); and `%3$@` is the volumes they fall in, a count with its noun.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(range:mask:locale:) | lines: 1031–1038 | keys: semanticMap.scope.range.many %@ %@ %@, semanticMap.scope.range.one %@, semanticMap.scope.range.none %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(range:mask:locale:) | lines: 1036–1043 | keys: semanticMap.scope.range.many %@ %@ %@, semanticMap.scope.range.one %@, semanticMap.scope.range.none %@ | shared: iOS+macOS (single edit point) -->
 
 **More:** In scope: the %1$@ on the map %2$@, in %3$@.
 
@@ -5572,7 +5572,7 @@ Clear Dates
 #### What the range leaves out
 *After the first sentence, where any document is dated to a span that meets the range and runs past it. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(range:mask:locale:) | lines: 1046–1056 | keys: semanticMap.scope.range.leftOut.many, semanticMap.scope.range.leftOut.one, semanticMap.scope.range.leftOut.day.many, semanticMap.scope.range.leftOut.day.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(range:mask:locale:) | lines: 1051–1061 | keys: semanticMap.scope.range.leftOut.many, semanticMap.scope.range.leftOut.one, semanticMap.scope.range.leftOut.day.many, semanticMap.scope.range.leftOut.day.one | shared: iOS+macOS (single edit point) -->
 
 **More, past a range:** The %@ dated to spans that run past those days are left out.
 
@@ -5587,7 +5587,7 @@ Clear Dates
 #### Which days, in the words of a sentence
 *In the line, on a figure's plate (“This figure only colors the 304 documents dated from October 16 to 28, 1962.”) and in the name of a working corpus saved from a lasso. `%@` is the range's name, below.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.phrase(locale:) | lines: 1565–1566 | keys: semanticMap.scope.range.dated %@, semanticMap.scope.range.dated.day %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.phrase(locale:) | lines: 1570–1571 | keys: semanticMap.scope.range.dated %@, semanticMap.scope.range.dated.day %@ | shared: iOS+macOS (single edit point) -->
 
 **A range:** dated from %@
 
@@ -5598,7 +5598,7 @@ Clear Dates
 #### The range's name
 *On the scope control and in an export's facts: “October 16 to 28, 1962”, or “October 16, 1962, to March 3, 1963”. The days are written in the reader's form of a date, and the parts two days share are said once. A single day is its own name.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.name(locale:) | lines: 1547–1547 | key: semanticMap.scope.range.name %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.name(locale:) | lines: 1552–1552 | key: semanticMap.scope.range.name %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ to %2$@
 
@@ -5607,7 +5607,7 @@ Clear Dates
 #### Its name on a device with an older build
 *Handoff sends such a build the range's volumes, since it knows no document's date, and this is what it calls them. `%@` is the words above.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.volumesName(locale:) | lines: 1577–1577 | key: semanticMap.scope.range.volumes %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapDateRange.volumesName(locale:) | lines: 1582–1582 | key: semanticMap.scope.range.volumes %@ | shared: iOS+macOS (single edit point) -->
 
 Volumes with documents %@
 
@@ -5644,34 +5644,43 @@ Volumes with documents %@
 #### The key, while one is shown
 *After the kind's name: “35,737 documents in 109 volumes”. Both are counts with their nouns.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.kindCount(_:locale:) | lines: 821–821 | key: semanticMap.kind.count %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.kindCount(_:locale:) | lines: 826–826 | key: semanticMap.kind.count %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ in %2$@
 
 <!-- END SOURCE: semanticMap.kind.count %@ %@ -->
 
 #### Which documents, in the words of a sentence
-*On an exported figure's plate (“This figure only colors the 35,737 documents in volumes whose source notes name presidential and other libraries most often.”), in the methods of a figure or a table, and in what a working corpus saved from the map says of itself. `%@` is the kind of source, below. The two about a server are the web edition's, and the app never prints them.*
+*On an exported figure's plate (“This figure only colors the 35,737 documents in volumes whose source notes name presidential and other libraries most often.”), in the methods of a figure or a table, and in what a working corpus saved from the map says of itself. `%@` is which volumes, in the words below.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapKind.phrase(for:) | lines: 360–378 | keys: semanticMap.kind.source %@, semanticMap.kind.era.pre1900, semanticMap.kind.era.earlyTwentieth, semanticMap.kind.era.coldWar, semanticMap.kind.era.contemporary, semanticMap.kind.downloaded, semanticMap.kind.notDownloaded, semanticMap.kind.downloaded.server, semanticMap.kind.notDownloaded.server | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapKind.phrase(for:) | lines: 357–357 | key: semanticMap.kind.volumes %@ | shared: iOS+macOS (single edit point) -->
 
-**A kind of source:** in volumes whose source notes name %@ most often
+in volumes %@
 
-**An era, before 1900:** in volumes of the era before 1900
+<!-- END SOURCE: semanticMap.kind.volumes %@ -->
 
-**1900–1944:** in volumes of the era 1900 to 1944
+#### Which volumes
+*After “in volumes”, or after a scope’s volumes: “in those of the 27 volumes of “1961-63” whose source notes name lot files most often”. `%@` is the kind of source, below. The two about a server are the web edition’s, and the app never prints them.*
 
-**1945–1990:** in volumes of the era 1945 to 1990
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapKind.whichVolumes(for:) | lines: 369–383 | keys: semanticMap.kind.source %@, semanticMap.kind.era.pre1900, semanticMap.kind.era.earlyTwentieth, semanticMap.kind.era.coldWar, semanticMap.kind.era.contemporary, semanticMap.kind.downloaded, semanticMap.kind.notDownloaded, semanticMap.kind.downloaded.server, semanticMap.kind.notDownloaded.server | shared: iOS+macOS (single edit point) -->
 
-**1991–present:** in volumes of the era from 1991
+**A kind of source:** whose source notes name %@ most often
 
-**Downloaded:** in volumes downloaded on this device
+**An era, before 1900:** of the era before 1900
 
-**Not downloaded:** in volumes not downloaded on this device
+**1900–1944:** of the era 1900 to 1944
 
-**Downloaded, on a server:** in volumes on this server
+**1945–1990:** of the era 1945 to 1990
 
-**Not downloaded, on a server:** in volumes not on this server
+**1991–present:** of the era from 1991
+
+**Downloaded:** downloaded on this device
+
+**Not downloaded:** not downloaded on this device
+
+**Downloaded, on a server:** on this server
+
+**Not downloaded, on a server:** not on this server
 
 <!-- END SOURCE: semanticMap.kind.source/.era.*/.downloaded/.notDownloaded -->
 
@@ -5705,7 +5714,7 @@ Volumes with documents %@
 #### In the methods of a figure or a table
 *After what they say of the scope. `%1$@` is the count with its noun, and `%2$@` the words above that say which documents: “Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.” `%@` is the same words, where the scope has no such document.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.kindSentence(_:mask:place:locale:) | lines: 837–840 | keys: semanticMap.kind.alone.none %@, semanticMap.kind.alone %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.kindSentence(_:mask:place:locale:) | lines: 842–845 | keys: semanticMap.kind.alone.none %@, semanticMap.kind.alone %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **Any:** Shown alone: the %1$@ %2$@.
 
@@ -5716,11 +5725,22 @@ Volumes with documents %@
 #### A kind within a scope
 *Joins the scope's name or words to the kind's: “1961–1963, Lot Files” in an export's facts, and “dated from October 16 to 28, 1962, in volumes whose source notes name lot files most often” in a sentence.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapKind.joined(_:_:) | lines: 396–396 | key: semanticMap.plate.scope.kind %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapKind.joined(_:_:) | lines: 401–401 | key: semanticMap.plate.scope.kind %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@, %2$@
 
 <!-- END SOURCE: semanticMap.plate.scope.kind %@ %@ -->
+
+#### A kind within a scope of volumes
+*In a sentence, the kind is some of the scope’s volumes (your answer 1135): “This figure only colors the 3,951 documents in those of the 27 volumes of “1961-63” whose source notes name presidential and other libraries most often.” `%1$@` is the count with its noun, and the last is which volumes, in the words above.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1093–1097 | keys: semanticMap.plate.scope.kind.volumes %@ %@ %@, semanticMap.plate.scope.kind.volumes.unnamed %@ %@ | shared: iOS+macOS (single edit point) -->
+
+**A scope with a name:** in those of the %1$@ of “%2$@” %3$@
+
+**One with none:** in those of the %1$@ %2$@
+
+<!-- END SOURCE: semanticMap.plate.scope.kind.volumes -->
 
 ---
 
