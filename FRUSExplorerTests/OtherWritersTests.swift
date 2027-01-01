@@ -223,6 +223,8 @@ struct OtherWritersTests {
         for option in [NSPersistentHistoryTrackingKey, NSPersistentStoreRemoteChangeNotificationPostOptionKey] {
             store.setOption(true as NSNumber, forKey: option)
         }
+        // Were its model not the store's own, it would say so and not change the file under the screens.
+        store.shouldMigrateStoreAutomatically = false
         stack.persistentStoreDescriptions = [store]
         var failure: (any Error)?
         stack.loadPersistentStores { failure = $1 }
