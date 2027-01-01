@@ -706,7 +706,7 @@ Note
 
 *%@ is what the color is called now: “Rename Gray,” or “Rename Policy.”*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.title | lines: 320–320 | key: highlight.rename.title %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.title | lines: 323–323 | key: highlight.rename.title %@ | shared: iOS+macOS (single edit point) -->
 
 Rename %@
 
@@ -716,7 +716,7 @@ Rename %@
 
 *%@ is the color's own name.*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.message | lines: 325–326 | key: highlight.rename.message %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightColorQuestion.message | lines: 328–329 | key: highlight.rename.message %@ | shared: iOS+macOS (single edit point) -->
 
 The name shows wherever the color does. To go back to “%@,” clear the field.
 
@@ -736,7 +736,7 @@ The name shows wherever the color does. To go back to “%@,” clear the field.
 
 *Your answer 1095 (row L201). %@ is the color: “Highlighted in yellow.”*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 254–254 | key: highlight.said %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 257–257 | key: highlight.said %@ | shared: iOS+macOS (single edit point) -->
 
 Highlighted in %@
 
@@ -746,7 +746,7 @@ Highlighted in %@
 
 *%@ is the name, then the color: “Highlighted as Policy, blue.”*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 252–252 | key: highlight.said.named %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 255–255 | key: highlight.said.named %@ | shared: iOS+macOS (single edit point) -->
 
 Highlighted as %@
 
@@ -754,7 +754,7 @@ Highlighted as %@
 
 #### What VoiceOver says once a highlight is taken off
 
-<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 257–257 | key: highlight.said.removed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/HighlightColorControls.swift | HighlightAnnouncement.words | lines: 260–260 | key: highlight.said.removed | shared: iOS+macOS (single edit point) -->
 
 Highlight removed
 

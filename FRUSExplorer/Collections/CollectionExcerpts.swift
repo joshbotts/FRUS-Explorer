@@ -507,15 +507,34 @@ struct CollectionAddHighlightsSheet: View {
                 .layoutPriority(1)
         }
         #else
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            CollectionPassageDot(color: choice.color)
-            Text(names.shown(choice.color))
-                .foregroundStyle(Color.primary)
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
+        let dot = CollectionPassageDot(color: choice.color)
+        let name = Text(names.shown(choice.color))
+            .foregroundStyle(Color.primary)
+            .lineLimit(3)
+            .multilineTextAlignment(.leading)
+        let count = Text(choice.takes.count.formatted())
+            .foregroundStyle(Color.secondary)
+        let onALine = HStack(alignment: .firstTextBaseline, spacing: 8) {
+            dot
+            name
             Spacer(minLength: 8)
-            Text(choice.takes.count.formatted())
-                .foregroundStyle(Color.secondary)
+            count
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            // The count goes under a name that leaves it no room. Beside it, at the largest size on an iPhone SE, "Policy" and
+            // "Letters" were each broken in two.
+            ViewThatFits(in: .horizontal) {
+                onALine
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    dot
+                    VStack(alignment: .leading, spacing: 2) {
+                        name
+                        count
+                    }
+                }
+            }
+        } else {
+            onALine
         }
         #endif
     }

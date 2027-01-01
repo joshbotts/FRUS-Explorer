@@ -72,6 +72,9 @@ struct HighlightSelectionMenu: View {
         Button { commands.highlightSelection(color) } label: {
             Label { Text(verbatim: commands.highlightNames.inMenu(color)) } icon: { color.menuDot }
         }
+        // Without it the 27 systems leave the dot out, in the Mac's menu and in an iPad's menu bar: they show a menu item's image
+        // only where the app asks for it.
+        .labelStyle(.titleAndIcon)
     }
 }
 

@@ -218,6 +218,8 @@ struct RailHighlights: View {
                 Toggle(isOn: Binding(get: { highlight.color == color }, set: { _ in actions.recolor(highlight, color) })) {
                     Label { Text(verbatim: names.inMenu(color)) } icon: { color.menuDot }
                 }
+                // As in *Highlight Selection*: without it the Mac's menu leaves the dots out, from macOS 27 on.
+                .labelStyle(.titleAndIcon)
             }
         }
         Section { noteButton(highlight, note: note) }
