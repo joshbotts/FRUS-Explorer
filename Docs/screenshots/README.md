@@ -724,6 +724,44 @@ what they mean.
 - **`archival-analytics`, in both folders, stands:** it ranks named collections. The names on the chart are the ranking of central files', which no
   capture shows.
 - **No capture shows Flows or the Network,** where the other changes are.
+### Stale since L207 (2026-12-31)
+
+Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
+answers 963 and 1061). It looked at every capture that shows Settings' list, a highlight, or a selection.
+
+- **`macos/settings-working-corpora-combine`,** whose list of pages lacks the new one. It's stale since 1.1.1 already, for its menu, so one
+  retake answers both.
+- **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
+  three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
+- **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
+
+### Stale since L200 (2026-12-31)
+
+Row L200 says what a project is *Working on:* in a line on an iPad, in Browse and in Search, where it stood under the page's title.
+It makes a visit's packet the next page of the visit's own sheet, on an iPad and an iPhone. It looked at each of the 67 captures in
+`ipad/`, the eight in `ios/`, the store's 30 iPad frames and the website's pictures.
+
+- **In `ipad/`, 8 that no list above has as stale now:** `search-results`, `semantic-offer`, `semantic-search`,
+  `semantic-zero-result-matches`, `citation-batch` and `citation-paste` show Search, which gains the line over its results. In
+  `trip-packet` and `trip-packet-options` the packet is a sheet of its own, called *Archives Visit*, with *Done*. It's called
+  *Packet* now, with an arrow back to the visit and no *Done*.
+- **And the 31 that are stale since L186,** each for the line as well. In 30 the question stands under Browse's title.
+  `stage-manager` has Browse in the window behind.
+- **Not `document`, `research-rail` or `cite-sheet`:** a document read in another tab keeps the question under its title.
+- **The store's iPad frames:** 01, 07 and 10 of the listing show Search, and 11 the packet.
+- **The website's:** `browse`, `truman`, `meaning` and `packet`. It describes 1.1.1, so they're right until the next version is out.
+- **Not in `ios/` or `macos/`:** no iPhone capture has the phone on its side or shows the packet, and the Mac keeps its sheet.
+- **The alt texts stand.**
+
+### Stale since L201, and in the lists above already (2026-12-31)
+
+Row L201 moves the ⓘ at the head of an iPad's Research rail 20 points to the left, so that it and the button beside it, which opens the document
+in a window of its own, have 44 points each to touch.
+
+- **In `ipad/`, the six that are stale since L197:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`. One retake answers both rows.
+- **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
+  *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
 
 ### Stale since L207 (2026-12-31)
 

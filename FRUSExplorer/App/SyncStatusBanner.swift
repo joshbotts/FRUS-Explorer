@@ -60,6 +60,11 @@ import SwiftUI
 /// of your data, and this belongs beside it rather than inventing a second vocabulary. When both
 /// want the space the indexing banner wins — that one is transient and finishes; this one waits.
 ///
+/// ## Why it's one line on a phone on its side
+/// It took a third of what the bars leave there (row L200, #2365): 53 points at the standard size, and 105 from the first
+/// accessibility size, under a search field and over the tabs in a window 375 points high. So with the phone on its side the
+/// line stands beside the title where both fit, and the title stands alone where they don't.
+///
 /// ## Why its text stops growing at the first accessibility size
 /// It sits above the tab bar on every tab and can't be dismissed, so a reader with iCloud off sees
 /// it over whatever they open. Its text grew with the reader's size without limit: on an iPhone SE
@@ -88,6 +93,7 @@ import SwiftUI
 ///          and iPad, which `SyncStatusBannerTextSizeTests` holds
 ///   1.8 — L174 (the owner's answer 791): a missing zone is titled *iCloud Copy Missing*, and its line sends the reader
 ///          to Details, where it sent them to Fix iCloud Sync
+///   1.9 — 2026-12-31 (row L200, #2365): one line on a phone on its side
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
@@ -98,6 +104,18 @@ struct SyncStatusBanner: View {
     /// banner with no limit beside the banner with this one, at the narrowest iPhone's width, and a
     /// line that is taller without it would be cut off there (#2259).
     var detailLineLimit: Int? = 2
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+
+    /// Whether the banner is one line, as it is on a phone on its side (row L200, #2365).
+    private var isOneLine: Bool {
+        #if os(iOS)
+        verticalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
 
     /// What the banner says for one status.
     struct Content: Equatable {
@@ -186,13 +204,22 @@ struct SyncStatusBanner: View {
                 Image(systemName: content.systemImage)
                     .foregroundStyle(content.tint)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(content.title)
-                        .font(.subheadline.weight(.medium))
-                    Text(content.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(detailLineLimit)
+                if isOneLine {
+                    // The line beside the title where both fit, and else the title alone: Details says the rest, and so does VoiceOver.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            title(content)
+                            detail(content)
+                        }
+                        title(content)
+                    }
+                    .lineLimit(1)
+                } else {
+                    VStack(alignment: .leading, spacing: 1) {
+                        title(content)
+                        detail(content)
+                            .lineLimit(detailLineLimit)
+                    }
                 }
                 Spacer(minLength: 8)
                 Button(String(localized: "sync.banner.details", defaultValue: "Details")) {
@@ -206,7 +233,7 @@ struct SyncStatusBanner: View {
             // banner was 356 points tall, and Search's results had no room left; held here it's 135.5.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, isOneLine ? 6 : 10)
             .frame(maxWidth: .infinity)
             .background(.bar)
             .overlay(alignment: .top) { Divider() }
@@ -219,5 +246,16 @@ struct SyncStatusBanner: View {
             // localized and composed from two more localized strings.
             .accessibilityIdentifier("tabShell.syncBanner")
         }
+    }
+
+    private func title(_ content: Content) -> some View {
+        Text(content.title)
+            .font(.subheadline.weight(.medium))
+    }
+
+    private func detail(_ content: Content) -> some View {
+        Text(content.detail)
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }

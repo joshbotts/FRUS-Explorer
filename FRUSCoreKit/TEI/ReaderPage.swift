@@ -122,6 +122,10 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///   1.10 — 2026-12-31 (row L207; the owner's answers 963 and 1058): the page paints highlights in purple, teal and
 ///          gray too, and `highlightLinesCSS` gives each color but gray a line of its own under the words, for a reader
 ///          who turns on Differentiate Without Color. It is no part of `documentCSS`: a host adds it to the page's head
+///   1.11 — 2026-12-31 (row L201): three more styles that a host may add: the page's sizes for a reader who has asked their
+///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card that stays on the screen
+///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export), under a
+///          title that stays (`tableTitleInViewCSS`). A page whose host adds none is the page it was
 public enum ReaderPage {
 
     // MARK: - Page
@@ -274,13 +278,8 @@ public enum ReaderPage {
         let tableBorder        = dark ? "rgba(255,255,255,0.20)"  : "rgba(0,0,0,0.18)"
 
         // ── Typography ────────────────────────────────────────────────────────
-        let bodyPt    = textSize.bodyFontSize          // e.g. 14.0
-        let headingPt = (bodyPt * 1.28).rounded()      // e.g. 18.0
-        let datePt    = (bodyPt * 0.857).rounded()     // e.g. 12.0
-        let footPt    = (bodyPt * 0.785).rounded()     // e.g. 11.0
+        let sizes     = ReaderTextSizes(textSize)      // e.g. 14, 18, 12 and 11
         let fontStack = "-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif"
-
-        func px(_ v: Double) -> String { "\(Int(v))px" }
 
         return """
         :root {
@@ -295,10 +294,10 @@ public enum ReaderPage {
           --color-highlight-text:    \(highlightText);
           --color-accent-wash:       \(accentWash);
           --color-table-border:      \(tableBorder);
-          --font-size-body:          \(px(bodyPt));
-          --font-size-heading:       \(px(headingPt));
-          --font-size-dateline:      \(px(datePt));
-          --font-size-footnote:      \(px(footPt));
+          --font-size-body:          \(sizes.body)px;
+          --font-size-heading:       \(sizes.heading)px;
+          --font-size-dateline:      \(sizes.dateline)px;
+          --font-size-footnote:      \(sizes.footnote)px;
           --font-family:             \(fontStack);
           --reader-measure:          \(measure.css);
         }
@@ -930,4 +929,99 @@ public enum ReaderPage {
     ::highlight(frus-purple) { text-decoration: underline double 1.5px; text-underline-offset: 0.12em; }
     ::highlight(frus-teal)   { text-decoration: underline solid 3.5px; text-underline-offset: 0.12em; }
     """
+
+    // MARK: - What a host may add for large text (L201)
+
+    /// A footnote's card that stays on the screen, at every text size: above its number where there's no room for it below, and on
+    /// a narrow page as wide as the page.
+    ///
+    /// A page without it opens a card below the foot of the view when its number stands on the last line, and nothing on the
+    /// screen says so. And a card begins at its number, so on an iPhone held upright a number near the end of its line leaves it
+    /// what's left of the line: the first note of a telegram of 1961 stood 808 points tall there, in a view of 606.
+    ///
+    /// No part of ``documentCSS``, as ``highlightLinesCSS`` isn't, and added by a host in the same way.
+    public static let cardsInViewCSS = """
+    aside.footnote { position-try-fallbacks: flip-block; }
+    @media screen and (max-width: \(narrowPage)px) {
+      aside.footnote { \(wideCard) width: calc(100vw - 24px); }
+    }
+    """
+
+    /// Where a card as wide as the page stands: under the line its number is on, or over it, with the number in sight.
+    private static let wideCard = "position-area: block-end span-all; justify-self: center; margin: 1.1em 0 0.3em; max-width: none;"
+
+    /// The box that a table stands in where the serializer writes one (`FRUSRenderNodeHTMLSerializer`'s `boxesTables`): it
+    /// scrolls sideways by itself where the table is wider than the page, so that the text beside it stays where it is. The
+    /// box takes the table's own margins, which are 1em of its 0.92em type. On paper it does nothing: a wide table prints as
+    /// it did.
+    ///
+    /// A collection's export has had it since L193. A host of the reader's page adds it as it adds ``highlightLinesCSS``,
+    /// with ``FRUSRenderNodeHTMLSerializer/readerBoxingTables``.
+    public static let tableBoxCSS = """
+    .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
+    .table-scroll > .frus-table { margin: 0; }
+    @media print { .table-scroll { overflow: visible; } }
+    """
+
+    /// A boxed table's title, as wide as the page and not as the table, which stays in view while the table slides under it. A
+    /// title is the table's `<caption>` and takes the table's width, so at iOS's largest text size *Shares of Global Power
+    /// Resources* ran on out of its box, and was gone once the table was slid.
+    ///
+    /// For the reader's page, beside ``tableBoxCSS``, and for a screen alone. An export has the box without it.
+    public static let tableTitleInViewCSS = """
+    @media screen {
+      .table-scroll { container-type: inline-size; }
+      .table-scroll > .frus-table > caption.table-caption { position: sticky; left: 0; width: 100cqi; }
+    }
+    """
+
+    /// The widest page that counts as narrow, in points: an iPhone's held upright, and an iPad's narrow windows.
+    public static let narrowPage = 600
+
+    /// The page's side margins on a narrow page at the sizes for accessibility, in points, where they're 48 elsewhere.
+    public static let narrowMargin = 16
+
+    /// The style for a reader who has asked their device for larger text: the page's four sizes at `scale`, and what large
+    /// text needs besides.
+    ///
+    /// - **At every size,** a word wider than its line is broken, where it would push the page sideways.
+    /// - **At the sizes for accessibility,** lines stand closer, since a tall line needs less of its own height between it
+    ///   and the next. A card is as wide as the page at any width, no taller than two fifths of the view, and scrolls. On a
+    ///   narrow page the margins are ``narrowMargin``, and a list, a footnote and an editorial note give up most of their
+    ///   indents. At iOS's largest, *Memorandum* in a heading then fits on a line of an iPhone SE.
+    ///
+    /// It's for a screen: a printed page has the reader's own choice. A card needs ``cardsInViewCSS`` beside it. No part of
+    /// ``documentCSS``, and added by a host in the same way as ``highlightLinesCSS``. It moves no highlight, since a
+    /// highlight's place is counted in the page's letters, and nothing here adds one.
+    ///
+    /// - Parameters:
+    ///   - choice: The reader's own choice, which `scale` works on top of.
+    ///   - scale: What the device's text size makes of it.
+    public static func largeTextCSS(for choice: TextSizePreference, at scale: ReaderTextScale) -> String {
+        let sizes = scale.sizes(for: choice)
+        let everySize = """
+        @media screen {
+          :root { --font-size-body: \(sizes.body)px; --font-size-heading: \(sizes.heading)px; --font-size-dateline: \(sizes.dateline)px; --font-size-footnote: \(sizes.footnote)px; }
+          body { overflow-wrap: break-word; }
+        }
+        """
+        guard scale.isForAccessibility else { return everySize }
+        return everySize + """
+
+        @media screen {
+          html, body, .fn-list-item { line-height: \(sizes.body < 30 ? "1.5" : "1.38"); }
+          aside.footnote { \(wideCard) width: min(34em, calc(100vw - 24px)); max-height: 40vh; overflow-y: auto; }
+        }
+        @media screen and (max-width: \(narrowPage)px) {
+          .frus-document { padding: 20px \(narrowMargin)px 40px; }
+          .footnotes-section, .named-references { padding: 0 \(narrowMargin)px 40px; }
+          .frus-list { padding-left: 0.9em; }
+          .frus-list.labelled { padding-left: 0; }
+          .frus-list.labelled > li > .list-label { min-width: 0; margin-left: 0; padding-right: 0.4em; }
+          .fn-list-item { padding-left: 0; text-indent: 0; }
+          .fn-list-label { min-width: 0; margin-right: 0.35em; }
+          .editorial-note { padding: 0.5em; }
+        }
+        """
+    }
 }

@@ -76,6 +76,7 @@ import SwiftUI
 ///   1.0 — #1576 lane 3: initial implementation
 ///   1.1 — #1576 lane 5: Add Tags, in the Actions menu
 ///   1.2 — #1683: Add to Collection and Add Tags, when dimmed by the limit, say why under their names
+///   1.3 — 2026-12-31 (row L200): the screen holds which outcome was last spoken, since this bar is made anew when a phone is turned
 struct ResultSelectionBar: View {
 
     /// Results picked. Zero dims Mark Reviewed.
@@ -96,6 +97,10 @@ struct ResultSelectionBar: View {
     let outcomeMessage: String?
     /// How many outcomes the host has set. Each new one is announced, whatever its words.
     let outcomeSerial: Int
+    /// The count of outcomes whose announcement was last posted, so that the same one is not
+    /// spoken again when the bar comes back on screen, or when a phone is turned and another bar
+    /// takes its place. The screen holds it.
+    @Binding var announcedSerial: Int
     /// The point size of the actions bar's glyphs, as that bar draws them now. The Actions glyph
     /// is drawn at it.
     let rowGlyphSize: CGFloat
@@ -113,10 +118,6 @@ struct ResultSelectionBar: View {
     let addTags: () -> Void
     /// Hides the selection as reviewed.
     let markReviewed: () -> Void
-
-    /// The count of outcomes whose announcement was last posted, so that the same one is not
-    /// spoken again when the bar comes back on screen.
-    @State private var announcedSerial = 0
 
     var body: some View {
         HStack(spacing: Self.spacing) {

@@ -96,6 +96,14 @@ extension FRUSRenderNodeHTMLSerializer {
                                      listsNamedReferences: true)
     }
 
+    /// ``reader``, with each table in a box that scrolls sideways by itself where the table is wider than the page (L201).
+    /// The page needs ``ReaderPage/tableBoxCSS`` in its head. A box adds no letter, so the document's highlights stay on their
+    /// words.
+    public static var readerBoxingTables: FRUSRenderNodeHTMLSerializer {
+        FRUSRenderNodeHTMLSerializer(annotateSourceClassification: true, figureImages: .reader,
+                                     listsNamedReferences: true, boxesTables: true)
+    }
+
     /// The reader's serializer for a host outside the app, which names each figure's image by
     /// `figureURL`, the address it serves the image at, in place of the app's `frusexplorer://figure/`
     /// URL. Everything else is ``reader``'s, so with `FRUSURLScheme.figureURL(for:)` it writes

@@ -46,6 +46,60 @@ struct ReadingWidthTests {
                 "a page built with no measure is not the 70ch page it was")
     }
 
+    /// The owner's answers 1090 and 1091. The figures are those the page of choices drew, from Apple's published sizes; here the
+    /// system is asked for its own.
+    @Test("A document's text grows with iOS's from the size above the usual one, up to 44 points at Medium and 53 at Extra Large")
+    func aDocumentFollowsTheSystemsSize() throws {
+        for size in [DynamicTypeSize.xSmall, .small, .medium, .large] {
+            #expect(ReaderTextScale(size) == nil, "\(size) changes a document's text")
+        }
+        let steps: [(size: DynamicTypeSize, atMedium: [Int])] = [
+            (.xLarge, [16, 20, 14, 13]), (.xxLarge, [17, 21, 15, 14]), (.xxxLarge, [19, 23, 17, 16]),
+            (.accessibility1, [23, 28, 20, 19]), (.accessibility2, [27, 32, 24, 23]), (.accessibility3, [33, 36, 29, 28]),
+            (.accessibility4, [39, 41, 34, 32]), (.accessibility5, [44, 46, 39, 37])]
+        #expect(steps.count + 4 == DynamicTypeSize.allCases.count, "iOS has a size this doesn't read")
+        for (size, atMedium) in steps {
+            let scale = try #require(ReaderTextScale(size)), sizes = scale.sizes(for: .medium)
+            #expect([sizes.body, sizes.heading, sizes.dateline, sizes.footnote] == atMedium, "\(size)")
+            #expect(scale.isForAccessibility == size.isAccessibilitySize)
+        }
+        #expect(try #require(ReaderTextScale(.accessibility5)).sizes(for: .extraLarge).body == 53)
+    }
+
+    /// The owner's answer 1094. What a box does is measured in `LargeTextRenderTests`; here, that both readers ask for it.
+    @Test("The reader's page has each table in a box of its own on iPhone, iPad and Mac")
+    func bothReadersBoxTheirTables() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/TEI/FRUSDocumentWebView.swift"), encoding: .utf8)
+        let builds = source.components(separatedBy: "HTMLTemplate.build(model: model, colorScheme: colorScheme,").dropFirst()
+        #expect(builds.count == 2, "\(builds.count) readers build a page")
+        #expect(builds.allSatisfy { $0.prefix { $0 != ")" }.contains("boxesTables: true") }, "a wide table takes the page with it")
+    }
+
+    @Test("A change of iOS's text size draws the page again, and at the usual size the page is the one it was")
+    func thePageCarriesTheScale() async throws {
+        let usual = WebViewSignature(documentId: "d475", colorScheme: .light, textSize: .medium, measure: .classic,
+                                     isEditorialNote: false)
+        var larger = usual
+        larger.textScale = ReaderTextScale(.accessibility1)
+        #expect(larger != usual, "the page stays at its old size")
+        #expect(usual.isSameDocument(as: larger), "the reader would be taken to the document's top")
+        // Two volumes can each have a d475, and a reader who goes from the one to the other begins at its top.
+        var elsewhere = larger
+        elsewhere.volumeId = "frus1951v04p2"
+        #expect(elsewhere != larger && !larger.isSameDocument(as: elsewhere), "one volume's d475 is taken for another's")
+
+        let model = try await ListShapeFixtures.renderModel(Self.longTelegramProse,
+                                                            converter: ASTToRenderNodeConverter(volumeId: "frus1946v06"))
+        #expect(model.volumeId == "frus1946v06", "what's drawn doesn't say which volume it's from")
+        let page = HTMLTemplate.build(model: model, colorScheme: .light)
+        #expect(HTMLTemplate.build(model: model, colorScheme: .light, textScale: ReaderTextScale(.large)) == page)
+        let scale = try #require(ReaderTextScale(.accessibility1))
+        #expect(HTMLTemplate.build(model: model, colorScheme: .light, textScale: scale)
+                == page.replacingOccurrences(of: "</head>", with: "<style>\n\(ReaderPage.largeTextCSS(for: .medium, at: scale))\n"
+                                             + "</style>\n</head>"))
+    }
+
     /// The footer's figures are measured, and this measures them again: the mean characters a
     /// full line, in the reader's own web view, of the fixture's paragraphs at Medium text. The
     /// whole document measured 63, 77, 100 and 145 (`ReaderMeasure`); these six paragraphs come

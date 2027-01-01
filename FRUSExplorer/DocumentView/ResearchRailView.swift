@@ -135,6 +135,10 @@ struct ResearchRailView: View {
     /// Defaults to a no-op so the macOS mount, whose tiles self-open windows, need not pass it.
     let onOpenTool: (ResearchRailTool) -> Void
 
+    /// Whether the rail opens at its Summary section and not at its top: where the summary's one line over an iPhone's page
+    /// opened it (L201).
+    let opensAtSummary: Bool
+
     // MARK: Environment
 
     @Environment(AppState.self) private var appState
@@ -215,6 +219,7 @@ struct ResearchRailView: View {
          onEditNote: @escaping (ResearchNote) -> Void,
          onAddNoteToHighlight: @escaping (UUID) -> Void,
          onOpenTool: @escaping (ResearchRailTool) -> Void = { _ in },
+         opensAtSummary: Bool = false,
          onClassificationChanged: (() -> Void)? = nil) {
         self.entry = entry
         self.vm = vm
@@ -223,6 +228,7 @@ struct ResearchRailView: View {
         self.onEditNote = onEditNote
         self.onAddNoteToHighlight = onAddNoteToHighlight
         self.onOpenTool = onOpenTool
+        self.opensAtSummary = opensAtSummary
         self.onClassificationChanged = onClassificationChanged
         let vId = entry.volumeId
         let dId = entry.documentId
@@ -275,6 +281,11 @@ struct ResearchRailView: View {
                 guard let stop else { return }
                 withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(stop) }
             }
+            // Once the rail is laid out, and again where the subjects over the summary came after it.
+            .task(id: documentTopics.count) {
+                guard opensAtSummary else { return }
+                proxy.scrollTo(RailFocusStop.header(Self.summaryTitle), anchor: .top)
+            }
         }
         .task(id: indexKey) { await loadClassification() }
         .task(id: indexKey) { await loadWeek() }
@@ -315,7 +326,7 @@ struct ResearchRailView: View {
             // #279 follow-up (owner decision): the classification override control lives
             // INSIDE this info popover rather than as a rail section — metadata-grade, one
             // step removed from the everyday research surfaces.
-            FeatureInfoButton(heading: Self.toolsInfoHeading, items: RailTileCopy.infoItems) {
+            FeatureInfoButton(heading: Self.toolsInfoHeading, hasItsOwnRoom: true, items: RailTileCopy.infoItems) {
                 ClassificationInfoSection(
                     effectiveIsEditorialNote: effectiveIsEditorialNote,
                     hasOverride: hasClassificationOverride,
@@ -326,6 +337,11 @@ struct ResearchRailView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .railStop(.toolsInfo, $focusedStop)
+                #if os(iOS)
+                // Beside the next button, whose middle then stands 44 points from this one's, so that each has as much to touch
+                // (L201, #2428). They stood 8 points apart.
+                .padding(.trailing, opensAuxWindows ? 20 : 0)
+                #endif
             #if os(iOS)
             // D8: the rail header is the iPad "Open in New Window" home (Stage Manager). Hidden on
             // every phone, the iPhone Duo included — ``AuxWindowGate`` answers false there (D1).
@@ -339,6 +355,7 @@ struct ResearchRailView: View {
                     Image(systemName: "rectangle.badge.plus")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
+                        .minimumHitTarget()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "researchRail.openInNewWindow.a11y",
@@ -621,6 +638,11 @@ struct ResearchRailView: View {
         #endif
     }
 
+    /// The Summary section's title, by which the rail also scrolls to it.
+    private static var summaryTitle: String {
+        String(localized: "panel.summary.title", defaultValue: "Summary")
+    }
+
     @ViewBuilder private var summaryAccordion: some View {
         if appState.summarizationService != nil || vm.activeSummary != nil {
             Divider()
@@ -629,7 +651,7 @@ struct ResearchRailView: View {
                 String($0.plainReaderText(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
             }
             accordionHeader(
-                title: String(localized: "panel.summary.title", defaultValue: "Summary"),
+                title: Self.summaryTitle,
                 badge: nil,
                 isExpanded: $summaryExpanded,
                 preview: preview)
@@ -645,7 +667,7 @@ struct ResearchRailView: View {
                 // The generate trigger routes through the host (`.summarizePromptPicker` sheet); the
                 // failure alert stays on `DocumentView` so it also shows in Read mode.
                 if let summary = vm.activeSummary {
-                    SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count)
+                    SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, startsWhole: opensAtSummary)
                         .padding(.horizontal, hInset)
                         .padding(.vertical, 8)
                 } else if let run = vm.summaryRun {

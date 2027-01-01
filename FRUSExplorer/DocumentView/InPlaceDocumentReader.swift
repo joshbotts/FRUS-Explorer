@@ -153,8 +153,8 @@ struct InPlaceDocumentReader: View {
             }
         }
         .onChange(of: shown, initial: true) { _, entry in retained = entry }
-        // Browse and Search keep the research question in the title area on regular-width iPad, where
-        // the top-inset banner is suppressed; a document read in place keeps it too.
+        // The project's question under the title on a regular-width iPad, as a document opened from Search has it: neither has
+        // the "Working on:" line that Browse and Search draw over their own pages.
         .workingOnSubtitle()
         .navigationDestination(isPresented: InPlaceReading.presentation(above: level, in: $chain)) {
             InPlaceDocumentReader(chain: $chain, level: level + 1)

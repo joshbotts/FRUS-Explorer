@@ -121,7 +121,10 @@ struct SemanticModelOfferCard: View {
     }
 
     @Environment(AppState.self) private var appState
+    /// Whether the model is on its way: this card asked for it, or came up while it was being downloaded.
     @State private var downloading = false
+    /// Whether this card's own button began the download, and so sees to its end.
+    @State private var asked = false
     @State private var failure: String?
 
     var body: some View {
@@ -166,12 +169,23 @@ struct SemanticModelOfferCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
+        // Settings can have begun it, or this card in the place it had before a phone was turned (row L200).
+        .onChange(of: appState.semanticModelDownload == nil, initial: true) { _, isOver in
+            if !isOver { downloading = true } else if downloading, !asked { Task { await finish() } }
+        }
     }
 
     private func downloadModel() async {
+        asked = true
         downloading = true
         failure = nil
         await appState.downloadSemanticModel()
+        await finish()
+        asked = false
+    }
+
+    /// Searches with the model once it's here, or says why it isn't.
+    private func finish() async {
         let status = await appState.semanticModelStatus()
         downloading = false
         if status.isPresent {

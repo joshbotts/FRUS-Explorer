@@ -240,6 +240,7 @@ public struct RenderedExpression: Sendable, Equatable {
 ///   1.5 — FRUS Explorer Light: moved into the kit, with its reads public, for the web edition's Query Inspector
 ///   1.6 — #1760: `isStemBroadening` compares the stem with the word as the tokenizer reads it, so `happen?` is not
 ///         flagged as searched more broadly than typed
+///   1.7 — 2026-12-31 (row L200, #2388): `awaitsCount`, for a term drawn before the index has been asked about it
 public struct InspectedOperand: Sendable, Equatable {
 
     /// The parsed operand this describes, exactly as the parser reported it.
@@ -291,6 +292,13 @@ public struct InspectedOperand: Sendable, Equatable {
     ///
     /// `nil` on the same terms as ``corpusDocumentFrequency``.
     public let corpusOccurrences: Int?
+
+    /// Whether ``stem`` and the counts are still to be looked up, so that `nil` says nothing about the term yet (row L200, #2388):
+    /// a word on the strip's first line, before the index has answered (``QueryInspector/firstLine(of:indexedVolumeCount:)``).
+    ///
+    /// Never set for a phrase, a prefix or a `NEAR(…)`, which have no count to wait for, or for an excluded word, whose line gives
+    /// none. A `var` with a default so that every call that names the counts it found compiles unchanged.
+    var awaitsCount: Bool = false
 
     /// Average corpus-wide occurrences per document containing the stem, or `nil` when either half
     /// is missing.
@@ -447,6 +455,8 @@ public struct ZeroResultDecomposition: Sendable, Equatable {
 ///         from text with nothing to find in it, so that each has a sentence of its own (the owner's answer 728)
 ///   1.11 — 2026-12-26 (#2432): `refusesExclusionsAlone(_:)` and `refusesNesting(_:)` public, for the web edition, which
 ///         gives the app's reasons for refusing a search
+///   1.12 — 2026-12-31 (row L200, #2388): `firstLine(of:indexedVolumeCount:)`, the inspection as the words alone decide it, which
+///         the app draws as it sends a search. The cheap pass builds on the same function
 public struct QueryInspector: Sendable {
 
     /// The service every lookup runs through — counts, stems and vocabulary alike.
@@ -494,8 +504,6 @@ public struct QueryInspector: Sendable {
     func inspect(
         parsed: ParsedQuery?, parameters: SearchParameters, indexedVolumeCount: Int
     ) async -> QueryInspection {
-        let expression = await renderedExpression(for: parameters)
-
         var inspected: [InspectedOperand] = []
         // As parsed: whether an `=` applies is the parser's `isExactApplied` on each operand, which the strip and the
         // scoped count read. Deciding it again here from `exactTerms`, as round 1 did, compares spellings: that list
@@ -515,9 +523,45 @@ public struct QueryInspector: Sendable {
                 corpusOccurrences: profile?.occurrences))
         }
 
+        return Self.inspection(of: parsed, parameters: parameters, operands: inspected,
+                               indexedVolumeCount: indexedVolumeCount)
+    }
+
+    /// Describes `parameters` from their words alone, with the index asked nothing: what
+    /// ``inspect(parameters:indexedVolumeCount:)`` gives, before a term's stem and counts have been looked up (row L200, #2388).
+    ///
+    /// The strip's first line is the expression, or why there is none, and neither needs the index. So a host can draw that line in
+    /// the turn that sends the search, where the cheap pass has to wait its turn at the store, and the results can be up first. A
+    /// word whose stem and counts are still to come says so (``InspectedOperand/awaitsCount``).
+    ///
+    /// - Parameters:
+    ///   - parameters: The search.
+    ///   - indexedVolumeCount: How many volumes this device has indexed.
+    /// - Returns: The inspection, the same as the cheap pass's but for what the index knows of each term.
+    static func firstLine(of parameters: SearchParameters, indexedVolumeCount: Int) -> QueryInspection {
+        let parsed = SearchService.parsedQuery(for: parameters)
+        let operands = parsed.operands.map { operand in
+            InspectedOperand(operand: operand, stem: nil, scopedCount: nil, corpusDocumentFrequency: nil,
+                             corpusOccurrences: nil, awaitsCount: operand.kind == .word && !operand.isNegated)
+        }
+        return inspection(of: parsed, parameters: parameters, operands: operands, indexedVolumeCount: indexedVolumeCount)
+    }
+
+    /// The inspection of `parsed` over `operands`: everything in it that the words and the filters decide by themselves, so that the
+    /// strip's first line can't say one thing as a search is sent and another once its terms are looked up.
+    ///
+    /// - Parameters:
+    ///   - parsed: The combined parse of the query, as ``inspect(parsed:parameters:indexedVolumeCount:)`` takes it.
+    ///   - parameters: The query, for its expression and its filters.
+    ///   - operands: `parsed`'s operands, with what is known of each.
+    ///   - indexedVolumeCount: How many volumes this device has indexed.
+    /// - Returns: The inspection.
+    private static func inspection(of parsed: ParsedQuery?, parameters: SearchParameters, operands: [InspectedOperand],
+                                   indexedVolumeCount: Int) -> QueryInspection {
+        let expression = renderedExpression(for: parameters)
         return QueryInspection(
             expression: expression,
-            operands: inspected,
+            operands: operands,
             indexedVolumeCount: indexedVolumeCount,
             // `runsAsFilterOnly`, the rule `makeMatchExpressions` applies, not `supportsFilterOnlySearch`: beside a
             // filter a refused text query still throws, and calling it filters only contradicted the error (F8).
@@ -530,7 +574,7 @@ public struct QueryInspector: Sendable {
             // content scope is off, and "cannot run because of what was typed" would be false for it. And something
             // searchable in it: a lone `(` typed on the way to a query is refused too, and neither reason is true of it.
             isRefused: expression == nil && parameters.hasTextTerms && parsed?.expression == nil
-                && Self.refusesSomethingSearchable(parameters),
+                && refusesSomethingSearchable(parameters),
             // #1304: a malformed NEAR is refused whatever else the query holds, and unlike the
             // reasons above it does not need `refusesSomethingSearchable` — the reader typed a
             // proximity search, which is unambiguously something searchable.
@@ -754,9 +798,9 @@ public struct QueryInspector: Sendable {
         return try? await searchService.indexStem(of: operand.text)
     }
 
-    /// Renders the query's MATCH expression(s), or `nil` when it has none.
-    private func renderedExpression(for parameters: SearchParameters) async -> RenderedExpression? {
-        guard let pair = try? await searchService.matchExpressions(for: parameters) else { return nil }
+    /// Renders the query's MATCH expression(s), or `nil` when it has none, with the code the search runs them by.
+    private static func renderedExpression(for parameters: SearchParameters) -> RenderedExpression? {
+        guard let pair = try? SearchService.expressions(from: parameters) else { return nil }
         guard pair.corpus != nil || pair.userContent != nil else { return nil }
         return RenderedExpression(corpus: pair.corpus, userContent: pair.userContent)
     }

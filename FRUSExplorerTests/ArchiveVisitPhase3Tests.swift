@@ -1196,12 +1196,13 @@ struct ArchiveVisitTopicSeedingTests {
 
     /// **Done commits a topic the debounce has not yet taken** (#1377). The sheet commits its topic
     /// field half a second after typing stops. On the Mac, Done became the sheet's default button,
-    /// so Return in the field can reach it sooner, and `TripPacketSheet.finish()` asks this before
-    /// it closes. `edited` is what the sheet last committed: `nil` for a blank field, the text as
-    /// typed otherwise. This pins the predicate only. That both Done buttons call `finish()` is
-    /// `MacSheetToolbarPlacementAuditTests.tripPacketSheetMacBodyHoldsItsControls`'s, and that
-    /// `finish()` cancels the debounce, commits when this says so, and only then dismisses is
-    /// `tripPacketSheetFinishCommitsBeforeClosing`'s.
+    /// so Return in the field can reach it sooner, and `TripPacketSheet.commitTopic()` asks this as
+    /// the packet closes: by Done on the Mac, and by Back on iPhone and iPad, where it's a page of the
+    /// visit's own sheet (row L200). `edited` is what the packet last committed: `nil` for a blank
+    /// field, the text as typed otherwise. This pins the predicate only. That each platform reaches
+    /// the commit is `MacSheetToolbarPlacementAuditTests.tripPacketSheetMacBodyHoldsItsControls`'s,
+    /// and that it cancels the debounce and commits when this says so, before the Mac's sheet
+    /// dismisses, is `tripPacketSheetFinishCommitsBeforeClosing`'s.
     @Test("Done commits the topic field only when it holds an edit the model has not taken")
     func doneCommitsOnlyAnUncommittedTopic() {
         #expect(!TripPacketTopicSentence.isUncommitted(draft: "", edited: nil),
