@@ -31,6 +31,9 @@ while the tabs float over the bar (#1430). It's a line now, as on an iPhone. The
 tabs in the sidebar and then floating, whichever the install had first, it reads Browse's first page, *My Scopes* and Search. In each there must be one line and only one, since Browse's two
 columns could each draw their own; it must stand under every bar at the top; and nothing may be drawn over it. Scenarios 15 and
 16 read the same line, where they read the subtitle. Scenario 6 stays an iPhone's, for the Back button in its second half.
+**Measured** on 2027-01-01 (`d1f988083`): of the suite's 20 tests 8 passed and 12 skipped on an iPhone 17 under iOS 27.0 (303 s), and
+14 passed and 6 skipped on an iPad Pro 13-inch (M5) under 27.2 (488 s). The line stood at y 91 to 105.5 in Browse and *My Scopes*,
+under a bar that ended at 86, and at 227 to 241.5 in Search, under its buttons, with the tabs either way.
 
 **`BrowseNestedSectionTests` (#1301) must run on BOTH an iPad and an iPhone, and one destination
 gives you only one idiom's layout tests.** The suite self-skips on the wrong idiom in both
@@ -645,6 +648,24 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/SearchActionsBarFitTests
 ```
 
+**`SearchTipsSheetTests` (#1299) runs on an iPhone and an iPad, and its two tests at the largest text size are the iPhone's.**
+It opens Search Tips by each of its three doors, and closes it with **Done**: *More* ▸ **Search Tips**, the link on the page
+before a search, and the link under a search the app can't run (`-korea`). At AX5, on an iPhone, the menu must scroll to its
+item, the sheet must scroll to its last row, and the link before a search must come clear of the tab shell's banner. On an
+iPad those two skip, since nothing crowds there and a pass would show nothing. The suite had no row in the index until row
+L200, which changed the page before a search.
+
+**Measured** on 2027-01-01 (`d1f988083`): on an iPhone 17 under iOS 27.0, 5 tests, 5 passed (166 s), and at AX5 the link came to
+rest at y 607 to 671 after one drag, over a banner that began at 687. On an iPad Pro 13-inch (M5) under 27.2, 3 passed and 2
+skipped (64 s).
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/SearchTipsSheetTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
 **`SearchHitAreaTests` (#1918, IPH-5, in `SearchTipsSheetTests.swift`) runs on an iPhone and an iPad, and nothing skips.**
 It taps Search's small controls beside or below their glyphs, inside the 44 points `minimumHitTarget()` gives each and
 outside the glyph's frame, and requires what a tap on the glyph does: 8 pt before Filter and 6 pt below it, Filters; 6 pt
@@ -1092,6 +1113,23 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/ResearchColumnTitleTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+```
+
+**`TwoPaneDocumentTests` (the follow-up to UI review F-2) needs an iPad whose Browse has two columns: an iPad Pro 13-inch.** One
+test. It opens the fixture's first document (`frus1961-63v06`) from Browse's two columns, and measures the text beside the
+Research rail, which the launch opens (#2320). The list on the left must be gone, so the text begins at the window's edge and
+has more than six tenths of its width. **Back** must bring the list back, and a document opened by *Continue reading*, with
+nothing before it, must have a **Back** too. It skips on an iPhone, and where Browse has one column. It had no row in the
+index until row L200, which put one *Working on:* line over both columns.
+
+**Measured** on 2027-01-01 (`d1f988083`), on an iPad Pro 13-inch (M5) under iOS 27.2, upright: 1 test, 1 passed (52 s). The text had
+751.5 of the window's 1,032 points, from its left edge, and the rail had the rest.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/TwoPaneDocumentTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
 **`BrowseRootSelectionTests` (#1431) is Browse's sibling and needs the same iPads: iPad Pro 13-inch
@@ -2088,6 +2126,9 @@ and `tearDown` returns either to portrait. Measured on 2026-10-09:
   passes. That simulator had its tabs as a sidebar, so the sidebar scenario measured the bar.
 - **The same iPad in portrait, before the suite pinned landscape: 5 tests, 3 passed, 2 skipped.**
   The Browse root and Browse ▸ Archives fit above the banner (top at y 1136.5).
+- **iPad Pro 13-inch (M5), iOS 27.2, landscape (row L200, 2027-01-01, `d1f988083`): 7 tests, 5 passed, 2 skipped** (149 s). The
+  same two lists are too short there on its side as well: the Browse root ends at y 763.5 and Archives at 862, and the banner
+  begins at 953.5. So an iPad's run of the suite is the 11-inch's.
 
 **Since L110, 7 tests: `testAnnotationLayerPageRestsAboveTheBanner` reads a page in the iPad's two-pane detail
 column**, Browse ▸ Editors' Annotations ▸ People tagged, whose last row, *Volumes without it*
@@ -3417,6 +3458,8 @@ Each test launches the app, so the first index of the volume is part of each one
 - **Remove the app first** (`xcrun simctl uninstall <device> bottsywattsy.FRUS-Explorer`), unless its library is only the fixture. While the app indexed a library, the *Priority Tiers* list didn't settle in Edit: its rows slid aside and back, and the **Delete** behind a row's round minus was gone before it could be tapped, so the tier's test failed. On an iPhone 17 under iOS 27.0, with all 553 volumes and no index stamp (`frusExplorer.dateIndexVersion`), it failed five times of five with 1.1.1's own app and five of five with row L182's. On clean installs it passed eight times of eight, on both devices. The fault was the app's, and row L200 mended it: `EditingWhileIndexingTests`, the next entry, is its guard.
 - **A fresh install's first launch indexes the fixture, and opened the app's guide over the screen** until row L200. The guide took the first test's first tap on both devices, so each launch waited it out, as the download suites do (`DownloadSeamWalk.settleAfterLaunch(in:)`). The app keeps it closed in a UI test now, unless the launch sets `FRUS_UI_TEST_SHOW_GUIDE=1`.
 
+**Measured on 2027-01-01** (row L200, `d1f988083`), on clean installs: 9 tests, 9 passed, on each device, in 335 s on an iPhone 17 under iOS 27.0 and in 342 s on an iPad Pro 13-inch (M5) under iOS 27.2.
+
 **Measured on 2026-12-28** (L182), on clean installs: 8 tests, 8 passed, on each device, in 340 s on an iPhone 17 under iOS 27.0 and in 352 s on an iPad Pro 13-inch (M5) under iOS 27.2.
 
 **Measured on 2026-12-23.** On an iPhone 17 under iOS 27.0, 7 tests, 7 passed, in 227 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 7 of 7 as well, in about 270 s over two runs: the first passed six, and the seventh failed on the suite's own step (below), after which the three tests that use the step passed on both devices. With the four questions put back on the page, as they were before L175, their four tests fail on the iPhone, each at where the arrow points: the question about a plan stood 95 points under its row, the one about a stored target 84 points over its own, and the plan's **Delete** 212 points under its menu.
@@ -3443,11 +3486,24 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 
 **What it found.** The Research tab read the indexing's progress in its own body, so each step drew the tab again, about four times a second, with every sheet it had presented, and a sheet drawn again starts the system's own *Edit* anew. On 1.1.1's app a tier's **Delete** was gone 1.2 s after the indexing began. Row L182 had met it in the app's own library. **And deleting the last document, or a heading at the end, closed 1.1.1's app,** on an iPhone 17 under iOS 27.0 and an iPad Pro 13-inch under 27.2: the list asked the row for its swipe actions once more as it closed, and the row read its entry by a place the outline no longer had. An empty note block, a note with text and the first of three didn't. Opened again, the app had the row deleted and the rest as it was. The Mac's app stays open when the only document is deleted by its row's trash.
 
+**Measured on 2027-01-01** (`d1f988083`), on clean installs: 6 tests, 6 passed, on each device, in 184 s on an iPhone 17 under iOS 27.0 and in 180 s on an iPad Pro 13-inch (M5) under iOS 27.2. The four collections take 72 to 74 s of it, and the tiers 32.
+
 ```bash
 # one build, then the iPhone under 27.0 and the iPad under 27.2
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/EditingWhileIndexingTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`ProjectHomePlanVisitGateTests` (#1457) runs on an iPhone and an iPad, and nothing skips.** One test, with a project and a collection of one document that isn't in it (`FRUS_UI_TEST_SEED_PROJECT=1`). It needs no volume and no index. Project Home's **Plan a Visit** must be off at first, and on within ten seconds of adding the collection through **Manage**, with Project Home open all the while. On an iPhone 17 under iOS 26.4, the code before the fix failed at that last step (the suite's own header). The suite had no row in the index until row L200, which added to the seeder it uses.
+
+**Measured** on 2027-01-01 (`d1f988083`): 1 test, 1 passed on each, in 26 s on an iPhone 17 under iOS 27.0 and 25 s on an iPad Pro 13-inch (M5) under iOS 27.2.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ProjectHomePlanVisitGateTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
