@@ -2641,28 +2641,28 @@ Matches in volumes you haven’t downloaded are checked against your volume scop
      the strip had pushed Search's controls and results off the screen. Keep the row's words short:
      on an iPhone SE they share a line with the glyph and the ⓘ. Since 2026-12-10 an iPhone draws
      the row from XXXL up as well (row 1.1's copy pass, the owner's answer 474). -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 201–201 | key: search.meaning.strip.row -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 204–204 | key: search.meaning.strip.row -->
 
 Meaning search (experimental)
 
 <!-- END SOURCE: search.meaning.strip.row -->
 
 <!-- The ⓘ's name, which VoiceOver reads and a touch and hold shows enlarged. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 206–206 | key: search.meaning.strip.more.a11y -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 209–209 | key: search.meaning.strip.more.a11y -->
 
 About Meaning search
 
 <!-- END SOURCE: search.meaning.strip.more.a11y -->
 
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 211–212 | key: search.meaning.strip.more.help -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 214–215 | key: search.meaning.strip.more.help -->
 
 Shows the strip’s whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
 <!-- The title of the sheet the ⓘ opens; its other control is the shared Done. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 217–217 | key: search.meaning.strip.sheet.title -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 220–220 | key: search.meaning.strip.sheet.title -->
 
 Meaning Search
 
