@@ -67,7 +67,8 @@ struct HighlightColorNamesTests {
     }
 
     /// Read from the source, since no unit test can hear an announcement. The reader's page on iPhone and iPad and the Mac's
-    /// each make a highlight, one card recolors it, and the card and the review after an update take it off.
+    /// each make a highlight, one card recolors it, and the card and the review after an update take it off. Its row in the
+    /// Research rail does both (L216).
     @Test("Each place that makes a highlight, recolors it, or takes it off says so")
     func everyPlaceSaysIt() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
@@ -80,8 +81,11 @@ struct HighlightColorNamesTests {
             #expect(try count("HighlightAnnouncement.colored(color).post(highlightNames)", in: file) == 1, "\(file) says nothing of it")
         }
         let card = "DocumentView/HighlightColorControls.swift", review = "DocumentView/DocumentChangeReviewSheet.swift"
+        let rail = "DocumentView/ResearchRailView.swift"
         #expect(try count("HighlightReview.recolor(", in: card) == count("HighlightAnnouncement.colored(color).post(names)", in: card))
-        for file in [card, review] {
+        #expect(try count("HighlightReview.recolor(", in: rail) == 1
+                && count("HighlightAnnouncement.colored(color).post(highlightNames)", in: rail) == 1, "the rail's rows")
+        for file in [card, review, rail] {
             #expect(try count("HighlightReview.delete(", in: file) == count("HighlightAnnouncement.removed.post(", in: file), "\(file)")
         }
     }

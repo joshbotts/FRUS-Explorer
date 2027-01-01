@@ -29,6 +29,9 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — 2026-12-31 (row L216; the owner's answer 1109): a passage that needs review has the page's line over its words; and
+///          the copy leaves out the wash over a passage that the reader was just brought to (`HighlightLanding`), whose place is
+///          the screen's
 public enum ReaderPrinting {
 
     /// The class of the copy that prints, the last element of the page's body while there is one.
@@ -57,7 +60,8 @@ public enum ReaderPrinting {
             return nodes;
           };
           // The page and its copy have the same text nodes, in the same order.
-          const parts = Array.from(document.body.children).filter(part => part.tagName !== 'SCRIPT');
+          const parts = Array.from(document.body.children)
+            .filter(part => part.tagName !== 'SCRIPT' && !part.classList.contains('\(HighlightLanding.washClass)'));
           const paper = document.createElement('div');
           paper.className = '\(copyClass)';
           paper.append(...parts.map(part => part.cloneNode(true)));
@@ -137,7 +141,9 @@ public enum ReaderPrinting {
     /// half a pixel under the one beside it: a name is a link and so a mark of its own, and where two marks only touched, a
     /// white line stood between them in the PDF.
     ///
-    /// - Parameter linesUnderHighlights: Whether to write the lines too, each the page's own.
+    /// A passage that needs review has its line over the words always, as on the page.
+    ///
+    /// - Parameter linesUnderHighlights: Whether to write the lines under the colors too, each the page's own.
     static func css(linesUnderHighlights: Bool) -> String {
         let palette = ReaderPage.cssVariables(appearance: .light).components(separatedBy: "\n")
             .filter { $0.contains("--color-") }
@@ -145,9 +151,11 @@ public enum ReaderPrinting {
         let colors: [(name: String, tint: HighlightTint)] =
             HighlightColor.allCases.map { ($0.rawValue, $0.tint) } + [("stale", .needsReview)]
         let tints = colors.map { "  .\(copyClass) mark.frus-\($0.name) { background-color: #\($0.tint.onWhiteHex); }" }
-        let lines = linesUnderHighlights ? ReaderPage.highlightLinesCSS.components(separatedBy: "\n").map {
+        let pageLines = [ReaderPage.reviewLineCSS(appearance: .light)]
+            + (linesUnderHighlights ? ReaderPage.highlightLinesCSS.components(separatedBy: "\n") : [])
+        let lines = pageLines.map {
             "  " + $0.replacingOccurrences(of: "::highlight(", with: ".\(copyClass) mark.").replacingOccurrences(of: ")", with: "")
-        } : []
+        }
         return ([
             ".\(copyClass) { display: none; }",
             "@media print {",

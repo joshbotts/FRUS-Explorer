@@ -191,6 +191,7 @@ struct HighlightTap: Equatable {
 ///          size set in iOS's Settings, with *Document Text Size* on top of it; and a document drawn again for any reason, a
 ///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
 ///          wider than the page slides in a box of its own, on the Mac too
+///   1.9 — 2026-12-31 (row L216): goes to a highlight by its id (`HighlightReveal`), and takes VoiceOver along on iPhone and iPad
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -206,6 +207,11 @@ public struct FRUSDocumentWebView: View {
     /// editors' annotations follow-ups plan), or `nil`. Applied without a reload, each tap a new
     /// value, since the entry is always on the page on screen.
     var indexEntry: IndexEntryReveal? = nil
+
+    /// The highlight to go to, the one whose row was chosen in the Research rail, or `nil`. Applied without a reload, each
+    /// choice a new value, since the row and the page are of one document (L216). One chosen before the page is there is
+    /// answered once it has loaded.
+    var highlightReveal: HighlightReveal? = nil
 
     // MARK: Callbacks
 
@@ -295,6 +301,7 @@ public struct FRUSDocumentWebView: View {
             model:              model,
             footnoteAnchor:     footnoteAnchor,
             indexEntry:         indexEntry,
+            highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
             textSize:           textSize,
             measure:            readingWidth.measure,
@@ -316,6 +323,7 @@ public struct FRUSDocumentWebView: View {
             model:              model,
             footnoteAnchor:     footnoteAnchor,
             indexEntry:         indexEntry,
+            highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
             textSize:           textSize,
             textScale:          ReaderTextScale(systemTextSize),
@@ -415,6 +423,23 @@ struct IndexEntryReveal: Equatable {
     let tap: Int
 }
 
+/// A highlight to go to on the page (L216). Each choice of its row is a new value, so that a second one, after the reader has
+/// scrolled away, goes there again.
+///
+/// The highlight is named by its id and not by its two places in the text. A reader's view can be handed another document
+/// before it hears that the row is of the last one, and any two places are somewhere in any document. An id that isn't among
+/// the page's highlights is nowhere, and the page stays where it is.
+struct HighlightReveal: Equatable {
+    /// The highlight's `id`.
+    let id: UUID
+    /// Tells this choice from every other. The page's web view keeps the last one it answered for as long as it lives, so a
+    /// count that began again for another document could come to one that's been answered.
+    private let choice = UUID()
+
+    /// A choice of the row of the highlight with this `id`.
+    init(id: UUID) { self.id = id }
+}
+
 /// Equality key used by the coordinator to decide whether to reload the web view.
 ///
 /// Captures the seven inputs that, when changed, require a new `loadHTMLString` call.
@@ -478,13 +503,18 @@ extension FRUSDocumentRenderModel {
 /// little further up the document. Five changes of text size and back took an iPhone's page up a line (L201).
 ///
 /// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
-/// is first drawn, so that the document's top doesn't show on the way, and again once its images are in.
+/// is first drawn, so that the document's top doesn't show on the way, and again once its images are in: unless the reader has
+/// gone to a highlight by its row meanwhile (``left``), where the second landing would take them back.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
 ///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again, and through several such changes, by the
 ///         letter that the page landed by
+///   1.2 — 2026-12-31 (row L216): a reader who has gone to a highlight isn't taken back from it once the images are in
 enum ReaderPlace {
+
+    /// What the page keeps, once the reader has gone from the place it landed on to a highlight's passage (L216).
+    static let left = "window.FRUSPlaceIsLeft"
 
     /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at
     /// the end of a line, or the second of two, draws nothing and stands nowhere.
@@ -548,7 +578,7 @@ enum ReaderPlace {
             if (rect) { window.FRUSLanding = { place, top: box(place.offset).top }; }
           };
           land();
-          window.addEventListener('load', land);
+          window.addEventListener('load', () => { if (!\(left)) { land(); } });
         })();
         </script>
         """
@@ -604,6 +634,17 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// The entry most recently scrolled to. A tap is a new value (`IndexEntryReveal.tap`), so a
     /// second tap on the same entry lands again, and a re-render does not.
     var lastRevealedIndexEntry: IndexEntryReveal?
+
+    // MARK: Highlight reveal state (L216)
+
+    /// The highlight to go to, or `nil`.
+    var pendingHighlightReveal: HighlightReveal?
+
+    /// The highlight that the reader was last brought to. A choice of its row is a new value (``HighlightReveal``).
+    ///
+    /// It's kept when another document comes into the view, where the two records above are let go: a footnote of that document
+    /// can have the last one's name, and no two choices of a row are the same.
+    var lastHighlightReveal: HighlightReveal?
 
     /// The `renderingVersion` for the currently loaded document; used to compute
     /// `HighlightDTO.isStale`.
@@ -777,6 +818,44 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         return found
     }
 
+    /// Goes to the pending highlight's passage and washes it, with the kit's `HighlightLanding` script (L216), by the places
+    /// that the highlight has now: *Move Here* can have changed them since its row was drawn.
+    ///
+    /// Returns `true` when the page has the passage. Recorded either way, as for an index entry; the next choice of the row is
+    /// a new value and is tried again.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, to the paragraph that the passage begins in, and reads on from there.
+    @discardableResult
+    func revealHighlight(on webView: WKWebView) async -> Bool {
+        guard let reveal = pendingHighlightReveal, reveal != lastHighlightReveal else { return false }
+        let isLoading = webView.isLoading, highlight = pendingHighlights.first { $0.id == reveal.id }
+        var found = false
+        if let highlight {
+            let landing = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
+            let script = "(() => { const went = \(landing); if (went) { \(ReaderPlace.left) = true; } return went; })()"
+            found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        }
+        // As for a footnote (L173): the page may not have the passage's text yet. `didFinish` asks again.
+        guard found || !isLoading else { return false }
+        lastHighlightReveal = reveal
+        #if DEBUG
+        if !found { print("[FRUSDocumentWebView] revealHighlight: \(reveal.id) has no passage on this page") }
+        #endif
+        #if os(iOS)
+        if found, let highlight, UIAccessibility.isVoiceOverRunning {
+            _ = try? await webView.evaluateJavaScript(HighlightLanding.focusScript(
+                start: highlight.startOffset, end: highlight.endOffset, after: Self.voiceOverWaits))
+        }
+        #endif
+        return found
+    }
+
+    #if os(iOS)
+    /// How long the page waits before it takes VoiceOver to a highlight's passage, in milliseconds. A rail that covers the page
+    /// closes for it in about half a second, and VoiceOver then goes to the top of the screen by itself.
+    private static let voiceOverWaits = 1_000
+    #endif
+
     // MARK: The same document drawn again (L173, L201)
 
     /// Where the page that's loading will land, and of which document it is, from when it's asked for until it has loaded.
@@ -812,13 +891,14 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     /// After each successful page load, paint any pending highlights and reveal any pending
     /// footnote (#988) — this is the path a reference that crossed into another document takes,
-    /// since crossing one mounts a fresh web view — or index entry.
+    /// since crossing one mounts a fresh web view — or index entry, or highlight.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task { @MainActor in
             landing = nil
             await renderHighlights(on: webView)
             await revealFootnote(on: webView)
             await revealIndexEntry(on: webView)
+            await revealHighlight(on: webView)
         }
     }
 
@@ -873,6 +953,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
     let footnoteAnchor: String?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
+    /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
+    let highlightReveal: HighlightReveal?
     let colorScheme:    ColorScheme
     let textSize:       TextSizePreference
     /// The column's greatest width (#1665).
@@ -938,6 +1020,10 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
         context.coordinator.pendingIndexEntry        = indexEntry
+        // The highlight whose row was chosen, by the same rule (L216).
+        let highlightRevealChanged = highlightReveal != nil
+            && highlightReveal != context.coordinator.lastHighlightReveal
+        context.coordinator.pendingHighlightReveal   = highlightReveal
 
         let sig = WebViewSignature(
             documentId:  model.documentId,
@@ -976,7 +1062,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged {
+        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -989,6 +1075,9 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
                 }
                 if indexEntryChanged {
                     await context.coordinator.revealIndexEntry(on: webView)
+                }
+                if highlightRevealChanged {
+                    await context.coordinator.revealHighlight(on: webView)
                 }
             }
         }
@@ -1195,6 +1284,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     let footnoteAnchor: String?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
+    /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
+    let highlightReveal: HighlightReveal?
     let colorScheme:    ColorScheme
     let textSize:       TextSizePreference
     /// What the text size set in iOS's Settings makes of ``textSize``, or `nil` for nothing (L201).
@@ -1273,6 +1364,10 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
         context.coordinator.pendingIndexEntry        = indexEntry
+        // The highlight whose row was chosen, by the same rule (L216).
+        let highlightRevealChanged = highlightReveal != nil
+            && highlightReveal != context.coordinator.lastHighlightReveal
+        context.coordinator.pendingHighlightReveal   = highlightReveal
 
         let sig = WebViewSignature(
             documentId:  model.documentId,
@@ -1313,7 +1408,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged {
+        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -1326,6 +1421,9 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
                 }
                 if indexEntryChanged {
                     await context.coordinator.revealIndexEntry(on: webView)
+                }
+                if highlightRevealChanged {
+                    await context.coordinator.revealHighlight(on: webView)
                 }
             }
         }
