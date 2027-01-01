@@ -11043,3 +11043,351 @@ Row L190 of the plan of record from 2026-12-26, on `claude/l190-the-two-graphs`,
 **Records.** The plan: L190's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 20 blocks added, 53 ranges. The screenshots' README. And the Merged lines of the three pull requests before this one: L192's, the release's and the note's.
 
 **Not done:** a device, and VoiceOver by ear.
+
+## Session 2026-12-30 — L208: *Flows* connects collections and central files (the owner's answers 969, 1003, 1004, 1011 to 1013, 1066, 1070 and 1071)
+
+Row L208 of the plan of record from 2026-12-26, on `claude/l208-flows-collections-and-files`, from L198's pushed head at `503fb15c6`, in L188's session and worktree. Shared code. One bundled file, `provenance-flow-index.json`. No index version, no stored property, no iCloud change, and no National Archives quota.
+
+**What was wrong.** *Flows* had references between collections and references between central files, and none that ran from one to the other. In a wide window its ribbons were a knot at the edge of an empty block. An Archives Visit sent a reader to College Park for the Roosevelt Papers, which are at Hyde Park. And Archival Analytics called the Nixon Library "Nixon", and couldn't find it by its name.
+
+**What it did.**
+
+- **`ProvenanceFlowIndexRunner`** counts them (`crossing`), and `ProvenanceFlowIndex.Crossing` reads them.
+- **`ArchivalFlowLayer.betweenCollectionsAndFiles`**, with `corpusWideCrossing`, two `focusedCrossing`s and `crossingChoices`. `CentralFileChoice` is `ArchivalFlowChoice`.
+- **`ArchivalFlowGeometry`** (the kit's) and **`FlowSides`** (the app's): the diagram from its words. The ribbons are drawn from where the blocks are, by an anchor each.
+- **`ResearchFacilityResolver.facility`**, its sixth step, and `NamedFileSeriesRouting`'s Truman, Clifford, Elsey and Forrestal Papers.
+- **`AuthorityCollectionRecord.repositoryName`** in every label, list and saved table of Archival Analytics, and **`isFound(by:)`**, which its two older lists are searched by. `ArchivalCopyRulesTests` fails where a screen there reads the keyword again.
+
+**Found.** **The approved drawing had a fault that only a larger look shows.** A ribbon 22 points thick that turns sharply folds over its own inner edge, and a small red point stood on the block at each end. Each ribbon is drawn only between its two blocks now. Two more came from the app's own pictures. "Focus Collection or File" was a large title, cut on an iPhone SE and in a narrow iPad window, and it stands on **Cancel**'s line now, as it was drawn. And at the largest text size the dot beside a name read as a period, ".740.00119", since it was 7 points at every size and stood on the line. **And `#expect` reads each side of a comparison by itself,** so `370 / 3` is 123 there, whatever it's compared with.
+
+**A test can meet what it never tried.** The suite's new UI test searches the one list twice, and no other had. The list keeps the last search, and on a 13-inch iPad under iOS 27.2 the button that clears it puts the keyboard away too, so the second search was typed into nothing. An iPhone keeps the keyboard. The test taps the field again now.
+
+**Records.** The plan: L208's record, and its decisions. Both manuals, the analysis guide's row, the kit's runbook and the generators'. EditableContent: 31 blocks, two of them in the place of two whose strings are gone, and the ranges the row moved. The export proof: the new table, and one collection's. `.claude/rules/ui-tests.md` and the UI runbook. No picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-30 — the note to the Office of the Historian, sent as a link, has a page of its own (the owner's answers 999a and 999b)
+
+Documents only: `Planning/OH-Note-2026-12-22.md`, the new `Planning/OH-Note-2026-12-22-Owner-Notes.md`, one word in the opening lines of `office_errors.py`, and the plan's §8. No app code, no test, no bundled file. No issue was filed.
+
+**What it did:**
+- **The page the Office opens holds only the note.** The owner sent the Office a link on December 30, 2026, and offered to post the findings as issues (999a). The page still opened with "DRAFT, not filed," and its second half was advice to the owner. That half has a file of its own now, and its sections keep their numbers.
+- **The note's words fit the page they are on.** They were written for an issue in the Office's repository, so "the TEI you publish here" and "a clone of this repository" named the wrong one, and the numbers of two of the Office's issues were bare. Seven places changed, and the words now fit the page and an issue alike. The rest is the text the owner approved, word for word.
+- **What to do if the Office asks for issues** is in that file's B.1, and in the plan's §8.
+- **The note, its folder, and `v2` keep their names and places,** since the Office has the link.
+
+**What went wrong on the way:** the note was laid out to be pasted into an issue, and nobody had read its page as the Office would. A document with a part for somebody else has to be two files before anyone is given its address.
+
+## Session 2026-12-31 — L194: Corpus Analytics takes a scope, and a cloud's word is searched inside its documents (the owner's answers 748, 749, 751, 951, 1015 to 1019, 1021 to 1024, 1028, 1037 and 1072)
+
+Row L194 of the plan of record from 2026-12-26, on `claude/l194-corpus-analytics-takes-a-scope`, from L197's pushed head at `640609a79`, in L185's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** Corpus Analytics counted volumes, and nothing else. A chart opened from a search kept inside a working corpus counted every volume on the device. A word tapped in a cloud was searched for in one form, where the cloud had counted several. A chart of one volume had its bars in a thirtieth of the page. And a question in the search log was looked up as words.
+
+**What it did.**
+
+- **`CorpusAnalyticsScope`** (the kit's): everything, some volumes, or a set of documents. Every method of `CorpusAnalyticsService` takes one where it took `volumeIds:`. An empty set counts nothing, where an empty list of volumes had meant all of them.
+- **`ReaderSetRecord`, `CorpusAnalyticsSetReading` and `CorpusAnalyticsSetReader`:** which set, how many of its documents can be counted here, and the app's reading of the four kinds. A chart follows its set by a query on the records.
+- **`AnalyticsYears` and `YearAxis`:** the years a chart opens on, the reader's own, and the axis.
+- **`NamedDocumentSet`:** the set that a search runs inside, by its record, its name and its documents. It travels beside a search and never in its parameters. `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` hands one over, and both view models hold it as `appliedSet`.
+- **`AnalyticsSearchHandoff`:** `chart(of:inside:tagName:volumesName:)`, the chart that a search opens, and `destination(…)`, the search that a chart's link opens, with the one to count.
+- **`CloudWordSearch` and `CloudWordPlace`:** the forms of a cloud's word, and where its two new items look.
+- **`PersonMentionStore.mainEntries(of:)`, `VolumeStructure.personsSectionId` and `FRUSCanonicalURL.personEntry(_:inSection:)`:** a person's entry.
+
+**How the table of forms was made,** since the kit's runbook sends its reader here. A cloud's count goes by Apple's base forms, and the index by SQLite's Porter stems. `forms.swift` counts a set of documents by `WordCloudTokenizer`'s rule and keeps the printed forms. `tablesix.py` and `table.py` find each form with another stem than its base form, and count two things for it: the documents it finds that the cloud counted and the base form misses, and the documents it finds that the cloud didn't count. The first did so over six clouds, 2,167 documents, and the second over sixty documents from each of forty volumes across the series. `tableswift.py` adds the two and prints the table: 301 words measured, and 343 forms of 269 of them kept. *Said* finds 870 documents and adds 3. *Later* finds 202 and adds 395, so it's out. The scripts are in `~/Library/Caches/FRUS-Explorer/l194/tools/`. A change to either tokenizer owes a new table.
+
+**Found.**
+
+- **A value that means "the usual one" needs to know whose usual it is.** A chart's years are kept only where they differ from its scope's own. For a moment after a chart is opened over another, the scope's years are still the last chart's. A search dated 1961 to 1963, opened over a chart of a volume from those years, lost its dates. Every test began with a fresh value, so none could show it, and the orchestrator found it by reading. The new tests begin with another scope already read.
+- **A failure can look like an empty answer.** A cloud whose set had been deleted opened Search inside a set of nothing, and Search said that it had found nothing.
+- **An element put in a button's place isn't a button.** `.accessibilityElement(children: .ignore)` on each row of a cloud's list took away the button's role, and on the Mac its count and its press as well. A label and a value set on the button itself keep all three. A small program that reads its own elements showed it in a minute. A unit test can't see it, and the UI test that looks for the word as a button now does.
+- **A test that has only been compiled hasn't been tried.** Four of this row's own failed at their first run, and none for the app's sake: a wrong expectation, a count that took in one line too many, a pixel's rounding, and a screen that an iPhone doesn't return to. Each was right by the compiler.
+- **A tool of a job needs a limit as much as a test does.** One that gave names to exported pictures looked for ever for a free one, for files that only a failed test exports, and held the Mac's queue for three hours. Every step of this row's jobs has a limit now.
+
+**Records.** The plan: L194's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 36 new blocks, two retired, and 221 ranges moved. Three proofs: Corpus Analytics', Person Analytics' and Search's. `.claude/rules/ui-tests.md` and the UI runbook. One picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-31 — L210: a read of the index that fails says so (the owner's answers 984, 1068 and 1069)
+
+Row L210 of the plan of record from 2026-12-26, on `claude/l210-a-read-that-fails`, from L205's and L211's pushed head at `b7c1738b0`, in L198's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** SQLite ends a statement with one code when it has no more rows, and with another when it can't read the next one. 83 reads asked only whether there was a row, so a page that couldn't be read looked like the end of the list. The app's own `try?` and `?? []` made the same of what did throw. A list that couldn't be read said that there was nothing in it, an indexing pass marked a volume as finished with links missing, and a project's suggestions were deleted from every device.
+
+**What it did.**
+
+- **One step for each store:** `IndexingPipeline`, `CrossReferenceStore`, `PageRangeStore`, `PersonMentionStore` and `FTS5Store` each have a function that gives the next row, or none, or throws. `FailureCause.isFromAnEarlierIndex(_:)` tells a table that an older index hasn't got from a failure.
+- **`FailureWords`** has the new sentences, and `UnreadListView` and `UnreadListRow` show one with **Retry**. `passingOver(_:isolation:_:)` is for a read whose failure leaves only a gap: it gives `nil` and writes a line in the log.
+- **`IndexReads`** (the kit's) remembers the first failure among a page's reads, for a collection and a visit's packet. `CollectionResolveError.indexNotRead` refuses the file.
+- **`PageLink.unreadPage`:** a link to a printed page that the index couldn't be asked about, which was said to be on no page that the app can open.
+- **`ProjectLeadsService.Looked.mayTakeAway(_:)`:** whether this device could judge that a suggestion is gone. `RelatedDocumentsResult.unreadAxes` says what the search for it couldn't look at.
+- **`DocumentTagAssignment.carryOverLegacyTags(from:container:defaults:)`** notes that it has moved the oldest tags only when they've been read and saved.
+- **`DownloadManagerState.retryingVolumeIds`:** a volume between a failed attempt and the next is still in the queue.
+
+**Found.**
+
+- **A question in front of a list hides the list's own answer.** The pages for a volume's people and sources ask first whether the index has the list, and took a failure for no. The sentence behind them was right, tested and never shown. The tests had drawn the list alone. The walk drew the page.
+- **A test over something broken can pass for the wrong reason.** One opened the index in a way that couldn't read the sound one either, so its broken half said nothing. A test of a failure has to name the failure it wants, and to pass over the sound file first.
+- **A file opened to be read can fail where its log is missing.** SQLite's log mode needs a file beside the index, which a reader can't make. The app always has a writer open first, and a test hasn't.
+- **A test that reads the source pins a shape.** Three failed in the whole unit target, each on a line that had moved while its rule held. They ask for the rule now, such as whether anything waits between a question and what is written on its answer.
+- **What two branches share may be no commit.** This branch held `v2` up to L205, and L194's head held the four rows after without it, so a merge from either saw the same records added twice. The tree that both hold was made by merging the two, and the merge at the head started from that.
+
+**Records.** The plan: L210's record, and its decisions. L194's Merged line. Both manuals and the kit's runbook. EditableContent: eleven new blocks, and 381 ranges moved.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-31 — the years the series covers: Home, the App Store and the analysis guide say 130 (the owner's answer 999c)
+
+By 1.1.1's orchestrator, on `claude/years-the-series-covers`, from `v2` at `12c2c11fc`, in its own worktree. Documents and the website alone. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** On January 1, 2027, *165 years* was to become *166 years* on Home, in the App Store's promotional text and in the analysis guide (answers 512, 903 and 906). The day before, the owner asked: "before replacing 165 with 166 years, let's confirm its actually accurate since the series doesn't actually cover the most recent years. can you show me all current mentions of 165 years in context?"
+
+**What was measured,** over the 553 volumes of `manifest.json` and a full index at version 81:
+
+- **The volumes' titles cover 1861 to 1991.** Only `frus1989-92v31` (START I, published in 2025) goes past January 1989.
+- **319,676 documents have a date.** 318,893 of them are from 1861 to 1988, and 240 from 1989 to 1991. Every year from 1861 to 1991 has some, 1991 the fewest, with 61.
+- **502 are older than 1861,** back to 1620, and nearly all are papers that a later volume reprints. **41 are later than 1991,** and each of those is a volume's page about itself, such as its preface.
+- **The series is 165 years old.** Lincoln sent Congress the first volume on December 3, 1861, by the Office's own history of the series (chapter 2), so it turns 166 on December 3, 2027, and not on January 1.
+
+**What was read for the words:** the app, the kit, the widgets and the documents, at `v2` and at `1.1.1-release`; the website's seven live addresses; the App Store's pages for iPhone, iPad and Mac; and 228 pictures, by Apple's text reader. The words are in two of the pictures, both of the Research Guide on the Mac.
+
+**What was chosen** ("130 years", 13:47:05 UTC). A line that counts the history a reader can search says *130 years*. A line that counts how long the series has been published stays at *165 years*.
+
+- **Home's headline and first paragraph,** live since 13:50 UTC, as `2bc0ccfb`. The orchestrating session changed them in the Claude app's Browser pane, with the owner signed in to Squarespace, and read all nine of the site's blocks back whole.
+- **The promotional text,** in the paste kit. The owner enters it on both version pages.
+- **The analysis guide:** *vocabulary drift across 130 years*.
+- **Left as they were:** the title of the Research Guide's second page in the app, both manuals, which name that page, and Home's line on the editors' practices.
+
+**Found.**
+
+- **A right number can stand in the wrong sentence.** 165 is the series' age, and it stood where a reader takes it for the history inside. The app's own guide gives the span as "1861 through the early 1990s", on the page before the one that counts 165 years of documenting it.
+- **The first date and the last don't say how much is between them.** On December 11 the record of a question on the promotional text said that the phrase didn't overstate the series, since its documents run from 1802 to 1991. The older end was a few hundred reprinted papers. A count by year shows what a reader will find.
+- **A question has to carry what would change its answer.** The owner was asked about 166 on December 11 and again on December 25, each time as the years since 1861, and wasn't told that the volumes stop at 1991. The table of what the website claims says now what each number counts, and what would change it.
+
+**Not done.** The promotional text is the owner's to enter. The lines that count the series' age are right until December 3, 2027: the app's title, the two manuals that name it, and Home's line on the editors' practices.
+
+## Session 2026-12-31 — L193: a collection's own numbers (the owner's answers 764, 981, 1043 to 1050, 1052, 1074 and 1075)
+
+Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-own-numbers`, from L192's head at `254fb5cf4`, in its own session. Shared code. One stored property, one iCloud field, and the research export's version 9. No index version.
+
+**Why.** A reader can't say "turn to item 26" of a printed collection. Its documents carry the volumes' numbers, which repeat across volumes and say nothing of the order they're in. The contents list has numbered them for months, with nothing at a document's head to match.
+
+**What it did:**
+- **A setting, off by default,** prints the contents list's number over each document, in the PDF, the Word file and the web page, and in every list the app makes.
+- **The lists name a volume by its citation's short form,** where they had its file's name, and the Note on the Text says which numbers it means.
+- **Six mends in what a collection prints:** the dot over a heading, a PDF's note marks, a signature in pieces, a wide table on a phone, a lost paragraph, and the export sheet's warning mark.
+- **A headnote's draft shows its part and *Stop*.**
+
+**How it was built.** `CollectionDocumentNumbering` and `CollectionPageText`, in the kit, are the two rules, and the three formats read them. L194 and this row had each written a volume's short form without the series' name, on the same day. L194's stands (`FRUSShortCitation.volume(in:namesSeries:)`), since it landed first.
+
+**Found.**
+
+- **A test holds what its writer wrote.** The rule that takes a number from over a heading to its end was tested, and put it after the heading's own: *2 1*. The page of 1947, vol. I, document 36 showed it. Four other tests of this row asked the wrong thing of code that was right.
+- **A page's foot has to be tried at many heights.** One export broke its pages well at two of three margins. A gap of random height before each document gave 182 places to look at in two minutes, with no build, and the first room chosen for the number failed at eight of them.
+- **WebKit names an element by its letters as drawn.** Under a style that prints capitals, a test that looks for *Item 1* finds nothing.
+- **A model's property observers never run,** so a change to a collection is an edit only once it's saved and stamped.
+- **What two branches share may be no commit,** as L210 found. This branch holds `v2` up to L192's records, and L210's holds L192's work without them. The merge at the head started from L192's own merge of `v2`, which both sides hold.
+
+**Records.** The plan: L193's record, and its decisions. L210's Merged line. Both manuals, the agentic guide, and the kit's and the UI tests' runbooks. EditableContent: six new blocks, 23 with new words, and 346 ranges moved.
+
+**Not done:** a device, Microsoft Word, and VoiceOver by ear. The iCloud field waits for the owner's deploy.
+
+## Session 2026-12-31 — L196: the Mac's menus and windows (the owner's answers 1029 to 1031, 1035, 1036, 1040, 1041 and 1081)
+
+Row L196 of the plan of record from 2026-12-26, on `claude/l196-the-macs-menus-and-windows`, from L190's head at `a12ac0770`, in its own session. No index version, stored property or iCloud change. In the shared code, two comments.
+
+**Why.** On the Mac, the ‹ at a window's top left was the only way back to the document before, no key pressed it, and there was no way forward. The Corpus Browser kept *People*, the order and the filter behind a ». An iPad's ⌥⌘F opened Search and left the reader to touch the screen before typing. And Chronology forgot its days each time the app quit.
+
+**What it did:**
+- **Back and Forward,** ⌘[ and ⌘], in the Mac's Document menu, and *Show Sidebar* in View.
+- **An iPad's five tabs** in View, ⌘1 to ⌘5, the cursor in Search with ⌥⌘F, and the Mac's items in Help.
+- **Windows come back as they were left:** Chronology, Related Documents, Archival Neighbors and the Mac's Settings.
+- **The Corpus Browser's *People* and *Subjects*** are rows, and each search in the History menu ends with its count.
+- **A released copy opens its own version's manual.**
+
+**How it was built.** `WindowPages` compares a window's path with what it was, so the system's own ‹ needs no hook. `KeptByWindow` keeps what a reader changes in the scene's storage, beside the value that the window was opened with. An iPad's menus read `MenuBar`, which knows the window in front.
+
+**Found.**
+
+- **An iPad's menus can be written once and never again.** With a keyboard attached as the app opens, iPadOS asks for them before a window has anything to give, and a focused value that changes later doesn't have them written again. An `@Observable` that they read does. It's in 1.1.1 too, for a document's keys.
+- **An event says when to ask, and not what the answer is.** The menus' first form took the window whose look had changed for the one in front, and it was the one that had been left. And no event comes last everywhere: in Windowed Apps the keyboard moves a tenth of a second after a window becomes active, and in Full Screen Apps half a second after, when nothing more is said. So the menus look again for a second after any change.
+- **An iPad has two modes of windows, and a rule that holds in one can fail in the other.** Full Screen Apps was tried last here, and failed what Windowed Apps had passed.
+- **With a window that floats, Home doesn't leave the app.** It uncovers the Home Screen, and the window stays in the foreground with nothing saved. A test that quits then loses what the window kept.
+- **Ask the app what it saw.** Three readings of XCTest's key presses gave three causes, each half right. A throwaway copy whose menus log what they see gave the cause in one run.
+- **XCTest has a keyboard from the start in one launch alone,** the first after the simulator's boot. In later ones it plugs a keyboard in for each press and unplugs it a quarter of a second after.
+- **A test whose setup does nothing looks like a fault in the app.** A look given to a window and asked of its view changes nothing. Three new tests failed for that, and they check their own setup first now.
+- **A hidden copy of the Mac app is never active,** so the app's own `NSApp.activate()` raises its first main window, which no reader sees.
+
+**Records.** The plan: L196's record, and its decisions, 1825 to 1838; the orchestrator's rows L212 to L218; the Merged lines of #2465 and #2466; and three numbers of L193's. Both manuals. The UI tests' index and runbook: `IPadMenuBarUITests`, new, and a sixteenth test in `AuxWindowCloseTests`. EditableContent: seven new blocks, and one retired.
+
+**Not done:** a device, VoiceOver by ear, a relaunch of the Mac app, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.
+
+## Session 2026-12-31 — the analysis guide: what FRUS is, what its editorial notes cite, and where the early records are
+
+On `claude/agentic-guide-corrections`, from `v2` at `70d8742f2`, in a session of its own. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.68. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The owner asked for a review of the guide against the three things an overview has to tell a reader: what FRUS contains, what it points to in the archives, and what it can't answer. Asked then whether to correct what is false outside the agents' rules block, the owner said: "yes, make the corrections on a new branch". Shown the words for four lines inside the block, they said: "yes, make those four changes, then push and open the PR".
+
+**What was wrong,** each checked on a full index at version 81 or in the bundled files:
+
+- **§10 described today's series as if it were all of FRUS.** Of the 72 volumes for 1861–1905, 68 came out by the year after the last one they cover. They aren't thinner than later ones: the median prints 536 documents and 2.6 million characters, against 292 and 2.3 million from 1969. And clerks chose what they print, not historians. The app's own Research Guide, in the owner's words, had this right.
+- **§14.11 said that the bundle has little from before 1940.** It counted the series in `series-facts-index.json`, and missed the microfilm rolls in `central-files-index.json`, which run from 1783, and the Central Decimal File's own record, which L171 added.
+- **§4.4 didn't say that `external_citations` reads footnotes alone.** 4,404 editorial notes name an archival file in their own text, and 4,377 of them have no row.
+- **Nothing told an agent what isn't published yet:** 180 volumes in preparation, and ten not digitized. The Office's status page and its repository agree on both.
+
+**Found.**
+
+- **The gap in `external_citations` went to L204,** at the owner's word, since filling it needs index version 82. If that row fills it, §4.4's new paragraph and §8's new sentence go.
+- **Four claims in the first draft of the corrections were wrong too,** and only a look at the data showed it: that no document from before August 15, 1906, has a source note (16 of 41,087 do), that every later one has a case number (420 of that year's last 462 have none), that all twelve of the early series are in the bundle whole (two aren't), and that the words "not declassified" follow a document's date (they follow the year its volume was published).
+- **`LIKE` doesn't mind capitals,** so the first search for lots found *a lot of*. The printed one uses `GLOB`.
+- **A count from a web page needs its list read.** The status page has 70 lines under *Being Cleared*: 54 volumes, three more that are out in part, and 13 of their chapters.
+
+**The rules block (§12).** Four lines were out of date, and the guide had begun to contradict them: the one on the years before 1940, *The full series is 553 volumes*, *This database has only what I downloaded*, and the sentence on `coverage.notShipped`. The new ones change what an agent does in two cases. On a complete library, it no longer says that its counts depend on what was downloaded. On an early question, it names a likely series and labels it inferred, where it had reported that little was there. The block is still 222 lines.
+
+**Not done.** No run has tested the block's new wording. No unit test was run: `CollectionTests` reads this guide's §15.1 and §15.1a, whose blocks are byte for byte as they were, and none reads §12.
+
+## Session 2026-12-31 — L199: a search right after indexing doesn't wait (#2410; the owner's answers 921 and 1076)
+
+Row L199 of the plan of record from 2026-12-26, on `claude/l199-a-search-right-after-indexing`, from L210's head at `4f8afd6ab`, in L184's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** The app groups the people in its index after a download, after a volume comes or goes, and after two people are joined or split. That takes seconds over a large library, and a search sent meanwhile stood still until it was over.
+
+**What it did.**
+
+- **`IndexingPipeline.openReader()`** opens a second pipeline over the same file, read-only, and `SearchService(…reader:)` puts every question to it through `asking(_:)`. The app does so in `OpenedSearchIndex.searchService(people:)`.
+- **`AwaitedWrites`:** what a search waits for. The writers of a reader's own words, and `removeVolume(_:)`, are `nonisolated`, so that each is counted when it's asked for and not when its turn comes. A pass over what the store has held for longer says `isReplay: true`.
+- **`beginReading()` and `endReading()`** make a question of several statements one read.
+- **`replacingRows(of:inVolume:with:)`** puts a table's new rows in the place of its old ones in one commit.
+- **`emptyALongLog()` and `emptyTheLog(patience:)`** keep the log short, with new questions held.
+- **The timeline, the tags' counts and *Semantic matches*** go through the service, which asked the pipeline itself.
+- **`fileSize(at:)`** follows a link.
+- **`MacSearchViewModel.submitSearch()`** bumps `parametersVersion` for the words already submitted, unless their search is under way. **`SearchViewModel.isSearchingForTheSame`** is the same rule for iPhone and iPad.
+
+**Found.**
+
+- **An actor hides more than it says.** While every search stood in the pipeline's line, nobody had to ask what the index looked like in the middle of a write. The first version had seen to a pass's tables, a removal, the text index and the log. A list of every writer of every table that a search reads then found two more: the wipe, and a volume removed while a grouping runs.
+- **A wait that throws changes what it's put in front of.** `AwaitedWrites.wait()` threw where the task was cancelled. A search expects that. A facet count didn't, and its panel would have said that the count had failed.
+- **One commit isn't always the safer one.** The subjects' old rows and new ones were put into one commit, so that nothing would be missing meanwhile. But the numbers in the old rows mean other subjects under the new list, so for that while they were wrong and not merely missing.
+- **`wal_checkpoint(TRUNCATE)` waits for a moment with no reader, by looking now and then.** Behind one search after another it never found one in five seconds, 17 times of 17. Hold the next reader, and it takes a tenth of a second.
+- **Apple's SQLite counts its cache in pages:** 2,000 of them, 8 MB, where SQLite's own default is 2 MB.
+- **A list of exceptions is checked both ways.** `AppSourceTreeTests` fails for a file that walks the app's folder alone and isn't listed, and for one that's listed and doesn't. A new test in a listed file, reading the sources by the shared helper, took the file off the second half without anyone touching the list. A script of the rule found it, before any build.
+- **A key that's held sends Return again and again.** The plain mend for the Mac's Return, a bump each time, would have restarted a minute-long search at every one. A count of what the field reports showed it before any code was written.
+- **A row that lifts a limit makes a sentence somewhere untrue.** The app said that you can't search during a compaction, and this row had made it possible without looking for who says that it isn't. `oldwords.py` finds a changed text's old words, and nothing finds an unchanged text that a changed behavior has left behind but a search for the limit's own words.
+- **A trial over a grouping has to say which grouping.** On the simulator the first one in a process took 9.9 seconds, from a file nobody had read, and each one after it 5.3. A search put to the pipeline waited for the whole of either.
+
+**Records.** The plan: L199's record, and its decisions. The kit's runbook. EditableContent: three ranges moved, and one block's words changed. Both manuals: half a sentence each. `CLAUDE.md`: one sentence (1076), in a commit of the orchestrator's.
+
+**Not done:** a device, iOS 26, and the Mac app with a whole library.
+
+## Session 2026-12-31 — L195: working corpora from more places, and out to a list of citations (the owner's answers 755, 1025 to 1027, 1032 to 1034, 1037 to 1039, 1042, 1077, 1078 and 1120)
+
+Row L195 of the plan of record from 2026-12-26, on `claude/l195-working-corpora`, from L194's head at `fa66cd3a3`, in L184's session and worktree. It landed with L199, in one pull request. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was missing.** A working corpus came from a search, a cross-reference graph, a range of dates, a map or other corpora, and not from what a reader had already gathered in a collection, under a tag or in a saved search. Its documents couldn't leave the app. And a search saved inside one opened outside it.
+
+**What it did.**
+
+- **`WorkingCorpusSetSave`** (FRUSCoreKit) is what a corpus keeps of a collection, a tag, a smart collection or a saved search: the question's lines, the corpus's name and its documents. `WorkingCorpusSetReader` reads the reader's records for it, and `savesAsWorkingCorpus(_:)` asks and saves, from the menus of Collections, Research and Saved Searches.
+- **`SavedSearchGates`** (FRUSCoreKit) finds the set that a search was saved in, by its documents. `SearchParameters.savedInsideAll(of:projectGate:in:)` keeps the whole corpus's list with the search.
+- **`CitationList`** (FRUSCoreKit) writes a corpus as a CSV, a BibTeX file or an RIS file, and `CitationListWriter` gives it the app's catalogue and its search service. `ExportCitationsMenu` offers the three kinds, and `exportsCitations(_:)` writes, saves or shares, and records.
+- **`AnalyticsExportDelivery.deliverWritten`** opens a save panel from the run loop, for a file that took a moment to write.
+- **`ChartInspectorData.csvFile(_:)`** puts the byte order mark that Excel needs at the start of every CSV but two.
+- **`ToastPlate` and `workingLine(_:)`:** the line at the top of the screen has a margin, holds its letters at every text size, and stays up for as long as it takes to read. One more says what the app is doing.
+- **`WorkingCorpusSetsUITests`,** three walks on an iPhone and an iPad.
+
+**Found.**
+
+- **The saved search had held its corpus all along.** Its list of documents was stored with it, and the word cloud, the maps, the *NEW* mark and a smart collection read it. Search alone dropped it, so one search gave two answers. Nothing new had to be stored to mend that.
+- **A corpus can be known by its documents,** since they never change, whatever it's called now. Two corpora can hold the same ones, so the rule has to say which is named, and it's the one saved last. No test had asked, until a fault put back went unseen.
+- **A panel that a task opens holds the main queue,** and with it every other piece of the app's work, for as long as the reader looks at it. Opened from the run loop, as a button opens one, it doesn't.
+- **RIS has no comment, and Zotero refuses a file with more than four lines before its first record.** So what the other two kinds say at their top, an RIS file can't.
+- **A test found what its author had written down and not built.** With the project's *History* on, a saved search was to keep the documents that the *History* and the corpus both hold. The test said so, and the code kept the whole corpus where each of its indexed documents was in the *History*.
+- **An export's proof holds 25 of the app's functions by their digests,** and only Xcode's run checks them. A function that was tidied, and gives what it gave, stops the unit target after every run of the kit has passed. `l195/tools/builders.py` reads all 25 in a second.
+- **The first pictures showed what no test asks:** a sheet made for a chart's table drew a table over a file for Zotero.
+- **XCUITest gives the frame of a text's plate,** where the accessibility trait stands after the padding. A walk that measured a margin had asked for that of the words.
+- **What a change makes stale is found by its words, and not by the files' names.** Three captures had been named that way. The words of all 150 pictures, read by machine in 23 seconds, gave six, and a look at one gave the seventh, whose bar lacks an item.
+- **A help text had fallen behind before this row, and further with it.** *Working Corpora* in Browse said that they come from Search or the map, and since the end of November a cross-reference graph and a range of dates make them too. It was found by looking for the old way of saying where a corpus comes from.
+
+**Records.** The plan: L195's record, and its decisions. L196's Merged line, and four changes to L204, L215 and L217. The kit's runbook. The UI suites' index and runbook. EditableContent: 23 blocks new, 13 with other words, and 213 ranges moved. Both manuals. The captures' ledger.
+
+**Not done:** a device, iOS 26, and EndNote, LaTeX, Excel, R and pandas, none of which is on this Mac.
+
+## Session 2026-12-31 — the analysis guide: what an overview says first, and three models of it
+
+On `claude/agentic-guide-reader-facing`, from `v2` at `5b3e01ee9`, by the session that made the corrections before it. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.69. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The review of the guide proposed a new wording for the part of §12's block on writing for readers, finished examples for agents to follow, and three decisions. The owner said "draft all three", and of the drafts: "yes to all three decisions, and the questions can appear".
+
+**The three decisions:**
+
+- **Every overview says that no historian has checked it,** until one has. Of the 41 overviews reviewed, 38 never said that an AI model had done the work.
+- **An overview may say that an agent *read* a document,** once it has said that this means it was given the whole text.
+- **The bottom line is one page, 500 words at most.** The full lists of series come after the findings. None of the 41 fit on a page.
+
+**What changed.** The block's part on writing for readers has 53 lines where it had 33, and the block 242 where it had 222. Six of its eight rules stand as they were. §14.16 follows it, and §14.16a is new: three finished bottom lines, on narcotics control, on ending other countries' wars, and on the industrial revolution. An agent that is given only the block never sees them, so §12 says to paste one with it. The glossary has *read*.
+
+**Found.**
+
+- **A model has to be written from the documents, and not from a run's account of them.** Reading each one cited caught a quotation without its qualifier, the wrong main source for a subject, and the wrong dates for a series.
+- **The guide's own trap caught its author.** A search for `immigra*` found nothing, because the index keeps *immigration* as `immigr` (§7.1).
+- **All three first drafts broke the limit they were to show,** at 544, 600 and 519 words. Cutting them took out what the answer didn't use.
+- **An example teaches more than a rule.** §15.1a's, which agents are given, still had the old three headings in its introduction.
+- **The bottom line is printed on a collection's title page,** so the models take no contractions, as the app's exports take none (D2).
+
+**Not done.** No run has tested the new wording, and no historian has checked the models. `CollectionTests` wasn't run: it opens §15.1a's example, where one string changed, the introduction's, and checks only that there is one.
+
+## Session 2027-01-01 — L209: what a central file on two countries, on a war, or on a claim is called (the owner's answers 970, 971, 976, 985, 1051, 1053 to 1057 and 1082)
+
+Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-names`, from L194's head at `05b696a43`, in L187's session and worktree. Written on December 31 and tested that night. Shared code. One bundled file, made by its own generator. No index version, no stored property, no iCloud change and no National Archives quota.
+
+**What was missing.** The app read the country before the point of a file's number and, where something followed the second country, left that country out. So the Chaco dispute's file was "Bolivia", and both World Wars' went by two of the countries in them. Files on claims, extradition and the protection of citizens showed a number and no name. And the chart that ranks the files showed numbers alone.
+
+**What it did.**
+
+- **`DecimalFileNames.swift`** (FRUSCoreKit) reads a number that gives two countries, with what the two are to each other and the heading after them. It names the wars' files, and knows the names a search finds a file by (`CentralFile.searchNames`).
+- **`decimal-class-labels.json` is schema 3:** `pairSubjects`, `pairClasses` and `ownHeadings` in each schedule. `PairedHeadings.swift`, beside the generator, has the headings typed from the manuals' pages.
+- **`RankingChartLabels.swift`** draws the names, over the bars on an iPhone and under the numbers elsewhere, in rows as tall as their type, and reads a tap by the middle of a name and its bar. At the five largest text sizes the chart is a list of buttons.
+- **`ProvenanceStatement.plateSourceLine(for:)`** has one line for a picture of the central files, and a saved table names the filing manuals.
+- **`ArchivesClassAxis`:** a row's identity holds its filing period. On the Mac two periods' rows of one file had shared one, and with it a count and a name.
+- **`CrossReferenceNodeMetadata.isPage`** and a title for a page of the front matter, "1917, p. IX".
+- **From L208:** two lists that were blank say *No Results*; `ArchivalFlowEndpoint.holderUnderLabel` says a holder once; and the Network's slider and *Your Library*'s keys are whole at the largest text sizes.
+
+**Found.**
+
+- **A rule written in words can be wrong about its own examples.** The brief had `411.12` as a claim of Mexico's, and the manual's page says that a number with the smaller country first is where it files treaties and what concerns both. Each example was read against the manual before any code was written.
+- **The manual of the 1950s is two manuals.** It was revised on January 1, 1955, and trade was renumbered. The app reads the first edition for the whole decade, so a name taken from it alone would have been wrong for half of it.
+- **A model of the rule in another language, run over every file,** gave the same name for all of the 9,158 but four: two misprints that give one country twice, one country's import trade from all others, and one subject.
+- **The chart's own code, drawn on a Mac and asked as a tap asks it,** showed that a name over its bar was read 7.5 points too low. A tap on its top opened the file above. No picture shows that.
+- **A test can be wrong where the app is right.** It expected *Far Eastern Commission* to be the name that a file is found by. The manual's name for it, *Far Eastern Advisory Commission*, has the same three words, so the file is found by its own.
+- **A suite written for the unit target has never run on a Mac.** One of its tests says where an iPad sends a page, and a Mac sends it elsewhere. It failed the first time it ran there.
+- **A hidden copy's driver can hide what it's meant to show.** It scrolled a list to its far left edge, which is under the sidebar, and every picture lost the start of each row.
+- **Once two rows have a third row's branch in them, its squash is a conflict everywhere they touched the same file:** 23 files here. Given the commit that both sides really share (`git merge-tree --merge-base=`), two documents were left, and a comparison of each side's own change proved the rest.
+
+**Records.** The plan: L209's record, its decisions, #2470's Merged line, and a line on #2471, the analysis guide's second change. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
+
+**Not done:** a device, and iOS 26.
+
+## Session 2026-12-31 — the analysis guide: how an agent finds what an overview has to say
+
+On `claude/agentic-guide-block-sources`, from `v2` at `63b3b0549`, by the session that made the two changes before it. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.71. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The owner asked which of the review's findings weren't in the guide yet. Three were half in: an overview had a place for them, and §12's block didn't say how to find them. Four weren't in at all. And 1.69 had left a paragraph behind, which gave the block's old length and said that its new section had been tested. The owner said to make the changes on a new branch.
+
+**What changed.**
+
+- **§12's block** says where to find the volumes that aren't out, on the Office's status page. It asks for four archival channels where it asked for two, adding what editorial notes cite and what a volume's editors say they consulted. It says what can be read online and where to look, and it has the agent search series' titles for what FRUS never cites. It is 265 lines where it was 242. The paragraph after it now says that no run has measured any change since v1.67.
+- **§4.4's search of editorial notes** is the block's, word for word. It finds 4,771 notes, and all 4,404 that name a file by an exact form.
+- **§10** lists six kinds of question that FRUS can't answer, and where to look instead. The introduction had promised that since the first version.
+- **§14.11** says what can be read online, and how to look for a series by title.
+- **The introduction, §1 and the glossary** are in the app's voice. The status note under the title is the owner's own, and stands. Two details in §1 that only an operator needs went to §2 and §5.
+- **§14.16a's models** say what is online, and give each series the title that the National Archives Catalog gives it. They run 497, 499 and 497 words.
+
+**Found.**
+
+- **A rule has to say where its answer is.** An agent that is given only the block can't look it up in the guide, and three rules of 1.69 asked for facts that only §10 and §14.11 held.
+- **Every roll in `central-files-index.json`'s country series is scanned.** Its generator keeps no other kind. The guide had said only that each has a catalog page, and the third model only that they're on microfilm.
+- **`series-facts-index.json` has no titles,** so a search for a subject's series goes to the presidential libraries' catalog and the accession index.
+- **The first search of editorial notes missed 62 of the 4,404.** Of those, 29 give only a record group, and 33 have no comma after *Library* or *National Archives*, where the search expected one. The shorter one misses none.
+- **A model had named four series by the app's short names,** and a researcher orders by the Catalog's.
+
+**Not done.** No run has tested the new wording, and no historian has checked the models. An overview still has no limit on its whole length, which waits until one has been written under the new rules. The October tests' scorecard gives credit for stating each limit as a search (its item J4), which the block now sends to the memo, so it has to change before another test. `CollectionTests` wasn't run: neither block that it reads from the guide has changed.
