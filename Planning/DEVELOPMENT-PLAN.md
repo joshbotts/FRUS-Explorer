@@ -11339,6 +11339,6 @@ Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-na
 - **A hidden copy's driver can hide what it's meant to show.** It scrolled a list to its far left edge, which is under the sidebar, and every picture lost the start of each row.
 - **Once two rows have a third row's branch in them, its squash is a conflict everywhere they touched the same file:** 23 files here. Given the commit that both sides really share (`git merge-tree --merge-base=`), two documents were left, and a comparison of each side's own change proved the rest.
 
-**Records.** The plan: L209's record, its decisions, and #2470's Merged line. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.69). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
+**Records.** The plan: L209's record, its decisions, and #2470's Merged line. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
 
 **Not done:** a device, and iOS 26.
