@@ -126,7 +126,7 @@ struct DocumentChangeBannerTests {
     }
 
     #if canImport(UIKit)
-    /// Row L217 (the owner's answer @N@). At the largest size an iPhone SE showed "Some highli…" and "R…", since the sentence and the
+    /// Row L217 (the owner's answer 1144). At the largest size an iPhone SE showed "Some highli…" and "R…", since the sentence and the
     /// button shared a row that had no room for either.
     @Test("Over an iPhone's page the banner is its sign and Review… on one line at the text sizes for accessibility, and what it was at the others")
     @MainActor

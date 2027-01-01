@@ -44,7 +44,7 @@ import SwiftUI
 /// Version history:
 ///   1.0 — R-5 P2: lifted from the twins' `staleHighlightBanner`; revision-aware
 ///   1.1 — R-5 P3: optional `onReview` control
-///   1.2 — 2027-01-01 (row L217; the owner's answer @N@): over an iPhone's page, at iOS's text sizes for accessibility, it's its sign and
+///   1.2 — 2027-01-01 (row L217; the owner's answer 1144): over an iPhone's page, at iOS's text sizes for accessibility, it's its sign and
 ///          *Review…* on one line. The sentence was cut after two words there, and the button after a letter
 struct DocumentChangeBanner: View {
 
