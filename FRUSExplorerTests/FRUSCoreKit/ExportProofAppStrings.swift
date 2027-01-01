@@ -87,7 +87,7 @@ import CryptoKit
 //          from `untitled`, since a file of its citations is named with them too. A proof's corpus has a name
 //   1.16 — 2026-12-31 (row L209, the owner's answer 985): one fact re-taken. The ranking's call says when its rows have what a
 //          file's number means, which its table has written since
-//   1.16 — 2026-12-31 (row L217, the owner's answer 1126): nine digests re-taken, all the map's. What a scope comes to is read from the
+//   1.17 — 2026-12-31 (row L217, the owner's answer 1126): nine digests re-taken, all the map's. What a scope comes to is read from the
 //          reader's scope by itself, and what an export counts from what is in color, which one kind of volume shown alone narrows. An
 //          export's scope line names the kind, and its sentence follows the scope's. `ExportProofSituations` makes both as the app does
 
