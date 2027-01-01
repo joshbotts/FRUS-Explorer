@@ -700,7 +700,9 @@ struct DecimalClassLabelTests {
                   // A guard that reads an explanation of an absence as the thing being absent is
                   // the defect this repo keeps re-finding; the sibling scan in
                   // `HandoffVisibilityTests` strips comments for the same reason.
-                  Self.codeOnly(text).contains(", citedIn: ")
+                  // The table is asked by `file(_:citedIn:)`, or by `file(_:in:)` for one of a number's two files. The
+                  // call is looked for whole: the lot parser and `CentralFilePeriods` have a `citedIn:` too (row L215).
+                  Self.codeOnly(text).range(of: #"\.file\([^\n]*, (?:citedIn|in): "#, options: .regularExpression) != nil
                       // #1254 gave the subject-numeric table its own composed reading; scanning
                       // for the decimal call alone would have left that one unguarded.
                       || Self.codeOnly(text).contains(".gloss(for:") || Self.codeOnly(text).contains(".leafGloss(for:"),
@@ -1078,20 +1080,19 @@ struct DecimalClassLabelTests {
     }
 
 
-    /// Each schedule ships the layers its manual was read well enough to state — and no others.
+    /// Each schedule ships the subjects that its manual was read well enough to state, and no others.
     ///
-    /// The three schedules do NOT carry the same fields, and that asymmetry is deliberate. Both
-    /// post-1950 handbooks also print an alphabetical INDEX pairing a subject name with a class
-    /// reference (`Silk 8**.355`), which the subdivision-tree parser reads backwards: measured,
-    /// 399 of 507 entries for 1950–59 and 205 of 311 for 1960–63 came out carrying a stray class
-    /// reference, and `795.00` glossed as *Korea — Amusements 8\*\*.45*. The layer is refused
-    /// wholesale rather than shipped mislabelling.
+    /// Both later manuals also print an alphabetical INDEX that pairs a subject's name with a class reference
+    /// (`Silk 8**.355`), which the subdivision-tree parser reads backwards: measured, 399 of 507 entries for 1950–59 and
+    /// 205 of 311 for 1960–63 came out carrying a stray class reference, and `795.00` read as *Korea — Amusements
+    /// 8\*\*.45*. So the parse of those two is refused whole. They shipped no subjects until row L215, which typed them
+    /// from the manuals' pages (the owner's answer 1113).
     ///
-    /// This is worth a test of its own because the refusal is INVISIBLE at every other surface: a
-    /// key with no subject reading falls back to its country, which is a correct answer, so a
-    /// regression that started shipping the index would show up as *better* coverage.
-    @Test("The post-1950 schedules ship a class and country table and no subject table")
-    func postWarSchedulesWithholdTheirSubjectLayer() throws {
+    /// This is worth a test of its own because a wrong layer is INVISIBLE at every other surface: a key with no subject
+    /// reads as its country, which is a correct answer, so a regression that shipped the index would show up as *better*
+    /// coverage.
+    @Test("The post-1950 schedules' subjects are the ones typed from the manuals' pages, and none is from their index (L215)")
+    func laterSchedulesHaveTheTypedSubjectsAlone() throws {
         let artifact = try rawArtifact()
         let schedules = try #require(artifact["schedules"] as? [[String: Any]])
         #expect(schedules.count == 3, "1910–49, 1950–59, 1960–63")
@@ -1113,11 +1114,15 @@ struct DecimalClassLabelTests {
                     here means the shared parse regressed while adding the later manuals.
                     """)
             } else {
-                #expect(suffixes == 0, """
-                    \(id ?? "?") must ship no subject suffixes. Non-zero means the alphabetical \
-                    index is being read as a subdivision table again, and the damage reads as a \
-                    plausible gloss: Korea — Amusements 8**.45.
+                let editions = (schedule["editions"] as? [[String: Any]] ?? []).compactMap { $0["subjects"] as? [String: [String: String]] }
+                let names = ([subjects] + editions).flatMap { $0.values.flatMap(\.values) }
+                #expect(names.count == (id == "1950-1959" ? 191 : 169), "\(id ?? "?") has \(names.count) subjects, and not the ones typed for it")
+                let marked = names.filter { $0.contains("*") || $0.contains(where: \.isNumber) }
+                #expect(marked.isEmpty, """
+                    \(marked.prefix(5)) carry a class reference, as the index's names do. It is being read as a \
+                    subdivision table again, and the damage reads as a plausible gloss: Korea — Amusements 8**.45.
                     """)
+                #expect(subjects["7"]?["00"] == "Political affairs", "what 795.00 is about")
             }
         }
     }
