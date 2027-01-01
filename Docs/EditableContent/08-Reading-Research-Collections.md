@@ -145,42 +145,42 @@ recorded change (text, apparatus, gone) and on whether any stored highlight was 
 earlier rendering. The first key is the pre-existing highlight hedge, now declared here only.
 
 #### No recorded change, stale highlights
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 104–105 | key: highlight.stale.warning | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 126–127 | key: highlight.stale.warning | shared: iOS+macOS (single edit point) -->
 
 Some highlights may be misaligned — the document has been updated since they were created.
 
 <!-- END SOURCE: highlight.stale.warning -->
 
 #### Text changed
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 107–108 | key: document.changed.body | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 129–130 | key: document.changed.body | shared: iOS+macOS (single edit point) -->
 
 The text of this document changed in a volume update. Highlight positions may have moved.
 
 <!-- END SOURCE: document.changed.body -->
 
 #### Text changed, stale highlights
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 110–111 | key: document.changed.body.stale | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 132–133 | key: document.changed.body.stale | shared: iOS+macOS (single edit point) -->
 
 The text of this document changed in a volume update. Some highlights may be misaligned.
 
 <!-- END SOURCE: document.changed.body.stale -->
 
 #### Apparatus changed
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 113–114 | key: document.changed.apparatus | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 135–136 | key: document.changed.apparatus | shared: iOS+macOS (single edit point) -->
 
 Footnotes, the source note, or the heading changed in a volume update. The text did not.
 
 <!-- END SOURCE: document.changed.apparatus -->
 
 #### Apparatus changed, stale highlights
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 116–117 | key: document.changed.apparatus.stale | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 138–139 | key: document.changed.apparatus.stale | shared: iOS+macOS (single edit point) -->
 
 Footnotes, the source note, or the heading changed in a volume update, and some highlights may be misaligned.
 
 <!-- END SOURCE: document.changed.apparatus.stale -->
 
 #### No longer in the volume
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 119–120 | key: document.changed.vanished | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 141–142 | key: document.changed.vanished | shared: iOS+macOS (single edit point) -->
 
 This document is no longer in the volume.
 
@@ -189,7 +189,7 @@ This document is no longer in the volume.
 ### Research — Changed by an update (R-5 P2)
 
 #### Sidebar row
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 846–847 | key: research.sidebar.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 848–849 | key: research.sidebar.updated -->
 
 Changed by an update
 
@@ -223,14 +223,14 @@ from *Review Changes…* on a Research row. Lists what changed, every highlight 
 and its Confirm / Remove actions, and the other annotations the app cannot judge.
 
 #### Banner control
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 66–66 | key: document.changed.review | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeBanner.swift | lines: 82–82 | key: document.changed.review | shared: iOS+macOS (single edit point) -->
 
 Review…
 
 <!-- END SOURCE: document.changed.review -->
 
 #### Research row action
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1307–1307 | key: research.action.reviewChanges -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1271–1271 | key: research.action.reviewChanges -->
 
 Review Changes…
 
@@ -623,14 +623,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2700–2700 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2701–2701 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2701–2702 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2702–2703 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -927,7 +927,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3136–3137 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3137–3138 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -970,7 +970,7 @@ Stop summarizing
 <!-- END SOURCE: summary.run.stop.a11y -->
 
 #### Under a finished summary that was made in parts
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3208–3209 | key: document.summary.chunked | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3209–3210 | key: document.summary.chunked | shared: iOS only -->
 
 Summarized in parts
 
@@ -980,7 +980,7 @@ Summarized in parts
 
 *At iOS's text sizes for accessibility the summary over the page is one line, *Summary*, which opens it in the rail (row L201, your answers 1093 and 1095).*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3044–3045 | key: document.summary.openInRail.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3045–3046 | key: document.summary.openInRail.hint | shared: iOS only -->
 
 Opens the summary in the Research rail
 
@@ -1083,28 +1083,28 @@ the only category saying something is wrong with the work; the rest are stated a
 check rather than as problems with the quotations.
 
 #### Export check — one quotation not found
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 309–310 | key: excerpt.verify.failures.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 310–311 | key: excerpt.verify.failures.one | shared: iOS+macOS (single edit point) -->
 
 One quotation was not found in the document it cites.
 
 <!-- END SOURCE: excerpt.verify.failures.one -->
 
 #### Export check — several not found
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 311–312 | key: excerpt.verify.failures.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 312–313 | key: excerpt.verify.failures.many | shared: iOS+macOS (single edit point) -->
 
 %@ quotations were not found in the documents they cite.
 
 <!-- END SOURCE: excerpt.verify.failures.many -->
 
 #### Export check — one document removed by an update
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 317–318 | key: excerpt.verify.vanished.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 318–319 | key: excerpt.verify.vanished.one | shared: iOS+macOS (single edit point) -->
 
 One quotation cites a document that is no longer in its volume.
 
 <!-- END SOURCE: excerpt.verify.vanished.one -->
 
 #### Export check — several documents removed by an update
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 319–320 | key: excerpt.verify.vanished.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 320–321 | key: excerpt.verify.vanished.many | shared: iOS+macOS (single edit point) -->
 
 %@ quotations cite documents that are no longer in their volumes.
 
@@ -3942,7 +3942,7 @@ this table has them all *(“this table has it” when there is only one.)*
 
 The ranking's figure prints these in place of the method block, which stays in the CSV (D1). The first paragraph joins the sentence on which volumes the figure covers with the sentence on a bar's length under the weight, the color sentence under the named collections, and the withheld Central Files when the filter is on. The second joins what the counts show with how FRUS Explorer groups a collection or a central-file class. The facts line names the era once. `Proofs/archival-analytics.md` shows them joined.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | ArchivalEraBand.inSentence | lines: 343–344 | key: archival.plate.ranking.era.first %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | ArchivalEraBand.inSentence | lines: 344–345 | key: archival.plate.ranking.era.first %@ -->
 
 %@ or earlier *(The open first era inside a sentence, on screen and in a file: that year, then “or earlier”. Its title is “Through 1947”.)*
 
@@ -5298,7 +5298,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2646–2647 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2647–2648 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -5314,7 +5314,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2714–2714 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2715–2715 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -5577,28 +5577,28 @@ what a reader using the screen reader learns about the value's provenance. Keep 
 complete sentence.
 
 #### provenance.chip.a11y.frusOnly
-<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 204–205 | key: provenance.chip.a11y.frusOnly | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 205–206 | key: provenance.chip.a11y.frusOnly | shared: iOS+macOS (single edit point) -->
 
 Source: the FRUS volumes only.
 
 <!-- END SOURCE: provenance.chip.a11y.frusOnly -->
 
 #### provenance.chip.a11y.joined %@
-<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 207–208 | key: provenance.chip.a11y.joined %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 208–209 | key: provenance.chip.a11y.joined %@ | shared: iOS+macOS (single edit point) -->
 
 Source: FRUS joined to %@.
 
 <!-- END SOURCE: provenance.chip.a11y.joined %@ -->
 
 #### provenance.chip.a11y.computed
-<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 211–212 | key: provenance.chip.a11y.computed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 212–213 | key: provenance.chip.a11y.computed | shared: iOS+macOS (single edit point) -->
 
 Source: computed by this app.
 
 <!-- END SOURCE: provenance.chip.a11y.computed -->
 
 #### provenance.chip.a11y.yourReading
-<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 214–215 | key: provenance.chip.a11y.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Provenance/ProvenanceChip.swift | lines: 215–216 | key: provenance.chip.a11y.yourReading | shared: iOS+macOS (single edit point) -->
 
 Source: your own reading.
 
@@ -6564,7 +6564,7 @@ These documents are dated to a span that starts before your range or ends after 
      `%2$@` is the chip's non-zero parts joined by commas, each already singular or plural
      — "1 reaches past both ends", or "2 begin before, 24 reach past both ends" — the same words the
      screen shows between middle dots. This form is for ONE document, so keep it singular. -->
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 161–162 | key: chronology.overflow.chip.a11y.one -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 162–163 | key: chronology.overflow.chip.a11y.one -->
 
 %1$@ document has dates that extend beyond this range: %2$@. Toggle to show it.
 
@@ -6573,7 +6573,7 @@ These documents are dated to a span that starts before your range or ends after 
 #### VoiceOver label — \(…) documents have dates that extend beyond…
 <!-- The same label for two or more documents. `%1$@` is their number, grouped for the
      reader's region ("12,072"); `%2$@` is as above. -->
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 163–164 | key: chronology.overflow.chip.a11y.many -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 164–165 | key: chronology.overflow.chip.a11y.many -->
 
 %1$@ documents have dates that extend beyond this range: %2$@. Toggle to show them.
 
@@ -7431,7 +7431,7 @@ Merging moves everything filed here into the project you choose. Deleting keeps 
 <!-- END SOURCE: project.editor.manage.footer -->
 
 #### Footer — Subjects that recur across the volumes you’ve already…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectFocusSubjectsEditor.swift | ProjectFocusSubjectsEditor.content | lines: 110–111 | key: project.focus.suggested.detail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectFocusSubjectsEditor.swift | ProjectFocusSubjectsEditor.content | lines: 111–112 | key: project.focus.suggested.detail -->
 
 Subjects that recur across the volumes you’ve already collected, annotated, or opened in this project.
 
@@ -7531,21 +7531,21 @@ Showing the most recent %1$@ of %2$@ events.
 <!-- END SOURCE: sessionLog.showing %@ %@ -->
 
 #### Research notes, tags, highlights, and collections you add…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 978–979 | key: research.empty.noDocs.allNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 980–981 | key: research.empty.noDocs.allNotes -->
 
 Research notes, tags, highlights, and collections you add from the document view will appear here.
 
 <!-- END SOURCE: research.empty.noDocs.allNotes -->
 
 #### Notes you write on a document will appear here. A document…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 981–982 | key: research.empty.noDocs.hasNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 983–984 | key: research.empty.noDocs.hasNotes -->
 
 Notes you write on a document will appear here. A document you have only tagged, highlighted, or collected appears under All Research Documents instead.
 
 <!-- END SOURCE: research.empty.noDocs.hasNotes -->
 
 #### No document you have annotated has changed since it was…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 993–994 | key: research.empty.noDocs.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 995–996 | key: research.empty.noDocs.updated -->
 
 No document you have annotated has changed since it was indexed on this device.
 

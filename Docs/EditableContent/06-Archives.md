@@ -4534,7 +4534,7 @@ No document in your indexed volumes cites this collection. The volumes that cite
 <!-- END SOURCE: collection.detail.local.empty -->
 
 #### On your device — the documents that cite this collection
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 584–587 | keys: collection.detail.local.counts.one, collection.detail.local.counts.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 585–588 | keys: collection.detail.local.counts.one, collection.detail.local.counts.many -->
 
 *Interpolated with the citing documents, which choose the form, and the volumes they are in.*
 
@@ -4543,7 +4543,7 @@ In your indexed volumes, %1$@ documents in %2$@ cite this collection.
 <!-- END SOURCE: collection.detail.local.counts.one/.many -->
 
 #### On your device — the button that adds them to a visit
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 624–627 | keys: collection.detail.addToVisit.one, collection.detail.addToVisit.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 625–628 | keys: collection.detail.addToVisit.one, collection.detail.addToVisit.many -->
 
 **One:** Add the %@ citing document to an Archives Visit…
 

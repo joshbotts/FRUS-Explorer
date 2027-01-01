@@ -1075,7 +1075,7 @@ Chronology, %@: every document whose dates overlap the range
 
 #### `chronology.save.cut %@ %@ %@ %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.cutSentence(locale:) | lines: 274–275 | key: chronology.save.cut %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.cutSentence(locale:) | lines: 275–276 | key: chronology.save.cut %@ %@ %@ %@ %@ -->
 
 %1$@ holds %2$@ documents, more than the %3$@ a working corpus keeps, so the save ends on %4$@, the last whole day that fits. To save the rest, save again from %5$@.
 
@@ -1085,7 +1085,7 @@ Chronology, %@: every document whose dates overlap the range
 
 #### `chronology.save.legendFilter`
 
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.legendFilterSentence | lines: 286–287 | key: chronology.save.legendFilter -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.legendFilterSentence | lines: 287–288 | key: chronology.save.legendFilter -->
 
 This saves every volume’s documents in the range, not just the ones you’re showing.
 
@@ -1095,7 +1095,7 @@ This saves every volume’s documents in the range, not just the ones you’re s
 
 #### `chronology.save.empty`
 
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.nothingToSave | lines: 293–294 | key: chronology.save.empty -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.nothingToSave | lines: 294–295 | key: chronology.save.empty -->
 
 The range holds no document, so there is nothing to save.
 
@@ -1105,7 +1105,7 @@ The range holds no document, so there is nothing to save.
 
 #### `chronology.save.firstDayOver %@ %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.firstDayOverLimitSentence(day:count:limit:locale:) | lines: 309–310 | key: chronology.save.firstDayOver %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.firstDayOverLimitSentence(day:count:limit:locale:) | lines: 310–311 | key: chronology.save.firstDayOver %@ %@ %@ -->
 
 The range cannot be saved: its first day with documents, %1$@, holds %2$@ of them, more than the %3$@ a working corpus keeps.
 
