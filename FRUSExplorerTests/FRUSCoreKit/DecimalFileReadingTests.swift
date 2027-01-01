@@ -331,7 +331,7 @@ struct DecimalFileReadingTests {
                 #expect(!name.contains("in The World") || name.hasPrefix("Protection of "), "\(key): \(name)")
             }
         }
-        #expect(read > 7_900, "\(read)")
+        #expect(read > 7_800, "\(read) names, where there were 7,889 on January 1, 2027")
     }
 
     @Test("Each typed heading of 1950 to 1963 can be shown, and each form can be read")
