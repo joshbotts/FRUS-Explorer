@@ -11366,3 +11366,28 @@ Row L209 of the plan of record from 2026-12-26, on `claude/l209-central-files-na
 **Records.** The plan: L209's record, its decisions, #2470's Merged line, and a line on #2471, the analysis guide's second change. The kit's and the generators' runbooks, and the generators' index. Both manuals and the analysis guide (1.70). EditableContent: 28 blocks new, three with other words, and 294 ranges moved. The captures' ledger.
 
 **Not done:** a device, and iOS 26.
+
+## Session 2026-12-31 — the analysis guide: how an agent finds what an overview has to say
+
+On `claude/agentic-guide-block-sources`, from `v2` at `63b3b0549`, by the session that made the two changes before it. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.71. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The owner asked which of the review's findings weren't in the guide yet. Three were half in: an overview had a place for them, and §12's block didn't say how to find them. Four weren't in at all. And 1.69 had left a paragraph behind, which gave the block's old length and said that its new section had been tested. The owner said to make the changes on a new branch.
+
+**What changed.**
+
+- **§12's block** says where to find the volumes that aren't out, on the Office's status page. It asks for four archival channels where it asked for two, adding what editorial notes cite and what a volume's editors say they consulted. It says what can be read online and where to look, and it has the agent search series' titles for what FRUS never cites. It is 265 lines where it was 242. The paragraph after it now says that no run has measured any change since v1.67.
+- **§4.4's search of editorial notes** is the block's, word for word. It finds 4,771 notes, and all 4,404 that name a file by an exact form.
+- **§10** lists six kinds of question that FRUS can't answer, and where to look instead. The introduction had promised that since the first version.
+- **§14.11** says what can be read online, and how to look for a series by title.
+- **The introduction, §1 and the glossary** are in the app's voice. The status note under the title is the owner's own, and stands. Two details in §1 that only an operator needs went to §2 and §5.
+- **§14.16a's models** say what is online, and give each series the title that the National Archives Catalog gives it. They run 497, 499 and 497 words.
+
+**Found.**
+
+- **A rule has to say where its answer is.** An agent that is given only the block can't look it up in the guide, and three rules of 1.69 asked for facts that only §10 and §14.11 held.
+- **Every roll in `central-files-index.json`'s country series is scanned.** Its generator keeps no other kind. The guide had said only that each has a catalog page, and the third model only that they're on microfilm.
+- **`series-facts-index.json` has no titles,** so a search for a subject's series goes to the presidential libraries' catalog and the accession index.
+- **The first search of editorial notes missed 62 of the 4,404.** Of those, 29 give only a record group, and 33 have no comma after *Library* or *National Archives*, where the search expected one. The shorter one misses none.
+- **A model had named four series by the app's short names,** and a researcher orders by the Catalog's.
+
+**Not done.** No run has tested the new wording, and no historian has checked the models. An overview still has no limit on its whole length, which waits until one has been written under the new rules. The October tests' scorecard gives credit for stating each limit as a search (its item J4), which the block now sends to the memo, so it has to change before another test. `CollectionTests` wasn't run: neither block that it reads from the guide has changed.
