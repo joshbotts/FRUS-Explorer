@@ -1743,14 +1743,14 @@ struct ArchivalCollectionsDataTests {
             }
         }
         #expect(named == 1_765 && pointers == 2_377, "\(named) files with \(pointers) pointers (1,518 with 2,036 until row L215)")
-        // Its documents decide where a file has any in the era, so that it has one name whatever is counted.
-        for (key, name) in [("792.54", "Thailand — Maneuvers. Target practice. Troop movements"), ("793.94", "China and Japan")] {
-            for band in ArchivalEraBand.all {
-                let names = ArchivalWeight.allCases.compactMap { weight in
-                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }?.gloss
+        // Its documents decide where a file has any in the era, so that it has one name whatever is counted. Each of these two is in one era
+        // alone: no volume of 1948–1960 has a document from China and Japan's file, or a footnote that cites it.
+        for (key, era, name) in [("792.54", 1, "Thailand — Maneuvers. Target practice. Troop movements"), ("793.94", 0, "China and Japan")] {
+            for (number, band) in ArchivalEraBand.all.enumerated() {
+                let rows = ArchivalWeight.allCases.compactMap { weight in
+                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }
                 }
-                #expect(Set(names).count <= 1, "\(key), \(band.title): \(names)")
-                if band == ArchivalEraBand.all[1] || key == "793.94" && band == ArchivalEraBand.all[0] { #expect(names.contains(name), "\(key), \(band.title): \(names)") }
+                #expect(rows.isEmpty == (number != era) && rows.allSatisfy { $0.gloss == name }, "\(key), \(band.title): \(rows.map(\.gloss))")
             }
         }
     }
