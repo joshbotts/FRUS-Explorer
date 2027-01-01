@@ -183,6 +183,7 @@ struct HighlightCard: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation, from the reader's page on iPhone and iPad, for the Mac's too
+///   1.1 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says what the card did (`HighlightAnnouncement`)
 struct HighlightCardAnchor: View {
 
     /// The tap, kept once the card has closed, so that the card doesn't move as it does.
@@ -220,10 +221,15 @@ struct HighlightCardAnchor: View {
             .popover(isPresented: $isShown, arrowEdge: Self.side) {
                 HighlightCard(color: highlight?.color ?? colorShown, names: names) { color in
                     isShown = false
-                    if let highlight { HighlightReview.recolor(highlight, to: color) }
+                    guard let highlight else { return }
+                    // Its own color is no change, and nothing is said of it.
+                    if highlight.color != color { HighlightAnnouncement.colored(color).post(names) }
+                    HighlightReview.recolor(highlight, to: color)
                 } remove: {
                     isShown = false
-                    if let highlight { HighlightReview.delete(highlight, in: modelContext) }
+                    guard let highlight else { return }
+                    HighlightReview.delete(highlight, in: modelContext)
+                    HighlightAnnouncement.removed.post(names)
                 }
                 .presentationCompactAdaptation(.popover)
             }
@@ -231,6 +237,45 @@ struct HighlightCardAnchor: View {
             .onChange(of: highlight?.color, initial: true) { _, color in
                 if let color { colorShown = color } else { isShown = false }
             }
+    }
+}
+
+// MARK: - Saying what was done to a highlight
+
+/// What VoiceOver says once a highlight is made, moved to another color, or taken off (L201, #2428; the owner's answer 1095).
+///
+/// A highlight is a color on the page and nothing else, so a reader who can't see it wasn't told that they had made one.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+enum HighlightAnnouncement: Equatable {
+
+    /// A passage has this color now.
+    case colored(DocumentHighlight.Color)
+    /// The highlight is gone.
+    case removed
+
+    /// The words: "Highlighted in yellow", or "Highlighted as Policy, blue" for a color that the reader has named.
+    func words(_ names: HighlightColorNames) -> String {
+        switch self {
+        case .colored(let color) where names.given(color) != nil:
+            return String(format: String(localized: "highlight.said.named %@", defaultValue: "Highlighted as %@"), names.spoken(color))
+        case .colored(let color):
+            return String(format: String(localized: "highlight.said %@", defaultValue: "Highlighted in %@"),
+                          color.displayName.lowercased())
+        case .removed:
+            return String(localized: "highlight.said.removed", defaultValue: "Highlight removed")
+        }
+    }
+
+    /// Says it, once the menu or the card that it was chosen in has closed and VoiceOver has moved on from it.
+    @MainActor
+    func post(_ names: HighlightColorNames) {
+        let announcement = TransientToast.announcement(words(names))
+        Task { @MainActor in
+            try? await Task.sleep(for: TransientToast.announcementDelay)
+            AccessibilityNotification.Announcement(announcement).post()
+        }
     }
 }
 

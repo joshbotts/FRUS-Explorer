@@ -753,6 +753,16 @@ It makes a visit's packet the next page of the visit's own sheet, on an iPad and
 - **Not in `ios/` or `macos/`:** no iPhone capture has the phone on its side or shows the packet, and the Mac keeps its sheet.
 - **The alt texts stand.**
 
+### Stale since L201, and in the lists above already (2026-12-31)
+
+Row L201 moves the ⓘ at the head of an iPad's Research rail 20 points to the left, so that it and the button beside it, which opens the document
+in a window of its own, have 44 points each to touch.
+
+- **In `ipad/`, the six that are stale since L197:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`. One retake answers both rows.
+- **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
+  *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

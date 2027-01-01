@@ -152,7 +152,7 @@ struct HighlightTap: Equatable {
 /// ## Reload strategy
 /// `FRUSDocumentWebView` uses `WebViewSignature` to detect when the underlying HTML
 /// must be rebuilt and reloaded. The signature covers:
-/// - `model.documentId` — the rendered document
+/// - `model.documentId` and `model.volumeId` — the rendered document
 /// - `colorScheme` — system appearance (light / dark)
 /// - `textSize` — user text-size preference
 /// - `measure` — the column's greatest width, from the user's Reading Width (#1665)
@@ -160,11 +160,12 @@ struct HighlightTap: Equatable {
 ///   correct while it is open (#279, L173)
 /// - `linesUnderHighlights` — whether each highlight color has a line of its own, from the system's
 ///   *Differentiate Without Color* (L207)
+/// - `textScale` — what the text size set in iOS's Settings makes of `textSize` (L201)
 ///
-/// A change to any of these six values triggers a full `loadHTMLString` call. This
+/// A change to any of these seven values triggers a full `loadHTMLString` call. This
 /// is acceptable because the web view is always displaying a single document; the
 /// reload is imperceptible at human timescales (~10–50 ms for typical FRUS documents).
-/// A document loaded again under its corrected type keeps the reader's place (`ReaderPlace`).
+/// The same document loaded again keeps the reader's place, whatever changed (`ReaderPlace`).
 ///
 /// ## Interactive callbacks
 /// Callbacks receive the raw ref key from the `frusexplorer://` URL (e.g. `"p_HK1"`
@@ -186,6 +187,10 @@ struct HighlightTap: Equatable {
 ///   1.7 — 2026-12-31 (row L207; the owner's answers 1058 and 1063): each highlight color but gray has a line of its own under
 ///          the words for a reader who turns on *Differentiate Without Color*; and a passage moved to another color is
 ///          painted again
+///   1.8 — 2026-12-31 (row L201; the owner's answers 1090, 1091 and 1094): on iPhone and iPad a document's text follows the text
+///          size set in iOS's Settings, with *Document Text Size* on top of it; and a document drawn again for any reason, a
+///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
+///          wider than the page slides in a box of its own, on the Mac too
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -273,6 +278,11 @@ public struct FRUSDocumentWebView: View {
     @AppStorage(SettingsKeys.readingWidth) private var readingWidth: ReadingWidth = .standard
     /// Whether the reader has asked the system not to tell things apart by color alone (the owner's answer 1058).
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiatesWithoutColor
+    #if os(iOS)
+    /// The text size set in iOS's Settings, which the document follows (the owner's answer 1090). A Mac's own reaches only the
+    /// apps that its Settings list.
+    @Environment(\.dynamicTypeSize) private var systemTextSize
+    #endif
 
     // MARK: Body
 
@@ -308,6 +318,7 @@ public struct FRUSDocumentWebView: View {
             indexEntry:         indexEntry,
             colorScheme:        colorScheme,
             textSize:           textSize,
+            textScale:          ReaderTextScale(systemTextSize),
             measure:            readingWidth.measure,
             linesUnderHighlights: differentiatesWithoutColor,
             highlights:         highlights,
@@ -406,7 +417,7 @@ struct IndexEntryReveal: Equatable {
 
 /// Equality key used by the coordinator to decide whether to reload the web view.
 ///
-/// Captures the six inputs that, when changed, require a new `loadHTMLString` call.
+/// Captures the seven inputs that, when changed, require a new `loadHTMLString` call.
 struct WebViewSignature: Equatable {
     let documentId:  String
     let colorScheme: ColorScheme
@@ -418,6 +429,10 @@ struct WebViewSignature: Equatable {
     let isEditorialNote: Bool
     /// Whether each highlight color has a line of its own under the words (L207).
     var linesUnderHighlights = false
+    /// What the text size set in iOS's Settings makes of ``textSize``, or `nil` for nothing (L201).
+    var textScale: ReaderTextScale?
+    /// The volume that ``documentId`` is a number in: two volumes each have a `d100` (L201).
+    var volumeId: String?
 
     static let empty = WebViewSignature(
         documentId:  "",
@@ -427,10 +442,10 @@ struct WebViewSignature: Equatable {
         isEditorialNote: false
     )
 
-    /// Whether `next` is this page's own document under its corrected type, so that the reader is still reading it and
-    /// keeps their place.
-    func isCorrected(by next: WebViewSignature) -> Bool {
-        documentId == next.documentId && isEditorialNote != next.isEditorialNote
+    /// Whether `next` is this page's own document, drawn another way, so that the reader is still reading it and keeps their
+    /// place: under its corrected type (L173), or at another size, width or appearance (L201).
+    func isSameDocument(as next: WebViewSignature) -> Bool {
+        documentId == next.documentId && volumeId == next.volumeId
     }
 }
 
@@ -455,11 +470,20 @@ extension FRUSDocumentRenderModel {
 /// words. Below the document's text, among the footnotes, the place is the distance from the page's end. A page at its
 /// top has none, and opens there again.
 ///
+/// A change of the text's size, the column's width, the appearance or the lines under the highlights draws the page again
+/// too, and since L201 keeps the place in the same way. Until then each took the reader to the document's top.
+///
+/// A page remembers the letter it landed by, and gives it again as long as it stands where it landed. Without that the reader
+/// climbed: the letter lands somewhere along its new line, and the first letter in view is then that line's own, which is a
+/// little further up the document. Five changes of text size and back took an iPhone's page up a line (L201).
+///
 /// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
 /// is first drawn, so that the document's top doesn't show on the way, and again once its images are in.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
+///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again, and through several such changes, by the
+///         letter that the page landed by
 enum ReaderPlace {
 
     /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at
@@ -485,8 +509,10 @@ enum ReaderPlace {
     /// The script that reads the place on the page shown: JSON for ``page(_:landingOn:)``, or `null` at the page's top.
     static let read = """
     (() => {
-      if (window.scrollY <= 0) { return null; }
       \(box)
+      const landed = window.FRUSLanding, stands = landed ? box(landed.place.offset) : null;
+      if (stands && Math.abs(stands.top - landed.top) < 1) { return JSON.stringify(landed.place); }
+      if (window.scrollY <= 0) { return null; }
       let low = 0, high = map.length;
       while (low < high) {
         const middle = (low + high) >> 1, rect = box(middle);
@@ -519,6 +545,7 @@ enum ReaderPlace {
             const y = rect ? window.scrollY + rect.top - place.top
                            : document.documentElement.scrollHeight - place.fromEnd;
             window.scrollTo(0, Math.max(0, y));
+            if (rect) { window.FRUSLanding = { place, top: box(place.offset).top }; }
           };
           land();
           window.addEventListener('load', land);
@@ -750,9 +777,16 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         return found
     }
 
-    // MARK: A corrected document (L173)
+    // MARK: The same document drawn again (L173, L201)
 
-    /// Loads `html`, the document on the page under its corrected type, where the reader is (``ReaderPlace``). The
+    /// Where the page that's loading will land, and of which document it is, from when it's asked for until it has loaded.
+    ///
+    /// A reader who moves through several text sizes, as with the slider in Control Center, asks for the next page before the
+    /// last has loaded. The page on the screen may then have no text yet and stand at its top, so its place isn't theirs. The
+    /// one the last page was given is.
+    @MainActor private var landing: (page: WebViewSignature, place: String?)?
+
+    /// Loads `html`, the document on the page drawn another way, where the reader is (``ReaderPlace``). The
     /// footnote or index entry they came for keeps its record, so the page isn't brought back to it.
     ///
     /// - Parameters:
@@ -762,8 +796,14 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     @MainActor
     func drawAgain(_ html: String, for signature: WebViewSignature, in webView: WKWebView) {
         Task { @MainActor in
-            let place = (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
+            let place: String?
+            if let landing, landing.page.isSameDocument(as: signature) {
+                place = landing.place
+            } else {
+                place = (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
+            }
             guard lastSignature == signature else { return }
+            landing = (signature, place)
             webView.loadHTMLString(ReaderPlace.page(html, landingOn: place), baseURL: nil)
         }
     }
@@ -775,6 +815,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// since crossing one mounts a fresh web view — or index entry.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task { @MainActor in
+            landing = nil
             await renderHighlights(on: webView)
             await revealFootnote(on: webView)
             await revealIndexEntry(on: webView)
@@ -904,7 +945,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             textSize:    textSize,
             measure:     measure,
             isEditorialNote: model.isDrawnAsEditorialNote,
-            linesUnderHighlights: linesUnderHighlights
+            linesUnderHighlights: linesUnderHighlights,
+            volumeId:    model.volumeId
         )
         // Always sync selection callbacks (lightweight — just closure assignments)
         context.coordinator.onSelectionChanged = onSelectionChanged
@@ -913,7 +955,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
         context.coordinator.onHighlightTapped  = onHighlightTapped
 
         if context.coordinator.lastSignature != sig {
-            let isCorrected = context.coordinator.lastSignature.isCorrected(by: sig)
+            let isSameDocument = context.coordinator.lastSignature.isSameDocument(as: sig)
             context.coordinator.lastSignature = sig
             context.coordinator.schemeHandler?.register(model: model)
             context.coordinator.schemeHandler?.onPersonTap   = onPersonTap
@@ -921,10 +963,11 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.schemeHandler?.onCrossRefTap = onCrossRefTap
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
-                                          measure: measure, linesUnderHighlights: linesUnderHighlights)
+                                          measure: measure, linesUnderHighlights: linesUnderHighlights,
+                                          boxesTables: true)
             context.coordinator.forgetSelection()
-            // L173: the reader corrected the type of the document they're reading, and stays where they are.
-            if isCorrected {
+            // The document they're reading, under its corrected type (L173) or drawn another way (L201): they stay where they are.
+            if isSameDocument {
                 context.coordinator.drawAgain(html, for: sig, in: webView)
                 return
             }
@@ -1154,6 +1197,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     let indexEntry: IndexEntryReveal?
     let colorScheme:    ColorScheme
     let textSize:       TextSizePreference
+    /// What the text size set in iOS's Settings makes of ``textSize``, or `nil` for nothing (L201).
+    let textScale:      ReaderTextScale?
     /// The column's greatest width (#1665).
     let measure:        ReaderMeasure
     /// Whether each highlight color has a line of its own under the words (L207).
@@ -1235,7 +1280,9 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             textSize:    textSize,
             measure:     measure,
             isEditorialNote: model.isDrawnAsEditorialNote,
-            linesUnderHighlights: linesUnderHighlights
+            linesUnderHighlights: linesUnderHighlights,
+            textScale:   textScale,
+            volumeId:    model.volumeId
         )
         context.coordinator.onSelectionChanged = onSelectionChanged
         context.coordinator.onSelectionCleared = onSelectionCleared
@@ -1245,7 +1292,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
         (webView as? _FRUSEditMenuWebView)?.selectionColors = selectionColors
 
         if context.coordinator.lastSignature != sig {
-            let isCorrected = context.coordinator.lastSignature.isCorrected(by: sig)
+            let isSameDocument = context.coordinator.lastSignature.isSameDocument(as: sig)
             context.coordinator.lastSignature = sig
             context.coordinator.schemeHandler?.register(model: model)
             context.coordinator.schemeHandler?.onPersonTap   = onPersonTap
@@ -1253,10 +1300,11 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.schemeHandler?.onCrossRefTap = onCrossRefTap
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
-                                          measure: measure, linesUnderHighlights: linesUnderHighlights)
+                                          measure: measure, linesUnderHighlights: linesUnderHighlights,
+                                          textScale: textScale, boxesTables: true)
             context.coordinator.forgetSelection()
-            // L173: the reader corrected the type of the document they're reading, and stays where they are.
-            if isCorrected {
+            // The document they're reading, under its corrected type (L173) or drawn another way (L201): they stay where they are.
+            if isSameDocument {
                 context.coordinator.drawAgain(html, for: sig, in: webView)
                 return
             }

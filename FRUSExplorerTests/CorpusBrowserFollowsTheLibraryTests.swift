@@ -2081,7 +2081,7 @@ struct RemovalQuestionTests {
         let sheet = try Self.source("DocumentView/DocumentChangeReviewSheet.swift")
         #expect(sheet.contains("""
             RemoveHighlightButton { searches[highlight.id] = nil HighlightReview.delete(highlight, in: modelContext) \
-            appState.revisionReviewToken += 1 }
+            HighlightAnnouncement.removed.post(HighlightColorNames()) appState.revisionReviewToken += 1 }
             """), "a highlight's row no longer has a button that asks")
         #expect(sheet.contains("""
             { isAsking = true } .buttonStyle(.bordered) .controlSize(.small) \

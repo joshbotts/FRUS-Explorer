@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 544 blocks · no ⚑ wording issues
+**In this file:** 546 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -1815,7 +1815,7 @@ No prompts yet. Create one with New Prompt… on the Summarization screen.
 
 *Settings ▸ Display's Reading Width, beside Document Text Size (#1665, the owner's decisions 20 and 50 of 2026-10-15 and 2026-10-16). Three steps on two ladders: on iPhone 60, 70 and 87ch, on iPad and the Mac 70, 87 and 120ch, so each footer below states its device's figures — the mean characters a line at Medium text, measured on the Long Telegram (`ReadingWidth`). A footer's figures change only with a rung, and `ReadingWidthTests` measures them again.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1771–1781 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1789–1799 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
 
 **The control's name:** Reading Width
 
@@ -1823,7 +1823,7 @@ No prompts yet. Create one with New Prompt… on the Summarization screen.
 
 <!-- END SOURCE: settings.display.readingWidth.control -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1784–1785 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1802–1803 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
 
 Reading Width
 
@@ -1835,13 +1835,13 @@ Reading Width
 
 <!-- END SOURCE: settings.display.readingWidth.steps -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1739–1740 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1758–1759 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
 
 How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard, and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.phone -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1742–1743 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1761–1762 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
 
 How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard, and 145 at Wide, at Medium text. A narrower window, or the Research rail beside the document, makes them shorter.
 
@@ -1849,17 +1849,27 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Display — Text Size’s footer
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1766–1767 | key: settings.display.textSize.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.textSizeFooter | lines: 1743–1744 | key: settings.display.textSize.footer | shared: iOS+macOS (single edit point) -->
 
 Changes the size of a document’s text, its headings and footnotes included.
 
 <!-- END SOURCE: settings.display.textSize.footer -->
 
+#### Display — Text Size’s footer, its second sentence on iPhone and iPad
+
+*It follows the one above. A Mac's own text size reaches only the apps that its Settings list, so the Mac has the first alone (row L201, your answer 1096).*
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.textSizeFooter | lines: 1746–1747 | key: settings.display.textSize.footer.system | shared: iOS only -->
+
+The text also grows with the text size you’ve set in iOS’s Settings.
+
+<!-- END SOURCE: settings.display.textSize.footer.system -->
+
 ---
 
 #### Reading mode — footer (iPad and Mac)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1876–1877 | key: settings.display.reading.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1899–1900 | key: settings.display.reading.footer -->
 
 “Remember Last” reopens documents in the mode you used last, Read or Research. Research mode shows the Research rail in a side panel beside the document. Read mode hides the rail so you can just read. The rail toggle inside a document always wins for that document.
 
@@ -1869,11 +1879,21 @@ Changes the size of a document’s text, its headings and footnotes included.
 
 #### Reading mode — footer (iPhone)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1873–1874 | key: settings.display.reading.footer.iphone -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1891–1892 | key: settings.display.reading.footer.iphone -->
 
 The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed.
 
 <!-- END SOURCE: settings.display.reading.footer.iphone -->
+
+#### Reading mode — footer (iPhone), one more sentence at the text sizes for accessibility
+
+*It follows the one above, at iOS's five sizes for accessibility alone (row L201, your answer 1096).*
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1895–1896 | key: settings.display.reading.footer.iphone.bar | shared: iOS only -->
+
+At your text size, with the iPhone upright, the bar under the text does that instead.
+
+<!-- END SOURCE: settings.display.reading.footer.iphone.bar -->
 
 ---
 
@@ -2031,7 +2051,7 @@ Tips will appear again as you reach the controls they point at.
 
 <!-- END SOURCE: settings.display.tips.reset.done -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1907–1908 | key: settings.display.tips.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1930–1931 | key: settings.display.tips.footer | shared: iOS only (iPhone and iPad) -->
 
 Tips point out controls that are easy to miss, such as the page-turn edges and the ways to read a result set. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
 
@@ -2039,7 +2059,7 @@ Tips point out controls that are easy to miss, such as the page-turn edges and t
 
 #### Footer — Tips point out controls that are easy to miss, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1904–1905 | key: settings.display.tips.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1927–1928 | key: settings.display.tips.footer.mac | shared: macOS only -->
 
 Tips point out controls that are easy to miss, such as the rows in Search’s Facets and the reference list in the cross-reference graph. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
 
@@ -2207,7 +2227,7 @@ Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archi
 
 #### Corpus, Person, Cross-Reference, and Archival analytics, …
 <!-- L93 (the owner's answer 146): `.v4`, *Series Maps* where it listed *Semantic* analytics. -->
-<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 463–464 | key: mainwindow.tools.analytics.menu.help.v4 -->
+<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 465–466 | key: mainwindow.tools.analytics.menu.help.v4 -->
 
 Corpus, Person, Cross-Reference, and Archival analytics, Series Maps, Chronology, and Word Cloud
 
@@ -2223,7 +2243,7 @@ Research window (⌘⌥R), Collections (⇧⌘K), Archives Visits, and Complete 
 <!-- END SOURCE: mainwindow.tools.myResearch.help.v3 -->
 
 #### Open Document
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1279–1280 | key: research.action.openDocument.v2 -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1289–1290 | key: research.action.openDocument.v2 -->
 
 Open Document
 
@@ -3297,14 +3317,14 @@ This search supplies the documents for %@ smart collections, which will have non
 <!-- #1756: re-keyed from settings.display.chartColors.footer. The count is of colors, the gray
      "Other volumes" among them, so the default of 8 names seven volumes; the row above it reads
      "Colors per chart: %lld" (settings.display.chartColors.value.v2), where it said volumes. -->
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1803–1804 | key: settings.display.chartColors.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1821–1822 | key: settings.display.chartColors.footer.v2 -->
 
 How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. To change it for one chart, use Colors per chart in that chart’s menu.
 
 <!-- END SOURCE: settings.display.chartColors.footer.v2 -->
 
 #### Footer — Used when you copy or share a citation. Cite, in the…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1829–1830 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1847–1848 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
 
 Used when you copy or share a citation. Cite, in the Research rail, opens with it and lets you compare the others. New collections start with it too, and each can choose its own.
 
@@ -3312,21 +3332,21 @@ Used when you copy or share a citation. Cite, in the Research rail, opens with i
 
 #### Display — Citations’ footer, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1832–1833 | key: settings.display.citationStyle.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1850–1851 | key: settings.display.citationStyle.footer | shared: iOS only (iPhone and iPad) -->
 
 Used when you copy or share a citation. New collections start with it too, and each can choose its own.
 
 <!-- END SOURCE: settings.display.citationStyle.footer -->
 
 #### VoiceOver hint — When on, tapping near the left or right edge of a document…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1864–1865 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1882–1883 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
 
 When on, tapping near the left or right edge of a document opens the previous or next one — available whenever the Research rail is closed
 
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — Search starts with these, and at least one stays on. You…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1967–1968 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1990–1991 | key: settings.search.scope.footer -->
 
 Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents.
 
@@ -3334,7 +3354,7 @@ Search starts with these, and at least one stays on. You can change them in its 
 
 #### Search — under Research Notes
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1989–1990 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2012–2013 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in your notes on them.
 
@@ -3342,7 +3362,7 @@ Find documents by the words in your notes on them.
 
 #### Search — the Research Notes switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1986–1987 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2009–2010 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
 
 Search your research notes by default
 
@@ -3350,7 +3370,7 @@ Search your research notes by default
 
 #### Search — under AI Summaries
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2001–2002 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2024–2025 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in their AI summaries.
 
@@ -3358,7 +3378,7 @@ Find documents by the words in their AI summaries.
 
 #### Search — the AI Summaries switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1998–1999 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2021–2022 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
 
 Search AI summaries by default
 
@@ -3374,14 +3394,14 @@ Documents Only leaves out editorial notes and the front matter that a volume’s
 <!-- END SOURCE: settings.search.typeFilter.footer -->
 
 #### Footer — The documents you’ve reclassified as editorial notes, and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2037–2038 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2060–2061 | key: settings.search.classificationCorrections.footer -->
 
 The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
 #### Footer — How many lines of a document’s text each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2052–2053 | key: settings.search.snippet.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2075–2076 | key: settings.search.snippet.footer -->
 
 How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number.
 
@@ -3389,7 +3409,7 @@ How many lines of a document’s text each search result shows. Search and Add D
 
 #### Search — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2042–2043 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2065–2066 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3935,13 +3955,13 @@ Reset view
 
 #### `personNotFound.dismiss` and `personNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2018–2019 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2052–2053 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
 
 Done
 
 <!-- END SOURCE: personNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 406–406 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 408–408 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
 
 OK
 
@@ -3951,13 +3971,13 @@ OK
 
 #### `glossNotFound.dismiss` and `glossNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2051–2052 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2085–2086 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
 
 Done
 
 <!-- END SOURCE: glossNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 416–416 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 418–418 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
 
 OK
 

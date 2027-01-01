@@ -530,8 +530,10 @@ public struct FigureBlock: Sendable {
 ///
 /// Version history:
 ///   1.0 — Session 06: initial implementation
+///   1.1 — 2026-12-31 (row L201): the model says which volume its document is in, so that a page can tell two documents of one
+///          number apart
 public struct FRUSDocumentRenderModel: Sendable {
-    /// The document identifier from `FRUSDocumentAST`.
+    /// The document identifier from `FRUSDocumentAST`: its number in its volume, `d100`, which other volumes have too.
     public let documentId: String
 
     /// The main document content in order of appearance.
@@ -547,6 +549,10 @@ public struct FRUSDocumentRenderModel: Sendable {
     /// part of ``bodyNodes`` or ``footnotes``, so the document's flat text, its `renderingVersion`
     /// and every stored highlight are what they were without them.
     public var listedReferences = ListedReferences()
+
+    /// The volume the document is in, where the converter was told (`ASTToRenderNodeConverter.volumeId`), as the reader's always
+    /// is. No part of what's drawn.
+    public var volumeId: String?
 }
 
 /// The persons and terms a document names on its `@ana` and marks nowhere in its text, as the
