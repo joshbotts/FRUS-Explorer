@@ -2086,7 +2086,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **For the owner's device pass:** keep a tag as a corpus, export it as RIS to Files, and open the search saved inside a corpus. On an iPhone, look at the bar over a corpus's documents, which has a third item.
 - **Pictures it makes stale:** six of the iPad's captures and one of the website's tour, by the words of all 150 pictures, read by machine, and by looking. `Docs/screenshots/README.md` has a section on them. `browse-working-corpora` and `browse-working-corpora-select` have the old words under the list, and so has `working-corpus-combine-question`, behind its question. `browse-corpus-drill` lacks the third item in its bar. `research-history` has the heading *Collections Exported*, and `data-recovery-export` the old words under *Export as JSON*. The tour's `browse.jpg` is cut from the first.
 - **Owed:** the web edition's note, one for both rows, after the merge.
-- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict. Outside the documents the tree is the tested one, `35e7b2193`.
+- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
 
 ### Wave 5: the app around them
 
@@ -2138,6 +2138,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-31):** L193's pushed head, `9741b0564`, merged in, and then `v2` at `70d8742f2` (#2466), whose tree is that head's. Outside the documents, the tree is this row's tested head, `65f76402a`.
 - **Merged** as #2468, `98e0b2a59`, a squash onto `70d8742f2` (#2466) at 23:01:58 UTC on 2026-12-31, by the orchestrator, from its head `e40c9c428`, whose tree, `b7e328b81`, it keeps; auto-merge was off, and it closed #2376, #2405, #2415, #2418, #2423, #2424 and #2425. A passed. GitHub had no machine for B ("The job was not acquired by Runner of type hosted even after multiple attempts", 22:57:54), so it merged on the Mac's landing set (answer 648), which ran at `65f76402a`. Only documents changed after it. Recorded by L195, at its head.
+- **The analysis guide's corrections merged after it,** as #2469, `35ada8a42`, a squash onto `98e0b2a59` (#2468) at 00:14:17 UTC on 2027-01-01, by the orchestrator, on the owner's "Yes, merge", from its head `ff24602e8`, whose tree, `6471192b1`, it keeps; auto-merge was off, and it closed no issue. A passed on that head, and B on the push before it, `1985dd004`. Two documents. Recorded by L195, at its head.
 
 **L197. The reader and its rail** (#2370, #2375, #2417, #2422). Medium; shared code.
 - **#2370** changes the reader's selection script, so its pin is taken again (`ReaderAnnotationScriptTests`), and the web edition hears of it in the merge's note.
@@ -2313,7 +2314,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **Pictures it makes stale:** none.
 - **`CLAUDE.md`:** one sentence on how a search reads, at the end of *Key Data Flows*' **Search** paragraph, on the owner's answer 1076 ("Add it"). The orchestrator wrote that commit, `c4cc0cd6d`, since the owner's word was given to it.
 - **Owed:** the web edition's note, one for both rows, after the merge.
-- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict. Outside the documents the tree is the tested one, `35e7b2193`.
+- **At the head (2026-12-31):** `v2` at `98e0b2a59` (#2468), merged from L196's tested head, which both sides hold, with no conflict; and on January 1 `v2` at `35ada8a42` (#2469), two documents. Outside the documents the tree is the tested one, `35e7b2193`.
 
 **L200. Search's room, and three more on iPhone and iPad** (#2365, #2387, #2388, #2419, #2420). Medium, partly unknown.
 - **Look again first** at #2365: its page has changed in six pull requests since it was seen.
