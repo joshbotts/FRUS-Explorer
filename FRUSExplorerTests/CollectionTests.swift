@@ -2080,7 +2080,8 @@ struct CollectionTests {
         #expect(!page.contains("colophon"))
         #expect(!page.contains("headnote"))   // Phase 5 layer stays dormant too
         #expect(!page.contains("excerpt"))    // Phase 5 excerpt layer stays dormant too
-        #expect(!page.contains("see-also"))   // Phase 5 related-documents layer too
+        // Phase 5 related-documents layer too. The print rules name its class on every page (L212), and nothing here has it.
+        #expect(!page.contains("class=\"see-also\"") && !page.contains(".see-also {"))
         #expect(!page.contains("See also"))
         #expect(!page.contains("generated-block"))   // Phase 6 apparatus layer stays dormant too
         #expect(!page.contains("ai-attribution"))    // AI-attribution layer stays dormant too
@@ -15621,8 +15622,12 @@ struct RichTextRestingCapTests {
                 "report(_:) puts the breaks back inside its iOS branch, so the Mac never does")
         #expect(!report[restore.upperBound...].contains("storage"),
                 "report(_:) serialises the storage itself somewhere after putting the breaks back on a copy")
-        #expect(Self.calls(of: "onChange", in: code) == 1 && report.contains("onChange("),
+        // Two calls. Each platform's text view is given the editor's own report(_:_:), which notes what the text view shows and hands
+        // it on (L212).
+        let handedOn = try Self.body(of: "private func report(_ rich: Data?, _ plain: String)", in: code)
+        #expect(Self.calls(of: "onChange", in: code) == 2 && report.contains("onChange(") && handedOn.contains("onChange(rich, plain)"),
                 "Something other than report(_:) hands the editor's text to onChange")
+        #expect(code.components(separatedBy: "onChange: report,").count == 3, "a text view reports past the editor")
         // Since #1447 the Mac's textDidChange reports through textChanged(_:), which an undo or a redo reaches too.
         let macChange = try Self.body(of: "private func textChanged(_ textView: NSTextView)", in: code)
         #expect(Self.calls(of: "report", in: macChange) == 1 && macChange.contains("report(storage)"),
