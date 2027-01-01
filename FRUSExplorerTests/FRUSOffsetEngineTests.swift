@@ -1594,6 +1594,8 @@ struct SelectionEditMenuItemTests {
         let group = SelectionEditMenu.menu(hasDocumentOffsets: true, colors: .init(used: [.blue, .gray], names: names)) { _ in }
         #expect(group.children.map(Self.spokenName)
                 == ["Highlight as Policy, blue", "Highlight Gray", "Highlight", "Excerpt", "Look Up in NARA", "Note"])
+        // The list that the arrow opens leaves the dots out at an accessibility text size, so each has its name there.
+        if #available(iOS 27.0, *) { #expect(group.children.prefix(2).map(\.subtitle) == ["Policy", "Gray"]) }
         let titles = try list(in: group).children.map(\.title)
         #expect(titles.count == 7 && titles[2] == "Policy" && titles[6] == "Gray")
         #expect(titles[5].hasPrefix("long name long name") && titles[5].hasSuffix("…") && titles[5].count <= 40, "\(titles[5])")

@@ -1096,7 +1096,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
 ///
 /// A colour in the row is drawn as a dot of that colour with no title; its name ("Highlight Yellow", or "Highlight as
 /// Policy, blue") is the dot IMAGE's accessibility label, which is where the menu reads an untitled item's name for
-/// VoiceOver.
+/// VoiceOver. The list that the arrow opens has the reader's name for it beside the dot.
 ///
 /// Version history:
 ///   1.0 — #1540: initial implementation
@@ -1169,7 +1169,11 @@ enum SelectionEditMenu {
         // read every dot as "Circle", the symbol's own description.
         let image = dot(color)
         image?.accessibilityLabel = SelectionVerb.highlight(color).spokenTitle(calling: names)
-        return UIAction(title: "", image: image, handler: handler(for: .highlight(color), perform: perform))
+        let action = UIAction(title: "", image: image, handler: handler(for: .highlight(color), perform: perform))
+        // The arrow opens the whole menu as a list, and at an accessibility text size that list leaves the images out, so an
+        // item with no words was a blank row. The list shows a subtitle, and the row doesn't (seen in iOS 27.0).
+        if #available(iOS 27.0, *) { action.subtitle = names.inMenu(color) }
+        return action
     }
 
     /// What an item does when it is chosen.
