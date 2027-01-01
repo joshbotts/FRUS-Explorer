@@ -172,13 +172,13 @@ Using bundled series-wide cross-reference data, the app displays documents that 
 
 *What the graph shows under its title, **The Graph Didn’t Load** (**Graph Error** until row L176, the owner’s answer 838), when it can't read this device's index, in the document's graph and in its volume's: the store's error in a reader's words (row Copy-6m; L114's finding, the owner's answer 255). Until then it showed the store's own message, such as “CrossReferenceStore: query failed — database is locked”, which a debug build still prints to the console. The first sentence is for a read that failed, the second for an index that couldn't be opened.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1831–1832 | key: crossReference.error.read | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1830–1831 | key: crossReference.error.read | shared: iOS+macOS -->
 
 The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
 <!-- END SOURCE: crossReference.error.read -->
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1828–1829 | key: crossReference.error.open | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1827–1828 | key: crossReference.error.open | shared: iOS+macOS -->
 
 The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
 
@@ -1514,7 +1514,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### Tooltip — export, on each chart in Person and Cross-Reference Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 244–245 | key: analytics.export.section.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 251–252 | key: analytics.export.section.help -->
 
 Save this chart or its numbers, with how they were counted.
 
@@ -4044,14 +4044,14 @@ This list covers only volumes you’ve indexed that have a match file on this de
 #### Axis caption when the weight is 0
 <!-- The axis shipped OFF until 2026-09-10 and is on at half weight since, so a reader sees this caption only after turning it down to 0. Until build 42 the only prose describing it lived in a feedback screen in Settings ▸ Data & Recovery, so the app's most usable semantic feature was its least discoverable. -->
 
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 501–502 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 503–504 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
 
 Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.
 
 <!-- END SOURCE: related.weights.semantic.off.v2 -->
 
 #### Axis caption when the weight is raised
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 503–504 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 505–506 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
 
 Each match shows the distinctive words it shares with this document. If there are none, a percentage shows how close its meaning is. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.
 

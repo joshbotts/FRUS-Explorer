@@ -28,16 +28,20 @@ import WebKit
 @MainActor
 struct CollectionNumbersSettingsTests {
 
+    /// The date is set as the collection is saved (`ModelModificationStamper`): a model's property observers never run.
     @Test("A collection doesn't number its documents until it is told to, and changing it is an edit")
     func offUntilTurnedOn() throws {
-        let container = try ModelContainer.makeTestContainer()
+        let container = try ModelContainer.makeTestContainer(), stamper = ModelModificationStamper()
+        stamper.start(observing: container.mainContext)
+        defer { stamper.stop() }
         let collection = Collection(name: "Prisoners")
-        container.mainContext.insert(collection)
-        #expect(!collection.numbersDocuments)
         collection.lastModified = .distantPast
+        container.mainContext.insert(collection)
+        try container.mainContext.save()
+        #expect(!collection.numbersDocuments && collection.lastModified == .distantPast)
         collection.numbersDocuments = true
+        try container.mainContext.save()
         #expect(try #require(collection.lastModified) > .distantPast, "iCloud and an import would take the older copy")
-        withExtendedLifetime(container) {}
     }
 
     @Test("The switch says what it prints, in the collection's own word")
@@ -151,10 +155,13 @@ struct CollectionNumbersPDFTests {
 
     typealias F = PageTextFixtures
 
-    /// The lines `xml`'s text is drawn as, before a page wraps them, without the empty ones that part its paragraphs.
-    static func lines(_ xml: String) async throws -> [String] {
-        let body = PDFCollectionExporter().bodyAttributedString(for: try await F.model(xml), highlights: [], includeFootnotes: false)
-        return body.string.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    /// The lines `xml`'s text is drawn as, before a page wraps them, without the empty ones that part its paragraphs. With its
+    /// notes printed they follow the text, after a short rule, and aren't among these.
+    static func lines(_ xml: String, includeFootnotes: Bool = true) async throws -> [String] {
+        let body = PDFCollectionExporter().bodyAttributedString(for: try await F.model(xml), highlights: [],
+                                                                includeFootnotes: includeFootnotes)
+        return body.string.components(separatedBy: "\n\u{00A0}\n")[0].components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     @Test("The number stands on a line of its own over what leads, a paragraph and no heading")
@@ -188,6 +195,10 @@ struct CollectionNumbersPDFTests {
                              "Moscow, March 25, 1946—3 p.m.", "I have received a letter from Vyshinski.", "Approved by:",
                              "Burton Y. Berry", "United States Representative in Rumania", "Prepared by:",
                              "Charles E. Hulick, Jr.", "Foreign Service Officer"], "\(telegram)")
+        // With the notes left out, a number stays in the text and a dot goes with its note.
+        let noteless = try await Self.lines(F.numbered, includeFootnotes: false)
+        #expect(noteless.first == "The Chargé in the Soviet Union (Kennan) to the Secretary of State80", "\(noteless)")
+        #expect(noteless.dropFirst() == telegram.dropFirst(), "\(noteless)")
         let gerard = try await Self.lines(F.gerard)
         #expect(gerard.suffix(2) == ["Berlin, February 8, 1915.", "J. W. G[erard]"], "\(gerard)")
         let under = try await Self.lines(F.under)
@@ -269,7 +280,7 @@ struct CollectionNumbersPointingTests {
             coordinator.show(html, collectionId: UUID(), reveal: nil, parts: .init(shown: shown), in: webView)
             try await Place.landed(coordinator, 1)
             #expect(try await Gap.click(".doc-number", in: webView) == shown)
-            #expect(try await Gap.click("[data-part='citation']", in: webView) == shown)
+            #expect(try await Gap.click("[data-part=\"citation\"]", in: webView) == shown)
             guard shown else {
                 try await Task.sleep(for: .milliseconds(300))
                 #expect(reports.points.isEmpty, "a click was reported with the parts hidden")

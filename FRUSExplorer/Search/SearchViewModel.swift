@@ -2583,13 +2583,17 @@ final class SearchViewModel {
     /// The search as *Save this search* keeps it: inside a working corpus, with every document of the corpus, and not only the
     /// ones in volumes indexed here (row L195). So it opens inside the corpus on a device that has indexed more of it, and on
     /// this one once it has. The Mac's window saves its own parameters, by the same rule
-    /// (`SearchParameters.savedInsideAll(of:in:)`).
+    /// (`SearchParameters.savedInsideAll(of:projectGate:in:)`).
     ///
     /// - Parameter context: The store that holds the corpus.
     /// - Returns: The parameters to save.
     func parametersToSave(in context: ModelContext) -> SearchParameters {
-        searchParameters.savedInsideAll(of: appliedSet, in: context)
+        searchParameters.savedInsideAll(of: appliedSet, projectGate: projectDocumentGate, in: context)
     }
+
+    /// The documents that the project's scope limits a search to, as *History* does, or `nil` where it sets no such limit. The
+    /// Mac's window reads its filter view model's, for the search it saves.
+    var projectDocumentGate: [String]? { projectScopedGates.documentIds }
 
     /// The volume scope + History/Focus document gate the active project scope produces
     /// (#377 Phase 2). History gates `documentIds` to the engaged set. Focus scopes to

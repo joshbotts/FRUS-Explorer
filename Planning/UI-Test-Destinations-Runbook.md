@@ -1403,6 +1403,10 @@ placeholder, waited for until it names the series (the volume's title stands in 
 hands back with the exporters' italic marks, `_Foreign Relations of the United States, …_`; it now shows the citation
 through `CitationPlainText`, as Copy Citation does, and the field has an `accessibilityLabel`, as the *Date line* has.
 **On the code before L109** (`v2` at `5a9e2081`, iOS 27.0) it fails on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s) at its placeholder check, after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The label's check, after it, was not reached. **Measured on L109's code** (`8ea053b5`): on the iPhone 17, 3 passed (470, 108 and 50 s); on the iPad Pro 13-inch (M5), 3 passed (517, 119 and 46 s).
+**Since L193** the first also turns on *Number the documents*, off for a new collection, whose label says what it prints, and
+reads twelve of *Wording*'s fields: *Item* and *Items* are among them, which show only while the documents are numbered. **On
+L193's code** (`e6d1531c6`, 2026-12-31) it passed on the iPhone 17 under 27.0 (63 s) and on the iPad Pro 13-inch (M5) under
+27.2 (97 s).
 
 ```bash
 xcodebuild test \
@@ -1667,14 +1671,14 @@ code before L94). It requires the editor to hold the keyboard's focus, reading X
 does the same after **Write Your Own** and saves. `testRegenerateAsksBeforeReplacingYourHeadnote` saves a headnote
 written from a blank start and taps **Regenerate** (`collection.inspector.headnote.regenerate`). It requires the alert
 *Replace your headnote with a new draft?*, taps **Cancel**, and requires the headnote, its chip *Headnote by Jane Doe*
-and no *Generating…*. It then taps Regenerate again and **Replace**, and requires the question to close. The card offers
+and no *Generating…* (since L193, no line of a draft being written, `summary.run.line`, which took its place). It then taps Regenerate again and **Replace**, and requires the question to close. The card offers
 Regenerate only where Apple Intelligence is, and a simulator's answer is its Mac's, so the test fails naming the texts on
 screen where the card offers none. It never asserts the model's new draft. **On the code before L94** (`beb55a8a`, the
 tests alone over `v2` at `19b1a665`, the iPhone 17 under 27.0, 2026-12-03), both failed on their defect: D4 at *Edit opened
 the editor without the caret in it* (224 s), and D5 at *Regenerate replaced the headnote written here without asking*
 (387 s), with Apple Intelligence's new draft already in the headnote's place. **On L94's code** (`f4bfffb8`, test without
 building on one build): 3 tests, 3 passed on the iPhone 17 under 27.0 (459, 532 and 472 s, 1,463 s in all), and
-3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). **Pass both allowance flags, as the command below
+3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). On L193's code (`e6d1531c6`) Regenerate's passed on the iPhone 17 (46 s). **Pass both allowance flags, as the command below
 does.** `-maximum-test-execution-time-allowance` only caps the allowance, it never raises it. A run that passed the
 maximum alone at 900 kept the default 600 s, and on the iPad it cut the first two tests at 600 s, each at its last tap,
 the editor's Save. Neither was hung: each was waiting on XCUI's lookups of about 6 s.
@@ -1754,6 +1758,12 @@ the page (20 s), the note and the heading (36 s), pointing in landscape (25 s) a
 the colophon and the Chronology (23 s), and the sheet at AX3 (19 s), at AX5 (19 s) and in portrait (13 s). The two run
 on an iPad Air 11-inch (M4) under `OS=26.5` too, whose landscape window, 1,180 points wide, has the room: 2 passed (29
 and 23 s; 03:46 to 03:50 UTC).
+**L193's tenth test** (`testATapOnANumberOpensTheSettingsAtItsSwitch`) turns on *Number the documents* in the ⚙ sheet, which its
+first screen doesn't show, so it's dragged into view. Then, with *Show Parts* on, it taps the number over the document in the
+preview: the sheet opens again with that switch in view and still on, and not the document's settings. **WebKit names an element
+by its letters as drawn,** and the page draws a number in capitals, so the test asks for *Item 1* in either case; its first run
+(`e6d1531c6`) asked for the letters as written and found none, with *ITEM 1* on the page. **On L193's code** (`1f0d87e95`; 13:25 UTC
+on 2026-12-31) it passed (43 s), and so did the title's test in the first run (18 s). The code before L193 has no such switch.
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
@@ -2950,10 +2960,12 @@ working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus
   *Exports*. The toolbar's item can be in More on an iPad, whose bar has Browse's own items beside it.
 - **In** (`testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo`, with L77's tag and #1619's smart collection). *Save as
   Working Corpus…* in the menu of a tag's row in Research asks, saying where the documents come from and that they're kept, and
-  Browse then lists the corpus. In the menu of a smart collection whose saved search finds nothing, a line at the top of the
-  screen says so and nothing is saved. **The line's own words must stand 31 points from each side of the screen,** which is the
-  plate's margin and its padding. The line is long enough to fill an iPhone's width at the default text size, which is what the
-  measure needs. An iPad's screen is too wide to wrap it, so there the measure is a control.
+  Browse then lists the corpus. In the menu of a smart collection's row in Collections, whose saved search finds nothing, a line
+  at the top of the screen says so and nothing is saved. Research lists no smart collection. **The line's plate must stand 15
+  points or more from each side of the screen;** its margin is 16. XCTest gives the plate's frame, and not that of the words. The
+  line wraps on an iPhone at the default text size, which is what the measure needs: on an iPhone 17 the plate stands 23 points from
+  each side, and stood 9.5 before it had a margin (that one computed, with the same text in a program of a few lines, which gives
+  the 23 too). An iPad's screen is too wide to wrap it, so there the measure is a control.
 - **Back** (`testASearchSavedInsideACorpusOpensInsideItAgain`, with the corpus and the Meaning seam, which Search's More menu
   waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
   search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.

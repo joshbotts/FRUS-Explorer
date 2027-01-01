@@ -602,7 +602,7 @@ struct CorpusView: View {
                        defaultValue: "Browse your working corpora")
             )
             .help(String(localized: "browser.corpus.corpora.help",
-                         defaultValue: "Fixed document sets captured from Search results or the semantic map — browse each one’s documents, grouped by volume"))
+                         defaultValue: "Sets of documents you’ve saved, so you can search inside them. Browse each one’s documents, grouped by volume."))
         }
     }
 

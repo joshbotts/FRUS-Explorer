@@ -554,25 +554,7 @@ struct PersonIndexDetailSheet: View {
             #endif
         }
         .task {
-            // Browser rollup entries already carry the correct count + rollup id. A per-volume
-            // front-matter entry resolves its rollup here for the cross-corpus count and search.
-            if indexEntry.rollupId == nil,
-               let volumeId = indexEntry.sourceVolumeId,
-               let store = appState.personMentionStore {
-                do {
-                    let resolved = try await store.rollupEntry(forVolumeId: volumeId, ref: indexEntry.entry.ref)
-                    resolvedRollupId = resolved?.rollupId
-                    resolvedMentionCount = resolved?.mentionCount ?? 0
-                    resolvedAuthorityId = resolved?.authorityId
-                    resolvedViafId = resolved?.viafId
-                } catch {
-                    unread = FailureWords.peopleNotRead(error, "Looking up a person whom a volume lists")
-                }
-            }
-            await loadCorrectionContext()
-            registerRole = Self.registerRole(
-                authorityEntry?.r, besides: [indexEntry.entry.description] + members.map(\.entry.description))
-            await loadSubjectAffinities()
+            await readPerson()
             // Context-menu shortcut: jump straight into the merge picker once the rollup
             // id is known (immediate for People-browser rows; resolved above for
             // front-matter entries).
@@ -580,6 +562,30 @@ struct PersonIndexDetailSheet: View {
                 showMergePicker = true
             }
         }
+    }
+
+    /// Reads what the index has of the person: as the page opens, and again where *Retry* asks for it (row L210).
+    private func readPerson() async {
+        // Browser rollup entries already carry the correct count + rollup id. A per-volume
+        // front-matter entry resolves its rollup here for the cross-corpus count and search.
+        if indexEntry.rollupId == nil,
+           let volumeId = indexEntry.sourceVolumeId,
+           let store = appState.personMentionStore {
+            do {
+                let resolved = try await store.rollupEntry(forVolumeId: volumeId, ref: indexEntry.entry.ref)
+                resolvedRollupId = resolved?.rollupId
+                resolvedMentionCount = resolved?.mentionCount ?? 0
+                resolvedAuthorityId = resolved?.authorityId
+                resolvedViafId = resolved?.viafId
+                unread = nil
+            } catch {
+                unread = FailureWords.peopleNotRead(error, "Looking up a person whom a volume lists")
+            }
+        }
+        await loadCorrectionContext()
+        registerRole = Self.registerRole(
+            authorityEntry?.r, besides: [indexEntry.entry.description] + members.map(\.entry.description))
+        await loadSubjectAffinities()
     }
 
     /// The role that the Office's people data gives a person, to show under the volumes' own line: `nil` where a volume says
@@ -776,7 +782,7 @@ struct PersonIndexDetailSheet: View {
 
                 Section {
                     if let unread {
-                        Text(unread).foregroundStyle(.secondary)
+                        UnreadListRow(sentence: unread) { Task { await readPerson() } }
                     } else {
                         LabeledContent(
                             String(localized: "people.detail.mentions", defaultValue: "Mentions")

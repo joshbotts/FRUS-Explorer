@@ -71,6 +71,7 @@ struct FRUSCanonicalURLTests {
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-10: #358 (F-8)
+///   1.1 — 2026-12-31 (row L210): a send that couldn't read the collection offers no file, which would fail in the same way
 @Suite("Zotero iOS dead ends (#358)")
 struct ZoteroIOSDeadEndTests {
 
@@ -111,16 +112,25 @@ struct ZoteroIOSDeadEndTests {
     @Test("A failed send offers the file route instead of ending")
     func failedSendRecovers() throws {
         let sheet = try source("FRUSExplorer/Collections/CollectionExportSheet.swift")
-        #expect(sheet.contains("zoteroFileRecoveryOffered = true"), """
-            A failed send used to end at an error message, discarding the resolved collection. \
-            The file route does not depend on whatever broke the API call.
-            """)
         #expect(sheet.contains("export.zotero.recover"))
         // …and the offer must be cleared when a new export starts, or a stale button survives.
         #expect(sheet.contains("zoteroFileRecoveryOffered = false"))
-        // Both the missing-credentials guard and the catch must set it — a send can fail either way.
-        #expect(sheet.components(separatedBy: "zoteroFileRecoveryOffered = true").count - 1 >= 2,
-                "both failure paths must offer the recovery")
+        let start = try #require(sheet.range(of: "private func sendToZoteroLibrary() async {"), "no send to read")
+        let end = try #require(sheet.range(of: "\n    }\n", range: start.upperBound..<sheet.endIndex))
+        let send = sheet[start.upperBound..<end.lowerBound].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        // A send can fail at the missing-credentials guard or after it, and both must offer the file.
+        #expect(send.contains("missingCredentials.errorDescription zoteroFileRecoveryOffered = true return"), """
+            A failed send used to end at an error message, discarding the resolved collection. \
+            The file route does not depend on whatever broke the API call.
+            """)
+        // After the guard, the file is offered where the collection was read. Where that's what failed, the file reads
+        // it in the same way, and would fail too (row L210).
+        #expect(send.contains("let docs = try await resolvedZoteroDocuments() isResolved = true"),
+                "the send doesn't note that it has read the collection")
+        #expect(send.hasSuffix("zoteroFileRecoveryOffered = isResolved }"), """
+            the send's last catch must offer the file where the collection was read, and only there: \
+            \(send.suffix(400))
+            """)
     }
 }
 
