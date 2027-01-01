@@ -495,6 +495,13 @@ enum CollectionRenderingFixtures {
 ///          (49,738 to 49,994): each of its two highlighted runs is shaded in the reader's color, 24 bytes more for the yellow
 ///          and 26 for the blue, and names Word's automatic color for its words, 23; and each of a yellow quotation's two
 ///          paragraphs names its own bar, 80. The plain package has neither, and with BibTeX and RIS its pin holds
+///   1.25 — L212: the three pages re-pinned for their print rules alone. Each grows by the same 1,620 bytes (55,471 to 57,091,
+///          36,183 to 37,803 and 35,481 to 37,101), those rules' bytes exactly, so no markup moves. In every engine a document's
+///          number, citation and address stay with what follows them, and its *Source:* line and *See also* with what they
+///          close (309). In WebKit, which reads that first rule and doesn't keep it, a document's first line asks for the room
+///          of them all, or a section's heading over it does, and the signature or the last note holds the *Source:* line
+///          (1,258). And a document that ends the page has no margin after it, where WebKit could print a blank page (53).
+///          The packages, BibTeX and RIS hold no stylesheet, and their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -502,13 +509,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("0ccca40439de96ea4ecbaa82d4e0b36d6ba51a18309a24fe43a567d7e3ecdaae", 55_471),
+        "everything.html": ("fea322a983d10a7df0fe6a4e42277943a972c6a0371496634cff1a855b149081", 57_091),
         "everything.docx": ("d31f31af06eb6e6768916d0fbee3966679a83dd62952d3d4e55dd0dd09d8f18e", 49_994),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("0110055c9947dc52bcfb1af80b4cf4d5fdcca2e2e8f00826a2ba5473828c8050", 36_183),
+        "plain.html": ("913fbd3d0fe392772f081c3e44e92f4da966fa9133c6ca05acb633ff1ef5f8ef", 37_803),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("e4ffc7da3fa1c9e9a023faae06a550f48e151e54c30aa3594decb70722de6eef", 35_481),
+        "preview.html": ("a4a915ae41fd724debbc8965bfa7d417e78b8b33bdf6f10a78011d27ec935b01", 37_101),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {
