@@ -2685,7 +2685,7 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 
 **L215. What the files of 1955 to 1959 are called** (answer 1100, item 39). Small to medium; shared code. By L209's session, after L214.
 - The Department revised its manual for the 1950s in 1955, and the app reads the 1950 edition for all ten years. **It's read whole and counted first,** and the owner sees what it would gain before any code.
-- **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 155 numbers, most of them across 1950, with 25,504 documents. *Flows*' data file is made again. L214 and L215 run and land as one.
+- **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 102 numbers, 97 of them across 1950, with 22,359 documents, by the year each was filed in. (The answer was given on a count of 155 and 25,504, which compared the names by the volumes' years.) *Flows*' data file is made again. L214 and L215 run and land as one.
 
 **L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
 - A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.
