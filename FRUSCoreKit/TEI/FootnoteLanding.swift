@@ -114,7 +114,7 @@ enum ReaderLanding {
         // scroll is ANIMATED and its animation does not progress either — measured, the sync-but-
         // smooth form also left `scrollY` at 0, which is the same failure wearing a different hat.
         //
-        // Both would have been invisible and permanent: `lastRevealedFootnoteAnchor` is recorded
+        // Both would have been invisible and permanent: `lastRevealedFootnote` is recorded
         // whatever happens, so the reveal is never retried.
         //
         // The scroll brings the element's START into view, 30% down the window by the stylesheet's

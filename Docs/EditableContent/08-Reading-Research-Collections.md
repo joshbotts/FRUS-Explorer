@@ -623,14 +623,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2724–2724 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2728–2728 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2725–2726 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2729–2730 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -669,7 +669,7 @@ Highlight as %@
 
 #### Highlight — the list of all seven colours
 
-<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1193–1193 | key: selectionBar.highlight | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSDocumentWebView.swift | SelectionEditMenu.list(names:perform:) | lines: 1234–1234 | key: selectionBar.highlight | shared: iOS only -->
 
 Highlight
 
@@ -1019,7 +1019,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3160–3161 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3164–3165 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -1062,7 +1062,7 @@ Stop summarizing
 <!-- END SOURCE: summary.run.stop.a11y -->
 
 #### Under a finished summary that was made in parts
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3232–3233 | key: document.summary.chunked | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3236–3237 | key: document.summary.chunked | shared: iOS only -->
 
 Summarized in parts
 
@@ -1072,7 +1072,7 @@ Summarized in parts
 
 *At iOS's text sizes for accessibility the summary over the page is one line, *Summary*, which opens it in the rail (row L201, your answers 1093 and 1095).*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3068–3069 | key: document.summary.openInRail.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.oneLine | lines: 3072–3073 | key: document.summary.openInRail.hint | shared: iOS only -->
 
 Opens the summary in the Research rail
 
@@ -5217,14 +5217,14 @@ This figure only counts the volumes in “%@”. *(A paragraph of its own under 
 ### The document reader's person and term popovers
 
 #### This volume was indexed before the app recorded definitio…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 424–425 | key: glossNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 425–426 | key: glossNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded definitions. To add them, re-index the volume in Settings → Volumes & Storage.
 
 <!-- END SOURCE: glossNotFound.detail.v2 -->
 
 #### This volume was indexed before the app recorded details a…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 414–415 | key: personNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 415–416 | key: personNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded details about people. To add them, re-index the volume in Settings → Volumes & Storage.
 
@@ -5390,7 +5390,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2670–2671 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2674–2675 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -5406,7 +5406,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2738–2738 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2742–2742 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -6456,7 +6456,7 @@ This is a “%@” link from inside a FRUS document. It works while reading that
 <!-- END SOURCE: deepLink.inAppOnly %@ -->
 
 #### Alert message — The linked document is in %@, which isn’t downloaded yet.… (macOS)
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 457–458 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 458–459 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
 
 The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.
 
@@ -7274,7 +7274,7 @@ Open Page %@ on history.state.gov
 *A button under the line that says why a page link opened the volume's page (#2107), drawn as a link on the Mac (#2231). It opens the Office of the Historian's page for that printed page, the scan of the page with its documents, in the app's built-in browser. It shows for a volume that isn't downloaded, and for a downloaded volume whose copy prints the page; the site has no page for one the volume doesn't print. `%@` is the page as the link names it.*
 
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1874–1875 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1878–1879 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 
@@ -7282,7 +7282,7 @@ Read mode also enables edge-tap navigation to the previous and next document in 
 
 #### The Research rail’s button, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1899–1899 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1903–1903 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
 
 Research rail
 
@@ -7290,7 +7290,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1608–1609 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1609–1610 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail
 
@@ -7298,7 +7298,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1606–1607 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1607–1608 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail (⌘⇧R)
 
@@ -7306,7 +7306,7 @@ Research rail (⌘⇧R)
 
 #### The button that closes the rail over a narrow window — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 509–510 | key: researchRail.overlay.close.a11y | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 510–511 | key: researchRail.overlay.close.a11y | shared: macOS only -->
 
 Close Research rail
 
@@ -7314,7 +7314,7 @@ Close Research rail
 
 #### The button that closes the rail over a narrow window — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 507–508 | key: researchRail.overlay.close.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 508–509 | key: researchRail.overlay.close.help | shared: macOS only -->
 
 Close Research rail
 

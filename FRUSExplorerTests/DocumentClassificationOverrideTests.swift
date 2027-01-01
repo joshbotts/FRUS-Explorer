@@ -713,7 +713,7 @@ struct CorrectionUndoneElsewhereTests {
 /// document is being read, then the page.
 private struct CorrectedPage: View {
     let vm: DocumentViewModel
-    var footnoteAnchor: String?
+    var footnote: FootnoteReveal?
     var indexEntry: IndexEntryReveal?
     var highlightReveal: HighlightReveal?
     let highlights: [DocumentHighlight]
@@ -726,7 +726,7 @@ private struct CorrectedPage: View {
         if vm.isLoading {
             ProgressView()
         } else if let model = vm.renderModel {
-            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry, highlightReveal: highlightReveal)
+            FRUSDocumentWebView(model: model, footnote: footnote, indexEntry: indexEntry, highlightReveal: highlightReveal)
                 .highlights(highlights)
                 .environment(\.dynamicTypeSize, systemTextSize)
                 .environment(\.colorScheme, colorScheme)
@@ -852,11 +852,18 @@ private final class OpenPage {
         return (try #require(word as? String), place.top)
     }
 
-    /// Brings the reader to a footnote of the document on the page, as a link to one does.
-    func follow(toFootnote anchor: String) { host.rootView.footnoteAnchor = anchor }
+    /// Names the footnote that the document was opened at, if there was one, and no index entry: what the document's view does as it
+    /// opens, and again each time the reader comes back to it from another.
+    func open(atFootnote anchor: String?) {
+        host.rootView.footnote = anchor.map(FootnoteReveal.init(openedAt:))
+        host.rootView.indexEntry = nil
+    }
 
-    /// Brings the reader to an entry of the index on the page, as a *See* reference in it does.
-    func follow(toIndexEntry anchor: String) { host.rootView.indexEntry = IndexEntryReveal(anchor: anchor, tap: 1) }
+    /// Brings the reader to a footnote of the document on the page, as a tap on a link to one does.
+    func follow(toFootnote anchor: String) { host.rootView.footnote = FootnoteReveal(followedTo: anchor) }
+
+    /// Brings the reader to an entry of the index on the page, as a tap on a *See* reference in it does.
+    func follow(toIndexEntry anchor: String) { host.rootView.indexEntry = IndexEntryReveal(anchor: anchor) }
 
     /// Brings the reader to the document's highlight, as its row in the Research rail does (L216).
     func followToTheHighlight() { host.rootView.highlightReveal = host.rootView.highlights.first.map { HighlightReveal(id: $0.id) } }
@@ -958,6 +965,12 @@ private final class OpenPage {
         return try #require(last, "the page drew nothing")
     }
 
+    /// What the page shows half a second from now, when a scroll that it had been asked for would be under way or over.
+    func shownAfterAWhile() async throws -> Shown {
+        try await Task.sleep(for: .milliseconds(500))
+        return try await shown()
+    }
+
     /// Scrolls the page to `y`, as a finger does, and says what it shows there.
     func scroll(to y: Double) async throws -> Shown {
         let scrollView = try #require(webView, "the page has no web view").scrollView
@@ -985,12 +998,12 @@ struct EarlyLandingTests {
     @Test("A document opened at a footnote comes to it, and leaves the reader where they go next")
     func aFootnoteAskedForEarlyIsReached() async throws {
         try await OpenPage.with("d1") { page in
-            page.follow(toFootnote: "d1fn20")
+            page.open(atFootnote: "d1fn20")
             let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
             #expect(arrived.footnote == "fnote-x-d1fn20", "the document opens at its top, and the note is never come to")
             #expect(arrived.scrolled > 0)
             let left = try await page.scroll(to: 300)
-            page.follow(toFootnote: "d1fn20")
+            page.open(atFootnote: "d1fn20")
             #expect(try await page.shown().scrolled == left.scrolled, "the reader is taken back to a note they have left")
         }
     }
@@ -1025,10 +1038,118 @@ struct EarlyLandingTests {
     @Test("A note the document doesn't hold is looked for once more when the page has loaded, and then let be")
     func aMissingNoteIsLetBe() async throws {
         try await OpenPage.with("d1") { page in
-            page.follow(toFootnote: "d1fn99")
+            page.open(atFootnote: "d1fn99")
             let shown = try await page.shown()
             #expect(shown.footnote == nil && shown.scrolled == 0)
         }
+    }
+}
+
+// MARK: - SameLinkAgainTests
+
+/// A link to a footnote of the document on the page leads there each time it's followed, and so does an index's *See* (row L217).
+///
+/// Until L217 the page took a second tap on the same link for the first, which it had answered, so nothing happened. The
+/// catalogue's volumes have 1,434 such links, in 1,189 documents. A *See* failed in the same way once for each reader who had
+/// followed it, gone to another document and come back to the index. What the page's record is for stays as it was: the reader
+/// isn't taken back to a footnote they have left, whether the page is drawn again or they come back to the document.
+///
+/// The reader's own web view is run here, in a window. What the two document views hand it is read from their source: a link
+/// can't be tapped here, and nothing on the Mac runs a unit test.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+@Suite("A link to a footnote of the document on the page leads there each time it's followed (L217)", .serialized)
+@MainActor
+struct SameLinkAgainTests {
+
+    @Test("It leads there again once the reader has scrolled away, and so does one to the footnote they opened the document at", arguments: [false, true])
+    func aFootnoteLinkLeadsThereAgain(theyOpenedItThere: Bool) async throws {
+        try await OpenPage.with("d1") { page in
+            if theyOpenedItThere { page.open(atFootnote: "d1fn20") } else { page.follow(toFootnote: "d1fn20") }
+            let first = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            try #require(first.footnote == "fnote-x-d1fn20" && first.scrolled > 1_000, "precondition: the page is at the footnote: \(first)")
+            for time in ["second", "third"] {
+                let left = try await page.scroll(to: 300)
+                page.follow(toFootnote: "d1fn20")
+                let again = try await page.shown(when: { $0.scrolled != left.scrolled })
+                #expect(abs(again.scrolled - first.scrolled) <= 1, "the \(time) time the link leads to \(again.scrolled), and not to \(first.scrolled)")
+            }
+        }
+    }
+
+    /// What can make a page go back to a footnote.
+    enum Occasion: CaseIterable, Sendable {
+        /// The reader follows a link to another document, and comes back. This one's view then names the footnote it was opened at.
+        case aReturn
+        /// The page is drawn again, here at a larger text size.
+        case aRedrawing
+    }
+
+    @Test("A reader who has left a footnote isn't taken back to it, and its link still leads there", arguments: Occasion.allCases)
+    func aFootnoteThatWasLeftStaysLeft(_ occasion: Occasion) async throws {
+        try await OpenPage.with("d1") { page in
+            page.open(atFootnote: "d1fn20")
+            let opened = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            try #require(opened.footnote == "fnote-x-d1fn20", "precondition: the document opens at the footnote")
+            page.follow(toFootnote: "d1fn3")
+            let followed = try await page.shown(when: { $0.footnote == "fnote-x-d1fn3" && $0.scrolled != opened.scrolled })
+            try #require(followed.footnote == "fnote-x-d1fn3" && followed.scrolled > 1_000, "precondition: the link leads to the other one: \(followed)")
+            let left = try await page.scroll(to: 300)
+            var size = left.textSize
+            switch occasion {
+            case .aReturn:
+                page.open(atFootnote: "d1fn20")
+                let stayed = try await page.shownAfterAWhile()
+                #expect(stayed.scrolled == left.scrolled, "the reader comes back to another place than they left")
+            case .aRedrawing:
+                page.setSystemTextSize(.xxxLarge)
+                _ = try await page.shown(when: { $0.textSize > left.textSize })
+                let larger = try await page.shownAfterAWhile()
+                try #require(larger.textSize > left.textSize, "precondition: the page is drawn again")
+                #expect(larger.footnote == nil && larger.scrolled < followed.scrolled / 2, "the page goes back to a footnote: \(larger)")
+                size = larger.textSize
+            }
+            // It stayed because it was left, and not because the page no longer answers.
+            page.follow(toFootnote: "d1fn3")
+            let again = try await page.shown(when: { $0.footnote == "fnote-x-d1fn3" && $0.scrolled > 1_000 })
+            #expect(again.footnote == "fnote-x-d1fn3" && again.scrolled > 1_000 && again.textSize == size, "the link does nothing now: \(again)")
+        }
+    }
+
+    @Test("An index's See leads to its entry again for a reader who has come back to the index from another document")
+    func aSeeLeadsThereAgainAfterAReturn() async throws {
+        try await OpenPage.with("index") { page in
+            page.follow(toIndexEntry: "in50")
+            let first = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            try #require(first.footnote == "ix-in50" && first.scrolled > 0, "precondition: the page is at the entry: \(first)")
+            let left = try await page.scroll(to: 20)
+            page.open(atFootnote: nil)
+            let stayed = try await page.shownAfterAWhile()
+            #expect(stayed.scrolled == left.scrolled, "the reader comes back to another place than they left")
+            page.follow(toIndexEntry: "in50")
+            let again = try await page.shown(when: { $0.scrolled != left.scrolled })
+            #expect(abs(again.scrolled - first.scrolled) <= 1, "the reference leads to \(again.scrolled), and not to \(first.scrolled)")
+        }
+    }
+
+    // MARK: The two views' own lines
+
+    @Test("Both document views hand on each tap as a new value, and the footnote their document was opened at as the same one")
+    func bothViewsHandThemOn() throws {
+        for path in ["FRUSExplorer/DocumentView/DocumentView.swift", "FRUSExplorer/App/MacDocumentView.swift"] {
+            let view = try CorrectedDocumentPageTests.code(path)
+            for line in ["revealedFootnote = entry.footnoteAnchor.map(FootnoteReveal.init(openedAt:)) revealedIndexEntry = nil",
+                         "if let footnoteAnchor, documentId == entry.documentId, volumeId == entry.volumeId { "
+                            + "revealedFootnote = FootnoteReveal(followedTo: footnoteAnchor) return }",
+                         "revealedIndexEntry = IndexEntryReveal(anchor: anchor)",
+                         "footnote: revealedFootnote, indexEntry: revealedIndexEntry,"] {
+                #expect(view.components(separatedBy: line).count == 2, "\(path) doesn't have this once: \(line)")
+            }
+        }
+        let webViews = try CorrectedDocumentPageTests.code("FRUSExplorer/TEI/FRUSDocumentWebView.swift")
+        let asked = "context.coordinator.pendingFootnote = footnote let footnoteChanged = context.coordinator.isFootnoteWaiting"
+        #expect(webViews.components(separatedBy: asked).count == 3, "one of the two web views decides for itself")
     }
 }
 
@@ -1127,7 +1248,7 @@ struct CorrectedDocumentPageTests {
     func theFootnoteTheyCameForIsLeft() async throws {
         try await OpenPage.with("d1") { page in
             _ = try await page.shown()
-            page.follow(toFootnote: "d1fn20")
+            page.open(atFootnote: "d1fn20")
             let arrived = try await page.shown(when: { $0.footnote != nil })
             try #require(arrived.footnote == "fnote-x-d1fn20", "precondition: the page is brought to the footnote")
             let before = try await page.scroll(to: 1_500)
@@ -1160,7 +1281,7 @@ struct CorrectedDocumentPageTests {
     // MARK: The two pages' own lines
 
     /// `path`'s code, comments blanked, with each run of space as one.
-    private static func code(_ path: String) throws -> String {
+    fileprivate static func code(_ path: String) throws -> String {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         return NaturalLanguageReadinessScanTests.code(try String(contentsOf: root.appending(path: path), encoding: .utf8))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")

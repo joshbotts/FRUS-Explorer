@@ -315,6 +315,9 @@ enum DocumentSheet: Identifiable {
 ///          one can't hold it. VoiceOver says that a passage is highlighted, and in what color (#2428)
 ///   3.40 — 2026-12-31 (row L216; the owner's answers 1100, 1107 and 1108): the rail lists the document's highlights, and a row
 ///          of the list goes to its passage. A rail that covers the page closes for it
+///   3.41 — 2027-01-01 (row L217): a link to a footnote of this document leads there each time it's followed, where a second tap
+///          on the same one did nothing. And a document opened at a footnote doesn't go back to it when the reader, who has
+///          since followed a link to another note of it, comes back from another document
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -383,9 +386,9 @@ struct DocumentView: View {
     @State private var crossRefDownloadVolumeId: String? = nil
 
     /// The footnote to reveal in the rendered document (#988), seeded from `entry.footnoteAnchor`
-    /// when the reader arrived by following a reference to a note, and re-set in place when the
-    /// reference points at a note in this same document.
-    @State private var revealedFootnoteAnchor: String? = nil
+    /// when the reader arrived by following a reference to a note, and re-set in place, each time
+    /// anew, when they follow one that points at a note in this same document.
+    @State private var revealedFootnote: FootnoteReveal? = nil
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
@@ -673,8 +676,9 @@ struct DocumentView: View {
             }
             // #988: the note this navigation was aimed at. Seeded here rather than in an `onAppear`
             // so a REUSED view (the iPad two-pane detail pane renders one `DocumentView` and swaps
-            // its `entry`) picks up the new entry's anchor and drops the previous document's.
-            revealedFootnoteAnchor = entry.footnoteAnchor
+            // its `entry`) picks up the new entry's anchor and drops the previous document's. The reader
+            // come back to the document passes here too, and isn't taken to the note again (L217).
+            revealedFootnote = entry.footnoteAnchor.map(FootnoteReveal.init(openedAt:))
             revealedIndexEntry = nil
             revealedHighlight = nil
             // R-5 P2: this document's recorded change, if an update stamped one. Per entry, so a
@@ -1673,7 +1677,7 @@ struct DocumentView: View {
             #endif
             return
         }
-        revealedIndexEntry = IndexEntryReveal(anchor: anchor, tap: (revealedIndexEntry?.tap ?? 0) + 1)
+        revealedIndexEntry = IndexEntryReveal(anchor: anchor)
     }
 
     /// Opens `documentId` in `volumeId`, or the cross-reference graph when the
@@ -1689,7 +1693,7 @@ struct DocumentView: View {
         // `.task(id:)` does not re-fire and `WebViewSignature` does not change. Revealing the note
         // in place is both the correct behaviour and the only one that works there.
         if let footnoteAnchor, documentId == entry.documentId, volumeId == entry.volumeId {
-            revealedFootnoteAnchor = footnoteAnchor
+            revealedFootnote = FootnoteReveal(followedTo: footnoteAnchor)
             return
         }
         guard let dm = appState.downloadManager, dm.isVolumeDownloaded(volumeId) else {
@@ -2171,7 +2175,7 @@ struct DocumentView: View {
             ZStack {
             FRUSDocumentWebView(
                 model: model,
-                footnoteAnchor: revealedFootnoteAnchor,
+                footnote: revealedFootnote,
                 indexEntry: revealedIndexEntry,
                 highlightReveal: revealedHighlight,
                 onPersonTap: { person in

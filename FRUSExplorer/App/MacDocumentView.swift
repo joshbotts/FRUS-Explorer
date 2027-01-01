@@ -115,6 +115,7 @@ import WebKit
 ///          color, and the Research rail's button says whether the rail is open
 ///   2.20 — 2026-12-31 (row L216; the owner's answers 1100, 1107 and 1108): the rail lists the document's highlights, and a row
 ///          of the list goes to its passage. In a narrow window, where the rail lies over the page, it closes for it
+///   2.21 — 2027-01-01 (row L217): a link to a footnote of this document leads there each time it's followed, as on iPhone and iPad
 @MainActor
 struct MacDocumentView: View {
 
@@ -160,8 +161,8 @@ struct MacDocumentView: View {
     @State private var crossRefDownloadVolumeId: String? = nil
 
     /// The footnote to reveal in the rendered document (#988) — seeded from `entry.footnoteAnchor`
-    /// on load, and re-set in place for a reference naming a note in this same document.
-    @State private var revealedFootnoteAnchor: String? = nil
+    /// on load, and re-set in place, each time anew, for a reference naming a note in this same document.
+    @State private var revealedFootnote: FootnoteReveal? = nil
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
@@ -316,7 +317,7 @@ struct MacDocumentView: View {
             await readRevision()
             // #988: the note this navigation was aimed at, if any. macOS mounts a fresh
             // MacDocumentView per push, so this runs once per document.
-            revealedFootnoteAnchor = entry.footnoteAnchor
+            revealedFootnote = entry.footnoteAnchor.map(FootnoteReveal.init(openedAt:))
             revealedIndexEntry = nil
             highlightCoordinator.createWebKitHighlightAction = createWebKitHighlight(color:)
             // Excerpt captures (Authoring Phase 5) are built here — this view owns
@@ -625,7 +626,7 @@ struct MacDocumentView: View {
             // Document body — WKWebView handles scrolling, tables, footnotes, and highlights.
             FRUSDocumentWebView(
                 model: renderModel,
-                footnoteAnchor: revealedFootnoteAnchor,
+                footnote: revealedFootnote,
                 indexEntry: revealedIndexEntry,
                 highlightReveal: revealedHighlight,
                 onPersonTap: { person in
@@ -1324,7 +1325,7 @@ struct MacDocumentView: View {
             #endif
             return
         }
-        revealedIndexEntry = IndexEntryReveal(anchor: anchor, tap: (revealedIndexEntry?.tap ?? 0) + 1)
+        revealedIndexEntry = IndexEntryReveal(anchor: anchor)
     }
 
     /// Pushes `documentId` in `volumeId` onto the navigation stack, or — when the
@@ -1336,7 +1337,7 @@ struct MacDocumentView: View {
         // #988: a note in the document already open is revealed in place. Pushing would stack a
         // second copy of the document the reader is reading — the iOS twin makes the same call.
         if let footnoteAnchor, documentId == entry.documentId, volumeId == entry.volumeId {
-            revealedFootnoteAnchor = footnoteAnchor
+            revealedFootnote = FootnoteReveal(followedTo: footnoteAnchor)
             return
         }
         if let dm = appState.downloadManager, !dm.isVolumeDownloaded(volumeId) {

@@ -2617,7 +2617,7 @@ struct FigureReaderTests {
             // over when the page and its scroll view agree on it (`rest`, #1568): this test reads
             // the page at the moment the one below was found reading a position its scroll view had
             // not reached. It was not seen to fail for it, in eight runs from a shut-down simulator.
-            harness.coordinator.pendingFootnoteAnchor = "d1fn1"
+            harness.coordinator.pendingFootnote = FootnoteReveal(openedAt: "d1fn1")
             #expect(await harness.coordinator.revealFootnote(on: harness.webView), "the note is not on the page")
             let atTheNote = try await rest(harness) { $0 > 0 }
             try #require(atTheNote.rested, "the reveal never came to rest at the note: \(atTheNote)")
@@ -2726,7 +2726,7 @@ struct FigureReaderTests {
                 """, converter: ASTToRenderNodeConverter(volumeId: "v"))
             let harness = OffsetEngineTestHarness(figureImages: store)
             try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
-            harness.coordinator.pendingFootnoteAnchor = "d1fn1"
+            harness.coordinator.pendingFootnote = FootnoteReveal(openedAt: "d1fn1")
             #expect(await harness.coordinator.revealFootnote(on: harness.webView))
             let atTheNote = try await rest(harness) { $0 > 0 }
             try #require(atTheNote.rested, "the reveal never came to rest at the note: \(atTheNote)")
@@ -3687,11 +3687,10 @@ struct VoiceOverLandingTests {
         let coordinator = harness.coordinator, isThere: Bool
         switch landing {
         case .footnote:
-            coordinator.pendingFootnoteAnchor = "d1fn1"
-            coordinator.lastRevealedFootnoteAnchor = nil
+            coordinator.pendingFootnote = FootnoteReveal(followedTo: "d1fn1")
             isThere = await coordinator.revealFootnote(on: harness.webView)
         case .indexEntry:
-            coordinator.pendingIndexEntry = IndexEntryReveal(anchor: "in50", tap: (coordinator.pendingIndexEntry?.tap ?? 0) + 1)
+            coordinator.pendingIndexEntry = IndexEntryReveal(anchor: "in50")
             isThere = await coordinator.revealIndexEntry(on: harness.webView)
         case .highlight:
             let words = try #require(try await harness.evaluateString("window.FRUSOffsets.flatText") as String?) as NSString
