@@ -685,6 +685,7 @@ Row L194 gives a chart over years half a year of room at each end of its axis. I
 - **Not `ipad/analytics`,** which draws lines over 132 years, where half a year can't be seen, and not `macos/analytics-table`, which is a table.
 - **No capture shows what's new:** the *Scope* menu's *Your Research*, the line that says what a set's chart counts, *Inside “…”* over the results
   for a collection or a saved search, or the two new items of a word's menu.
+
 ### Stale since L196, on the Mac alone (2026-12-30)
 
 Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws **+ Filter** with its outline. It looked at every capture in
@@ -699,6 +700,18 @@ Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws *
 - **Three things are made from these:** the Mac quick start embeds `browser` and `search`, the repository's README embeds `search`, and the App
   Store's Mac frames 01 and 12 are `search` and `search-meaning`.
 - **No capture shows a menu,** an iPad's menu bar or a window that has come back, so the rest of the row changes none.
+
+### Stale since L195, by its words (2026-12-31)
+
+Row L195 changes four texts that say how a working corpus is made, the name of History's third section, and what *Export as JSON* holds. It read the words of every capture here and in the website's tour, and looked at each that has one.
+
+- `browse-working-corpora` and `browse-working-corpora-select`, in `ipad/`: the words under the list read “A working corpus stays as you saved it, and syncs to your other devices…”
+- `working-corpus-combine-question`, in `ipad/`: the same words, half covered by the question.
+- `browse-corpus-drill`, in `ipad/`: the bar over a corpus's documents has *Export Citations*, between *Word Cloud* and *Select*.
+- `research-history`, in `ipad/`: the heading at its foot is *Exports*.
+- `data-recovery-export`, in `ipad/`: the text under *Export as JSON* names lists of citations too.
+- **One thing is made from these:** the tour's `browse.jpg`, cut from `browse-working-corpora`.
+- **No capture shows what's new:** *Save as Working Corpus…* in the menu of a collection, a tag or a saved search, *Export Citations* and its three kinds, or a search opened inside the set it was saved in.
 
 ### Stale since L209, and in no list above (2026-12-31)
 
