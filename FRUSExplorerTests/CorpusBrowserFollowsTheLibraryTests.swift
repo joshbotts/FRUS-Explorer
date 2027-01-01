@@ -2069,7 +2069,7 @@ struct RemovalQuestionTests {
     @Test("All Notes asks on the note's own row, and the review of changes on the highlight's own button")
     func theOtherTwoHangOnWhatAsks() throws {
         let notes = try Self.source("Research/AllNotesScreen.swift")
-        #expect(notes.contains(".buttonStyle(.plain) .modifier(NoteRowDeletion { delete(row) }) }.measuresLastRows()"),
+        #expect(notes.contains(".buttonStyle(.plain) .modifier(NoteRowDeletion { delete(row) }) } .listStyle(.inset)"),
                 "a note's row in the list no longer carries its own question")
         #expect(notes.contains("""
             .contextMenu { Button(role: .destructive) { isAsking = true } label: { \

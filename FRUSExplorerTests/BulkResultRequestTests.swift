@@ -498,7 +498,8 @@ struct CollectionPickerDocumentsModeTests {
 ///
 /// Version history:
 ///   1.0 — L90 (#2137): initial implementation
-@Suite("On the Mac, the Add to Collection sheet and the tag picker work by keyboard (L90)")
+///   1.1 — 2027-01-01 (row L217, #2428): `researchsListsWorkByKeyboard`, for the two lists of the Research window
+@Suite("On the Mac, the Add to Collection sheet, the tag picker and Research's two lists work by keyboard (L90, L217)")
 struct MacPickerKeyboardTests {
 
     /// The repository's root, found from this file.
@@ -579,5 +580,39 @@ struct MacPickerKeyboardTests {
         // iOS keeps the field in its list, under its own section.
         let ios = Self.squeezed(Self.code(String(try Self.declaration("private var iOSBody: some View {", in: sheet))))
         #expect(ios.contains("tagListContent"), "the iOS list lost the New Tag field")
+    }
+
+    /// The Research window's documents and its *All Notes* (row L217, the owner's answer 1142). Tab goes to the list, and until then
+    /// ↑, ↓, Return and Space did nothing in it: a list takes the keyboard as a whole, and no row of these could be chosen.
+    @Test("On the Mac the arrows go through Research's documents and All Notes, and Return opens what a click on the row does")
+    func researchsListsWorkByKeyboard() throws {
+        let research = try Self.source("FRUSExplorer/Research/ResearchView.swift")
+        let notes = try Self.source("FRUSExplorer/Research/AllNotesScreen.swift")
+        let list = Self.squeezed(Self.code(String(try Self.declaration(
+            "struct ResearchRowList<Item: Identifiable, Row: View>: View {", in: research))))
+        #expect(list.contains(Self.squeezed("""
+            #if os(macOS)
+            List(selection: $chosen) {
+                ForEach(items) { row($0).modifier(ResearchChosenRow()) }
+            }.measuresLastRows()
+            .onKeyPress(.return) {
+                guard let item = items.first(where: { $0.id == chosen }) else { return .ignored }
+                open(item)
+                return .handled
+            }
+            #else
+            List(items) { row($0) }.measuresLastRows()
+            #endif
+            """)), "the Mac's list has no selection for the arrows, or Return opens nothing, or an iPhone's rows can be chosen: \(list)")
+        #expect(list.contains(Self.squeezed("@State private var chosen: Item.ID?")), """
+            the row that the keyboard is at isn't the list's own: each press of ↓ would have Research gather its documents again (#1196)
+            """)
+        for (screen, opens) in [
+            (research, "ResearchRowList(items: docs, open: openDocument) { entry in Button { openDocument(entry) } label: {"),
+            (notes, "ResearchRowList(items: filtered, open: edit) { row in Button { edit(row) } label: {")
+        ] {
+            #expect(Self.squeezed(Self.code(screen)).contains(Self.squeezed(opens)),
+                    "Return and a click no longer open the same thing, or the list isn't the one with the keys: \(opens)")
+        }
     }
 }

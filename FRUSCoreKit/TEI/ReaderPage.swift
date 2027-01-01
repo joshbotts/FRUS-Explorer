@@ -126,6 +126,8 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card that stays on the screen
 ///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export), under a
 ///          title that stays (`tableTitleInViewCSS`). A page whose host adds none is the page it was
+///   1.12 — 2027-01-01 (row L217; the owner's answer 1143): a card in `cardsInViewCSS` keeps its own width, and opens to the left
+///          of its number where there's no room on the right
 public enum ReaderPage {
 
     // MARK: - Page
@@ -932,23 +934,26 @@ public enum ReaderPage {
 
     // MARK: - What a host may add for large text (L201)
 
-    /// A footnote's card that stays on the screen, at every text size: above its number where there's no room for it below, and on
-    /// a narrow page as wide as the page.
+    /// A footnote's card that stays on the screen, at every text size: above its number where there's no room for it below, to the
+    /// left of it where there's none on the right, and on a narrow page as wide as the page.
     ///
     /// A page without it opens a card below the foot of the view when its number stands on the last line, and nothing on the
-    /// screen says so. And a card begins at its number, so on an iPhone held upright a number near the end of its line leaves it
-    /// what's left of the line: the first note of a telegram of 1961 stood 808 points tall there, in a view of 606.
+    /// screen says so. And a card begins at its number, so a number near the end of its line leaves it what's left of the line:
+    /// the first note of a telegram of 1961 stood 808 points tall on an iPhone held upright, in a view of 606, and on an iPad with
+    /// the Research rail open. So a card is as wide as its text, up to the page's own 340 points, and no wider than half the page:
+    /// one side of its number always has that.
     ///
     /// No part of ``documentCSS``, as ``highlightLinesCSS`` isn't, and added by a host in the same way.
     public static let cardsInViewCSS = """
-    aside.footnote { position-try-fallbacks: flip-block; }
+    @position-try --to-the-left { position-area: block-end span-inline-start; margin: 1.1em 0 0.3em; }
+    aside.footnote { width: max-content; max-width: min(340px, 50vw); position-try-fallbacks: flip-block, --to-the-left, flip-block --to-the-left; }
     @media screen and (max-width: \(narrowPage)px) {
       aside.footnote { \(wideCard) width: calc(100vw - 24px); }
     }
     """
 
     /// Where a card as wide as the page stands: under the line its number is on, or over it, with the number in sight.
-    private static let wideCard = "position-area: block-end span-all; justify-self: center; margin: 1.1em 0 0.3em; max-width: none;"
+    private static let wideCard = "position-area: block-end span-all; justify-self: center; margin: 1.1em 0 0.3em; max-width: none; position-try-fallbacks: flip-block;"
 
     /// The box that a table stands in where the serializer writes one (`FRUSRenderNodeHTMLSerializer`'s `boxesTables`): it
     /// scrolls sideways by itself where the table is wider than the page, so that the text beside it stays where it is. The

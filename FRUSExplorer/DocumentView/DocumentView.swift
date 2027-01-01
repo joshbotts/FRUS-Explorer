@@ -2139,7 +2139,8 @@ struct DocumentView: View {
             let renderingVersion = ASTToRenderNodeConverter.renderingVersion(for: model)
             DocumentChangeBanner(revision: revision,
                                  highlightsStale: highlights.contains { $0.renderingVersion != renderingVersion },
-                                 onReview: { activeSheet = .reviewChanges })
+                                 onReview: { activeSheet = .reviewChanges },
+                                 isShortAtLargeText: railIsSheet)
 
             // Document body — WKWebView handles scrolling, footnotes, and highlights.
             // The edge-tap navigation overlay is layered on top via ZStack rather than

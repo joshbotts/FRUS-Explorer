@@ -44,6 +44,8 @@ import SwiftUI
 /// Version history:
 ///   1.0 — R-5 P2: lifted from the twins' `staleHighlightBanner`; revision-aware
 ///   1.1 — R-5 P3: optional `onReview` control
+///   1.2 — 2027-01-01 (row L217; the owner's answer 1144): over an iPhone's page, at iOS's text sizes for accessibility, it's its sign and
+///          *Review…* on one line. The sentence was cut after two words there, and the button after a letter
 struct DocumentChangeBanner: View {
 
     /// This document's row in `document_revisions`, if the caller loaded one.
@@ -52,20 +54,35 @@ struct DocumentChangeBanner: View {
     let highlightsStale: Bool
     /// Opens the per-document review sheet (R-5 P3). Nil renders the banner without a control.
     var onReview: (() -> Void)? = nil
+    /// Whether the banner stands over a page that has no room for its sentence at iOS's text sizes for accessibility: an iPhone's, or
+    /// an iPad's narrow window's, where the Research rail is a sheet. The summary over the page goes by the same rule
+    /// (`SummaryStripView`'s one line, L201).
+    var isShortAtLargeText = false
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Whether the banner is its sign and its button alone. At the largest size, on an iPhone SE, the sentence and the button under it
+    /// would take 500 points, and the banner and the page share 270. The sheet that the button opens begins with the sentence.
+    private var isShort: Bool { isShortAtLargeText && onReview != nil && dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         if let line = Self.line(revision: revision, highlightsStale: highlightsStale) {
             HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(FRUSTheme.warningText)
-                Text(line)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if isShort {
+                    // VoiceOver reads the sentence here, where the eye has the sign.
+                    sign.accessibilityLabel(line)
+                } else {
+                    sign
+                    Text(line)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if let onReview {
                     Spacer(minLength: 8)
                     Button(String(localized: "document.changed.review", defaultValue: "Review…"), action: onReview)
                         .buttonStyle(.bordered)
                         .controlSize(.small)
+                        .fixedSize(horizontal: isShort, vertical: false)
                         .accessibilityIdentifier("document.changeBanner.review")
                 }
             }
@@ -75,6 +92,11 @@ struct DocumentChangeBanner: View {
             .background(.orange.opacity(0.08))
             .accessibilityIdentifier("document.changeBanner")
         }
+    }
+
+    private var sign: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(FRUSTheme.warningText)
     }
 
     /// This document's row, read through the pipeline both twins already hold. Nil when there is
