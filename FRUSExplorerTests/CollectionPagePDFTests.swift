@@ -224,8 +224,9 @@ struct CollectionPagePDFTests {
             items.append(.heading("Section \(number)", level: 1))
             if number % 3 == 0 { items.append(.heading("Part \(number)", level: 2)) }
             if number % 5 == 0 {
+                // A row of several lines, each of which begins with the word that the other texts' lines do.
                 items.append(.generated(CollectionGeneratedBlock(type: .bibliography, title: "Reading \(number)", rows: [
-                    CollectionGeneratedRow(text: String(repeating: "Line of a row that takes several. ", count: 12))])))
+                    CollectionGeneratedRow(text: Array(repeating: "Line", count: 90).joined(separator: " "))])))
             } else {
                 items.append(try await Self.document(number, head: "No. \(number)<lb/><hi rend=\"italic\">Editorial Note</hi>", lines: 3 + number * 7 % 19))
             }
@@ -233,7 +234,7 @@ struct CollectionPagePDFTests {
         let pages = try Self.lines(of: try await Self.pdf(metadata, items, options), from: "Line 1 of block 1.")
         // What the test rests on: the headings stand at many heights of a page, and each is a line this reads.
         #expect(pages.count > 30 && pages.joined().filter { $0.hasPrefix("Section ") }.count == 70, "\(pages.count) pages")
-        let stranded = pages.compactMap(\.last).filter { !$0.hasPrefix("Line ") }
+        let stranded = pages.compactMap(\.last).filter { !$0.hasPrefix("Line") }
         #expect(stranded.isEmpty, "\(stranded.count) pages end on \(stranded.prefix(5))")
         #expect(pages.allSatisfy { !$0.isEmpty }, "a page has nothing on it")
     }

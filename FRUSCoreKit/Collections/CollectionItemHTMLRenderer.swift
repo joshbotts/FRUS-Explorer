@@ -1630,7 +1630,7 @@ public struct CollectionItemHTMLRenderer {
     """
 
     /// The collection's own number over a document (L193; the owner's answer 1043), appended by `pageHTML` **only where the
-    /// collection numbers its documents**, so that a page without numbers exports byte-identically: a line of its own over the
+    /// collection numbers its documents**, so that a page without numbers has none of its style: a line of its own over the
     /// title, in the small capitals the other labels of the page are in (`summary-label`, `headnote-label`). #555 is 7.46:1 on
     /// the page.
     ///
@@ -1754,7 +1754,8 @@ public struct CollectionItemHTMLRenderer {
     /// **A document closes on a margin, not on padding.** Where a page ends WebKit drops a margin and keeps a padding, so a
     /// document whose last line came near its page's foot had a blank page after it. The two spaces that closed a document,
     /// the reader's page's 48 px of padding and the section's 3rem of margin, are one margin of the same 6rem, and the page's
-    /// last element has none.
+    /// last element has none. A document that is the last thing on the page is named by itself there, or the 6rem, which its own
+    /// rule gives it, would be the stronger: with a last page of any height, 4 prints of 41 ended on a blank one until L212.
     ///
     /// Measured on R12's two collections, of 51 and 295 pages in WebKit, printed from each engine before and after, on US
     /// Letter and A4, in WebKit at margins of half an inch, three quarters, one inch and macOS's own (L191): the pages that
@@ -1787,7 +1788,7 @@ public struct CollectionItemHTMLRenderer {
       .source-note, .see-also { break-before: avoid; }
       section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
       section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) { padding-bottom: 0; margin-bottom: 1.5rem; }
-      body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+      body > :last-child, body > :last-child > :last-child, body > section[id^="doc-"]:last-child > :last-child { margin-bottom: 0; }
       @supports (font: -apple-system-body) {
         .section-heading { --heading-room: 16rem; }
         .section-heading:has(+ .section-heading) { --heading-room: 20rem; }

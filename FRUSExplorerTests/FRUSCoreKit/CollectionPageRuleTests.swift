@@ -481,9 +481,14 @@ struct CollectionPageRuleTests {
         #expect(try rule([withText + ":is(.doc-number, .doc-lead, .doc-citation):first-child"], inWebKit: true)["break-inside"] == "avoid")
         #expect(try rule([closing + " :is(.letter-closer, .fn-list-item):last-child", ".source-note:has(+ .see-also)"], inWebKit: true)
                 == ["break-inside": "avoid"])
-        // The page writes each of these classes, or its rule keeps nothing.
+        // The page writes each of these classes, or its rule keeps nothing. The collection of everything has its source note among the
+        // footnotes, as the volumes have had it since 1955, so a second document has the line.
         let fixture = try await F.everything()
-        let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata, items: fixture.items)
+        let withTheLine = CollectionExportItem.document(CollectionExportDocument(
+            documentId: "d12", volumeId: "frus1946v08", sortOrder: 9, title: "d12", bodyText: "The harvest was good.",
+            citation: "The citation.", sourceNoteText: "851A.00/50a: Telegram"))
+        let html = CollectionItemHTMLRenderer(options: fixture.options)
+            .pageHTML(metadata: fixture.metadata, items: fixture.items + [withTheLine])
         for written in ["class=\"doc-citation\"", "class=\"doc-url\"", "class=\"source-note\"", "class=\"see-also\"", "class=\"fn-list-item\""] {
             #expect(html.contains(written), "the page writes no \(written)")
         }
@@ -503,8 +508,15 @@ struct CollectionPageRuleTests {
             #expect(ReaderPageTests.declarations(of: selector, in: ReaderPage.documentCSS)["padding"] == padding, "\(selector)")
         }
         #expect(ReaderPageTests.declarations(of: "section", in: CollectionItemHTMLRenderer.ownLayersCSS)["margin-bottom"] == "3rem")
-        let end = try #require(paper.first { $0.selectors == ["body > :last-child", "body > :last-child > :last-child"] })
+        let ofADocument = "body > section[id^=\"doc-\"]:last-child > :last-child"
+        let end = try #require(paper.first { $0.selectors == ["body > :last-child", "body > :last-child > :last-child", ofADocument] })
         #expect(end.declarations == ["margin-bottom": "0"])
+        // Where a document ends the page, its own rule gives it the 6rem, so the one that takes them away has to be the stronger. It
+        // wasn't until L212, and a page printed from Safari could end on a blank one (`CollectionWebPageRenderTests`).
+        func strength(_ selector: String) -> Int {
+            selector.matches(of: /\.|\[|:/).count * 100 + selector.matches(of: /(?:^|\s)[a-z]/).count
+        }
+        #expect(last.allSatisfy { strength($0) < strength(ofADocument) }, "\(last.map(strength)), \(strength(ofADocument))")
     }
 
     // MARK: The page in a narrow window

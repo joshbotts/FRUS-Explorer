@@ -8,6 +8,7 @@
 
 import Foundation
 import Observation
+import os
 import SwiftData
 import SwiftUI
 import Testing
@@ -71,7 +72,7 @@ struct TwoWriters {
     }
 
     /// A container over the file at `url`.
-    static func open(_ url: URL) throws -> ModelContainer {
+    nonisolated static func open(_ url: URL) throws -> ModelContainer {
         let schema = Schema(ModelContainer.frusModelTypes)
         return try ModelContainer(for: schema, configurations: [
             ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none),
@@ -128,6 +129,11 @@ struct TwoWriters {
     /// Waits until the pass of the main run loop that changed something here is over, as it is before another device's save
     /// follows a key or a tap.
     static func endOfPass() async { try? await Task.sleep(for: .milliseconds(20)) }
+
+    /// Goes on in the next pass of the main run loop, or soon after.
+    static func nextPass() async {
+        await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+    }
 }
 
 // MARK: - OtherWritersTests
@@ -173,25 +179,56 @@ struct OtherWritersTests {
         #expect(!two.screens.hasChanges, "bringing it in left something to save")
     }
 
+    /// As in an app left open on a desk. iCloud saves on a thread of its own, and nothing here wakes the main run loop but that save.
+    @Test("What another device changed comes in while nothing at all happens here")
+    func comesInToAQuietApp() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        await TwoWriters.endOfPass()
+        let clock = ContinuousClock(), came = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
+        withObservationTracking { _ = two.entries[1].text } onChange: { came.withLock { $0 = clock.now } }
+        let url = two.url
+        let theirs = Task.detached {
+            try await Task.sleep(for: .milliseconds(200))
+            let context = ModelContext(try TwoWriters.open(url))
+            try #require(try context.fetch(FetchDescriptor<CollectionEntry>(predicate: #Predicate { $0.documentId == "d2" })).first).text = "newer"
+            try context.save()
+            return clock.now
+        }
+        // One long wait, and not the short ones of `settle`, each of which wakes the loop.
+        try await Task.sleep(for: .milliseconds(1_200))
+        let saved = try await theirs.value, seen = came.withLock { $0 }
+        #expect(two.entries[1].text == "newer", "the entry holds \(two.entries[1].text ?? "nothing")")
+        #expect(seen.map { $0 - saved < .milliseconds(500) } == true, "it came in \(seen.map { "\($0 - saved)" } ?? "never")")
+    }
+
     /// When a setting is changed here, beside another writer's save.
     enum Moment: String, CaseIterable, Sendable {
-        /// Just before it, in the same pass.
+        /// Before it, and not yet saved.
         case before
-        /// Just after it, before the look that waits a moment.
+        /// In the pass that comes after it.
         case rightAfter
         /// Once it has come in.
         case later
     }
 
-    @Test("A setting saved here leaves the note that another writer changed, just before it, just after it or later",
+    @Test("A setting saved here leaves the note that another writer changed, before it, right after it or later",
           arguments: TwoWriters.Writer.allCases, Moment.allCases)
     func aSettingLeavesTheNote(writer: TwoWriters.Writer, moment: Moment) async throws {
         let two = try TwoWriters(), others = OtherWriters()
         others.start(observing: two.screens)
         defer { others.stop() }
-        if moment == .before { two.entries[1].includeFootnotesOverride = true }
+        if moment == .before {
+            two.entries[1].includeFootnotesOverride = true
+            await TwoWriters.endOfPass()
+        }
         try two.elsewhere(writer) { _, _, theirs in theirs[1].text = "newer" }
-        if moment == .later { #expect(await TwoWriters.settle { two.entries[1].text == "newer" }) }
+        switch moment {
+        case .before: break
+        case .rightAfter: await TwoWriters.nextPass()
+        case .later: #expect(await TwoWriters.settle { two.entries[1].text == "newer" })
+        }
         if moment != .before {
             two.entries[1].includeFootnotesOverride = true
             await TwoWriters.endOfPass()
@@ -202,17 +239,24 @@ struct OtherWritersTests {
                 "stored: \(stored.text ?? "nothing"), footnotes \(String(describing: stored.includeFootnotesOverride))")
     }
 
-    @Test("Rows moved here keep what another writer has just changed in them, and a row that stays has it too")
-    func movedRowsKeepTheirNotes() throws {
+    @Test("Rows moved here keep what another writer changes in them, just before they're moved or just after, and a row that stays has it too",
+          arguments: [false, true])
+    func movedRowsKeepTheirNotes(movedFirst: Bool) async throws {
         let two = try TwoWriters(), others = OtherWriters()
         others.start(observing: two.screens)
         defer { others.stop() }
+        func move() async {
+            CollectionEntryOrdering.renumber([two.entries[2], two.entries[1], two.entries[0]], in: two.collection)
+            await TwoWriters.endOfPass()
+        }
+        if movedFirst { await move() }
         try two.elsewhere(.anotherContainer) { _, _, theirs in
             theirs[0].text = "newer 0"
             theirs[1].text = "newer 1"
             theirs[2].titleOverride = "The meeting"
         }
-        CollectionEntryOrdering.renumber([two.entries[2], two.entries[1], two.entries[0]], in: two.collection)
+        await TwoWriters.nextPass()
+        if !movedFirst { await move() }
         try two.screens.save()
         #expect(two.entries.map(\.text) == ["newer 0", "newer 1", "older 2"], "the screens hold \(two.entries.map(\.text))")
         let stored = try two.stored()
@@ -230,7 +274,10 @@ struct OtherWritersTests {
         let two = try TwoWriters(), others = OtherWriters()
         others.start(observing: two.screens)
         defer { others.stop() }
-        if besideAChange { two.collection.numbersDocuments = true }
+        if besideAChange {
+            two.collection.numbersDocuments = true
+            await TwoWriters.endOfPass()
+        }
         let told = Told()
         withObservationTracking { _ = two.collection.documentEntries } onChange: { told.times += 1 }
         try two.elsewhere(.anotherContainer) { context, collection, theirs in
@@ -375,9 +422,51 @@ struct OtherWritersTests {
         // Once saved they're no longer held back from a later change, with something else unsaved or without.
         for (words, footnotes) in [("newer still", nil), ("newest", true)] as [(String, Bool?)] {
             two.entries[1].includeFootnotesOverride = footnotes
+            await TwoWriters.endOfPass()
             try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = words }
             #expect(await TwoWriters.settle { two.entries[1].text == words }, "the entry holds \(two.entries[1].text ?? "nothing")")
         }
+    }
+
+    /// There's no copy yet to say what was typed, so the whole entry stays as it is here. Until L212's second look at this, theirs was
+    /// taken, and a reader could have lost what they had typed or pasted.
+    @Test("Words typed in the very pass in which another writer changes the same ones stay, and are saved last", arguments: [true, false], [true, false])
+    func typedInTheSamePass(typedFirst: Bool, savedInIt: Bool) async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        if typedFirst { two.entries[1].text = "typed here" }
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer 1"
+            theirs[2].text = "newer 2"
+        }
+        if !typedFirst { two.entries[1].text = "typed here" }
+        if savedInIt { try two.screens.save() }
+        #expect(await TwoWriters.settle { two.entries[2].text == "newer 2" }, "nothing came in")
+        #expect(two.entries[1].text == "typed here", "the entry holds \(two.entries[1].text ?? "nothing")")
+        try two.screens.save()
+        #expect(try two.stored().map(\.text) == ["older 0", "typed here", "newer 2"])
+    }
+
+    /// As while the page beside an outline loads, on an iPad: the loop goes from pass to pass and never waits. What was typed was noted
+    /// only before a wait, and another device's save took its place (`3-app`, L212).
+    @Test("Words typed while the main run loop never rests stay")
+    func typedWhileTheLoopIsBusy() async throws {
+        let two = try TwoWriters(), others = OtherWriters(), busy = BusyLoop()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        await TwoWriters.endOfPass()
+        busy.start()
+        defer { busy.stop() }
+        two.entries[1].text = "typed here"
+        await TwoWriters.endOfPass()
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer"
+            theirs[1].titleOverride = "The meeting"
+        }
+        #expect(await TwoWriters.settle { two.entries[1].titleOverride == "The meeting" }, "nothing came in")
+        #expect(two.entries[1].text == "typed here", "the entry holds \(two.entries[1].text ?? "nothing")")
+        #expect(busy.passes > 1, "the loop wasn't busy")
     }
 
     @Test("A setting chosen here and not yet saved stays, though another device changed the same one, and the rest comes in")
@@ -623,6 +712,42 @@ struct OtherWritersTests {
         #expect(Set(two.screens.changedModelsArray.compactMap { ($0 as? CollectionEntry)?.documentId }) == ["d2", "d3"])
     }
 
+    /// Keeps the main run loop from waiting: a source that has something for it again in each pass.
+    private final class BusyLoop {
+        /// The source.
+        private var source: CFRunLoopSource?
+        /// In how many passes it had something.
+        private(set) var passes = 0
+
+        /// Gives the loop something to do, over and over.
+        func start() {
+            var context = CFRunLoopSourceContext()
+            context.info = Unmanaged.passUnretained(self).toOpaque()
+            context.perform = { info in
+                guard let info else { return }
+                let busy = Unmanaged<BusyLoop>.fromOpaque(info).takeUnretainedValue()
+                busy.passes += 1
+                busy.signal()
+            }
+            source = CFRunLoopSourceCreate(nil, 0, &context)
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+            signal()
+        }
+
+        /// Lets it wait again.
+        func stop() {
+            if let source { CFRunLoopSourceInvalidate(source) }
+            source = nil
+        }
+
+        /// Says that there's something to do.
+        private func signal() {
+            guard let source else { return }
+            CFRunLoopSourceSignal(source)
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+    }
+
     /// Reads the history as the app does, and counts.
     private final class Looks {
         /// How often it was read, and how many saves that gave in all.
@@ -761,9 +886,10 @@ private final class HostedScreen {
         OtherWriters.shared.stop()
     }
 
-    /// Every view of `type` under `view`.
+    /// Every view of `type` under `view` that's drawn. A list keeps the cell of a row that has gone, hidden, for a row to come.
     private static func all<Found: UIView>(_ type: Found.Type, in view: UIView) -> [Found] {
-        ((view as? Found).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+        guard !view.isHidden, view.alpha > 0 else { return [] }
+        return ((view as? Found).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
     }
 }
 
