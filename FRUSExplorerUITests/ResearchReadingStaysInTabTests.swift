@@ -2792,7 +2792,107 @@ final class ReaderAtLargeTextTests: XCTestCase {
     /// Launches at a text size and opens the fixture's first document from Research, which lists it for its notes.
     private func openTheFirstDocument(at size: String) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only: an iPad's page is wide enough for its edges")
-        app = XCUIApplication()
+        app = FirstDocumentFromResearch.launch(at: size)
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        FirstDocumentFromResearch(app: app, patience: Self.patience).open()
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+// MARK: - RailHeadHitAreaTests
+
+/// The two small buttons at the head of the Research rail have 44 points each to touch, and share none (row L201, #2428): the ⓘ on
+/// every device, and on an iPad the one beside it that opens the document in a window of its own.
+///
+/// ## The defect
+/// Both glyphs are 13 points. iOS takes a touch a little off a button by itself, and where two are near it takes either: 18 points
+/// under the ⓘ's middle a touch opened the tile below, on an iPhone 17.
+///
+/// ## What it requires
+/// SwiftUI reports a plain button's frame from its content shape, so the frame XCUI reads is the hit area
+/// (`CollectionSectionPillHitAreaTests`), and it's the guard. Then a touch 18 points under the ⓘ opens *Document tools*.
+///
+/// ## On the code before
+/// The ⓘ's frame is 14.4 points each way on an iPhone 17 and 15 on an iPad Pro 13-inch, and the window's button is 19 by 14. The
+/// first form of L201's change left the ⓘ's as it was, since a button of the default style takes no notice of its label's shape.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L201): initial implementation
+@MainActor
+final class RailHeadHitAreaTests: XCTestCase {
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private static let patience: TimeInterval = 30
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    func testTheHeadsButtonsHave44PointsEachAndShareNone() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        app = FirstDocumentFromResearch.launch(railIsOpen: isPad)
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        FirstDocumentFromResearch(app: app, patience: Self.patience).open()
+        if !isPad {
+            let toggle = app.buttons["researchRailToggle"].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: Self.patience), "The reader has no rail toggle")
+            toggle.tap()
+        }
+        let info = app.buttons["Document tools"].firstMatch, window = app.buttons["Open document in a new window"].firstMatch
+        XCTAssertTrue(info.waitForExistence(timeout: Self.patience), "The rail has no ⓘ")
+        // An iPhone's rail is a sheet, which comes up first.
+        Thread.sleep(forTimeInterval: 1)
+        let frame = info.frame
+        XCTAssertTrue(frame.width > 43.5 && frame.height > 43.5, "The ⓘ takes touches in \(frame.size), under 44 points each way")
+        XCTAssertEqual(window.exists, isPad, "The button for the document's window is an iPad's alone")
+        if isPad {
+            let beside = window.frame
+            XCTAssertTrue(beside.width > 43.5 && beside.height > 43.5, "The window's button takes touches in \(beside.size)")
+            XCTAssertFalse(beside.insetBy(dx: 0.5, dy: 0.5).intersects(frame.insetBy(dx: 0.5, dy: 0.5)), "They share \(beside.intersection(frame))")
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY + 18 - app.frame.minY)).tap()
+        XCTAssertTrue(app.staticTexts["Document tools"].firstMatch.waitForExistence(timeout: Self.patience),
+                      "A touch 18 points under the ⓘ's middle opened something else")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Document tools, opened from 18 points under the ⓘ"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+// MARK: - FirstDocumentFromResearch
+
+/// The way from Research to the fixture's first document, at any text size, for `ReaderAtLargeTextTests` and
+/// `RailHeadHitAreaTests`. The fixture is `frus1961-63v06`'s, with a note on the document and the export collection's seed, which
+/// has a summary of it.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L201): initial implementation
+@MainActor
+private struct FirstDocumentFromResearch {
+
+    let app: XCUIApplication
+    let patience: TimeInterval
+
+    static let title = "UI Test Document One"
+
+    /// Starts the app on Research, with the rail as `railIsOpen` has it.
+    static func launch(at size: String? = nil, railIsOpen: Bool? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
@@ -2801,13 +2901,20 @@ final class ReaderAtLargeTextTests: XCTestCase {
         // The export collection's seed: a summary, a note and a highlight for the document, among more.
         app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
         app.launchArguments = UITestLaunch.arguments(startingOn: .research, contentSizeCategory: size)
+            + (railIsOpen.map { ["-frus.document.researchPanel.visible", $0 ? "YES" : "NO"] } ?? [])
         app.launch()
-        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        return app
+    }
+
+    /// Opens the document, from a Research that's on the screen.
+    func open() {
         let category = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'All Research Documents'")).firstMatch
-        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", Self.documentTitle)).firstMatch
-        XCTAssertTrue(tap(category, toOpen: app.navigationBars["All Research Documents"].firstMatch), "Research didn't open its list of documents")
-        XCTAssertTrue(tap(row, toOpen: app.navigationBars[Self.documentTitle].firstMatch), "The list didn't open the fixture's first document")
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: Self.patience), "The document has no page")
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", Self.title)).firstMatch
+        // An iPad's list stands beside the categories and has no title bar of its own.
+        let list = UIDevice.current.userInterfaceIdiom == .pad ? row : app.navigationBars["All Research Documents"].firstMatch
+        XCTAssertTrue(tap(category, toOpen: list), "Research didn't open its list of documents")
+        XCTAssertTrue(tap(row, toOpen: app.navigationBars[Self.title].firstMatch), "The list didn't open the fixture's first document")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: patience), "The document has no page")
     }
 
     /// Taps `row` until `opened` is on the screen, three times at most: on a fresh install the launch's indexing raises the FRUS
@@ -2819,7 +2926,7 @@ final class ReaderAtLargeTextTests: XCTestCase {
             _ = row.waitForExistence(timeout: 5)
             guard let place = place(on: row) else { return false }
             place.tap()
-            if opened.waitForExistence(timeout: Self.patience / 2) { return true }
+            if opened.waitForExistence(timeout: patience / 2) { return true }
         }
         return opened.exists
     }
@@ -2843,13 +2950,6 @@ final class ReaderAtLargeTextTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         return nil
-    }
-
-    private func attachScreenshot(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }
 
