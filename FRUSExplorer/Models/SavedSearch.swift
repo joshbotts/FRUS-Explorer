@@ -298,20 +298,26 @@ extension SearchParameters {
     /// volume indexed later is then searched too, on every device. A document that isn't indexed finds nothing, so it costs
     /// nothing to keep.
     ///
+    /// Inside a project's *History* too, the search keeps what the whole corpus and the *History* both hold. Every document of
+    /// the corpus that is indexed can be in the *History* while one that isn't indexed is not, and that one was never asked for.
+    ///
     /// - Parameters:
     ///   - set: The set the search runs inside, or `nil`.
+    ///   - projectGate: The documents that the project's scope limits the search to, or `nil` where it sets no such limit
+    ///     (`SearchViewModel.projectDocumentGate`).
     ///   - context: The store that holds the corpus.
-    /// - Returns: The parameters to save: these, where the set is no corpus, where the corpus has gone, and where a project's
-    ///   *History* leaves less of it.
+    /// - Returns: The parameters to save: these, where the set is no corpus, where the corpus has gone, and where something else
+    ///   leaves less of the two, as a list that the reader searches within does.
     @MainActor
-    func savedInsideAll(of set: NamedDocumentSet?, in context: ModelContext) -> SearchParameters {
-        guard let set, let corpusId = set.workingCorpusId, documentIds == set.documentKeys else { return self }
+    func savedInsideAll(of set: NamedDocumentSet?, projectGate: [String]?, in context: ModelContext) -> SearchParameters {
+        guard let set, let corpusId = set.workingCorpusId,
+              documentIds == DocumentScopeGate.combine(corpus: set.documentKeys, projectGate: projectGate) else { return self }
         var descriptor = FetchDescriptor<WorkingCorpus>(predicate: #Predicate { $0.id == corpusId })
         descriptor.fetchLimit = 1
         do {
             guard let corpus = try context.fetch(descriptor).first else { return self }
             var saved = self
-            saved.documentIds = corpus.documentKeys
+            saved.documentIds = DocumentScopeGate.combine(corpus: corpus.documentKeys, projectGate: projectGate)
             return saved
         } catch {
             FailureWords.note(error, "Reading the working corpus that a search is saved in")

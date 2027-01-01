@@ -45,11 +45,20 @@ private struct AppOverADamagedIndex {
         if searches { appState.searchService = SearchService(fts5Store: store, pipeline: pipeline) }
         appState.personMentionStore = try PersonMentionStore(readingDatabaseAt: index)
         appState.pageRangeStore = try PageRangeStore(readingDatabaseAt: index)
-        appState.crossReferenceStore = try CrossReferenceStore(databaseURL: index, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
+        // As the others are, to read a file that nothing writes. The app's own way of opening it needs a writer to have it open.
+        appState.crossReferenceStore = try CrossReferenceStore(readingDatabaseAt: index, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
     }
 
     /// Takes the index's files away.
     func remove() { try? FileManager.default.removeItem(at: dir) }
+}
+
+/// Three sections of the fixture's first volume: its list of persons, its list of sources and a chapter with its two documents.
+private enum FixtureSection {
+    static func of(_ kind: String) -> VolumeSection {
+        VolumeSection(sectionId: kind, divType: kind, title: kind.capitalized, documentIds: kind == "chapter" ? ["d1", "d2"] : [],
+                      subsections: [])
+    }
 }
 
 #if canImport(UIKit)
@@ -169,6 +178,16 @@ struct FailedReadScreenTests {
                says: "couldn’t read this volume’s list of sources", untrue: "No Sources Listed") { _ in
             AnyView(List { VolumeSourcesView(volumeId: "v1", sourceNeighborsTarget: .constant(nil), crossVolumeTarget: .constant(nil),
                                              collectionDetailTarget: .constant(nil)) }) },
+        // The page around a list asks first whether the index has it. A list drawn alone, as the two above are, never met what
+        // the page said where that couldn't be told, and a reader did.
+        Screen(name: "Persons, on its own page", table: "persons", holds: "Kissinger", says: people, untrue: "Not Indexed Yet") {
+            sectionPage("persons", in: $0) },
+        Screen(name: "Sources, on its own page", table: "volume_sources", holds: "Central Files",
+               says: "couldn’t read this volume’s list of sources", untrue: "Not Indexed Yet") {
+            sectionPage("sources", in: $0) },
+        Screen(name: "A chapter, on its own page", table: "document_cache", holds: "Telegram From the Embassy",
+               says: "Could not load this section’s documents", untrue: "Not Indexed Yet") {
+            sectionPage("chapter", in: $0) },
         Screen(name: "Abbreviations", table: "terms", holds: "National Security Council",
                says: "couldn’t read the abbreviations in this device’s index", untrue: "No Results") { _ in
             AnyView(GlossaryLookupView()) },
@@ -185,10 +204,16 @@ struct FailedReadScreenTests {
             AnyView(Form { VolumeUpdateReviewSection() }) },
     ]
 
+    /// The page of a section of the fixture's first volume, as Browse opens it.
+    private static func sectionPage(_ kind: String, in appState: AppState) -> AnyView {
+        AnyView(CompilationView(vm: BrowserViewModel(appState: appState), volumeId: "v1", opened: FixtureSection.of(kind)))
+    }
+
     @Test("Over an index that can't be read it says that, with Retry, and over a sound one it shows what's there", arguments: screens)
     func itSaysSo(_ screen: Screen) async throws {
         let sound = try AppOverADamagedIndex(ruining: nil, searches: screen.searches)
         defer { sound.remove() }
+        await sound.appState.reseedIndexedVolumeIds(reading: { ["v1", "v2"] })
         let whole = try DrawnScreen(screen.view(sound.appState), in: sound.appState)
         let shown = try await whole.wait(for: screen.holds)
         whole.close()
@@ -196,6 +221,8 @@ struct FailedReadScreenTests {
 
         let damaged = try AppOverADamagedIndex(ruining: screen.table, searches: screen.searches)
         defer { damaged.remove() }
+        // What the launch read before the disk failed.
+        await damaged.appState.reseedIndexedVolumeIds(reading: { ["v1", "v2"] })
         let ruined = try DrawnScreen(screen.view(damaged.appState), in: damaged.appState)
         defer { ruined.close() }
         let said = try await ruined.wait(for: screen.says)
@@ -259,7 +286,8 @@ struct FailedReadScreenTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         late.semanticShardStore = SemanticShardStore(directory: folder, provenance: SemanticSetFixture.provenance, expectedCounts: [:])
         late.semanticShardFetcher = SemanticShardFetcher(baseURL: folder, expectations: ["v1": .init(bytes: 1_000, sha256: "")])
-        let counted = try await open.wait(for: "0 of 1")
+        // "0 of 1", whose nought the picture's reader takes for a letter.
+        let counted = try await open.wait(for: "of 1 zero kb")
         #expect(counted.isDrawn, "it reads: \(counted.words)")
     }
 }
@@ -348,6 +376,22 @@ struct FailedReadRuleTests {
         }
     }
 
+    // MARK: Whether a volume is indexed
+
+    /// Browse asks the index before it shows a section, and took no answer for *no*: *Not Indexed Yet*, with **Index Now**, over a
+    /// volume that is, in place of the list whose own read says what is wrong.
+    @Test("A volume that the index can't be asked about is what the app knows it to be, and so is a list of its")
+    func whatTheAppKnowsStands() async throws {
+        for (table, kind) in [("document_cache", "chapter"), ("persons", "persons"), ("volume_sources", "sources")] {
+            let damaged = try AppOverADamagedIndex(ruining: table)
+            defer { damaged.remove() }
+            await damaged.appState.reseedIndexedVolumeIds(reading: { ["v1"] })
+            let browse = BrowserViewModel(appState: damaged.appState), section = FixtureSection.of(kind)
+            #expect(browse.isIndexed(section, of: "v1"), "\(table) can't be read, and the page says that the volume isn't indexed")
+            #expect(!browse.isIndexed(section, of: "v9"), "\(table): a volume that the app doesn't know is one that isn't indexed")
+        }
+    }
+
     // MARK: The tags that only the index held
 
     /// The launch notes that it has carried these tags over, and the sweep that follows clears from the index what no
@@ -364,8 +408,14 @@ struct FailedReadRuleTests {
 
         let damaged = try AppOverADamagedIndex(ruining: "document_cache")
         defer { damaged.remove() }
-        await DocumentTagAssignment.carryOverLegacyTags(from: try #require(damaged.appState.crossReferenceStore), container: container,
-                                                        defaults: defaults)
+        let unread = try #require(damaged.appState.crossReferenceStore)
+        // The damage is what stops the read. A store that couldn't open the file would pass what follows as well, and did.
+        do {
+            Issue.record("the ruined table is read: \(try await unread.documentsWithUserTags())")
+        } catch {
+            #expect("\(error)".contains("malformed"), "precondition: something else than the damage stopped the read: \(error)")
+        }
+        await DocumentTagAssignment.carryOverLegacyTags(from: unread, container: container, defaults: defaults)
         #expect(!DocumentTagAssignment.legacyTagsAreCarriedOver(defaults: defaults), "a read that failed was taken for one that found no tags")
         #expect(try carried().isEmpty)
 

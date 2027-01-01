@@ -272,8 +272,11 @@ struct DecimalFileNameTests {
         #expect(found("world war i", "763.72") == "by its name")
         #expect(found("serbia", "763.72119") == "Austria and Serbia")
         #expect(found("austria-hungary", "763.72") == "Austria-Hungary", "as it did before the file went by the war")
-        #expect(found("Far Eastern Commission", "740.00119-FEAC") == "Far Eastern Commission")
-        #expect(found("political-military", "740.00119-MPC") == "Political-Military Commission")
+        // The manual's names for these two have every word of what FRUS prints, so a search for that finds them by name. With no space
+        // typed, only FRUS's own form has the letters in a row.
+        #expect(found("Far Eastern Commission", "740.00119-FEAC") == "by its name")
+        #expect(found("political-military", "740.00119-MPC") == "by its name")
+        #expect(found("fareasterncommission", "740.00119-FEAC") == "Far Eastern Commission")
         #expect(found("spain", "312.52") == "Mexico and Spain", "its name has Spanish interests")
         #expect(found("mexico", "312.52") == "by its name")
         #expect(found("paraguay", "724.3415") == "by its name")

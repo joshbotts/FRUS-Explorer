@@ -3578,7 +3578,7 @@ struct FRUSExplorerApp: App {
             Task {
                 if isOnline {
                     await dm.resumeQueuedDownloads()
-                    fetchMissingFigureImages(with: dm, appState: appState)
+                    Self.fetchMissingFigureImages(with: dm, appState: appState)
                 } else {
                     await dm.suspend()
                 }
@@ -4584,8 +4584,8 @@ struct OpenDocumentInNewWindowMenuItem: View {
 /// privacy policy and the support page, which App Review looks for inside the app (#1917, ASR-2). About links them all too.
 ///
 /// The iPad has the Mac's items in the Mac's words since row L196 (the owner's answer 1030); until then the app put nothing in
-/// its Help menu. The guide is a window on the Mac. On an iPad it opens over the window in front, which the menu knows by the
-/// value that window publishes (`GuideWindow`).
+/// its Help menu. The guide is a window on the Mac. On an iPad it opens over the window in front, which the menu knows by
+/// `MenuBar` (`GuideWindow`).
 ///
 /// No item has a shortcut: ⌘? (⇧⌘/) is macOS's Show Help menu and never reaches an item (#1848).
 ///
@@ -4602,7 +4602,7 @@ struct HelpMenuContent: View {
     /// The reader's data, for the guide.
     let modelContainer: ModelContainer
     /// The window in front; `nil` dims the guide's item.
-    @FocusedValue(\.guideWindow) private var guideWindow
+    private var guideWindow: GuideWindow? { MenuBar.shared.front?.guide }
     #endif
 
     var body: some View {
@@ -4655,9 +4655,8 @@ struct HelpLinkMenuItem: View {
 
 /// Body of the "Document" CommandMenu (UI audit gap 6).
 ///
-/// Reads `\.documentCommands` — nil (every item disabled) unless a document
-/// surface is key with a loaded document. Shortcut choices, checked against the
-/// app and system for collisions:
+/// Reads `\.documentCommands` — nil (every item disabled) unless a document surface is key with a loaded document. Shortcut choices,
+/// checked against the app and system for collisions:
 ///   - ⌥⌘↑ / ⌥⌘↓ prev/next document: ⌘←/⌘→ were rejected because menu key
 ///     equivalents pre-empt the field editor's line-start/line-end navigation in
 ///     every text field app-wide; ⌥⌘↑/↓ has no NSTextView binding and no other
@@ -4668,18 +4667,19 @@ struct HelpLinkMenuItem: View {
 ///   - ⌘⇧R research panel: free (Research *window* is ⌥⌘R).
 ///   - ⌘[ / ⌘] back and forward, on the Mac: free (Format's *Align Left* and *Align Right* are ⇧⌘[ and ⇧⌘]).
 ///
-/// **Shared with iPadOS as of CW-6, and shared rather than copied on purpose.** Every item
-/// here reads its state and its verb from `\.documentCommands`, so the platform difference
-/// lives entirely in who publishes that value — `MacDocumentView` on the Mac, `DocumentView`
-/// on iOS. Duplicating the menu would have created two places for a shortcut to change.
-/// The macOS-only items (Print, Open in New Window, Find Next/Previous) were never in this
-/// menu; they sit in `PrintDocumentMenuItem`, `OpenDocumentInNewWindowMenuItem` and
-/// `FindMenuContent`, which stay behind the fence above because they call macOS-only API.
+/// **Shared with iPadOS as of CW-6, and shared rather than copied on purpose.** Every item here reads its state and its verb from
+/// `\.documentCommands`, which `MacDocumentView` publishes on the Mac and `DocumentView` on iOS, so a shortcut has one place to change.
+/// An iPad's menus read it through `MenuBar` (row L196). The macOS-only items (Print, Open in New Window, Find Next/Previous) were never
+/// in this menu; they sit in `PrintDocumentMenuItem`, `OpenDocumentInNewWindowMenuItem` and `FindMenuContent`, behind the fence above.
 struct DocumentMenuContent: View {
 
-    /// The key document window's published actions; nil disables every item but the Mac's Back and Forward, which are the
-    /// window's own.
+    #if os(macOS)
+    /// The key document window's published actions; nil disables every item but Back and Forward, which are the window's own.
     @FocusedValue(\.documentCommands) private var commands
+    #else
+    /// The document's actions in the window in front; nil disables every item.
+    private var commands: DocumentCommandActions? { MenuBar.shared.front?.document }
+    #endif
 
     var body: some View {
         #if os(macOS)
@@ -5369,11 +5369,11 @@ private struct SemanticAnalyticsWindowContent: View {
 /// removed on macOS.
 struct IOSFindMenuContent: View {
 
-    /// The on-screen reader's published actions; nil ⇒ find-in-document is disabled.
-    @FocusedValue(\.documentCommands) private var document
+    /// The document's actions in the window in front; nil ⇒ find-in-document is disabled.
+    private var document: DocumentCommandActions? { MenuBar.shared.front?.document }
 
     /// The tabs of the window in front (row L196), whose Search tab the two items below open; `nil` in a window with no tabs.
-    @FocusedValue(\.windowTabs) private var tabs
+    private var tabs: WindowTabs? { MenuBar.shared.front?.tabs }
 
     /// Shared app state — used to raise the Search tab.
     let appState: AppState
@@ -5465,8 +5465,8 @@ private struct ContinuationHost: ViewModifier {
     func body(content: Content) -> some View {
         let sceneID = SceneID(sceneIDToken)
         content
-            // Row L196: the Help menu opens the guide over this window.
-            .modifier(OffersResearchGuide())
+            // Row L196: the menu bar acts on this window while it's in front.
+            .modifier(OffersMenus())
             .environment(\.sceneID, sceneID)
             .onContinueUserActivity(AppActivityTypes.document) { onDocumentActivity($0, sceneID) }
             .onContinueUserActivity(CSSearchableItemActionType) { onSpotlight($0, sceneID) }
