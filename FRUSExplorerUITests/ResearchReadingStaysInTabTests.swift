@@ -2805,9 +2805,8 @@ final class ReaderAtLargeTextTests: XCTestCase {
         XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
         let category = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'All Research Documents'")).firstMatch
         let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", Self.documentTitle)).firstMatch
-        let title = app.navigationBars[Self.documentTitle].firstMatch
-        XCTAssertTrue(tap(category, toOpen: row), "Research doesn't list the fixture's first document")
-        XCTAssertTrue(tap(row, toOpen: title), "Its row did not open it")
+        XCTAssertTrue(tap(category, toOpen: app.navigationBars["All Research Documents"].firstMatch), "Research didn't open its list of documents")
+        XCTAssertTrue(tap(row, toOpen: app.navigationBars[Self.documentTitle].firstMatch), "The list didn't open the fixture's first document")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: Self.patience), "The document has no page")
     }
 
@@ -2817,11 +2816,33 @@ final class ReaderAtLargeTextTests: XCTestCase {
         for attempt in 1...3 {
             WindowedAppsGrip.closeTheGuideIfPresent(in: app)
             if attempt > 1, opened.exists { return true }
-            guard row.waitForExistence(timeout: Self.patience) else { return false }
-            row.tap()
+            _ = row.waitForExistence(timeout: 5)
+            guard let place = place(on: row) else { return false }
+            place.tap()
             if opened.waitForExistence(timeout: Self.patience / 2) { return true }
         }
         return opened.exists
+    }
+
+    /// The middle of what shows of `row` between the list's title and the bars at its foot, once the list has been scrolled to it. At
+    /// the largest text size three cards fill Research's first screen on an iPhone, a list makes no row that's far below it, and
+    /// one document's row can be taller than the room there is.
+    private func place(on row: XCUIElement) -> XCUICoordinate? {
+        for _ in 1...12 {
+            let top = app.navigationBars.firstMatch.frame.maxY, banner = app.buttons["tabShell.syncBanner"].firstMatch
+            let foot = min(app.tabBars.firstMatch.frame.minY, banner.exists ? banner.frame.minY : .infinity)
+            if row.exists {
+                let shown = row.frame.intersection(CGRect(x: 0, y: top, width: app.frame.width, height: max(0, foot - top)))
+                if !shown.isNull, shown.height > 44 {
+                    return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: shown.midX, dy: shown.midY))
+                }
+            }
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        return nil
     }
 
     private func attachScreenshot(_ name: String) {
