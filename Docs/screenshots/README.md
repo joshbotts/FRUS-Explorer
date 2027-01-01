@@ -763,17 +763,6 @@ in a window of its own, have 44 points each to touch.
 - **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
   *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
 
-### Stale since L207 (2026-12-31)
-
-Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
-answers 963 and 1061). It looked at every capture that shows Settings' list, a highlight, or a selection.
-
-- **`macos/settings-working-corpora-combine`,** whose list of pages lacks the new one. It's stale since 1.1.1 already, for its menu, so one
-  retake answers both.
-- **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
-  three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
-- **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
-
 ### Stale since L214 (2026-12-31)
 
 Row L214 says what else a central file's number names on a line of its own, where the name used to end *and 1 other*.
