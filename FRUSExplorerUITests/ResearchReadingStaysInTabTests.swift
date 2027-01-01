@@ -1269,6 +1269,8 @@ final class ResearchColumnTitleTests: XCTestCase {
 ///   1.3 — L207: two dots and *Highlight* where there were four dots; a color chosen from the list, moved to another on its
 ///          highlight's card and taken off there; and a color's name, given in Settings, in the menu and in Research, where
 ///          *Rename* changes it
+///   1.4 — 2027-01-01 (row L201): the list behind › names each dot by its color from iOS 27 on, which L207 gave it after this
+///          suite's last run
 @MainActor
 final class SelectionEditMenuTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -1283,6 +1285,12 @@ final class SelectionEditMenuTests: XCTestCase {
 
     /// What *Highlight* lists.
     private static let colors = ["Yellow", "Green", "Blue", "Pink", "Purple", "Teal", "Gray"]
+
+    /// The app's items as the list behind › names them. From iOS 27 on a dot has its color's name for a subtitle, which the list
+    /// shows beside it, and the item goes by that name there (L207).
+    private static var listedItems: [String] {
+        if #available(iOS 27.0, *) { Array(colors.prefix(2)) + appItems.dropFirst(2) } else { appItems }
+    }
 
     /// The word the suite selects: the first of the fixture's body.
     private static let selectedWord = "Synthetic"
@@ -1350,9 +1358,10 @@ final class SelectionEditMenuTests: XCTestCase {
         XCTAssertEqual(firstPage.first, Self.appItems.first,
                        "#1540: the menu's first page does not open with the app's actions: \(firstPage)")
 
+        let expected = forward.exists && forward.isHittable ? Self.listedItems : Self.appItems
         let items = wholeMenu()
         print("[#1540] edit menu: first page \(firstPage); whole menu \(items)")
-        XCTAssertEqual(Array(items.prefix(Self.appItems.count)), Self.appItems,
+        XCTAssertEqual(Array(items.prefix(expected.count)), expected,
                        "#1540: the app's actions do not open the menu, in order. Whole menu: \(items)")
         let copy = try XCTUnwrap(items.firstIndex(of: "Copy"),
                                  "the system menu's Copy is missing. Whole menu: \(items)")
@@ -2818,9 +2827,14 @@ final class ReaderAtLargeTextTests: XCTestCase {
 /// SwiftUI reports a plain button's frame from its content shape, so the frame XCUI reads is the hit area
 /// (`CollectionSectionPillHitAreaTests`), and it's the guard. Then a touch 18 points under the ⓘ opens *Document tools*.
 ///
+/// An iPhone's rail is a sheet, and iOS draws a sheet that isn't pulled all the way up a little smaller than it's laid out, 8 points
+/// in from each side of the screen: 386 of an iPhone 17's 402 points across. So 44 points there are 42.2 of the screen's, and no
+/// iPhone makes them less than 42.
+///
 /// ## On the code before
-/// The ⓘ's frame is 14.4 points each way on an iPhone 17 and 15 on an iPad Pro 13-inch, and the window's button is 19 by 14. The
-/// first form of L201's change left the ⓘ's as it was, since a button of the default style takes no notice of its label's shape.
+/// The ⓘ's frame is 14.4 points each way on an iPhone 17 (15, in the sheet) and 15 on an iPad Pro 13-inch, and the window's button is
+/// 19 by 14. The first form of L201's change left the ⓘ's as it was, since a button of the default style takes no notice of its
+/// label's shape.
 ///
 /// Version history:
 ///   1.0 — 2027-01-01 (row L201): initial implementation
@@ -2856,8 +2870,8 @@ final class RailHeadHitAreaTests: XCTestCase {
         XCTAssertTrue(info.waitForExistence(timeout: Self.patience), "The rail has no ⓘ")
         // An iPhone's rail is a sheet, which comes up first.
         Thread.sleep(forTimeInterval: 1)
-        let frame = info.frame
-        XCTAssertTrue(frame.width > 43.5 && frame.height > 43.5, "The ⓘ takes touches in \(frame.size), under 44 points each way")
+        let frame = info.frame, least: CGFloat = isPad ? 43.5 : 42
+        XCTAssertTrue(frame.width > least && frame.height > least, "The ⓘ takes touches in \(frame.size), under 44 points each way")
         XCTAssertEqual(window.exists, isPad, "The button for the document's window is an iPad's alone")
         if isPad {
             let beside = window.frame
@@ -2933,11 +2947,12 @@ private struct FirstDocumentFromResearch {
 
     /// The middle of what shows of `row` between the list's title and the bars at its foot, once the list has been scrolled to it. At
     /// the largest text size three cards fill Research's first screen on an iPhone, a list makes no row that's far below it, and
-    /// one document's row can be taller than the room there is.
+    /// one document's row can be taller than the room there is. An iPad's tabs are at the top, and are no tab bar to XCUI.
     private func place(on row: XCUIElement) -> XCUICoordinate? {
         for _ in 1...12 {
-            let top = app.navigationBars.firstMatch.frame.maxY, banner = app.buttons["tabShell.syncBanner"].firstMatch
-            let foot = min(app.tabBars.firstMatch.frame.minY, banner.exists ? banner.frame.minY : .infinity)
+            let top = app.navigationBars.firstMatch.frame.maxY, tabs = app.tabBars.firstMatch
+            let banner = app.buttons["tabShell.syncBanner"].firstMatch
+            let foot = min(tabs.exists ? tabs.frame.minY : app.frame.maxY, banner.exists ? banner.frame.minY : .infinity)
             if row.exists {
                 let shown = row.frame.intersection(CGRect(x: 0, y: top, width: app.frame.width, height: max(0, foot - top)))
                 if !shown.isNull, shown.height > 44 {

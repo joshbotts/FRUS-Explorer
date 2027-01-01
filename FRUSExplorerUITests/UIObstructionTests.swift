@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import XCTest
+import Vision
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -201,8 +202,9 @@ import UIKit
 ///   2.5 — R14: scenario 5 reads, in two panes, where the opened list begins and not whether the bar over it is hittable,
 ///          which it no longer is: that bar is inline since L136 (#2244), with the floating tab bar over its middle
 ///   2.6 — 2026-12-31 (row L200, the owner's answer 1087): "Working on:" is a line on an iPad too. Scenario 6b is new, and
-///          asks for one line under the bar in Browse and in Search with the tabs in the sidebar and with them floating.
-///          Scenarios 15 and 16 read it there, where they read the bar's subtitle
+///          asks for one line under the bar in Browse and in Search with the tabs in the sidebar and with them floating,
+///          whose words can be read and which a finger leaves alone. Scenarios 15 and 16 read it there, where they read
+///          the bar's subtitle
 //
 // Note: the iOS 26 SDK isolates the XCUI APIs (`XCUIApplication`/`XCUIElement`) to the main
 // actor. Every UI suite is therefore `@MainActor` and overrides the ASYNC `setUp()`/`tearDown()`:
@@ -1350,7 +1352,12 @@ final class UIObstructionTests: XCTestCase {
     /// - **One line.** Browse's two columns could each draw their own, and the levels carry one for the single column.
     /// - **Under the bar, and under the floating tabs.** A top inset outside the stack is drawn over the bar (#486), and the
     ///   breadcrumb's was once beneath the floating tabs (#238).
-    /// - **Hittable where it stands,** so nothing is drawn over it.
+    /// - **Its words can be read where it stands,** so nothing is drawn over it. A picture says so and not `isHittable`: with a row
+    ///   of the list under the line XCTest calls it not hittable, though nothing is over it and the app's own accessibility
+    ///   answers there with the line (an iPad mini and an iPhone 17, 2027-01-01).
+    /// - **A finger on it opens nothing.** A button of Browse's list, scrolled under the line, took the touch. An iPad mini is the
+    ///   guard: its list has to be scrolled for My Scopes, which puts People under the line, and People opened. The log says where
+    ///   it lies there.
     ///
     /// In landscape, where the sidebar is a column beside the page and not over it.
     func testWorkingOnIsOneLineUnderTheBarOnAnIPadHoweverItsTabsAreDrawn() throws {
@@ -1374,6 +1381,7 @@ final class UIObstructionTests: XCTestCase {
             let tabs = expanded ? "the tabs in the sidebar" : "the tabs floating"
             selectBrowseSection()
             assertOneWorkingOnLineUnderTheBar("Browse, with \(tabs)")
+            assertAFingerOnTheLineOpensNothing("Browse, with \(tabs)")
             if !app.navigationBars["My Scopes"].exists {
                 let scopes = app.buttons["browse.root.scopesRow"].firstMatch
                 XCTAssertTrue(scopes.waitForExistence(timeout: 10), "Browse has no My Scopes row, with \(tabs)")
@@ -1381,8 +1389,10 @@ final class UIObstructionTests: XCTestCase {
             }
             XCTAssertTrue(app.navigationBars["My Scopes"].waitForExistence(timeout: 10), "My Scopes didn't open, with \(tabs)")
             assertOneWorkingOnLineUnderTheBar("My Scopes, with \(tabs)")
+            assertAFingerOnTheLineOpensNothing("My Scopes, with \(tabs)")
             selectSection("Search")
             assertOneWorkingOnLineUnderTheBar("Search, with \(tabs)")
+            assertAFingerOnTheLineOpensNothing("Search, with \(tabs)")
         }
     }
 
@@ -1404,8 +1414,38 @@ final class UIObstructionTests: XCTestCase {
                                     file: file, line: line)
         XCTAssertTrue(window.insetBy(dx: -0.5, dy: -0.5).contains(question),
                       "In \(context) the 'Working on:' line (\(question)) runs out of the window (\(window))", file: file, line: line)
-        XCTAssertTrue(workingOnBanner.isHittable, "In \(context) something is drawn over the 'Working on:' line (\(question))",
-                      file: file, line: line)
+        let read = lettersRead(in: workingOnBanner.screenshot(), named: "The line in \(context)")
+        XCTAssertTrue(read.contains("berlin") && read.contains("crisis"),
+                      "In \(context) the 'Working on:' line (\(question)) reads “\(read)”: something is drawn over it", file: file, line: line)
+    }
+
+    /// Asserts that a touch on the line leaves the page as it is. It prints whether Browse's *People* lay under the line: where it
+    /// did, this is the guard.
+    private func assertAFingerOnTheLineOpensNothing(_ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier), question = workingOnBanner.frame
+        let people = app.buttons["browse.root.peopleRow"].firstMatch
+        let isUnder = people.exists && people.frame.contains(CGPoint(x: question.midX, y: question.midY))
+        workingOnBanner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        let after = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+        print("[L200] \(context): a finger on the line, with \(isUnder ? "People" : "no People") under it, leaves the bars at \(after)")
+        XCTAssertEqual(after, bars, "In \(context) a finger on the 'Working on:' line opened the row under it", file: file, line: line)
+    }
+
+    /// The letters that Vision reads in a picture of the screen, small and without the spaces. The picture is attached under `name`.
+    private func lettersRead(in picture: XCUIScreenshot, named name: String) -> String {
+        let kept = XCTAttachment(screenshot: picture)
+        kept.name = name
+        kept.lifetime = .keepAlways
+        add(kept)
+        // Drawn anew, so that it's upright however the device is held.
+        let shown = picture.image
+        guard let image = UIGraphicsImageRenderer(size: shown.size).image(actions: { _ in shown.draw(at: .zero) }).cgImage else { return "" }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined().lowercased().filter(\.isLetter)
     }
 
     // MARK: - Scenario 7 · a discovery-tip popover — ATTEMPTED AND WITHDRAWN (#597 Phase 1)
