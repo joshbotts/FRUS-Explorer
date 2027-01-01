@@ -303,7 +303,7 @@ import SwiftData
     ///
     /// Like L43's facts, a build that knows the field sends it with every save. An older build does not know it and leaves it
     /// alone, so a collection edited on a device that hasn't been updated keeps it. A device updated while it is offline holds
-    /// `false` until iCloud re-sends the record, and an edit made there first sends that `false`.
+    /// `false` until iCloud re-sends the record, and an edit made there first sends that `false`. In Production since 2027-01-01.
     var numbersDocuments: Bool = false {
         didSet { lastModified = .now }
     }
