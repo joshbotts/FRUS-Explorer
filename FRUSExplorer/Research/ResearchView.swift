@@ -1010,8 +1010,8 @@ struct ResearchView: View {
             } else {
                 List {
                     ForEach(docs) { entry in
-                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is, and
-                        // a keyboard reaches it (L201, #2428). It was a stack of up to a dozen texts with a tap on it.
+                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is
+                        // (L201, #2428). It was up to a dozen texts with a tap on them. A Mac's Tab reaches no row's button (#2137).
                         Button { openDocument(entry) } label: {
                             documentRow(entry)
                                 .frame(maxWidth: .infinity, alignment: .leading)

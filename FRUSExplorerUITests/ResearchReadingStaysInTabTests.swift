@@ -86,8 +86,8 @@ final class ResearchReadingStaysInTabTests: XCTestCase {
         let seeded = app.staticTexts["UI Test Research Note"].firstMatch
         XCTAssertTrue(seeded.waitForExistence(timeout: 10),
                       "the seeded note is not in the list — the seeder did not run or the list did not load")
-        // The row is one button, which VoiceOver stops at once and a keyboard reaches. Until L201 it was a stack of texts with a
-        // tap on it (#2428).
+        // The row is one button, which VoiceOver stops at once. Until L201 it was a stack of texts with a tap on it
+        // (#2428).
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UI Test Research Note")).firstMatch.exists,
                       "a document's row in Research is no button: \(app.buttons.allElementsBoundByIndex.map(\.label))")
         seeded.tap()
