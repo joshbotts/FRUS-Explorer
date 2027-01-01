@@ -1027,6 +1027,67 @@ struct TripPacketEntryPointParityTests {
             """)
     }
 
+    /// **A volume finishing indexing draws neither the open editor nor the tiers' list again** (row L200). The key above reads
+    /// every volume's state, which changes as each one finishes. Read in the editor's own body it drew the editor again, and with
+    /// it the sheet over it, so in *Priority Tiers* a row's **Delete** was gone before it could be tapped while the app was
+    /// indexing. The key is read behind the editor now, and the list is a view of its own that holds the plan alone.
+    /// `EditingWhileIndexingTests` taps that **Delete** on a device; this says where the reads have to stay.
+    ///
+    /// A source scan, comments stripped: the same answer on every test destination.
+    @Test("What every volume changes is read behind the editor, and the tiers' list holds the plan alone (row L200)")
+    func indexingDrawsNoOpenListAgain() throws {
+        var editor = Self.strippingComments(
+            try Self.source("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift"))
+        let list = try #require(Self.body(after: "private struct ArchiveVisitTierList: View", in: editor),
+                                "the tiers' list is no longer a view of its own")
+        for read in ["appState", "dismiss", "dynamicTypeSize"] {
+            #expect(!editor[list].contains(read), "the tiers' list reads \(read), which changes while a reader edits it")
+        }
+        // Taken from the end of the file back, so that each range still stands when it's used.
+        for reader in ["private func derive() async", "private struct DerivationWatch: View"] {
+            let body = try #require(Self.body(after: reader, in: editor), "the editor no longer declares «\(reader)»")
+            #expect(editor[body].contains("appState.indexedVolumeIds"), "«\(reader)» doesn't read what it's left out for")
+            editor.removeSubrange(body)
+        }
+        for read in ["appState.indexedVolumeIds", "appState.finishedIndexingPasses", "currentIndexingProgress", "indexingBatch"] {
+            #expect(!editor.contains(read), "the editor's own body reads \(read), so each volume draws it and what stands over it again")
+        }
+        #expect(editor.contains(".background { DerivationWatch(plan: plan, revision: revision, derive: derive) }"))
+    }
+
+    /// **A sheet whose list can be edited holds whether it is, and the Research tab leaves the indexing's progress alone** (row
+    /// L200). The tab presents the visits and the notes, and read the batch in its own body, so each step of an index drew it, and
+    /// every sheet over it, again; and a sheet drawn again starts the system's own *Edit* anew. In *Priority Tiers* the rows slid
+    /// aside and back four times a second. A page that is pushed keeps its *Edit*, as a collection's does.
+    ///
+    /// A source scan, comments stripped: the same answer on every test destination. `EditingWhileIndexingTests` is the test on a
+    /// device.
+    @Test("A sheet's list holds its own Edit, and Research doesn't read the batch in its body (row L200)")
+    func aSheetHoldsItsOwnEdit() throws {
+        var buttons: [String] = []
+        let appRoot = Self.repoRoot.appending(path: "FRUSExplorer")
+        let files = try #require(FileManager.default.enumerator(at: appRoot, includingPropertiesForKeys: nil), "could not walk FRUSExplorer/")
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let code = Self.strippingComments(try String(contentsOf: file, encoding: .utf8))
+            guard code.contains("EditButton()") else { continue }
+            buttons.append(file.lastPathComponent)
+            if file.lastPathComponent == "CollectionEditorView.swift" { continue }
+            #expect(code.contains(".environment(\\.editMode, $editMode)"),
+                    "\(file.lastPathComponent) has Edit in a sheet and leaves it to the system")
+        }
+        #expect(buttons.sorted() == ["ArchiveVisitEditorView.swift", "CollectionEditorView.swift", "NoteAssignmentPicker.swift"],
+                "Another list has Edit. In a sheet it has to hold its own: \(buttons)")
+
+        var research = Self.strippingComments(try Self.source("FRUSExplorer/Research/ResearchView.swift"))
+        let watch = try #require(Self.body(after: "private struct RunsWhenIndexingEnds: ViewModifier", in: research),
+                                 "Research no longer waits for the end of a batch in a modifier of its own")
+        #expect(research[watch].contains("appState.indexingBatch"))
+        research.removeSubrange(watch)
+        for read in ["indexingBatch", "currentIndexingProgress", "indexedVolumeIds", "finishedIndexingPasses"] {
+            #expect(!research.contains(read), "Research's own body reads \(read), so each step of an index draws every sheet over it again")
+        }
+    }
+
     /// **A derivation that a newer one has replaced writes nothing** (row L162, the owner's answer 732). A key that
     /// moves cancels the run before it, and that run still ends its queries, so an old run that ended last would leave
     /// the plan's old targets on screen. Each of `derive()`'s writes asks first, and nothing waits between the question

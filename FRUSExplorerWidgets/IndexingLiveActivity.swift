@@ -60,7 +60,8 @@ private extension IndexingActivityAttributes.ContentState {
 /// Renders in three contexts:
 /// - **Dynamic Island compact**: small download icon (leading) + percentage or "…" (trailing)
 /// - **Dynamic Island expanded**: volume title, linear progress bar, ETA
-/// - **Lock screen / banner**: full progress card matching the expanded Dynamic Island layout
+/// - **Lock screen / banner**: full progress card matching the expanded Dynamic Island layout, with the
+///   queue's place in words over the title (#2419), where the Dynamic Island has "3/20"
 ///
 /// Each draws a stale activity as stopped (#1642): grey icons, a pause mark where the percentage
 /// was, the bar held grey at its last fraction, and `stoppedLabel` in place of the count and the
@@ -84,10 +85,12 @@ struct IndexingLiveActivity: Widget {
                         .font(.title3)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let qc = context.state.queueCurrent, let qt = context.state.queueTotal {
+                    if let position = context.state.queuePosition(isStale: context.isStale),
+                       let qc = context.state.queueCurrent, let qt = context.state.queueTotal {
                         Text("\(qc)/\(qt)")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
+                            .accessibilityLabel(position)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -200,7 +203,15 @@ private struct IndexingLockScreenView: View {
                 .font(.title2)
                 .foregroundStyle(state.iconColor(isStale: isStale))
                 .frame(width: 32)
-            IndexingExpandedView(state: state, isStale: isStale)
+            VStack(alignment: .leading, spacing: 2) {
+                // The queue first, as the app's own banner has it: the title and the bar are one volume's (#2419).
+                if let position = state.queuePosition(isStale: isStale) {
+                    Text(position)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                IndexingExpandedView(state: state, isStale: isStale)
+            }
         }
         .padding()
     }

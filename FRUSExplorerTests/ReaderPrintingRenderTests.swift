@@ -160,15 +160,31 @@ struct ReaderPrintingRenderTests {
     })()
     """
 
+    /// Scrolls the page `y` points down and waits until it stands there, three readings in a row, 50 ms apart, within five seconds.
+    ///
+    /// The scroll is made in the web view's own scroll view, where a finger makes it. With the page's `scrollTo`, sent straight after
+    /// the load, this test failed in ten runs of twenty on 2027-01-01: the page said it was at the top, or it had said 40 and didn't
+    /// stay as it was. A scroll crosses two processes, and until the scroll view has made one, it can put the page back (#1568).
+    private static func scroll(_ harness: OffsetEngineTestHarness, to y: Int) async throws {
+        let view = harness.webView.scrollView
+        var readings = 0
+        for _ in 0..<100 where readings < 3 {
+            if view.contentOffset.y != CGFloat(y) { view.setContentOffset(CGPoint(x: 0, y: y), animated: false) }
+            try await Task.sleep(for: .milliseconds(50))
+            let isThere = try await harness.evaluateString("'' + window.scrollY") == "\(y)" && view.contentOffset.y == CGFloat(y)
+            readings = isThere ? readings + 1 : 0
+        }
+    }
+
     /// The owner's answer 1084: the page is as it was afterwards. It is so all along, since a reader can wait at the print panel
     /// for as long as they like, and a highlight made in another window is drawn on the page behind it.
     @Test("The page keeps its letters, its place, a selection, its highlights and an open note, while the copy is there and once it's gone")
     func thePageStaysAsItWas() async throws {
         let (harness, flat) = try await Self.page(marking: Self.sevenColors)
+        try await Self.scroll(harness, to: 40)
         let selected = try await harness.selectionPayload {
             _ = try await harness.evaluateString("""
                 (() => {
-                  window.scrollTo(0, 40);
                   document.querySelector('aside[popover]').showPopover();
                   const range = buildRanges(\(flat.utf16.count - 20), \(flat.utf16.count - 5))[0];
                   window.getSelection().removeAllRanges();
@@ -183,7 +199,8 @@ struct ReaderPrintingRenderTests {
         #expect(before.hasPrefix("[true,40,"), "the reader isn't partway down the page: \(before)")
 
         try await Self.addCopy(to: harness)
-        #expect(try await harness.evaluateString(Self.state) == before, "the page changed when the copy came")
+        let beside = try await harness.evaluateString(Self.state)
+        #expect(beside == before, "the page changed when the copy came")
 
         // Run again, the script makes the one copy anew.
         try await Self.addCopy(to: harness)
@@ -210,7 +227,8 @@ struct ReaderPrintingRenderTests {
         let last = try await harness.evaluateString(Self.state)
         for when in ["when the copy went", "though there was no copy"] {
             #expect(try await harness.evaluateString(Self.undo) == "0")
-            #expect(try await harness.evaluateString(Self.state) == last, "the page changed \(when)")
+            let after = try await harness.evaluateString(Self.state)
+            #expect(after == last, "the page changed \(when)")
         }
     }
 

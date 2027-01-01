@@ -1696,6 +1696,9 @@ struct SyncSettingsView: View {
 ///   1.0 — Session 26: iOS Display settings
 ///   1.1 — S-5b: shared with macOS; `SettingsDisplayPane` deleted
 ///   1.2 — #1665: Reading Width, beside Document Text Size
+///   1.3 — 2026-12-31 (row L201, the owner's answer 1096): the note under Document Text Size says that a document's text grows
+///         with iOS's own text size too, and at the text sizes for accessibility an iPhone's note on the page's edges says that
+///         a bar turns the page there
 struct DisplaySettingsView: View {
     @AppStorage("frus.display.textSize") private var textSize: TextSizePreference = .medium
     @AppStorage(SettingsKeys.readingWidth) private var readingWidth: ReadingWidth = .standard
@@ -1731,6 +1734,22 @@ struct DisplaySettingsView: View {
         #endif
     }
 
+    /// iOS's text size, at whose sizes for accessibility an iPhone held upright turns the page by a bar and not by its edges.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// What sets the size of a document's text: this choice, and on iPhone and iPad iOS's own text size under it (L201, the
+    /// owner's answers 1090 and 1096). A Mac's own size reaches only the apps that its Settings list.
+    private var textSizeFooter: String {
+        let choice = String(localized: "settings.display.textSize.footer",
+                            defaultValue: "Changes the size of a document’s text, its headings and footnotes included.")
+        #if os(iOS)
+        return choice + " " + String(localized: "settings.display.textSize.footer.system",
+                                     defaultValue: "The text also grows with the text size you’ve set in iOS’s Settings.")
+        #else
+        return choice
+        #endif
+    }
+
     /// What each Reading Width step gives on this device's ladder (#1665): the mean characters a
     /// line `ReadingWidth` records, at Medium text.
     private var readingWidthFooter: String {
@@ -1763,8 +1782,7 @@ struct DisplaySettingsView: View {
                 Text(String(localized: "settings.display.textSize.header",
                             defaultValue: "Text Size"))
             } footer: {
-                Text(String(localized: "settings.display.textSize.footer",
-                            defaultValue: "Changes the size of a document’s text, its headings and footnotes included."))
+                Text(textSizeFooter)
             }
 
             Section {
@@ -1870,8 +1888,13 @@ struct DisplaySettingsView: View {
                             defaultValue: "Reading"))
             } footer: {
                 if isPhone {
-                    Text(String(localized: "settings.display.reading.footer.iphone",
-                                defaultValue: "The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed."))
+                    let usual = String(localized: "settings.display.reading.footer.iphone",
+                                       defaultValue: "The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed.")
+                    // The page's edges turn nothing there while the iPhone is upright (L201, the owner's answers 1092 and 1096).
+                    Text(dynamicTypeSize.isAccessibilitySize
+                         ? usual + " " + String(localized: "settings.display.reading.footer.iphone.bar",
+                                                defaultValue: "At your text size, with the iPhone upright, the bar under the text does that instead.")
+                         : usual)
                 } else {
                     Text(String(localized: "settings.display.reading.footer",
                                 defaultValue: "“Remember Last” reopens documents in the mode you used last, Read or Research. Research mode shows the Research rail in a side panel beside the document. Read mode hides the rail so you can just read. The rail toggle inside a document always wins for that document."))

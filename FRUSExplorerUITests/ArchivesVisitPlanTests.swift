@@ -8,6 +8,7 @@
 
 import UIKit
 import XCTest
+import notify
 
 // MARK: - ArchivesVisitPlanTests (row L175)
 
@@ -43,6 +44,8 @@ import XCTest
 ///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
 ///          button's words end
 ///   1.1 — 2026-12-28 (row L182): a target's boxes; and each launch waits out the app's guide, as the download suites do
+///   1.2 — 2026-12-31 (row L200): the packet is a page of the visit's own sheet; and ``EditingWhileIndexingTests``, a list in
+///          *Edit* while the app is indexing
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -224,6 +227,62 @@ final class ArchivesVisitPlanTests: XCTestCase {
         requireItPoints(at: row, named: "the tier's row, from Edit")
         try questionButton("Delete Tier").tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "the tier is still listed after its Delete")
+    }
+
+    // MARK: - The packet
+
+    /// The packet is the next page of the visit's own sheet, with no *Done* of its own, and Back goes to the visit. A topic
+    /// typed there is still in its field when the packet is opened again.
+    ///
+    /// Until row L200 the packet was a sheet over the visit's, with the same title, so from a project's home three stood on one
+    /// another. The visit's bar is what tells: under a sheet it's still in the tree, and in one stack it has become the packet's.
+    /// *Done* saved a topic that was half a second old or less. Nothing here can tap that soon, so
+    /// `tripPacketSheetFinishCommitsBeforeClosing` in the unit target holds the page to saving as it leaves.
+    func testThePacketIsAPageOfTheVisitsSheet() throws {
+        let topic = "How the National Security Council came to its files"
+        try openThePlan()
+        let bar = try openThePacket()
+        XCTAssertFalse(app.navigationBars["Archives Visit"].exists, "the visit's bar is still there, so the packet is a sheet over it")
+        let buttons = bar.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertFalse(buttons.contains("Done"), "the packet has a Done of its own. Buttons: \(buttons)")
+        XCTAssertTrue(bar.buttons["Share"].firstMatch.exists, "the packet's bar has no Share. Buttons: \(buttons)")
+        keepScreenshot(named: "The packet")
+
+        let field = try require(topicField, "the packet has no field for its topic")
+        field.tap()
+        field.typeText(topic)
+        let back = bar.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.exists, "the packet has no Back. Buttons: \(buttons)")
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Archives Visit"].waitForExistence(timeout: Self.patience), "Back didn't go to the visit")
+        XCTAssertTrue(text(containing: "Lot 63 D 351").waitForExistence(timeout: Self.patience), "the visit isn't as it was. Texts: \(texts())")
+
+        _ = try openThePacket()
+        XCTAssertEqual(try require(topicField, "the packet opened again has no field for its topic").value as? String, topic,
+                       "the topic typed before Back was lost")
+    }
+
+    /// Opens the plan's packet: from its own button on an iPad, and from the plan's menu on an iPhone. Returns the packet's bar, once
+    /// the packet has been made.
+    private func openThePacket() throws -> XCUIElement {
+        let button = app.navigationBars["Archives Visit"].buttons["Export packet"].firstMatch
+        if button.waitForExistence(timeout: 3) {
+            button.tap()
+        } else {
+            try theMenu().tap()
+            tapMenuItem("Export packet")
+        }
+        let bar = app.navigationBars["Packet"]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience),
+                      "the packet didn't open as a page of its own name. Bars: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))")
+        XCTAssertTrue(bar.buttons["Share"].firstMatch.waitForExistence(timeout: Self.patience), "the packet wasn't made. Texts: \(texts())")
+        return bar
+    }
+
+    /// The packet's one field, which the system gives as a text view where it can grow and as a field where it can't.
+    private var topicField: XCUIElement {
+        let view = app.textViews.firstMatch
+        return view.exists ? view : app.textFields.firstMatch
     }
 
     // MARK: - Steps
@@ -428,5 +487,295 @@ final class ArchivesVisitPlanTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+// MARK: - EditingWhileIndexingTests (row L200)
+
+/// A list in *Edit* while the app is indexing: a row's round minus opens its **Delete**, and that stays until it's touched.
+///
+/// Row L182 found it in a visit's *Priority Tiers*, on an iPhone 17 with the whole library to index: the rows slid aside and
+/// back, and **Delete** was gone before it could be tapped, five times of five, in 1.1.1 as well. The Research tab, which
+/// presents the visits, read the indexing's progress in its own body, so each step drew it, and every sheet over it, again; and a
+/// sheet drawn again starts its *Edit* anew where that is the system's own. The note editor's lists of tags and projects are
+/// sheets like it.
+///
+/// ## The last row
+/// The same tests found that deleting the last row of a collection's outline closed the app, with no indexing: as the swipe
+/// closed, the row was asked for it once more, and read its entry by a place that the outline no longer had. So here the only
+/// document of a collection is deleted by *Edit* and by a swipe, and then the last row of each kind, and the first.
+///
+/// ## The fixture
+/// No library is needed. With `FRUS_UI_TEST_BUSY_INDEX` the app reports a volume finished every second, from the moment the test
+/// signals and for as long as it runs (`UITestBrowseSeams.keepIndexingOnSignal(in:)`). The lists are the seeded visit's, the
+/// seeded note's and the seeded collections' (`UITestProjectSeeder.lastRowsValue`).
+///
+/// ## Devices
+/// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 600 s a test. Nothing skips.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@MainActor
+final class EditingWhileIndexingTests: XCTestCase {
+
+    /// XCTest's first check of a slow query waits a second; see `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+    /// How long **Delete** has to stay: four volumes finish meanwhile.
+    private static let fourVolumes: TimeInterval = 4
+    /// `UITestBrowseSeams.Signal.startIndexing`, repeated because a UI-test target can't import the app.
+    private static let startIndexing = "bottsywattsy.FRUS-Explorer.uitest.start-indexing"
+
+    private var app: XCUIApplication!
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    // MARK: - While the app is indexing
+
+    /// A visit's tier, whose **Delete** only asks.
+    func testATiersDeleteStaysOpen() throws {
+        launch(["FRUS_UI_TEST_SEED_VISIT": "1"], startingOn: .research)
+        XCTAssertTrue(navigator.select(.research).tapped, "no Research tab")
+        let visits = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Archives Visits")).firstMatch
+        XCTAssertTrue(visits.waitForExistence(timeout: Self.patience), "Research shows no Archives Visits. Texts: \(texts())")
+        visits.tap()
+        // `UITestVisitSeeder`'s names.
+        let plan = element(beginning: "UI Test Archives Visit")
+        XCTAssertTrue(plan.waitForExistence(timeout: Self.patience), "the seeded plan is not listed")
+        plan.tap()
+        let bar = app.navigationBars["Archives Visit"]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "the plan did not open")
+        // The plan's menu: **Menu** on an iPhone, and **More** on an iPad.
+        let menu = bar.buttons.matching(NSPredicate(format: "label IN {'Menu', 'More'}")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.patience), "the plan's bar has no menu")
+        menu.tap()
+        let tiers = app.buttons["Priority Tiers…"].firstMatch
+        XCTAssertTrue(tiers.waitForExistence(timeout: Self.patience), "the menu has no Priority Tiers…")
+        tiers.tap()
+        let sheet = app.navigationBars["Priority Tiers"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: Self.patience), "Priority Tiers… opened nothing")
+
+        let delete = try openTheFirstDelete(in: sheet, named: "A tier")
+        try requireItStays(delete, named: "A tier")
+        delete.tap()
+        XCTAssertTrue(app.staticTexts["Delete “Read first”?"].firstMatch.waitForExistence(timeout: Self.patience),
+                      "the tier's Delete asked nothing. Texts: \(texts())")
+    }
+
+    /// A collection's document at its defaults, which **Delete** takes at once.
+    func testACollectionRowsDeleteStaysOpen() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections)
+        openCollection(Self.onlyDocument)
+        let document = element(beginning: Self.documents[0])
+        XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
+        let delete = try openTheFirstDelete(in: app, named: "A document")
+        try requireItStays(delete, named: "A document")
+        // The banner names a volume of the seam's own. Without it the test would pass over an app at rest.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "uitest-indexing")).firstMatch.exists,
+                      "the app isn't indexing. Texts: \(texts())")
+        delete.tap()
+        requireItHasGone(document, "the document")
+    }
+
+    /// The note editor's list of projects, where **Edit** gives each row a handle to drag it by. A list that starts its *Edit* anew
+    /// at each step of the indexing is never at rest, and a touch waits a minute for it before and after.
+    func testTheNotePickersListComesToRest() throws {
+        launch(["FRUS_UI_TEST_SEED_NOTE": "1", "FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .research)
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        let cell = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'All Notes'")).firstMatch
+        let notes = cell.exists ? cell : app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All Notes'")).firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: Self.patience), "Research has no All Notes. Texts: \(texts())")
+        notes.tap()
+        // `UITestResearchSeeder.noteBody`.
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'UI Test Research Note'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: Self.patience), "All Notes doesn't list the seeded note. Texts: \(texts())")
+        note.tap()
+        let projects = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Projects. '")).firstMatch
+        for _ in 0..<6 where !(projects.exists && projects.isHittable) { app.swipeUp() }
+        XCTAssertTrue(projects.exists && projects.isHittable, "the note's editor has no Projects. Texts: \(texts())")
+        projects.tap()
+        let edit = app.toolbars.buttons["Edit"].firstMatch, done = app.toolbars.buttons["Done"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 8), "the list of projects has no Edit. Tree:\n\(app.debugDescription)")
+        // It has to stay, too.
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(edit.exists, "the list of projects closed by itself")
+        edit.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: Self.patience))
+
+        try signalIndexing()
+        let began = Date()
+        done.tap()
+        let took = Date().timeIntervalSince(began)
+        print("[L200] Done took \(String(format: "%.1f", took)) s in the list of projects, with the app indexing")
+        XCTAssertLessThan(took, 45, "the list was never at rest in Edit while the app was indexing")
+    }
+
+    // MARK: - The end of a collection's outline
+
+    /// A collection's only document, by *Edit*.
+    func testACollectionsOnlyDocumentIsDeletedInEdit() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections, indexes: false)
+        openCollection(Self.onlyDocument)
+        let document = element(beginning: Self.documents[0])
+        XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
+        try openTheFirstDelete(in: app, named: "A document").tap()
+        requireItHasGone(document, "the document")
+    }
+
+    /// And by a swipe, which is the shortest way there.
+    func testACollectionsOnlyDocumentIsDeletedByASwipe() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections, indexes: false)
+        openCollection(Self.onlyDocument)
+        try deleteBySwipe(element(beginning: Self.documents[0]), "the document")
+    }
+
+    /// The last row of each kind: a third document, a heading, a note block that's empty, and one with text, which asks first. The
+    /// two documents before it stay. Then the first of those two.
+    func testTheLastRowOfEachKindIsDeleted() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "rows"], startingOn: .collections, indexes: false)
+        // `UITestProjectSeeder.seedLastRows(context:)`.
+        for (collection, asks) in [("UI Test Ends in a Document", false), ("UI Test Ends in a Heading", false),
+                                   ("UI Test Ends in an Empty Note", false), ("UI Test Ends in a Note", true)] {
+            openCollection(collection)
+            let first = element(beginning: Self.documents[0]), second = element(beginning: Self.documents[1])
+            XCTAssertTrue(second.waitForExistence(timeout: Self.patience), "\(collection) lists no second document. Texts: \(texts())")
+            let last = try XCTUnwrap(rowUnder(second), "\(collection) has no row under its second document. Texts: \(texts())")
+            swipe(over: last)
+            let delete = app.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: Self.patience), "\(collection): a swipe opened no Delete")
+            delete.tap()
+            if asks {
+                let answer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete '")).firstMatch
+                XCTAssertTrue(answer.waitForExistence(timeout: Self.patience), "\(collection): Delete asked nothing. Texts: \(texts())")
+                answer.tap()
+            }
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertEqual(app.state, .runningForeground, "\(collection): the app closed as its last row went")
+            let left = rowUnder(second).map { abs($0.height - last.height) < 1 && abs($0.minY - last.minY) < 1 } ?? false
+            XCTAssertFalse(left, "\(collection): Delete left the last row in place")
+            XCTAssertTrue(first.exists && second.exists, "\(collection): a document before the last row went with it. Texts: \(texts())")
+
+            try deleteBySwipe(first, "\(collection)'s first document")
+            XCTAssertTrue(second.exists, "\(collection): the second document went with the first. Texts: \(texts())")
+            guard UIDevice.current.userInterfaceIdiom == .phone else { continue }
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+    }
+
+    // MARK: - Steps
+
+    /// `UITestProjectSeeder.collectionName`.
+    private static let onlyDocument = "UI Test Unattached Collection"
+    /// What a collection's rows read for the fixture volume's first two documents, d1 and d2. Without the volume they read the ids.
+    private static let documents = ["Document UI Test Document One", "Document UI Test Document Two"]
+
+    private func openCollection(_ name: String) {
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
+        let collection = app.collectionViews.staticTexts[name].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "\(name) is not listed. Texts: \(texts())")
+        collection.tap()
+    }
+
+    private func launch(_ environment: [String: String], startingOn tab: TabDestination, indexes: Bool = true) {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // In every launch, since the volume stays on the simulator from one test to the next.
+        if tab == .collections { app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06" }
+        if indexes { app.launchEnvironment["FRUS_UI_TEST_BUSY_INDEX"] = "1" }
+        for (key, value) in environment { app.launchEnvironment[key] = value }
+        app.launchArguments = UITestLaunch.arguments(startingOn: tab)
+        app.launch()
+    }
+
+    /// Has the app begin to index, and gives it a volume's time.
+    private func signalIndexing() throws {
+        XCTAssertEqual(notify_post(Self.startIndexing), UInt32(NOTIFY_STATUS_OK), "the system refused the signal, so the app isn't indexing")
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// Presses **Edit**, then the first row's round minus.
+    ///
+    /// - Parameters:
+    ///   - place: Where **Edit** is.
+    ///   - row: What the row is, for a failure.
+    /// - Returns: The **Delete** that the minus opened.
+    private func openTheFirstDelete(in place: XCUIElement, named row: String) throws -> XCUIElement {
+        let edit = place.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: Self.patience), "there is no Edit. Texts: \(texts())")
+        edit.tap()
+        // The round minus beside a row: an image, or a button that VoiceOver reads as "Remove" and the row's name.
+        let image = app.collectionViews.images["remove"].firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove'")).firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 10) || button.exists, "Edit shows no way to delete a row. Tree:\n\(app.debugDescription)")
+        (image.exists ? image : button).tap()
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "\(row)'s round minus opened no Delete")
+        return delete
+    }
+
+    /// Requires an open **Delete** to stay while the app indexes four volumes.
+    private func requireItStays(_ delete: XCUIElement, named row: String) throws {
+        let began = Date()
+        try signalIndexing()
+        while Date().timeIntervalSince(began) < Self.fourVolumes + 1 {
+            XCTAssertTrue(delete.exists, """
+                \(row)'s Delete was gone \(String(format: "%.1f", Date().timeIntervalSince(began))) s after the app began to index
+                """)
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "\(row)'s Delete after four volumes"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func requireItHasGone(_ row: XCUIElement, _ what: String) {
+        XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "\(what)'s Delete did nothing")
+        XCTAssertEqual(app.state, .runningForeground, "the app closed as \(what)'s row went")
+    }
+
+    private func deleteBySwipe(_ row: XCUIElement, _ what: String) throws {
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "\(what) isn't listed. Texts: \(texts())")
+        swipe(over: row.frame)
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: Self.patience), "a swipe over \(what) opened no Delete. Tree:\n\(app.debugDescription)")
+        delete.tap()
+        requireItHasGone(row, what)
+    }
+
+    /// A finger from the right of a row to its middle, which opens the row's **Delete** and goes no further.
+    private func swipe(over frame: CGRect) {
+        let list = app.collectionViews.allElementsBoundByIndex.map(\.frame).filter { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }
+            .min { $0.width < $1.width } ?? app.frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.maxX - 40, dy: frame.midY))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: 500, thenHoldForDuration: 0.2)
+    }
+
+    /// The frame of the list's row right under an element's own.
+    private func rowUnder(_ element: XCUIElement) -> CGRect? {
+        let frames = app.cells.allElementsBoundByIndex.map(\.frame), middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        guard let own = frames.filter({ $0.contains(middle) }).min(by: { $0.height < $1.height }) else { return nil }
+        return frames.filter { abs($0.minX - own.minX) < 2 && $0.minY >= own.maxY - 2 && $0.minY < own.maxY + 12 && $0.height > 10 }
+            .min { $0.minY < $1.minY }
+    }
+
+    /// The text that begins with `name`, or whatever else reads it: a row can be read as one button.
+    private func element(beginning name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    private func texts() -> String {
+        app.staticTexts.allElementsBoundByIndex.prefix(40).map { "\"\($0.label)\"" }.joined(separator: ", ")
     }
 }

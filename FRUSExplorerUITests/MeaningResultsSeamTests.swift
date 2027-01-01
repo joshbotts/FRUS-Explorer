@@ -1128,7 +1128,8 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// Once the near question has listed the fixture's three, with the keyboard put away (the tab shell's banner gives way
 /// to a keyboard, #1070): the control and the bar's five controls inside the window and under the search field's foot,
 /// the bar under the control and above the banner; the strip starting under the bar and above the banner, with every
-/// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. At L the list
+/// sentence of its caption in what VoiceOver reads; and the first result under the strip, where it can be read at rest or, since
+/// row L200, after a scroll where the strip scrolls with it (``SearchResultRoom``). At L the list
 /// says above that result what the percentages mean, and from XXXL up, where that would leave no result on the screen, the
 /// strip's sheet says it and VoiceOver reads it from the strip (row L172). From XXXL up
 /// the strip is one row, its ⓘ inside it and the window and 44 points each way, no less, as a target, and no more,
@@ -1157,6 +1158,7 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 ///   1.2 — L152: launches as a reader with iCloud off, and requires their banner
 ///   1.3 — row L172 (the owner's answer 744): what the percentages mean, above the first result at L and in the strip's sheet
 ///         from XXXL up
+///   1.4 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`)
 @MainActor
 final class MeaningStripFitTests: XCTestCase {
 
@@ -1344,14 +1346,14 @@ final class MeaningStripFitTests: XCTestCase {
             XCTAssertLessThanOrEqual(max(more.width, more.height), 44 + 0.5,
                                      "The ⓘ grew past 44 points at \(size): the row is not drawn at XXXL at most")
             XCTAssertLessThanOrEqual(strip.height, more.height + 0.5,
-                                     "The row is taller than its ⓘ at \(size): its words take more than one line")
+                                     "The row is taller than its ⓘ at \(size): its words take more than one line, or its glyph is past XXXL")
         } else {
             XCTAssertNil(reading.wholeCaptionButton, "The strip offers its ⓘ at \(size), below XXXL")
         }
-        // A result starts between the strip and the banner.
-        let rowTop = try XCTUnwrap(reading.firstRowTop, "no result row is in the tree at \(size)")
+        // The first result is under the strip. Where the strip scrolls with the results, it can be too far down to be in the tree
+        // yet, and whether it can be read is asked at the end.
+        let rowTop = reading.firstRowTop ?? .infinity
         XCTAssertGreaterThanOrEqual(rowTop, strip.maxY - 0.5, "the first result is drawn over the strip at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size)")
         // What the percentages mean: above that result at L, and in the strip's sheet, whose words VoiceOver reads from the
         // strip, where the strip is a row.
         if let category, Self.drawsRow(category) {
@@ -1372,6 +1374,7 @@ final class MeaningStripFitTests: XCTestCase {
                 the content-size category did not take effect, so this run says nothing
                 """)
         }
+        SearchResultRoom.require(screen.fixtureRows, in: app, under: field.maxY, above: bannerTop, at: "\(size), by meaning")
     }
 
     /// Submits the near question until the strip says what only the run that listed the fixture's three says. The

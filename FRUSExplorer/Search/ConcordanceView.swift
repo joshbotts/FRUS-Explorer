@@ -77,6 +77,8 @@ struct ConcordancePage: Equatable {
 ///          and a document with no line say what's left of the reason: the words are in the reader's own notes or summaries
 ///          alone, or the search has none
 ///   1.5 — 2026-12-29 (row L198): it says when the index couldn't be read for its lines, and counts nothing there
+///   1.6 — 2026-12-31 (row L200): its lines say when they come up, to be put back where the reader had them when a phone is
+///          turned (`ComesUpInReading`)
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
@@ -157,6 +159,7 @@ struct ConcordanceView: View {
                     .contentShape(Rectangle())
             }.measuresLastRows()
             .listStyle(.plain)
+            .modifier(ComesUpInReading())
         }
         #endif
     }
@@ -201,6 +204,7 @@ struct ConcordanceView: View {
             .frame(maxWidth: sideways ? nil : .infinity, alignment: .leading)
             .padding(.horizontal)
         }
+        .modifier(ComesUpInReading())
     }
 
     private var header: some View {

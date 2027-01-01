@@ -260,12 +260,14 @@ struct SearchResultsColumnWiringTests {
         let code = Self.squeezedCode(source)
         #expect(code.contains(Self.squeezed("""
             NavigationStack(path: $vm.navigationPath) {
-                TopAnchoredOverflow { resultsSection }
-                    .background {
+                TopAnchoredOverflow {
+                    if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }
+                }
+                .background {
             """)), "the results must be the layout's content, with the modifiers on the layout")
         // Every inset is attached after the layout closes, so the bars are outside it.
         let body = try Self.declaration("var body: some View {", in: source)
-        let layout = try #require(body.range(of: "TopAnchoredOverflow { resultsSection }"))
+        let layout = try #require(body.range(of: "if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }"))
         #expect(!body[..<layout.lowerBound].contains(".safeAreaInset(edge:"),
                 "an inset is attached before the layout")
         let insets = body[layout.upperBound...].components(separatedBy: ".safeAreaInset(edge:").count - 1
@@ -300,15 +302,17 @@ struct SearchResultsColumnWiringTests {
         #expect(column.contains(Self.squeezed("""
             let rows = resultsFixedRows
             return VStack {
-                ViewThatFits(in: .vertical) {
-                    rows
-                    ScrollView { rows }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .id(vm.bulkOutcomeSerial)
+                if !rowsScroll {
+                    ViewThatFits(in: .vertical) {
+                        rows
+                        ScrollView { rows }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .id(vm.bulkOutcomeSerial)
+                    }
                 }
                 resultsReading
             }
-            """)), "the rows built once; the plain rows first, then the same rows in a scroll view, above the reading")
+            """)), "the rows built once; the plain rows first, then the same rows in a scroll view, above the reading; and none where they scroll with the list")
         let rows = Self.squeezedCode(try Self.declaration("private var resultsFixedRows: some View {", in: source))
         #expect(rows.contains(Self.squeezed("""
                 resultCountHeader
@@ -318,5 +322,249 @@ struct SearchResultsColumnWiringTests {
         let reading = try Self.declaration("private var resultsReading: some View {", in: source)
         #expect(reading.contains("resultsList"), "the list is the reading under the fixed rows")
         #expect(!reading.contains("resultCountHeader") && !reading.contains("checklistHiddenBanner"))
+    }
+}
+
+// MARK: - SearchRowsRoomTests
+
+/// When the rows over Search's results scroll with them, by the heights the page measures (row L200, #2365).
+///
+/// The heights are an iPhone SE's, on its side and upright, and an iPhone 17's. The page itself is `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("Where the rows over Search's results stand (#2365)")
+struct SearchRowsRoomTests {
+
+    /// The height a result needs at the standard text size.
+    private static let result: CGFloat = 100
+
+    /// A page of `page` points with `rows` over the results and a count of 30.
+    private static func room(page: CGFloat, rows: CGFloat, header: CGFloat = 30) -> SearchRowsRoom {
+        var room = SearchRowsRoom()
+        room.page = page
+        room.asking = rows
+        room.header = header
+        room.settle(least: result)
+        return room
+    }
+
+    @Test("Rows that leave a result its height stay, and rows that don't scroll")
+    func aResultsRoomDecides() {
+        #expect(!Self.room(page: 440, rows: 150).scrolls, "a phone held upright")
+        #expect(!Self.room(page: 280, rows: 150).scrolls, "a result's height exactly")
+        #expect(Self.room(page: 279, rows: 150).scrolls, "a point less")
+        #expect(Self.room(page: 160, rows: 150).scrolls, "a phone on its side")
+        #expect(!Self.room(page: 279, rows: 150, header: 0).scrolls, "no count, no result: a message takes what's left")
+    }
+
+    @Test("What the search is about counts with how it is asked")
+    func theLinesUnderTheRowsCount() {
+        var room = Self.room(page: 320, rows: 150)
+        #expect(!room.scrolls)
+        room.scope = 41
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "one line more, and a result has no room")
+        #expect(room.left == 99)
+    }
+
+    @Test("A height at the edge doesn't move the rows back and forth")
+    func theEdgeHolds() {
+        var room = Self.room(page: 279, rows: 150)
+        #expect(room.scrolls)
+        room.page = 280
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "a result's height again, which alone doesn't bring them back")
+        room.page = 279 + SearchRowsRoom.slack
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+        room.page = 280 + SearchRowsRoom.slack
+        room.settle(least: Self.result)
+        #expect(!room.scrolls, "and the slack over it does")
+        room.page = 280
+        room.settle(least: Self.result)
+        #expect(!room.scrolls)
+    }
+
+    @Test("The rows stay as they are while the field has the keyboard, and nothing is decided before the page is measured")
+    func theKeyboardHoldsTheRows() {
+        var room = Self.room(page: 279, rows: 150)
+        room.isHeld = true
+        room.page = 420
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "the banner has given way to the keyboard, so the page is taller")
+        room.isHeld = false
+        room.page = 279
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+
+        var unmeasured = SearchRowsRoom()
+        unmeasured.asking = 150
+        unmeasured.settle(least: Self.result)
+        #expect(!unmeasured.scrolls)
+    }
+
+    @Test("The selection's bar, which stays, takes its height from the results only where the rows scroll")
+    func theSelectionsBarCounts() {
+        var room = Self.room(page: 300, rows: 150)
+        room.pinned = 50
+        #expect(room.left == 120, "among the rows that stay it's counted with them")
+        room.page = 270
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+        #expect(room.left == 40)
+    }
+}
+
+// MARK: - ResultsPlaceTests
+
+/// Which result Search's list comes back to when it's laid out anew (row L200). The turn itself is `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("The result a turned list comes back to")
+@MainActor
+struct ResultsPlaceTests {
+
+    private static let page = (1...25).map { "d\($0)" }
+
+    /// The results `from` to `to`, 100 points each, the first of them at `y`, in a list that begins at 200 and is at rest.
+    private static func place(from: Int, to: Int, at y: CGFloat) -> ResultsPlace {
+        let place = ResultsPlace()
+        place.top = 200
+        for (step, number) in (from...to).enumerated() {
+            place.record("d\(number)", at: CGRect(x: 0, y: y + CGFloat(step) * 100, width: 375, height: 100))
+        }
+        place.note(among: page)
+        return place
+    }
+
+    @Test("The first result with two lines or half of itself under the list's top is the one")
+    func theFirstThatCanBeRead() {
+        #expect(Self.place(from: 9, to: 13, at: 100).anchor(among: Self.page) == "d10", "the ninth is over the top, and the tenth at it")
+        #expect(Self.place(from: 9, to: 13, at: 145).anchor(among: Self.page) == "d9", "45 points of the ninth are left")
+        #expect(Self.place(from: 9, to: 13, at: 140).anchor(among: Self.page) == "d10", "40 aren't enough")
+    }
+
+    @Test("A list at its own top stays as it is, with the rows over the results or without")
+    func theTopStaysTheTop() {
+        for y in [200, 365] as [CGFloat] {
+            #expect(Self.place(from: 1, to: 4, at: y).anchor(among: Self.page) == nil)
+        }
+        #expect(Self.place(from: 1, to: 4, at: 190).anchor(among: Self.page) == "d1", "ten points on, it's the first result that is held")
+        #expect(ResultsPlace().anchor(among: Self.page) == nil, "a list that has just come up")
+    }
+
+    @Test("Where the result has gone from the list the next one is brought back, and none from another list")
+    func theResultHasGone() {
+        let place = Self.place(from: 9, to: 13, at: 200)
+        #expect(place.anchor(among: Self.page) == "d9")
+        #expect(place.anchor(among: Self.page.filter { $0 != "d9" && $0 != "d10" }) == "d11", "Checklist Mode hides what has been read")
+        #expect(place.anchor(among: ["e1", "e2"]) == nil)
+        #expect(place.anchor(among: []) == nil)
+    }
+
+    @Test("A result that has left the screen isn't the one at the top")
+    func offTheScreen() {
+        let place = Self.place(from: 9, to: 13, at: 200)
+        place.record("d9", at: nil)
+        place.note(among: Self.page)
+        #expect(place.anchor(among: Self.page) == "d10")
+        // With nothing on the screen, as behind a document, what was noted stands.
+        for number in 9...13 { place.record("d\(number)", at: nil) }
+        place.note(among: Self.page)
+        #expect(place.anchor(among: Self.page) == "d10")
+    }
+}
+
+// MARK: - ReadingPlaceTests
+
+/// How far the reading made in another's place is to go, and that it goes there once its list is up (row L200). The turn itself is
+/// `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("Where a reading made anew is put")
+@MainActor
+struct ReadingPlaceTests {
+
+    @Test("The same reading of the same search goes as far as the last one had, down and sideways")
+    func theSameReading() {
+        let place = ReadingPlace()
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == nil, "nothing has been read yet")
+        place.record(CGPoint(x: 212, y: 640), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == CGPoint(x: 212, y: 640))
+        place.record(CGPoint(x: 212, y: 0), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: ["concordance", "3", "0", "leftContext"]) == CGPoint(x: 212, y: 0), "at its top, but to the side")
+    }
+
+    @Test("Another reading, search, page or order begins at its own top, and so does one that had not been scrolled",
+          arguments: [["collocates", "3", "0", "leftContext"], ["concordance", "4", "0", "leftContext"],
+                      ["concordance", "3", "1", "leftContext"], ["concordance", "3", "0", "document"]])
+    func anotherReading(shown: [String]) {
+        let place = ReadingPlace()
+        place.record(CGPoint(x: 0, y: 640), of: ["concordance", "3", "0", "leftContext"])
+        #expect(place.wayBack(to: shown) == nil)
+        place.record(.zero, of: shown)
+        #expect(place.wayBack(to: shown) == nil)
+    }
+
+    /// A reading as the three are: a line of its own over a list, which comes up once what it shows has been read.
+    private struct Reading: View {
+        let place: ReadingPlace
+        let shown: AnyHashable
+        /// How long the read takes.
+        let wait: Duration
+        @State private var isRead = false
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Color.blue.frame(height: 40)
+                if isRead {
+                    List(0..<200, id: \.self) { Text(verbatim: "Line \($0)") }
+                        .listStyle(.plain)
+                        .modifier(ComesUpInReading())
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .modifier(KeepsReadingPlace(place: place, shown: shown))
+            .task {
+                try? await Task.sleep(for: wait)
+                isRead = true
+            }
+        }
+    }
+
+    /// The Timeline reads its dates first, and Collocates the words around every match, so a list can come up seconds after the
+    /// reading does. On this row's first code the reading was looked for in its first half second alone, and the second case failed.
+    @Test("A reading is put back however long its list takes to come up, and noted again from there", arguments: [0, 1_500])
+    func aLateListIsPutBack(wait: Int) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to lay out in")
+        let place = ReadingPlace(), shown: AnyHashable = ["timeline", "3", "list"]
+        place.record(CGPoint(x: 0, y: 1_200), of: shown)
+        let controller = UIHostingController(rootView: Reading(place: place, shown: shown, wait: .milliseconds(wait)))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func list(in view: UIView) -> UIScrollView? {
+            view as? UIScrollView ?? view.subviews.lazy.compactMap { list(in: $0) }.first
+        }
+        func gone() -> CGFloat? { list(in: controller.view).map { $0.contentOffset.y + $0.adjustedContentInset.top } }
+        // Within a row of where it was: the list learns its rows' heights as it draws them.
+        for _ in 0..<300 where abs((gone() ?? 0) - 1_200) > 44 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(abs((gone() ?? 0) - 1_200) <= 44, "the list is \(gone() ?? -1) points down, not 1,200")
+
+        // Past the last look, what the reader moves is what the next one goes back to.
+        try await Task.sleep(for: .milliseconds(800))
+        let reading = try #require(list(in: controller.view), "the list has gone")
+        reading.contentOffset = CGPoint(x: 0, y: 300 - reading.adjustedContentInset.top)
+        #expect(place.wayBack(to: shown) == CGPoint(x: 0, y: 300))
     }
 }

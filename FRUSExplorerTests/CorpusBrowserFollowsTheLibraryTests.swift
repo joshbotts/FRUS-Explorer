@@ -2081,7 +2081,7 @@ struct RemovalQuestionTests {
         let sheet = try Self.source("DocumentView/DocumentChangeReviewSheet.swift")
         #expect(sheet.contains("""
             RemoveHighlightButton { searches[highlight.id] = nil HighlightReview.delete(highlight, in: modelContext) \
-            appState.revisionReviewToken += 1 }
+            HighlightAnnouncement.removed.post(HighlightColorNames()) appState.revisionReviewToken += 1 }
             """), "a highlight's row no longer has a button that asks")
         #expect(sheet.contains("""
             { isAsking = true } .buttonStyle(.bordered) .controlSize(.small) \
@@ -2657,7 +2657,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
     func theMacsAlertForAnUnlistedVolume() throws {
         let page = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
         let start = try #require(page.range(of: "presenting: crossRefDownloadVolumeId ) { volumeId in"))
-        let end = try #require(page.range(of: ".alert(", range: start.upperBound..<page.endIndex))
+        // It's the last thing in its view, since a highlight's question became a card of its own (L207).
+        let end = try #require(page.range(of: "// MARK: - WebKit document view", range: start.upperBound..<page.endIndex))
         let alert = page[start.upperBound..<end.lowerBound]
         #expect(alert.contains("""
             if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) { \
