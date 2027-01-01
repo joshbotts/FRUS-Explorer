@@ -21,6 +21,10 @@ import Testing
 #else
 @testable import FRUSExplorer
 #endif
+// The package builds FTS5Store as a module of its own; Xcode compiles it into the app.
+#if canImport(FTS5Store)
+import FTS5Store
+#endif
 
 // MARK: - WorkingCorpusSetSaveTests
 
@@ -228,8 +232,19 @@ struct WorkingCorpusSetSaveTests {
             #expect(narrowed.documentKeys == ["\(ScopeFixture.second)/d1"] && narrowed.narrowing == ["year 1948"])
             let inside = try await found(SearchParameters(keywords: "embargo", documentIds: ["\(ScopeFixture.first)/d1", "\(ScopeFixture.first)/d3"]))
             #expect(inside.documentKeys == ["\(ScopeFixture.first)/d1"] && inside.narrowing == ["within a set of 2 documents"])
-            let filters = try await found(SearchParameters(yearKeys: ["1948", "1949"]))
-            #expect(filters.words == nil && filters.total == 3 && filters.narrowing == ["years 1948, 1949"])
+            // A person alone is a search, and has no words. Years alone aren't one, here as in Search.
+            try ScopeFixture.write("frus1950v03", [
+                ScopeFixture.document("d1", "1950-01-12", "<persName corresp=\"#p_AD1\">Acheson</persName> spoke."),
+                ScopeFixture.document("d2", "1951-01-12", "<persName corresp=\"#p_AD1\">Acheson</persName> replied."),
+                ScopeFixture.document("d3", "1950-02-01", "Nobody spoke."),
+            ], to: dir)
+            try await search.pipeline.indexVolume("frus1950v03")
+            let person = SearchParameters(personRef: "p_AD1")
+            let people = try await found(person), rows = try await keys(person)
+            #expect(people.words == nil && people.total == 2 && Set(people.documentKeys) == Set(rows) && rows.count == 2)
+            let then = try await found(SearchParameters(yearKeys: ["1950"], personRef: "p_AD1"))
+            #expect(then.words == nil && then.documentKeys == ["frus1950v03/d1"] && then.narrowing.contains("year 1950"))
+            await #expect(throws: FTS5Error.self) { try await found(SearchParameters(yearKeys: ["1948", "1949"])) }
             let none = try await found(SearchParameters(keywords: "zircaloy"))
             #expect(none.documentKeys.isEmpty && none.total == 0)
         }

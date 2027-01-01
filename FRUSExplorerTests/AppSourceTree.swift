@@ -42,6 +42,8 @@ import Testing
 ///   1.4 — R6a (F5): `walksTheAppFolderAlone` drops `CodingStandardsAuditTests.swift`, whose zoomed-canvas audit
 ///          (and F10's swipe audit) read both trees through this type, so the file names it; its licence scan
 ///          still reads every directory a target names, which this list's reader cannot tell apart
+///   1.5 — 2026-12-31 (row L210): `walksTheAppFolderAlone` names `UnreadIndexTests.swift`, whose scan for statements stepped by
+///          themselves reads ``compiledDirectories`` by a list of its own
 enum AppSourceTree {
 
     /// The directories, relative to the repository root.
@@ -164,6 +166,7 @@ struct AppSourceTreeTests {
     static let walksTheAppFolderAlone: [String: String] = [
         "FRUSCoreKit/AnalyticsValueUnitTests.swift": "reads the kit's Analytics folder beside the app's, by two paths of its own",
         "FRUSCoreKit/SourceProvenanceDataTests.swift": "Swift Charts marks and their colour scale",
+        "FRUSCoreKit/UnreadIndexTests.swift": "reads every folder the app's Swift is built from, the kit's among them, by a list of its own: the package compiles it too, without this type",
         "BackgroundTaskAppStateTests.swift": "the app's calls that start an index pass, held to AppState's count, which kit code cannot name; the kit's own calls run inside the pipeline methods those calls reach",
         "BootStateHonestyTests.swift": "SwiftUI views that wait for AppState's search index, and what they draw where it would not open",
         "BrowseScopeTests.swift": "call sites of ScopeIndexView, a SwiftUI view",

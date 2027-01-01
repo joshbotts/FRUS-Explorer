@@ -31,7 +31,7 @@ import SwiftUI
 ///          many lines as they need
 ///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
 ///   1.6 — 2026-12-30 (row L210, the owner's answer 1069): an empty list whose documents couldn't be looked for says so, with
-///          *Retry*, where it read "No Related Documents"
+///          *Retry*, where it read "No Related Documents", or "No indexed documents share…" over those beyond the library
 ///   1.7 — 2026-12-30 (row L196): tells its window the weights and the scope as they're settled (`onTuned`)
 struct RelatedDocumentsContent: View {
 
@@ -141,8 +141,10 @@ struct RelatedDocumentsContent: View {
                         // The rows can be empty while the off-index section is not: an anchor with
                         // no neighbour in this library is precisely the reader S-3 exists for, so
                         // the verdict is stated here rather than swallowed by the section below.
-                        if rows.isEmpty {
-                            Text(couldNotLook ? FailureWords.relatedDocumentsNotLookedFor : emptyDetail)
+                        if rows.isEmpty, couldNotLook {
+                            UnreadListRow(sentence: FailureWords.relatedDocumentsNotLookedFor) { weightReloadToken += 1 }
+                        } else if rows.isEmpty {
+                            Text(emptyDetail)
                                 .font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

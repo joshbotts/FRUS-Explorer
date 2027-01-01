@@ -20,12 +20,15 @@ import AppKit
 ///
 /// Version history:
 ///   1.0 — D3 Phase 0: initial implementation
+///   1.1 — 2026-12-31 (row L195): `systemImage`, since a list of citations isn't always a table
 struct AnalyticsExportFile: Identifiable, Hashable {
     let id = UUID()
     /// The written file.
     let url: URL
     /// The file's display name.
     let filename: String
+    /// The symbol that the share sheet shows over the name.
+    var systemImage = "tablecells"
 }
 
 // MARK: - AnalyticsExportOutcome
@@ -130,9 +133,13 @@ enum AnalyticsExportDelivery {
     ///   - data: The file's contents.
     ///   - filename: The suggested name, extension included.
     ///   - contentType: The file's type, for the macOS save panel.
+    ///   - systemImage: The symbol of its kind, for the share sheet.
     /// - Returns: What happened, as `deliver(data:filename:contentType:)` says it.
-    static func deliverWritten(_ data: Data, filename: String, contentType: UTType) async -> AnalyticsExportOutcome {
-        await fromTheRunLoop { deliver(data: data, filename: filename, contentType: contentType) }
+    static func deliverWritten(_ data: Data, filename: String, contentType: UTType, systemImage: String) async -> AnalyticsExportOutcome {
+        let outcome = await fromTheRunLoop { deliver(data: data, filename: filename, contentType: contentType) }
+        guard case .share(var file) = outcome else { return outcome }
+        file.systemImage = systemImage
+        return .share(file)
     }
 
     /// Runs `work` from the main run loop, between two jobs of the main queue, so that a panel which nests the run loop leaves the
@@ -252,6 +259,7 @@ struct AnalyticsSectionExportControl: View {
 ///
 /// Version history:
 ///   1.0 — D3 Phase 0: initial implementation
+///   1.1 — 2026-12-31 (row L195): the symbol is the file's own
 struct AnalyticsExportShareSheet: View {
     /// The file to share.
     let item: AnalyticsExportFile
@@ -260,7 +268,7 @@ struct AnalyticsExportShareSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Image(systemName: "tablecells")
+                Image(systemName: item.systemImage)
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text(item.filename)

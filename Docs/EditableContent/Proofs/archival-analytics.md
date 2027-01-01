@@ -194,21 +194,13 @@ Central-file classes weighted by volumes, in the 1961–1968 era.
 
 ¶4 · caveat · `archival.plate.ranking.shows` · `archival.plate.ranking.grain`
 
-> FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+> Sources: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain), and the Department’s filing manuals, for what each number means.
 
-¶5 · caveat · `provenance.method.frusText.amongOthers`
-
-> FRUS Explorer also matched the volumes to the State Department’s decimal classification schedule. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
-
-¶6 · caveat · `provenance.method.joined %@` · `provenance.partner.stateSchedule`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
+¶5 · credit · `provenance.plate.source.filingManuals`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
-¶8 · data pointer · `analytics.export.figure.seeMethod`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -232,7 +224,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Scope: the 64 volumes whose middle year falls in 1961–1968. Their source notes name 928 classes, and this table has the 12 that the most volumes name.
 # Grain: the chart groups central files one level deep. A decimal file number, such as 763.72, counts as itself. A subject-numeric file counts under its category and number, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. A file with no number counts under its category alone, so POL US-USSR counts under POL. FRUS Explorer lists the files in each group, with their counts, under the chart. A volume that cites two files in one group counts once for that group.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer also matched the volumes to the State Department’s decimal classification schedule. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
+# FRUS Explorer also matched the volumes to the State Department’s filing manuals. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -254,7 +246,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 15 | `archival.export.caveat.scope.v3 %@ %@` · `archival.export.caveat.scope.notes.many %@` · `archival.export.caveat.scope.has.volumes %@` |
 | 16 | `archival.export.caveat.grain.v2` |
 | 17 | `provenance.method.frusText.amongOthers` |
-| 18 | `provenance.method.joined %@` · `provenance.partner.stateSchedule` |
+| 18 | `provenance.method.joined %@` · `provenance.partner.filingManuals` |
 | 20 | `analytics.export.attribution` |
 
 ## 4. Your library

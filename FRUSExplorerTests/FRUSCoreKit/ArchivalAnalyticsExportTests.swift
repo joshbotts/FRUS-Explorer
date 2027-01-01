@@ -33,6 +33,7 @@ import Testing
 ///   1.2 — 2026-12-06 (row L118, the owner's answers 237 and 260): the builders' new signatures, and the timeline's
 ///         corpus-wide claim read from its corpus line, which names the count and the day the authority was counted
 ///   1.3 — 2026-12-22 (row L171, the owner's answer 798): the hand-offs' coverage line, and what they leave out
+///   1.4 — 2026-12-31 (row L209, the owner's answer 1082): what central files' names come from, in a picture and in a table
 @Suite("Archival analytics — export provenance")
 struct ArchivalAnalyticsExportTests {
 
@@ -350,6 +351,45 @@ struct ArchivalAnalyticsExportTests {
             }
         }
         #expect(Set(said).count == 6)
+    }
+
+    // MARK: - What central files' names come from (the owner's answer 1082)
+
+    /// The picture shows what each number means since row L209, so it has a second source to name. The two together had no
+    /// line of their own, so it printed 75 words, as 1.1.1's does where it counts *Unprinted pointers*. And the saved table
+    /// named the decimal schedule alone, over names that from 1963 on come from the Subject-Numeric File's handbooks.
+    @Test("A picture of the central files gives its sources in one line, whatever it counts, and a saved table names the filing manuals")
+    func centralFilesNameTheFilingManuals() throws {
+        let line = "Sources: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public "
+            + "domain), and the Department’s filing manuals, for what each number means."
+        let matched = "FRUS Explorer also matched the volumes to the State Department’s filing manuals. The matching is FRUS "
+            + "Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess."
+        func ranking(_ weight: ArchivalWeight, named: Bool, lens: ArchivalUnitLens = .centralFileClasses) -> AnalyticsProvenance {
+            ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[2], lens: lens, weight: weight, hiddenUmbrella: nil,
+                                            unitsReached: 928, bandVolumeCount: 64, glossesWritten: named)
+        }
+        /// What the picture prints under its paragraphs.
+        func foot(_ statement: AnalyticsProvenance) throws -> [String] {
+            let paragraphs = try #require(statement.plate).paragraphs
+            #expect(statement.plateLines.dropFirst(2).prefix(paragraphs.count).map(\.text) == paragraphs)
+            return statement.plateLines.dropFirst(2 + paragraphs.count).map(\.text)
+        }
+        let method = AnalyticsProvenance.plateMethodPointer
+        // A decimal file in a footnote is matched to its manual before it is counted, so the pointers name the manuals with no
+        // meaning shown too.
+        for (weight, named) in [(ArchivalWeight.documents, true), (.volumes, true), (.unprintedPointers, true), (.unprintedPointers, false)] {
+            let statement = ranking(weight, named: named)
+            #expect(try foot(statement) == [line, method], "\(weight.title), \(named)")
+            #expect(statement.allCaveats.suffix(2) == [ProvenanceSource.frusTextAmongOthers, matched], "\(weight.title), \(named)")
+        }
+        // Without meanings, and for collections, the volumes are the only source.
+        let alone = try #require(ProvenanceStatement.plateSourceLine(for: [.frusText]))
+        for statement in [ranking(.documents, named: false), ranking(.volumes, named: false),
+                          ranking(.unprintedPointers, named: false, lens: .namedCollections)] {
+            #expect(try foot(statement) == [alone, method], "\(statement.figureTitle)")
+        }
+        // What VoiceOver says of a decimal file's source in Source Explorer is as it was: only a decimal file has it.
+        #expect(ProvenanceSource.stateDeptSchedule.partnerName == "the State Department’s decimal classification schedule")
     }
 
     // MARK: - Flows leads with the sentence it owes
