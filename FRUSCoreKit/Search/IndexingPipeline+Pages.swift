@@ -64,8 +64,8 @@ final class PagesReaders: @unchecked Sendable {
 /// one in `IndexingPipeline.swift`, and is `nonisolated` and `async`. From outside the actor Swift takes this one, and inside a
 /// function of the pipeline's that isn't `async` the other, which reads what the pipeline has just written and not committed. An
 /// `async` function of the pipeline's that calls one with no `await` doesn't compile. So no page has to know of this, and none
-/// written later can forget. A read that has no twin here waits in the actor's line: `PagesBesideWritesTests` lists the ones a
-/// page asks for all the same, and why.
+/// written later can forget. A read that has no twin here waits in the actor's line: `PagesBesideWritesAppTests` lists the ones
+/// that a page asks for all the same, and why.
 ///
 /// ## What it reads by
 /// A pipeline of its own (``openPagesReaders()``), and not the one the searches have (``openReader()``). A search counts its

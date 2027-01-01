@@ -17366,7 +17366,7 @@ enum SearchStatementStop {
 /// after. Whoever keeps answers has been told to forget them by then (`CorpusAnalyticsService.invalidateCache()`), and would keep
 /// this one. So the ends are counted as well (``endings(of:)``), and a page's question that sees one is asked again
 /// (`IndexingPipeline.beside(reading:_:)`). A search isn't. An exact word as common as *government* takes a minute, and a long
-/// pass ends with a volume every second or two.
+/// pass stores a volume every second or two.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L199): initial implementation
