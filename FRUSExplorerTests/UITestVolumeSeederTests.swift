@@ -725,7 +725,7 @@ struct BrowseSeamSignalTests {
         #expect(dated.contains("\"\(UITestBrowseSeams.searchOnSignalDatesKey)\""),
                 "the date filter's hand-off suite no longer arms \(UITestBrowseSeams.searchOnSignalDatesKey)")
         // And no other name the app would never hear.
-        let named = (suite + spoken + failing + notes + editing)
+        let named = (suite + spoken + failing + notes + editing + collections)
             .components(separatedBy: " = \"bottsywattsy.FRUS-Explorer.uitest.").count - 1
         #expect(named == UITestBrowseSeams.Signal.allCases.count)
 
