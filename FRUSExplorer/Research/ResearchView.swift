@@ -214,6 +214,10 @@ struct ResearchDocumentEntry: Identifiable {
 ///          corpus, and VoiceOver has the menu's items as the row's actions
 ///   1.16 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the highlight colors by the reader's names for them, with
 ///          *Rename* on each; and in a color's list a document's passages in that color come first
+///   1.17 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
+///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
+///   1.18 — 2026-12-31 (row L201, #2428): a document's row is a button, with its menu's other items as VoiceOver's actions. It
+///          was up to a dozen texts with a tap on them
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -343,9 +347,7 @@ struct ResearchView: View {
         // settles — NOT on `indexedVolumeIds`, which a re-index leaves unchanged (the id was already
         // in the set), so a change-set read keyed on it would never refresh after an update.
         .task { await loadUnreviewedRevisions() }
-        .onChange(of: appState.indexingBatch) { _, batch in
-            if batch == nil { Task { await loadUnreviewedRevisions() } }
-        }
+        .modifier(RunsWhenIndexingEnds { await loadUnreviewedRevisions() })
         // R-5 P3: a review write anywhere (the sheet, a document, the hub) re-reads the set.
         .onChange(of: appState.revisionReviewToken) { _, _ in
             Task { await loadUnreviewedRevisions() }
@@ -1008,10 +1010,18 @@ struct ResearchView: View {
             } else {
                 List {
                     ForEach(docs) { entry in
-                        documentRow(entry)
-                            .contentShape(Rectangle())
-                            .onTapGesture { openDocument(entry) }
-                            .contextMenu { contextMenuItems(for: entry) }
+                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is
+                        // (L201, #2428). It was up to a dozen texts with a tap on them. A Mac's Tab reaches no row's button (#2137).
+                        Button { openDocument(entry) } label: {
+                            documentRow(entry)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu { contextMenuItems(for: entry) }
+                        // VoiceOver offers no menu of a row's, so it has the items as the row's actions (#2006), but for the
+                        // one that the button is.
+                        .accessibilityActions { otherRowActions(for: entry) }
                     }
                 }.measuresLastRows()
                 .listStyle(.plain)
@@ -1281,7 +1291,12 @@ struct ResearchView: View {
                 systemImage: "arrow.up.right.square"
             )
         }
+        otherRowActions(for: entry)
+    }
 
+    /// What a row offers besides opening its document: its menu's other items, and VoiceOver's actions on it.
+    @ViewBuilder
+    private func otherRowActions(for entry: ResearchDocumentEntry) -> some View {
         // R-5 P3: the per-document review of what an update changed. Offered on any row with an
         // unreviewed change, whichever sidebar filter is showing — and it is the ONLY route for a
         // vanished document, which no document view can open.
@@ -1901,5 +1916,28 @@ extension ResearchView {
         CountCopy.phrase(count,
                          one: String(localized: "research.row.summaries.one", defaultValue: "%@ summary"),
                          many: String(localized: "research.row.summaries.many", defaultValue: "%@ summaries"))
+    }
+}
+
+// MARK: - RunsWhenIndexingEnds
+
+/// Runs something once an indexing batch has ended (row L200).
+///
+/// A modifier, so that the reading is its own and not the page's. The batch changes several times a second while the app
+/// indexes, and a page that reads it in its body is drawn again each time, with every sheet that it has presented: over a
+/// visit opened from Research, the rows of *Priority Tiers* slid aside and back four times a second in **Edit**, and a row's
+/// **Delete** was gone before it could be tapped.
+private struct RunsWhenIndexingEnds: ViewModifier {
+
+    /// What to run.
+    let action: @MainActor () async -> Void
+
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appState.indexingBatch == nil) { _, hasEnded in
+                if hasEnded { Task { await action() } }
+            }
     }
 }

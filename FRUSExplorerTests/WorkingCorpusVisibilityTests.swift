@@ -215,8 +215,11 @@ struct WorkingCorpusSurfaceAuditTests {
         #expect(view.contains("private var appliedSetBanner"))
         // Mounted, not merely declared — the defect being fixed is a property that existed and
         // was rendered nowhere, which is exactly what an unmounted banner would reproduce.
-        #expect(view.contains("appliedSetBanner\n                        volumeScopeBanner"),
-                "the banner must be mounted beside its sibling in the safe-area stack")
+        let squeezed = view.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(squeezed.contains("WorkingOnBanner() appliedSetBanner volumeScopeBanner }"), "the banner must stand beside its sibling")
+        // Over the results, and where the rows scroll among those that do (row L200).
+        #expect(squeezed.contains("if !rowsScroll { scopeRows }"), "the banner must be mounted over the results")
+        #expect(squeezed.contains("askingRows scopeRows }"), "the banner must be among the rows that scroll with the results")
     }
 
     /// `documentIds` has two producers — a corpus and a project History gate, intersected by

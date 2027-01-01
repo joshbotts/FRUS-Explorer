@@ -52,6 +52,10 @@ import SwiftUI
 ///          and what the score measures; the refusals say what the app compares, in the app's own words
 ///   1.10 — 2026-12-28 (row L185, the owner's answer 945): VoiceOver reads the score a row ends in under *Evidence* (#2372);
 ///          the first of those sentences is gone, since a phrase is read as one; and *No Collocates* says what's left to say
+///   1.11 — 2026-12-31 (row L200): *No Collocates* takes the room there is, so the Mac's rows above it stay where they are;
+///          the list says when it comes up, to be put back where the reader had it when a phone is turned (`ComesUpInReading`)
+///   1.12 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver reads a word's place in the list before the word,
+///          and has *Copy* as its action
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -175,6 +179,7 @@ struct CollocationView: View {
                 }
             }
         }.measuresLastRows()
+        .modifier(ComesUpInReading())
         #if os(iOS)
         .listStyle(.plain)
         #else
@@ -207,20 +212,25 @@ struct CollocationView: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: score.term))
+        .accessibilityLabel(Text(verbatim: Self.spokenWord(score, rank: rank)))
         .accessibilityValue(Text(Self.spokenNumbers(score, order: order, cutoffCount: result.referenceCutoffCount)))
-        .contextMenu {
-            Button {
-                #if os(iOS)
-                UIPasteboard.general.string = score.term
-                #else
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(score.term, forType: .string)
-                #endif
-            } label: {
-                Label(String(localized: "common.copy", defaultValue: "Copy"),
-                      systemImage: "doc.on.doc")
-            }
+        .contextMenu { copyButton(score) }
+        // VoiceOver offers no menu of a row's, so it has the item as the row's action (#2006; L201).
+        .accessibilityActions { copyButton(score) }
+    }
+
+    /// *Copy*, for a word's menu and for VoiceOver.
+    private func copyButton(_ score: KeynessScore) -> some View {
+        Button {
+            #if os(iOS)
+            UIPasteboard.general.string = score.term
+            #else
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(score.term, forType: .string)
+            #endif
+        } label: {
+            Label(String(localized: "common.copy", defaultValue: "Copy"),
+                  systemImage: "doc.on.doc")
         }
     }
 
@@ -265,6 +275,12 @@ struct CollocationView: View {
             return (fold >= 10 ? fold.formatted(.number.precision(.fractionLength(0)))
                                : fold.formatted(.number.precision(.fractionLength(1)))) + "×"
         }
+    }
+
+    /// The row's word as VoiceOver reads it, after its place in the list, "3, missile": the number drawn before it was said
+    /// nowhere (L201, #2428; the owner's answer 1095). Not private, so that a test can read it.
+    static func spokenWord(_ score: KeynessScore, rank: Int) -> String {
+        String(format: String(localized: "search.collocation.row.a11y %@ %@", defaultValue: "%1$@, %2$@"), rank.formatted(), score.term)
     }
 
     /// The row's numbers as VoiceOver reads them after its word (#2372): under *Evidence* the score the list is ordered by, which
@@ -325,7 +341,9 @@ struct CollocationView: View {
             .listStyle(.inset)
             #endif
         } else {
-            message
+            // All the room there is, or a Mac's Search window centers its rows around the page (L18), as it did here: the search
+            // field and every row under it sank by about 50 points, under an empty band (row L200).
+            message.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

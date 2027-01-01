@@ -197,7 +197,7 @@ enum TransientToast {
 /// The shape a line at the top of a view stands on: a toast's, and that of a line that says what the app is doing.
 ///
 /// Its corners keep one roundness however many lines it holds, and it keeps a margin at each side (row L195). It was a capsule with
-/// no margin, so a line that wrapped touched both edges of an iPhone's screen, and at the largest text sizes its letters ran out
+/// no margin, so a line that wrapped could touch both edges of an iPhone's screen, and at the largest text sizes its letters ran out
 /// of the round ends. A line that fits looks as it did, since the corners' radius is half its height. Where a long line would be
 /// taller than the screen, at the largest size on the smallest iPhone, its letters are made smaller until the whole of it shows.
 private struct ToastPlate: ViewModifier {
@@ -334,11 +334,23 @@ struct MinimumHitShape: Shape {
 
 extension View {
 
+    /// Tells VoiceOver whether a button that turns something on and off is on: "On" or "Off", after its name (L201, #2428). For
+    /// a button that says so on the screen by its color alone. The words are those that Search's *Checklist* and *Select* have
+    /// had since #1576.
+    ///
+    /// - Parameter isOn: Whether what the button turns on is on.
+    /// - Returns: The button, with its state as its accessibility value.
+    func speaksWhetherOn(_ isOn: Bool) -> some View {
+        accessibilityValue(isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
+                                : String(localized: "search.checklist.state.off", defaultValue: "Off"))
+    }
+
     /// Grows this control's hit area to at least `side` points each way without moving anything (IPH-5): Apple's
     /// 44 × 44 pt on iPhone and iPad (`MinimumHitShape`). Nothing on the Mac, whose pointer is not a fingertip and
     /// where a click beside a control belongs to whatever is there.
     ///
-    /// Apply it to a button's label, whose content shape is its hit area. A menu's label takes none (`menuHitTwin`).
+    /// Apply it to the label of a button with the plain style, whose content shape is its hit area. A button with the default style
+    /// takes no notice of its label's, which L201 measured on the Research rail's ⓘ, and a menu's label takes none (`menuHitTwin`).
     ///
     /// - Parameter side: The least width and height, in points.
     /// - Returns: The view, with its content shape grown on iOS.

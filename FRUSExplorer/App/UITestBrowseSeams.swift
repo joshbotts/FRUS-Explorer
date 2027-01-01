@@ -103,7 +103,10 @@ import notify
 ///          pickers cannot be set to in a test
 ///   1.10 — row L79: the semantic map can open revealing a document a test names, or the first one in a cluster
 ///          (``semanticMapFocus``), which a tap cannot be aimed at
-///   1.11 — L212: two signals for a collection that another device changes (``Signal/changeCollection``)
+///   1.11 — 2026-12-31 (row L200): the FRUS Research Guide doesn't open by itself in a UI test that doesn't ask for it
+///          (``keepsTheGuideClosed(in:)``); and a seam that reports volumes being indexed for as long as the app runs
+///          (``keepIndexing(in:)``)
+///   1.12 — L212: two signals for a collection that another device changes (``Signal/changeCollection``)
 enum UITestBrowseSeams {
 
     // MARK: - 0. A signal from the test
@@ -126,6 +129,8 @@ enum UITestBrowseSeams {
         case addNote = "bottsywattsy.FRUS-Explorer.uitest.add-note"
         /// Delete the seeded note as another device's import would (the same seam).
         case deleteNote = "bottsywattsy.FRUS-Explorer.uitest.delete-note"
+        /// Begin indexing, and go on (``keepIndexingOnSignal(in:)``).
+        case startIndexing = "bottsywattsy.FRUS-Explorer.uitest.start-indexing"
         /// Change the parts collection's heading and note, and add a heading, as another device's import would
         /// (`UITestProjectSeeder.changeCollectionOnSignalIfRequested`).
         case changeCollection = "bottsywattsy.FRUS-Explorer.uitest.change-collection"
@@ -641,6 +646,72 @@ enum UITestBrowseSeams {
         let days = value.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard days.count == 2, days.allSatisfy({ DateRange.firstMoment(ofDay: $0, in: .gmt) != nil }) else { return nil }
         return ChronologyParameters(startDay: days[0], endDay: days[1])
+    }
+
+    // MARK: - 9. The guide that opens by itself (row L200)
+
+    /// Launch key: with `1`, the FRUS Research Guide opens by itself over a queue of volumes being indexed, as it does for a
+    /// reader. A UI test that looks at that sets it.
+    static let showGuideKey = "FRUS_UI_TEST_SHOW_GUIDE"
+
+    /// Whether the guide stays closed until a test opens it: in every UI test that doesn't ask for it.
+    ///
+    /// The app's first launch on a new simulator indexes the volume a suite seeds, once as the suite's own preparation and once
+    /// in the pass every new installation makes. The queue counts both, and a queue of two opens the guide 0.6 s later
+    /// (`IndexingGuideSheetModifier`), over whatever the test is about to touch. So any of about 25 suites could lose its first
+    /// test there, and a dozen had each written a way to close the guide (rows L181, L184 and L186 found it).
+    ///
+    /// - Parameter environment: The process's environment.
+    /// - Returns: Whether the guide is kept from opening by itself. The banners' **Learn about FRUS while you wait →** still
+    ///   opens it.
+    static func keepsTheGuideClosed(in environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        environment["FRUS_UI_TEST_MODE"] == "1" && environment[showGuideKey] != "1"
+    }
+
+    // MARK: - 10. An app that goes on indexing (row L200)
+
+    /// Launch key: with `1`, the app reports volumes being indexed once the test signals (``Signal/startIndexing``), one after
+    /// another for as long as it runs, as it does for hours while a whole library is indexed. No volume is read, and none of the
+    /// ids is a volume's.
+    ///
+    /// What the app draws again at each step can take a touch the reader is making, and only a long index shows it. In a visit's
+    /// *Priority Tiers*, a row's **Delete** went that way (`EditingWhileIndexingTests`). On a signal, because an app that draws
+    /// a list again at each step is never at rest, and a test waits a minute for that at every touch on its way there.
+    static let busyIndexKey = "FRUS_UI_TEST_BUSY_INDEX"
+
+    /// Whether the seam is armed.
+    static var keepsIndexing: Bool { ProcessInfo.processInfo.environment[busyIndexKey] == "1" }
+
+    /// From the signal on, reports a volume's progress four times a second and a volume finished each second, in what the
+    /// pipeline's own updates change (`AppState.connectIndexingProgress(pipeline:)`).
+    ///
+    /// - Parameter appState: The app's state.
+    @MainActor
+    static func keepIndexingOnSignal(in appState: AppState) {
+        onSignal(.startIndexing) { keepIndexing(in: appState) }
+    }
+
+    @MainActor
+    private static func keepIndexing(in appState: AppState) {
+        Task { @MainActor in
+            for number in 1... {
+                let volumeId = "uitest-indexing-\(number)"
+                for step in 1...4 {
+                    let update = IndexingProgressUpdate(volumeId: volumeId, stage: .storingBatch(current: step, total: 4),
+                                                        completedDocuments: step * 100, totalDocuments: 500, docsPerSecond: 400)
+                    var batch = appState.indexingBatch
+                        ?? IndexingBatch(total: 500, completed: number - 1, latest: update, volumeIds: [])
+                    batch.latest = update
+                    appState.indexingBatch = batch
+                    appState.currentIndexingProgress = update
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                appState.currentIndexingProgress = nil
+                appState.markVolumeIndexed(volumeId)
+                appState.indexingBatch?.completed += 1
+            }
+        }
+        print("[UITestBrowseSeams] Reporting volumes as they would be indexed")
     }
 }
 

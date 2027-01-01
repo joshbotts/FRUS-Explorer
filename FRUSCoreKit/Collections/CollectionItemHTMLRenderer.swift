@@ -182,7 +182,9 @@ import Foundation
 ///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
 ///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
 ///          of its own
-///   1.35 — L212: printed, no page ends on a document's number, title, citation and address with its text on the next, and the
+///   1.35 — 2026-12-31 (row L201): the rules of a table's box are the reader's too, so they stand in `ReaderPage.tableBoxCSS`.
+///          No exported byte changes
+///   1.36 — L212: printed, no page ends on a document's number, title, citation and address with its text on the next, and the
 ///          *Source:* line and *See also* stay with the end of the text (`printCSS`)
 public struct CollectionItemHTMLRenderer {
 
@@ -1649,14 +1651,10 @@ public struct CollectionItemHTMLRenderer {
     """
 
     /// The box a table stands in, a document's or the word cloud's (L193; L191's finding 9), appended by `pageHTML` **only where
-    /// the page has one**: it scrolls sideways by itself where the table is wider than the page, so that on a phone the text
-    /// stays where it is. The box takes the table's own margins, which are 1em of its 0.92em type. On paper it does nothing: a
-    /// wide table prints as it did.
+    /// the page has one**: ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
     private static let tableCSS = """
     /* ── A table wider than the page (L193) ────────────────────────────────── */
-    .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
-    .table-scroll > .frus-table { margin: 0; }
-    @media print { .table-scroll { overflow: visible; } }
+    \(ReaderPage.tableBoxCSS)
     """
 
     /// Preview-only card styles (v1.2) — the citation-only card (volume not downloaded)

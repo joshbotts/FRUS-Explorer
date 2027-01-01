@@ -701,6 +701,18 @@ Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws *
   Store's Mac frames 01 and 12 are `search` and `search-meaning`.
 - **No capture shows a menu,** an iPad's menu bar or a window that has come back, so the rest of the row changes none.
 
+### Stale since L195, by its words (2026-12-31)
+
+Row L195 changes four texts that say how a working corpus is made, the name of History's third section, and what *Export as JSON* holds. It read the words of every capture here and in the website's tour, and looked at each that has one.
+
+- `browse-working-corpora` and `browse-working-corpora-select`, in `ipad/`: the words under the list read “A working corpus stays as you saved it, and syncs to your other devices…”
+- `working-corpus-combine-question`, in `ipad/`: the same words, half covered by the question.
+- `browse-corpus-drill`, in `ipad/`: the bar over a corpus's documents has *Export Citations*, between *Word Cloud* and *Select*.
+- `research-history`, in `ipad/`: the heading at its foot is *Exports*.
+- `data-recovery-export`, in `ipad/`: the text under *Export as JSON* names lists of citations too.
+- **One thing is made from these:** the tour's `browse.jpg`, cut from `browse-working-corpora`.
+- **No capture shows what's new:** *Save as Working Corpus…* in the menu of a collection, a tag or a saved search, *Export Citations* and its three kinds, or a search opened inside the set it was saved in.
+
 ### Stale since L209, and in no list above (2026-12-31)
 
 Row L209 reads a central file's number as the two countries it gives, and names the World Wars' files for the war. One capture shows files with
@@ -722,6 +734,34 @@ answers 963 and 1061). It looked at every capture that shows Settings' list, a h
 - **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
   three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
 - **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
+
+### Stale since L200 (2026-12-31)
+
+Row L200 says what a project is *Working on:* in a line on an iPad, in Browse and in Search, where it stood under the page's title.
+It makes a visit's packet the next page of the visit's own sheet, on an iPad and an iPhone. It looked at each of the 67 captures in
+`ipad/`, the eight in `ios/`, the store's 30 iPad frames and the website's pictures.
+
+- **In `ipad/`, 8 that no list above has as stale now:** `search-results`, `semantic-offer`, `semantic-search`,
+  `semantic-zero-result-matches`, `citation-batch` and `citation-paste` show Search, which gains the line over its results. In
+  `trip-packet` and `trip-packet-options` the packet is a sheet of its own, called *Archives Visit*, with *Done*. It's called
+  *Packet* now, with an arrow back to the visit and no *Done*.
+- **And the 31 that are stale since L186,** each for the line as well. In 30 the question stands under Browse's title.
+  `stage-manager` has Browse in the window behind.
+- **Not `document`, `research-rail` or `cite-sheet`:** a document read in another tab keeps the question under its title.
+- **The store's iPad frames:** 01, 07 and 10 of the listing show Search, and 11 the packet.
+- **The website's:** `browse`, `truman`, `meaning` and `packet`. It describes 1.1.1, so they're right until the next version is out.
+- **Not in `ios/` or `macos/`:** no iPhone capture has the phone on its side or shows the packet, and the Mac keeps its sheet.
+- **The alt texts stand.**
+
+### Stale since L201, and in the lists above already (2026-12-31)
+
+Row L201 moves the ⓘ at the head of an iPad's Research rail 20 points to the left, so that it and the button beside it, which opens the document
+in a window of its own, have 44 points each to touch.
+
+- **In `ipad/`, the six that are stale since L197:** `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`. One retake answers both rows.
+- **Nothing else changes.** No capture is at a text size for accessibility, and none shows a table wider than its page, a footnote's card, or
+  *Settings ▸ Display*. On an iPhone and the Mac the head of the rail is as it was.
 
 ### The three placeholders
 

@@ -204,6 +204,8 @@ import SwiftUI
 ///         Analytics charts the documents that the search looked in
 ///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
 ///         to the whole series no Front matter
+///   1.50 — 2026-12-31 (row L201, #2428): *Facets* says to VoiceOver whether its panel is open, as *Checklist* and *Select*
+///         beside it say
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -656,6 +658,9 @@ struct MacSearchWindowView: View {
             searchVM.semanticBackend = makeSemanticBackend()
             searchVM.personMentionStore = appState.personMentionStore
             searchVM.readsAsAList = activeReading == .list
+            // Row L200 (#2388): the strip takes its place as the search is sent, so that the results arrive under it.
+            inspectorController.searchSent(parameters: searchVM.liveSearchParameters, service: appState.searchService,
+                                           indexedVolumeCount: appState.indexedVolumeIds.count)
             // A run a later one replaced records nothing and leaves the facets alone: nothing it
             // found reached the window (#1648). This task is the window's only search: every change
             // that runs one changes the trigger.
@@ -997,12 +1002,12 @@ struct MacSearchWindowView: View {
 
     /// The search Save this search saves: the window's parameters with the submitted words in them, which
     /// `MacSearchViewModel` keeps apart, in `submittedQuery`; and inside a working corpus, with every document of the corpus
-    /// (row L195, `SearchParameters.savedInsideAll(of:in:)`).
+    /// (row L195, `SearchParameters.savedInsideAll(of:projectGate:in:)`).
     private var parametersToSave: SearchParameters {
         var parameters = searchVM.parameters
         let words = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
         parameters.keywords = words.isEmpty ? nil : words
-        return parameters.savedInsideAll(of: searchVM.appliedSet, in: modelContext)
+        return parameters.savedInsideAll(of: searchVM.appliedSet, projectGate: searchVM.filterVM?.projectDocumentGate, in: modelContext)
     }
 
     // MARK: - Scope Row
@@ -1307,6 +1312,7 @@ struct MacSearchWindowView: View {
                            defaultValue: "Break your results down by year, volume, person, document type, archival provenance, and subject"))
             .accessibilityLabel(String(localized: "search.facets.a11y",
                                        defaultValue: "Result-set facets"))
+            .speaksWhetherOn(showFacetPanel)
         }
     }
 
@@ -1501,10 +1507,10 @@ struct MacSearchWindowView: View {
                 }
             }
         } label: {
-            // One text, plus sign included, in a plain button: the Mac draws such a label whole, outline and all, and the whole
-            // capsule takes the click. A borderless menu left the outline out (#2405), since it draws a picture and a title and
-            // nothing else, and a label of two parts would be two buttons to VoiceOver.
-            Text("\(Image(systemName: "plus")) \(String(localized: "search.token.add", defaultValue: "Filter"))")
+            // One text, plus sign included, in a plain button: the Mac draws such a label whole, and the whole capsule takes the click.
+            // A borderless menu draws a picture and a title alone, with no outline (#2405). Two parts would be two buttons to VoiceOver.
+            let plus = Image(systemName: "plus")
+            Text("\(plus) \(String(localized: "search.token.add", defaultValue: "Filter"))")
                 .font(.subheadline)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)

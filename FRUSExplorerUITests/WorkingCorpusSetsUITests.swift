@@ -23,8 +23,8 @@ import XCTest
 /// - **Out:** *Export Citations* in the toolbar over a corpus's documents and in its row's menu, each to a file named for the
 ///   corpus, and the two lines that History's *Exports* then has.
 /// - **In:** *Save as Working Corpus…* in the menu of a tag's row in Research, its question, and the corpus in Browse. And in the
-///   menu of a smart collection whose saved search finds nothing, where a line at the top of the screen says so, inside the
-///   screen's margins.
+///   menu of a smart collection's row in Collections, whose saved search finds nothing, where a line at the top of the screen
+///   says so, inside the screen's margins. Research lists no smart collection.
 /// - **Back:** a search saved inside a corpus runs inside it again after the reader has left it.
 ///
 /// ## The fixture
@@ -76,7 +76,7 @@ final class WorkingCorpusSetsUITests: XCTestCase {
         chooseKind("RIS…", purpose: "For Zotero or EndNote")
         closeTheShareSheet(for: "\(Self.corpusName).ris")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
         XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "Back didn't return to the list. Buttons: \(buttons())")
         row.press(forDuration: 1.2)
         let menu = app.buttons["Export Citations"].firstMatch
@@ -100,7 +100,7 @@ final class WorkingCorpusSetsUITests: XCTestCase {
     func testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo() throws {
         launch(["FRUS_UI_TEST_SEED_TAG": "1", "FRUS_UI_TEST_SEED_SAVED_SEARCH": "linked"], startingOn: .research)
         XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "Could not open the Research tab")
-        chooseSaveAsWorkingCorpus(inTheMenuOf: researchRow(beginning: "tag.", named: Self.tagName))
+        chooseSaveAsWorkingCorpus(inTheMenuOf: tagRow(named: Self.tagName))
         let question = app.alerts.firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: Self.patience), "The tag's save asked nothing. Texts: \(texts())")
         keepScreenshot(named: "The question before a tag is saved")
@@ -109,15 +109,19 @@ final class WorkingCorpusSetsUITests: XCTestCase {
         XCTAssertTrue(said.contains("The corpus keeps these documents, whatever you tag later."), "The question doesn't say that they're kept: \(said)")
         question.buttons["Save"].firstMatch.tap()
 
-        chooseSaveAsWorkingCorpus(inTheMenuOf: researchRow(beginning: "collection.", named: Self.smartCollectionName))
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let follower = app.collectionViews.staticTexts[Self.smartCollectionName].firstMatch
+        XCTAssertTrue(follower.waitForExistence(timeout: Self.patience), "Collections doesn't list \(Self.smartCollectionName). Texts: \(texts())")
+        chooseSaveAsWorkingCorpus(inTheMenuOf: follower)
         let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'This saved search finds nothing'")).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: Self.patience), "Nothing says that there's nothing to save. Texts: \(texts())")
         // Read at once: the line stays up for four and a half seconds.
         let frame = try line.snapshot().frame, screen = app.windows.firstMatch.frame
         keepScreenshot(named: "The line at the top of the screen")
-        // Sixteen points outside the plate and sixteen inside it. On an iPad's wide screen the line doesn't wrap.
-        XCTAssertGreaterThanOrEqual(frame.minX - screen.minX, 31, "The line's plate touches the screen's edge: \(frame) in \(screen)")
-        XCTAssertGreaterThanOrEqual(screen.maxX - frame.maxX, 31, "The line's plate touches the screen's edge: \(frame) in \(screen)")
+        // The frame is the plate's, whose margin is sixteen points. A line that wraps is as wide as its longest line: on an iPhone 17 this
+        // one's plate stands 23 points from each side, and stood 9.5 before it had a margin. On an iPad's wide screen it doesn't wrap.
+        XCTAssertGreaterThanOrEqual(frame.minX - screen.minX, 15, "The line's plate is too near the screen's edge: \(frame) in \(screen)")
+        XCTAssertGreaterThanOrEqual(screen.maxX - frame.maxX, 15, "The line's plate is too near the screen's edge: \(frame) in \(screen)")
         XCTAssertFalse(app.alerts.firstMatch.exists, "A search that finds nothing asked to save it")
 
         try openWorkingCorporaInBrowse()
@@ -191,11 +195,21 @@ final class WorkingCorpusSetsUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
-    /// The row of a tag or a collection in Research's list, brought onto the screen. A tag or a collection has an id of its own in
-    /// its identifier, so the row is found by the kind and by its name.
-    private func researchRow(beginning kind: String, named name: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+    /// Goes back one level: the bar's Back on an iPhone, and the detail pane's own on an iPad, whose first bar has the project's
+    /// menu (`NewVolumeNoteTests`).
+    private func goBack(file: StaticString = #filePath, line: UInt = #line) {
+        let barBack = app.navigationBars.buttons["BackButton"].firstMatch
+        if barBack.waitForExistence(timeout: 3) { return barBack.tap() }
+        let paneBack = app.buttons["Back"].firstMatch
+        XCTAssertTrue(paneBack.waitForExistence(timeout: Self.patience), "No Back, in the bar or in the pane. Buttons: \(buttons())", file: file, line: line)
+        paneBack.tap()
+    }
+
+    /// The row of a tag in Research's list, brought onto the screen. A tag has an id of its own in its identifier, so the row is
+    /// found by its kind and its name.
+    private func tagRow(named name: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "research.sidebar.row.\(kind)", name)).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "research.sidebar.row.tag.", name)).firstMatch
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists, "Research has no row for \(name). Texts: \(texts())", file: file, line: line)
         return row

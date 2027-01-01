@@ -36,6 +36,7 @@ import Foundation
 /// Version history:
 ///   1.0 — Wave R / R-8: initial implementation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
+///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -58,6 +59,23 @@ struct ToolbarAccessibilityAuditTests {
     static let knownImageOnlyToolbarLabels: [String: Int] = [:]
 
     // MARK: - Test
+
+    /// The Research rail's button in the Mac's two windows, and Search's *Facets*, turned blue when they were on and told
+    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). Read from the source, since
+    /// nothing on the Mac runs a unit test.
+    @Test("The Mac's buttons whose color says they're on say so to VoiceOver as well", arguments: [
+        ("App/MainWindowView.swift", "researchPanelVisible"), ("App/MacDocumentView.swift", "researchPanelVisible"),
+        ("App/SearchSheet.swift", "showFacetPanel")])
+    func colorIsNotTheOnlySign(_ file: String, _ state: String) throws {
+        let code = NaturalLanguageReadinessScanTests.code(
+            try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let press = try #require(code.range(of: "\(state).toggle()"), "\(file) has no button that turns \(state) on and off")
+        let button = code[press.upperBound...].prefix(1_200)
+        try #require(button.contains(".foregroundStyle(\(state) ? Color.accentColor : Color.secondary)"),
+                     "precondition: the button's color says whether it's on")
+        #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
+    }
 
     @Test("ToolbarAccessibilityAudit: no toolbar item uses a bare Image(systemName:) as its label")
     func toolbarItemsNameThemselvesInTheirLabelClosure() throws {
@@ -1216,6 +1234,8 @@ struct SegmentedPickerAccessibilityAuditTests {
 ///          `SearchView`'s presenter of it is `#if os(iOS)` now, so no Mac sheet reaches it
 ///   1.5 — L113 (#2107): `InAppBrowserView`'s presenters gain Browse's notice of a followed page, which
 ///          presents it by the form of About's link sheets and is named in the entry's reason as not checked on a Mac
+///   1.6 — 2026-12-31 (row L200, #2420): the packet is a page of the visit's sheet on iPhone and iPad, so its two pins ask
+///          for a bar with no Done there, and for a page that commits the topic as it leaves
 struct MacSheetToolbarPlacementAuditTests {
 
     /// The platforms the scanner reads for; only the Mac's reading is judged.
@@ -1573,17 +1593,22 @@ struct MacSheetToolbarPlacementAuditTests {
         #expect(mac.defaultActions == [["finish"]],
                 "the Mac body's .defaultAction buttons call \(mac.defaultActions); expected one Done calling finish(), which commits a pending topic edit before closing")
 
-        // The iOS chrome keeps the same four items in its NavigationStack's bar; the one change is
-        // that Done closes through the same finish() as the Mac's rather than a bare dismiss(). The
-        // sheet's own file is enough to read it, since every member it reaches is declared there.
+        // On iPhone and iPad the packet is a page of the visit's own sheet since row L200 (#2420), so
+        // Back closes it and it has no Done. The other three items keep their places in the bar, and
+        // the page commits a pending topic edit as it leaves, where Done did. The packet's own file is
+        // enough to read it, since every member it reaches is declared there.
         let path = "TripPacket/TripPacketSheet.swift"
         let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8)
         let iOS = try #require(Self.scan([SourceFile(path: path, source: source)], for: .iOS,
                                          alsoReading: ["TripPacketSheet"]).readings["TripPacketSheet"],
                                "TripPacketSheet was not read as iOS compiles it")
-        #expect(iOS.items.map(\.placementName) == ["confirmationAction", "secondaryAction", "primaryAction", "primaryAction"])
-        #expect(iOS.items.first?.reads.contains("finish") == true, "iOS Done reads \(iOS.items.first?.reads.sorted() ?? [])")
+        #expect(iOS.items.map(\.placementName) == ["primaryAction", "primaryAction", "secondaryAction"],
+                "the packet's page holds \(iOS.items.map(\.placementName)); expected both Shares, then Options, and no Done")
+        #expect(iOS.members.isSuperset(of: ["commitTopic", "optionsMenu"]),
+                "the packet's page reaches \(iOS.members.sorted()), without the commit as it leaves or without Options")
         #expect(iOS.calls["ShareLink"] == 2)
+        #expect(iOS.calls["NavigationStack"] == nil,
+                "the packet has a stack of its own again, which would put a second bar inside the visit's sheet")
     }
 
     @Test("MacSheetToolbarPlacement: the Every Unit sheet's Mac body draws its Export menu and Done")
@@ -1616,20 +1641,22 @@ struct MacSheetToolbarPlacementAuditTests {
         #expect(iOS.members.isSuperset(of: ["table", "provenance", "ranking"]))
     }
 
-    /// `TripPacketSheet.finish()`, statement for statement, with its whitespace collapsed.
+    /// `TripPacketSheet.commitTopic()`, statement for statement, with its whitespace collapsed.
     ///
     /// Every token is load-bearing. The debounce is cancelled first, so it cannot re-apply the edit
-    /// after the sheet has gone; the edit is applied only when ``TripPacketTopicSentence/isUncommitted(draft:edited:)``
+    /// after the packet has gone, and the edit is applied only when ``TripPacketTopicSentence/isUncommitted(draft:edited:)``
     /// says the model has not taken it, reading the field and the model's committed edit in that
-    /// order; and `dismiss()` comes last. A `finish()` that dropped the commit, inverted the test,
-    /// swapped its arguments or closed first would still be called by both Done buttons, which is
-    /// all ``tripPacketSheetMacBodyHoldsItsControls()`` checks.
-    static let tripPacketFinishStatements = "topicRenderTask?.cancel() "
+    /// order. A `commitTopic()` that inverted the test or swapped its arguments would still be
+    /// called by both platforms, which is all ``tripPacketSheetMacBodyHoldsItsControls()`` checks.
+    static let tripPacketCommitStatements = "topicRenderTask?.cancel() "
         + "if let model, TripPacketTopicSentence.isUncommitted(draft: topicDraft, edited: model.topicSentence.edited) "
-        + "{ applyTopicEdit() } "
-        + "dismiss()"
+        + "{ applyTopicEdit() }"
 
-    @Test("MacSheetToolbarPlacement: the packet sheet's Done commits a pending topic edit before it closes")
+    /// The Mac's `TripPacketSheet.finish()`, the same way: the commit, and `dismiss()` after it. iPhone and iPad have no
+    /// `finish()` since row L200: nothing of the page's own closes it, so its body commits as it leaves.
+    static let tripPacketFinishStatements = "commitTopic() dismiss()"
+
+    @Test("MacSheetToolbarPlacement: the packet commits a pending topic edit as it closes, by the Mac's Done and by a page's Back")
     func tripPacketSheetFinishCommitsBeforeClosing() throws {
         // The view's private function cannot be driven from a test, so it is read, the way #1366's
         // round 2 pins `rebuild()`'s call to `openPlanDraft`: as each platform compiles the file,
@@ -1640,12 +1667,20 @@ struct MacSheetToolbarPlacementAuditTests {
             let code = MaskedSwift(source).compiled(for: platform).code
             let sheet = code.typeDeclarations(file: 0).filter { $0.name == "TripPacketSheet" && !$0.isExtension }
             try #require(sheet.count == 1, "\(platform): found \(sheet.count) TripPacketSheet declarations")
-            let finish = code.members(in: sheet[0].body).filter { $0.name == "finish" }
-            try #require(finish.count == 1, "\(platform): found \(finish.count) finish members")
-            let body = finish[0].body
-            let statements = code.text((body.lowerBound + 1)..<(body.upperBound - 1))
-                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            #expect(statements == Self.tripPacketFinishStatements, "\(platform): finish() reads «\(statements)»")
+            /// Each member of the name, as its statements read with the whitespace collapsed.
+            func statements(of name: String) -> [String] {
+                code.members(in: sheet[0].body).filter { $0.name == name }.map { member in
+                    code.text((member.body.lowerBound + 1)..<(member.body.upperBound - 1))
+                        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                }
+            }
+            #expect(statements(of: "commitTopic") == [Self.tripPacketCommitStatements],
+                    "\(platform): commitTopic() reads «\(statements(of: "commitTopic"))»")
+            #expect(statements(of: "finish") == (platform == .macOS ? [Self.tripPacketFinishStatements] : []),
+                    "\(platform): finish() reads «\(statements(of: "finish"))»")
+            let commitsAsItLeaves = statements(of: "body").contains { $0.contains(".onDisappear { commitTopic() }") }
+            #expect(commitsAsItLeaves == (platform == .iOS),
+                    "\(platform): the body \(commitsAsItLeaves ? "commits" : "doesn't commit") the topic as it leaves")
         }
     }
 
@@ -6361,6 +6396,87 @@ struct SecondButtonInARowSourceTests {
             if let at = words.firstIndex(where: { $0 == "var" || $0 == "func" }), at + 1 < words.count { return String(words[at + 1]) }
         }
         return "?"
+    }
+}
+
+// MARK: - ControlsOwnElementSourceTests
+
+/// No button, link or other control has an element of accessibility's put in its place.
+///
+/// `.accessibilityElement(children: .ignore)` on a control makes a new element under the name the chain gives it. VoiceOver reads
+/// that as it read the control, but the new element answers no to a press, on a Mac and on an iPhone. An iPhone still has a touch
+/// to try, and a Mac has nothing else. A collection's steps and its template cards were so (row L201, #2428), and the word cloud's
+/// list before them (row L194). A control takes a name and a value without the line. Where its parts are to be one element, the
+/// line goes on the control's label, as on the Concordance's rows.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+@Suite("A control keeps its own element of accessibility, the one that can be pressed (row L201)")
+struct ControlsOwnElementSourceTests {
+
+    /// What a reader presses, turns, opens or types in.
+    private static let controls = ["Button", "NavigationLink", "Link", "ShareLink", "Toggle", "Menu", "Picker", "DatePicker", "Stepper",
+                                   "Slider", "DisclosureGroup", "TextField"]
+    /// What holds them. One element in place of a stack takes every control in it out of reach.
+    private static let containers = ["HStack", "VStack", "ZStack", "LazyHStack", "LazyVStack", "Grid", "GridRow", "Group", "ViewThatFits",
+                                     "GeometryReader", "ScrollView", "List", "Form", "Section"]
+
+    /// The lines of `source` where an element stands in place of a control, or of a container with a control in it.
+    private static func read(_ source: String, for platform: SegmentedPickerAccessibilityAuditTests.Platform) -> [Int] {
+        let code = MaskedSwift(source).compiled(for: platform).code
+        func calls(_ names: [String]) -> [MaskedSwift.Call] {
+            names.flatMap { name in code.wordOffsets(name).compactMap { code.call(named: name, at: $0) } }
+        }
+        func isReplaced(_ call: MaskedSwift.Call) -> Bool {
+            code.modifierChain(after: call.end).contains { modifier in
+                guard modifier.name == "accessibilityElement" else { return false }
+                // With no word about its children it ignores them.
+                let arguments = modifier.arguments.map(code.text) ?? ""
+                return arguments.contains(".ignore") || !arguments.contains("children")
+            }
+        }
+        let pressed = calls(controls)
+        let boxes = calls(containers).filter { box in
+            isReplaced(box) && pressed.contains { box.start < $0.start && $0.start < box.end }
+        }
+        return (pressed.filter(isReplaced) + boxes).map { code.line(at: $0.start) }.sorted()
+    }
+
+    @Test("No control has another element in its place", arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func noControlIsReplaced(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var read = 0, replaced: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            guard source.contains(".accessibilityElement(") else { continue }
+            read += 1
+            replaced += Self.read(source, for: platform).map { "\(path):\($0)" }
+        }
+        // Anti-vacuity: 25 places in 22 files ignored their children on 2026-12-31, and more contain or combine them.
+        #expect(read > 25, "read only \(read) files")
+        #expect(replaced.isEmpty, "Take the line off the control, or put it on the control's label. \(replaced)")
+    }
+
+    @Test("The scan finds a control with another element in its place, by itself or in a stack, and nothing else",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func theScanFindsThem(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) {
+        let source = """
+        struct Rows: View { var body: some View {
+            Button { go() } label: { Text("Go") }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+            NavigationLink { Detail() } label: { Text("In") }
+                .accessibilityElement()
+            HStack { Text("A"); Toggle("B", isOn: $b) }
+                .accessibilityElement(children: .ignore)
+            Button { go() } label: { VStack { Text("Go") }.accessibilityElement(children: .ignore).accessibilityLabel("Go") }
+                .accessibilityLabel("Go")
+            HStack { Text("A"); Text("B") }.accessibilityElement(children: .ignore)
+            Menu("M") { Button("N") { go() } }.accessibilityElement(children: .contain)
+        } }
+        """
+        #expect(Self.read(source, for: platform) == [2, 5, 7])
     }
 }
 

@@ -516,7 +516,7 @@ struct HandoffVisibilityTests {
         #expect(bodyCode.contains("InPlaceDocumentReader(chain: $chain, level: level + 1)"),
                 "the next level must be another in-place reader on the same chain")
         #expect(bodyCode.contains(".workingOnSubtitle()"),
-                "Browse and Search keep the research question in the title on iPad; so must a document read in place")
+                "a document opened from Search keeps the research question under its title on iPad; so must one read in place")
 
         let host = try Self.functionBody("func inPlaceReader(", in: source, limit: 400)
         #expect(host.contains("navigationDestination(isPresented: InPlaceReading.presentation(above: -1, in: chain))"),

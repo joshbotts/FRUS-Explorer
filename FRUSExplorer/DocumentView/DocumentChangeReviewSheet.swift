@@ -46,6 +46,7 @@ import SwiftData
 ///         quotation mark
 ///   1.8 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight's own **Remove…**, where it pointed
 ///         at the sheet
+///   1.9 — 2026-12-31 (row L201, #2428; the owner's answer 1095): VoiceOver says that a highlight is removed
 struct DocumentChangeReviewSheet: View {
 
     let volumeId: String
@@ -362,6 +363,7 @@ struct DocumentChangeReviewSheet: View {
                 RemoveHighlightButton {
                     searches[highlight.id] = nil
                     HighlightReview.delete(highlight, in: modelContext)
+                    HighlightAnnouncement.removed.post(HighlightColorNames())
                     appState.revisionReviewToken += 1
                 }
             }

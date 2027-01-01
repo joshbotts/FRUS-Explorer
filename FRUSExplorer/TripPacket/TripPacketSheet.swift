@@ -25,8 +25,8 @@ import AppKit
 
 /// Presents a generated research-trip packet (#830 T-2).
 ///
-/// ## One sheet, one way in
-/// The Archives Visit editor's Export packet presents it, over the plan it is editing, and
+/// ## One packet, one way in
+/// The Archives Visit editor's Export packet opens it, over the plan it is editing, and
 /// nothing else does (`TripPacketEntryPointParityTests`). Project Home makes or opens the
 /// project's plan, and a collection's menus add its documents to one; neither opens a packet of
 /// its own — a second presenter would be a second place for the packet's honesty rules to be
@@ -35,14 +35,17 @@ import AppKit
 /// ## Scoping is a render filter, never a rebuild
 /// The repository scope and the citation-appendix toggle re-run the exporter over the model
 /// already in hand (the export-scoping amendment: "a scoped export is a render filter, not a
-/// second pipeline"). The packet is built when the sheet opens, and again when an indexing pass over
+/// second pipeline"). The packet is built when it opens, and again when an indexing pass over
 /// one of its plan's volumes ends, as after an update (#2368).
 ///
 /// ## Platform-split chrome
-/// iOS keeps the `NavigationStack` and its toolbar. macOS is a plain `VStack` that lays its buttons
-/// out itself — a header row with the title and the Options menu, the content, and a bottom bar with
-/// Share, Share as PDF and a default-button Done, the shape of `ResearchNoteEditorView`'s Mac body
-/// (#1377). A macOS sheet has no toolbar of its own: given this sheet's one `NavigationStack`, it
+/// On iPhone and iPad the packet is the next page of the sheet the visit is in, in that sheet's own
+/// `NavigationStack`: Back closes it, both Shares and Options are in its bar, and it commits the
+/// topic as it leaves (row L200, #2420). It was a sheet of its own until then, and from a project's
+/// home, a sheet too, three stood on one another. macOS keeps the sheet, since a visit has a window
+/// there. It is a plain `VStack` that lays its buttons out itself — a header row with the title and
+/// the Options menu, the content, and a bottom bar with Share, Share as PDF and a default-button Done,
+/// the shape of `ResearchNoteEditorView`'s Mac body (#1377). A macOS sheet has no toolbar of its own: given this sheet's one `NavigationStack`, it
 /// drew Done (`.confirmationAction`) and nothing at `.primaryAction` or `.secondaryAction`, so a Mac
 /// reader never saw Options, Share or Share as PDF. The content, the Options menu and the two
 /// `ShareLink`s are one declaration each; only their container differs by platform.
@@ -100,7 +103,10 @@ import AppKit
 ///          opened again
 ///   2.3 — 2026-12-30 (row L210, the owner's answer 1069): where the index can't be read no packet is made, and the sheet
 ///          says so, with *Retry*. It made one without what wasn't read
-///   2.4 — L212: the topic field follows what another device makes of the plan's topic, where nobody has changed it here, and each
+///   2.4 — 2026-12-31 (row L200, #2420): on iPhone and iPad the packet is the next page of the visit's own sheet, called
+///          **Packet**, which Back closes. A topic edit the debounce has not yet taken is committed as the page leaves, where
+///          Done committed it (`commitTopic()`)
+///   2.5 — L212: the topic field follows what another device makes of the plan's topic, where nobody has changed it here, and each
 ///          switch of What to Include is the plan's own. The sheet held a copy of the four and wrote them all when one was turned
 
 /// The app's half of ``TripPacketSeed``, declared in FRUSCoreKit with the static collection's rule
@@ -148,7 +154,9 @@ struct TripPacketSheet: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    #if os(macOS)
     @Environment(\.dismiss) private var dismiss
+    #endif
 
     /// Why there is no packet, when there is none — each state names its actual cause.
     enum UnavailableReason {
@@ -185,7 +193,7 @@ struct TripPacketSheet: View {
         // Options menu beside the title, both Shares and Done in the bottom bar.
         VStack(spacing: 0) {
             HStack {
-                Text(sheetTitle)
+                Text(String(localized: "packet.title", defaultValue: "Archives Visit"))
                     .font(.headline)
                 Spacer()
                 if model != nil {
@@ -210,31 +218,24 @@ struct TripPacketSheet: View {
         }
         .frame(minWidth: 620, minHeight: 640)
         #else
-        NavigationStack {
-            content
-                .navigationTitle(sheetTitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "common.done", defaultValue: "Done")) { finish() }
-                    }
-                    if model != nil {
-                        ToolbarItem(placement: .secondaryAction) { optionsMenu }
-                    }
-                    if let packet {
-                        ToolbarItem(placement: .primaryAction) { textShareLink(packet) }
-                    }
-                    if let packetPDF {
-                        ToolbarItem(placement: .primaryAction) { pdfShareLink(packetPDF) }
-                    }
+        // A page of the sheet the visit is in, which Back closes (row L200, #2420). It was a sheet of its own, so from a project's
+        // home three stood on one another.
+        content
+            .navigationTitle(String(localized: "packet.page.title", defaultValue: "Packet"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let packet {
+                    ToolbarItem(placement: .primaryAction) { textShareLink(packet) }
                 }
-        }
+                if let packetPDF {
+                    ToolbarItem(placement: .primaryAction) { pdfShareLink(packetPDF) }
+                }
+                if model != nil {
+                    ToolbarItem(placement: .secondaryAction) { optionsMenu }
+                }
+            }
+            .onDisappear { commitTopic() }
         #endif
-    }
-
-    /// The sheet's title, for both platforms' chrome.
-    private var sheetTitle: String {
-        String(localized: "packet.title", defaultValue: "Archives Visit")
     }
 
     /// The packet with its topic editor, or the state that says why there is none, together with
@@ -284,7 +285,7 @@ struct TripPacketSheet: View {
                 }
             }
         }
-        // As the sheet opens, and again when a pass over one of the plan's volumes ends (#2368): the plan editor behind it
+        // As the packet opens, and again when a pass over one of the plan's volumes ends (#2368): the plan editor behind it
         // keys its own derivation on the same passes.
         .task(id: ArchiveVisitDerivation.inputSignature(plan: plan, indexedVolumeIds: appState.indexedVolumeIds)
             .indexPasses(in: appState.finishedIndexingPasses)) {
@@ -315,17 +316,23 @@ struct TripPacketSheet: View {
         }
     }
 
-    /// Closes the sheet: Done on both platforms, and Return on the Mac, where Done is the default
-    /// button (#1377). A topic edit still inside ``scheduleTopicRender()``'s half-second debounce
-    /// is committed first, so closing never races the debounce for what was just typed.
-    private func finish() {
+    /// Writes a topic edit still inside ``scheduleTopicRender()``'s half-second debounce, as the packet closes: on **Done** in
+    /// the Mac's sheet, and as the page leaves on iPhone and iPad. So closing never races the debounce for what was just typed.
+    private func commitTopic() {
         topicRenderTask?.cancel()
         if let model,
            TripPacketTopicSentence.isUncommitted(draft: topicDraft, edited: model.topicSentence.edited) {
             applyTopicEdit()
         }
+    }
+
+    #if os(macOS)
+    /// Closes the sheet: **Done**, and Return, since Done is the default button (#1377).
+    private func finish() {
+        commitTopic()
         dismiss()
     }
+    #endif
 
     /// The repositories the built model can scope or draft for, in section order — the list the
     /// packet's header counts, with the plan's exclusions applied
@@ -431,7 +438,7 @@ struct TripPacketSheet: View {
         .onChange(of: plan.inquiryText) { _, stored in followTopic(stored) }
     }
 
-    /// Takes into the field what another device has made of the plan's topic while the sheet stands open, unless the field holds
+    /// Takes into the field what another device has made of the plan's topic while the packet stands open, unless the field holds
     /// something that hasn't been committed yet (L212). The field went on showing the older words, and a letter typed there saved
     /// them over the newer.
     private func followTopic(_ stored: String?) {
@@ -452,8 +459,8 @@ struct TripPacketSheet: View {
     /// Writes the draft into the model's `edited` slot and re-renders — no rebuild, the model
     /// is already assembled; only the export string and its PDF change. The edit also PERSISTS
     /// to `plan.inquiryText` — the whole reason the plan carries the field: the draft survives
-    /// the sheet, and re-opens identically on another device. A topic that the plan has already,
-    /// as when the sheet opens or another device wrote it, isn't written again.
+    /// the packet, and re-opens identically on another device. A topic that the plan has already,
+    /// as when the packet opens or another device wrote it, isn't written again.
     private func applyTopicEdit() {
         guard var model else { return }
         let trimmed = topicDraft.trimmingCharacters(in: .whitespacesAndNewlines)

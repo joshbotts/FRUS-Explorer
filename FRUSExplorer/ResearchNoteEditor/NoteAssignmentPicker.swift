@@ -39,6 +39,8 @@ import SwiftData
 ///   1.1 — The sheet watches the stored order, so a reorder made in Settings, another window or on
 ///          another device while it is open re-orders what it shows instead of being undone by its
 ///          next drag, and a drag keeps the place of every stored id the sheet does not show.
+///   1.2 — 2026-12-31 (row L200): the full list stays open, where it could close by itself half a second after it came up; and
+///          its sheet holds whether it's being reordered, so the handles stay in place while the app is indexing
 struct NoteAssignmentPicker: View {
 
     /// One choosable thing — a tag or a project — reduced to what this control needs.
@@ -108,11 +110,13 @@ struct NoteAssignmentPicker: View {
                     : "\(title). \(chosen.map(\.name).joined(separator: ", "))")
                 .accessibilityHint(String(localized: "note.editor.picker.hint",
                                           defaultValue: "Opens the full list"))
+                // On the button, not on the section, which hands what hangs on it to its heading and to its row alike: the list
+                // came up there, and closed by itself half a second later (row L200).
+                .sheet(isPresented: $showsPicker) {
+                    NoteAssignmentPickerSheet(title: pickerTitle, items: items, selection: $selection,
+                                              orderedList: orderedList)
+                }
             }
-        }
-        .sheet(isPresented: $showsPicker) {
-            NoteAssignmentPickerSheet(title: pickerTitle, items: items, selection: $selection,
-                                      orderedList: orderedList)
         }
     }
 }
@@ -139,6 +143,12 @@ private struct NoteAssignmentPickerSheet: View {
     /// stored order, re-derived whenever the stored order changes, and moved ahead of the store by a
     /// drag so the row lands at once.
     @State private var ordered: [NoteAssignmentPicker.Item] = []
+
+    #if os(iOS)
+    /// Whether the list is being reordered. It's the sheet's own, as `ArchiveVisitTierSheet`'s is: the system's starts again
+    /// each time that what presents the sheet is drawn (row L200).
+    @State private var editMode: EditMode = .inactive
+    #endif
 
     private var filtered: [NoteAssignmentPicker.Item] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
@@ -229,6 +239,7 @@ private struct NoteAssignmentPickerSheet: View {
                     }
                 }
             }
+            .environment(\.editMode, $editMode)
             #else
             .searchable(text: $query)
             .toolbar {

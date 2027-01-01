@@ -716,6 +716,10 @@ private struct CorrectedPage: View {
     var footnoteAnchor: String?
     var indexEntry: IndexEntryReveal?
     let highlights: [DocumentHighlight]
+    /// The text size set in iOS's Settings (L201).
+    var systemTextSize = DynamicTypeSize.large
+    /// The system's appearance.
+    var colorScheme = ColorScheme.light
 
     var body: some View {
         if vm.isLoading {
@@ -723,6 +727,8 @@ private struct CorrectedPage: View {
         } else if let model = vm.renderModel {
             FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry)
                 .highlights(highlights)
+                .environment(\.dynamicTypeSize, systemTextSize)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 }
@@ -828,6 +834,23 @@ private final class OpenPage {
     /// Removes the volume's file, so that nothing can read the document again.
     func removeFile() throws { try FileManager.default.removeItem(at: file) }
 
+    /// Sets iOS's text size, as Control Center does with the document open.
+    func setSystemTextSize(_ size: DynamicTypeSize) { host.rootView.systemTextSize = size }
+
+    /// Turns the system's appearance to dark or light, as sunset does with the document open.
+    func setAppearance(_ scheme: ColorScheme) { host.rootView.colorScheme = scheme }
+
+    /// The first word in view, whether or not the top of the view cuts its line, and where that line stands: what the page keeps
+    /// when it's drawn again (`ReaderPlace`).
+    func firstInView() async throws -> (word: String, top: Double) {
+        struct Place: Decodable { let offset: Int, top: Double }
+        let webView = try #require(webView, "the page has no web view")
+        let read = try #require(try await webView.evaluateJavaScript(ReaderPlace.read) as? String, "the page is at its top")
+        let place = try JSONDecoder().decode(Place.self, from: Data(read.utf8))
+        let word = try await webView.evaluateJavaScript("window.FRUSOffsets.flatText.slice(\(place.offset), \(place.offset + 6))")
+        return (try #require(word as? String), place.top)
+    }
+
     /// Brings the reader to a footnote of the document on the page, as a link to one does.
     func follow(toFootnote anchor: String) { host.rootView.footnoteAnchor = anchor }
 
@@ -881,6 +904,10 @@ private final class OpenPage {
         let highlighted: [String]
         /// The footnote that this page, since it was drawn, was brought to.
         let footnote: String?
+        /// How large the page's text is drawn, in points.
+        let textSize: Double
+        /// The page's ground, as CSS gives it.
+        let ground: String
     }
 
     /// What the page shows once it has loaded and stands still, with `isReached` true of it: the page and its scroll view
@@ -909,7 +936,9 @@ private final class OpenPage {
             isNote: !!root.querySelector('.editorial-note'), height: document.documentElement.scrollHeight,
             scrolled: window.scrollY, word, top,
             highlighted: [...CSS.highlights.values()].flatMap(drawn => [...drawn].map(range => range.toString())),
-            footnote: window.\#(FootnoteLanding.revealedGlobal) ?? null
+            footnote: window.\#(FootnoteLanding.revealedGlobal) ?? null,
+            textSize: parseFloat(getComputedStyle(document.body).fontSize),
+            ground: getComputedStyle(document.body).backgroundColor
           });
         })()
         """#
@@ -1128,6 +1157,123 @@ struct CorrectedDocumentPageTests {
         let file = try Self.code("FRUSExplorer/TEI/FRUSDocumentWebView.swift")
         for call in ["isEditorialNote: model.isDrawnAsEditorialNote", "context.coordinator.drawAgain(html, for: sig, in: webView)"] {
             #expect(file.components(separatedBy: call).count == 3, "\(call) isn't in both web views")
+        }
+    }
+}
+
+// MARK: - SameDocumentDrawnAgainTests
+
+/// A document drawn again for any reason keeps the reader where they are (L201), as one under its corrected type has since L173.
+///
+/// A change of the text's size, the column's width or the appearance loads the page again, and it opened at its top. A
+/// reader far down a long document lost their place when the sun set. Since L201 a document follows iOS's text size, which can
+/// be changed from Control Center with the document open, so the same loss would have met more readers.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+@Suite("The same document drawn another way keeps the reader's line: at another text size, and in the dark (L201)", .serialized)
+@MainActor
+struct SameDocumentDrawnAgainTests {
+
+    /// How far a line may move, in points: a page scrolls to whole pixels.
+    private static let tolerance = 2.0
+
+    @Test("The line at the top of the view stays there as iOS's text size goes to its largest and back")
+    func aNewTextSizeKeepsTheLine() async throws {
+        try await OpenPage.with("d1") { page in
+            #expect(try await page.shown().textSize == 14, "precondition: a document at Medium and at iOS's usual size")
+            _ = try await page.scroll(to: 2_500)
+            let line = try await page.firstInView()
+            for (size, points) in [(DynamicTypeSize.xxxLarge, 19), (.accessibility5, 44), (.large, 14)] as [(DynamicTypeSize, Double)] {
+                page.setSystemTextSize(size)
+                let after = try await page.shown(line.word, when: { $0.textSize == points })
+                try #require(after.textSize == points, "at \(size) the page's text is \(after.textSize) points")
+                #expect(abs(after.top - line.top) < Self.tolerance,
+                        "at \(size) \(line.word) stood \(line.top) below the top of the view, and now \(after.top)")
+            }
+        }
+    }
+
+    /// Seen on an iPhone 17 in the row's own trial: each new page took the first letter of its top line for the place, and the
+    /// letter it had landed by was further along that line. So the reader climbed a line in four changes.
+    @Test("Through all of iOS's text sizes and back the page is where it was, to the letter")
+    func thereAndBackIsTheSamePlace() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            // Several places down the document, since a letter at the start of its line at every size would show nothing.
+            for down in [1_130.0, 2_500, 3_770] {
+                _ = try await page.scroll(to: down)
+                let start = try await page.firstInView()
+                for (size, points) in [(DynamicTypeSize.xLarge, 16), (.xxLarge, 17), (.xxxLarge, 19), (.accessibility1, 23), (.accessibility2, 27),
+                                       (.accessibility3, 33), (.accessibility4, 39), (.accessibility5, 44), (.large, 14)] as [(DynamicTypeSize, Double)] {
+                    page.setSystemTextSize(size)
+                    try #require(try await page.shown(when: { $0.textSize == points }).textSize == points)
+                }
+                // Measured on the page, and not asked of what it remembers.
+                let end = try await page.shown(start.word)
+                #expect(abs(end.top - start.top) < Self.tolerance,
+                        "\(down) down, “\(start.word)” stood \(start.top) below the view's top, and now \(end.top)")
+            }
+        }
+    }
+
+    @Test("A reader who scrolls between two changes of size keeps the new line, and not the one before")
+    func aScrollBetweenTwoChangesCounts() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            _ = try await page.scroll(to: 1_130)
+            let first = try await page.firstInView()
+            page.setSystemTextSize(.xxxLarge)
+            try #require(try await page.shown(when: { $0.textSize == 19 }).textSize == 19)
+            _ = try await page.scroll(to: 4_000)
+            let second = try await page.firstInView()
+            try #require(second.word != first.word, "precondition: another place")
+            page.setSystemTextSize(.accessibility1)
+            let after = try await page.shown(second.word, when: { $0.textSize == 23 })
+            try #require(after.textSize == 23)
+            #expect(abs(after.top - second.top) < Self.tolerance, "\(second.word) stood \(second.top) down the view, and now \(after.top)")
+        }
+    }
+
+    /// The slider in Control Center passes through the sizes between, and each asks for the page before the last has loaded.
+    @Test("The line stays through several sizes one straight after another")
+    func aRunOfSizesKeepsTheLine() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            _ = try await page.scroll(to: 2_500)
+            let line = try await page.firstInView()
+            for size in [DynamicTypeSize.xLarge, .xxLarge, .xxxLarge, .accessibility1, .accessibility2, .accessibility3] {
+                page.setSystemTextSize(size)
+                try await Task.sleep(for: .milliseconds(40))
+            }
+            let after = try await page.shown(line.word, when: { $0.textSize == 33 })
+            try #require(after.textSize == 33)
+            #expect(abs(after.top - line.top) < Self.tolerance, "\(line.word) stood \(line.top) down the view, and now \(after.top)")
+        }
+    }
+
+    @Test("The line stays when the page turns dark, and light again")
+    func aNewAppearanceKeepsTheLine() async throws {
+        try await OpenPage.with("d1") { page in
+            let ground = try await page.shown().ground
+            _ = try await page.scroll(to: 2_500)
+            let line = try await page.firstInView()
+            page.setAppearance(.dark)
+            let dark = try await page.shown(line.word, when: { $0.ground != ground })
+            try #require(dark.ground != ground, "the page isn't drawn again")
+            #expect(abs(dark.top - line.top) < Self.tolerance)
+            page.setAppearance(.light)
+            #expect(abs(try await page.shown(line.word, when: { $0.ground == ground }).top - line.top) < Self.tolerance)
+        }
+    }
+
+    @Test("A highlight is on the same words at iOS's largest text size")
+    func aHighlightStaysOnItsWords() async throws {
+        let words = "p12w10 p12w11 p12w12"
+        try await OpenPage.with("d1", highlighting: words) { page in
+            try #require(try await page.shown(when: { !$0.highlighted.isEmpty }).highlighted == [words])
+            page.setSystemTextSize(.accessibility5)
+            #expect(try await page.shown(when: { $0.textSize == 44 && !$0.highlighted.isEmpty }).highlighted == [words])
         }
     }
 }
