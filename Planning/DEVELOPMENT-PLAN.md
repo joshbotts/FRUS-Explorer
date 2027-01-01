@@ -11221,3 +11221,27 @@ Row L196 of the plan of record from 2026-12-26, on `claude/l196-the-macs-menus-a
 **Records.** The plan: L196's record, and its decisions, 1825 to 1838; the orchestrator's rows L212 to L218; the Merged lines of #2465 and #2466; and three numbers of L193's. Both manuals. The UI tests' index and runbook: `IPadMenuBarUITests`, new, and a sixteenth test in `AuxWindowCloseTests`. EditableContent: seven new blocks, and one retired.
 
 **Not done:** a device, VoiceOver by ear, a relaunch of the Mac app, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.
+
+## Session 2026-12-31 — the analysis guide: what FRUS is, what its editorial notes cite, and where the early records are
+
+On `claude/agentic-guide-corrections`, from `v2` at `70d8742f2`, in a session of its own. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.68. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** The owner asked for a review of the guide against the three things an overview has to tell a reader: what FRUS contains, what it points to in the archives, and what it can't answer. Asked then whether to correct what is false outside the agents' rules block, the owner said: "yes, make the corrections on a new branch". Shown the words for four lines inside the block, they said: "yes, make those four changes, then push and open the PR".
+
+**What was wrong,** each checked on a full index at version 81 or in the bundled files:
+
+- **§10 described today's series as if it were all of FRUS.** Of the 72 volumes for 1861–1905, 68 came out by the year after the last one they cover. They aren't thinner than later ones: the median prints 536 documents and 2.6 million characters, against 292 and 2.3 million from 1969. And clerks chose what they print, not historians. The app's own Research Guide, in the owner's words, had this right.
+- **§14.11 said that the bundle has little from before 1940.** It counted the series in `series-facts-index.json`, and missed the microfilm rolls in `central-files-index.json`, which run from 1783, and the Central Decimal File's own record, which L171 added.
+- **§4.4 didn't say that `external_citations` reads footnotes alone.** 4,404 editorial notes name an archival file in their own text, and 4,377 of them have no row.
+- **Nothing told an agent what isn't published yet:** 180 volumes in preparation, and ten not digitized. The Office's status page and its repository agree on both.
+
+**Found.**
+
+- **The gap in `external_citations` went to L204,** at the owner's word, since filling it needs index version 82. If that row fills it, §4.4's new paragraph and §8's new sentence go.
+- **Four claims in the first draft of the corrections were wrong too,** and only a look at the data showed it: that no document from before August 15, 1906, has a source note (16 of 41,087 do), that every later one has a case number (420 of that year's last 462 have none), that all twelve of the early series are in the bundle whole (two aren't), and that the words "not declassified" follow a document's date (they follow the year its volume was published).
+- **`LIKE` doesn't mind capitals,** so the first search for lots found *a lot of*. The printed one uses `GLOB`.
+- **A count from a web page needs its list read.** The status page has 70 lines under *Being Cleared*: 54 volumes, three more that are out in part, and 13 of their chapters.
+
+**The rules block (§12).** Four lines were out of date, and the guide had begun to contradict them: the one on the years before 1940, *The full series is 553 volumes*, *This database has only what I downloaded*, and the sentence on `coverage.notShipped`. The new ones change what an agent does in two cases. On a complete library, it no longer says that its counts depend on what was downloaded. On an early question, it names a likely series and labels it inferred, where it had reported that little was there. The block is still 222 lines.
+
+**Not done.** No run has tested the block's new wording. No unit test was run: `CollectionTests` reads this guide's §15.1 and §15.1a, whose blocks are byte for byte as they were, and none reads §12.
