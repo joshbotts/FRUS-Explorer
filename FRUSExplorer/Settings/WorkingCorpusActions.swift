@@ -159,6 +159,7 @@ enum WorkingCorpusActionCopy {
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L66): initial implementation
+///   1.1 — 2026-12-31 (row L195): a list of citations
 struct WorkingCorpusListRequest: Identifiable {
 
     /// What is asked.
@@ -176,6 +177,8 @@ struct WorkingCorpusListRequest: Identifiable {
         case subtract(WorkingCorpus, WorkingCorpus)
         /// A part of a corpus chosen on its screen, or the rest of it.
         case part(WorkingCorpus, chosen: Set<String>, kept: WorkingCorpusDerivation.PartKept)
+        /// *Export Citations*: the corpus's documents as a list of citations, in one kind of file (row L195).
+        case exportCitations(WorkingCorpus, CitationList.Format)
     }
 
     /// The request's identity, so a second request is presented anew.
@@ -368,6 +371,8 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
     @State private var saveRequest: WorkingCorpusSaveRequest?
     /// What the toast says: the save's outcome, or why nothing was saved.
     @State private var outcome: String?
+    /// The list of citations being written.
+    @State private var citations: CitationExportRequest?
     /// The names typed into the rename's field, by corpus: the field reads the corpus's name until it is edited, so it
     /// holds that name as the question opens.
     @State private var typedNames: [UUID: String] = [:]
@@ -420,6 +425,7 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
                 Text(WorkingCorpusActionCopy.subtractMessage)
             }
             .workingCorpusSave($saveRequest, outcome: $outcome)
+            .exportsCitations($citations)
             .transientToast($outcome)
             .onChange(of: request?.id) { act() }
     }
@@ -466,6 +472,9 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
             derive(WorkingCorpusDerivation.part(
                 of: WorkingCorpusSource(corpus), chosenKeys: chosen, kept: kept, stamp: stamp,
                 volumeNames: WorkingCorpusDerivation.volumeNames(ofKeys: chosen, in: appState.manifestStore)))
+        case .exportCitations(let corpus, let format):
+            self.request = nil
+            citations = CitationExportRequest(corpus: WorkingCorpusSource(corpus), format: format)
         }
     }
 

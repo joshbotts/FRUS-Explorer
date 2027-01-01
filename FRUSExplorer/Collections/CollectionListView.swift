@@ -79,6 +79,7 @@ import UniformTypeIdentifiers
 ///          where they read it twice (#2085)
 ///   1.17 — 2026-12-09 (row Copy-6m): the project banner's sentences and a row's count are FRUSCoreKit's
 ///          `CollectionScreenCopy`, word for word
+///   1.18 — 2026-12-31 (row L195, the owner's answer 1025): a row's menu keeps the collection's documents as a working corpus
 struct CollectionListView: View {
 
     /// Pass `false` when this view is the root content of a `Window` scene; in that
@@ -116,6 +117,8 @@ struct CollectionListView: View {
     @State private var pendingDeletionId: UUID? = nil
     /// The collection a row's Export… is exporting; `nil` while the export sheet is closed (L35).
     @State private var exporting: Collection? = nil
+    /// The collection that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     #if os(iOS)
     /// Whether the list is in Edit, where rows are chosen to delete several collections at once (#1823).
     @State private var isEditing = false
@@ -260,6 +263,7 @@ struct CollectionListView: View {
                 CollectionListExportSheet(collection: collection)
                     .environment(appState)
             }
+            .savesAsWorkingCorpus($setToSave)
             #if os(iOS)
             // #1823: Edit ends when the last collection goes, so the list never sits in Edit with nothing to choose.
             .onChange(of: filteredCollections.isEmpty) { _, isEmpty in
@@ -385,7 +389,8 @@ struct CollectionListView: View {
     }
 
     /// A row's menu, and its VoiceOver actions: Export… first, the quick export (L35, decision 156), then Rename and
-    /// Duplicate, Word Cloud and a smart collection's Create Static Snapshot, and Delete, which asks first.
+    /// Duplicate, Word Cloud, Save as Working Corpus… (row L195) and a smart collection's Create Static Snapshot, and Delete,
+    /// which asks first.
     ///
     /// - Parameters:
     ///   - collection: The row's collection.
@@ -423,6 +428,9 @@ struct CollectionListView: View {
             Label { Text(String(localized: "collection.wordCloud",
                                 defaultValue: "Word Cloud")) }
                 icon: { Image(systemName: WordCloudGlyph.symbol) }
+        }
+        SaveAsWorkingCorpusButton(isEnabled: collection.hasDocumentsForAWorkingCorpus) {
+            setToSave = WorkingCorpusSetRequest(set: .collection(collection))
         }
         if collection.savedSearchId != nil {
             Button {

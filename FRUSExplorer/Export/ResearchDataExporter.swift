@@ -51,6 +51,8 @@ import SQLite3
 ///          a headnote's writer; a collection's headnote drafts written whatever `includeGeneratedSummaries` says (J45)
 ///   1.9 — L47: the templates the reader saved (`collectionTemplates`, version 8), one copy of each, oldest first,
 ///          with their count in **Contents**
+///   2.0 — 2026-12-31 (row L195, the owner's answer 1038): `appendixFiles(of:)`, the query log's two files, whose CSV begins with
+///          the mark that Excel needs
 @MainActor
 enum ResearchDataExporter {
 
@@ -328,6 +330,17 @@ enum ResearchDataExporter {
             corpusCoverage: coverage(of: corpora, searchedBy: searches,
                                      project: activeProjectId, in: modelContext)
         )
+    }
+
+    /// The query log's two files, each under its name.
+    ///
+    /// The CSV begins with the mark that Excel needs to read it as UTF-8 (`ChartInspectorData.csvFile(_:)`, row L195, the owner's
+    /// answer 1038). Markdown is read as UTF-8 without one.
+    ///
+    /// - Parameter appendix: The log.
+    /// - Returns: The Markdown and the CSV.
+    static func appendixFiles(of appendix: QueryMethodAppendix) -> [(name: String, data: Data)] {
+        [("frus-query-log.md", Data(appendix.markdown.utf8)), ("frus-query-log.csv", ChartInspectorData.csvFile(appendix.csv))]
     }
 
     /// How much of each **searched** corpus the project examined (W-13 session 2).

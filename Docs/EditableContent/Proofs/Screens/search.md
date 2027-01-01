@@ -136,9 +136,9 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 ¶21 · a working corpus's record of its source · `corpus.save.source.search`
 
-> Search results (years 1961; within 1 volume)
+> Search results (year 1961; within 1 volume)
 
-¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
+¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years.one %@` · `corpus.save.narrowing.volumes.one`
 
 > Search results (within 12 volumes)
 
@@ -152,9 +152,9 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 ¶25 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
-> Meaning search — the 7 closest matches (years 1961; filters applied only to the 100 closest matches)
+> Meaning search — the 7 closest matches (year 1961; filters applied only to the 100 closest matches)
 
-¶26 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years %@` · `appendix.scope.semantic.filters.askedOf.many`
+¶26 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years.one %@` · `appendix.scope.semantic.filters.askedOf.many`
 
 ## 3. Facets, over the same search
 
@@ -824,7 +824,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.
 
-Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”; then limited to those 27 volumes and a person. A search of filters alone has no last line.
+Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”, to a collection, to a saved search, and to the documents that a search was saved with, 282 of them and one; then limited to those 27 volumes and a person. A search of filters alone has no last line.
 
 > No results
 
@@ -886,47 +886,55 @@ Then the last line for a search that something narrowed: “zog”, limited to t
 
 ¶15 · the last line, for a search inside a saved search · `search.empty.denominator.savedSearch %@`
 
+> No results here means none in what you searched: the 282 documents saved with this search.
+
+¶16 · the last line, for a saved search inside the documents it was saved with · `search.empty.denominator.savedWith %@`
+
+> No results here means none in what you searched: the 1 document saved with this search.
+
+¶17 · the last line, for a saved search inside the documents it was saved with · `search.empty.denominator.savedWith.one %@`
+
 > No results here means none in what you searched: the documents that pass all of your filters.
 
-¶16 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
+¶18 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
 
 Then a saved search that filters by a tag deleted since: by that tag alone, then by two tags, both of them deleted, then by two of which one is. Its sentence stands under the same heading, in place of the sentences and the last line above, with a button that searches again without what was deleted.
 
 > Deleted tag
 
-¶17 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
+¶19 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
 
 > This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
 
-¶18 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
+¶20 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
 
 > Search Without It
 
-¶19 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
+¶21 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
 
 > 2 deleted tags
 
-¶20 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
+¶22 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
 
 > This search filters by 2 tags that have been deleted, here or on another device, so it finds nothing.
 
-¶21 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
+¶23 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
 
 > Search Without Them
 
-¶22 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
+¶24 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
 
 > 2 tags, 1 deleted
 
-¶23 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
+¶25 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
 
 > This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
 
-¶24 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
+¶26 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
 
 > Search Without It
 
-¶25 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
+¶27 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
 
 ## 11. Selecting results
 

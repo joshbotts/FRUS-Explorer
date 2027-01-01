@@ -944,15 +944,16 @@ struct PersonRollupWiringTests {
     /// again under the number they have now (#2210). A reader that skips it counts, collects or summarizes someone
     /// else's documents under the right name, and nothing on screen says so. Read on 2026-12-12: eleven places read a
     /// saved search's parameters, and five of them rightly do not. L174 added two that read its tags and run nothing,
-    /// L172 one that counts a search, for the form of a summarization run, and L194 one that reads a search for a chart.
+    /// L172 one that counts a search, for the form of a summarization run, L194 one that reads a search for a chart, and L195
+    /// one that keeps what a search finds as a working corpus.
     @Test("Everything that runs a saved search finds its person first")
     func savedSearchReadersFindThePerson() throws {
         let asItRuns = "Search finds the person as it runs, and the saved search, by its id, keeps the one the reader chooses"
         /// The lines that may read the parameters as they are saved, each with its reason.
         let asSaved = [
-            "appState.openSearch(saved.searchParameters, savedSearch: saved.id, from: sceneID)": asItRuns,
-            "searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id)": asItRuns,
-            "vm.applyParameters(saved.searchParameters, savedSearch: saved.id)": asItRuns,
+            "appState.openSearch(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut, from: sceneID)": asItRuns,
+            "searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut)": asItRuns,
+            "vm.applyParameters(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut)": asItRuns,
             "let kw = search.searchParameters.keywords, !kw.isEmpty {": "it reads the words alone",
             "parameters: search.searchParameters,": "a research export carries the search as it was saved",
             "appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext)":
@@ -980,7 +981,7 @@ struct PersonRollupWiringTests {
                 }
             }
         }
-        #expect(found == 15, "the scan reads every place, and no fewer: count them again when one is added")
+        #expect(found == 16, "the scan reads every place, and no fewer: count them again when one is added")
         #expect(met == Set(asSaved.keys), "an exception whose line has gone leaves this list")
     }
 
@@ -1001,13 +1002,14 @@ struct PersonRollupWiringTests {
 
     /// Both readers take the people as an optional that may be left out, for the tests that need none. A production call
     /// that leaves them out runs a saved search by the number it was saved with (#2210). Since L194 a chart reads by the maps'
-    /// reader, and so does a cloud's word that is searched inside the cloud's own set.
-    @Test("The Word Cloud, the semantic map and Corpus Analytics hand their readers the index's people")
+    /// reader, and so does a cloud's word that is searched inside the cloud's own set. L195's keeps a search as a corpus.
+    @Test("The Word Cloud, the semantic map, Corpus Analytics and Save as Working Corpus hand their readers the index's people")
     func readersAreGivenThePeople() throws {
         for (path, call) in [("FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift", "WordCloudScopeResolver("),
                              ("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", "SemanticMapScopeReader("),
                              ("FRUSExplorer/Analytics/AnalyticsView.swift", "SemanticMapScopeReader("),
-                             ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "SemanticMapScopeReader(")] {
+                             ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "SemanticMapScopeReader("),
+                             ("FRUSExplorer/Search/SaveSetAsWorkingCorpus.swift", "WorkingCorpusSetReader(modelContext")] {
             let text = try source(path)
             let start = try #require(text.range(of: call), "\(path) no longer constructs \(call)")
             #expect(text[start.upperBound...].prefix(400).contains("personMentionStore: appState.personMentionStore"),

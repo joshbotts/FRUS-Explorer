@@ -1260,6 +1260,33 @@ struct ReplacedFileTests {
         #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
     }
 
+    /// Someone who keeps the volumes elsewhere links them into the folder, and so can a server (row L199).
+    @Test("A volume whose file is a link is known by the file it leads to: once is enough, and another file is indexed")
+    func aLinkedFileIsKnownByWhatItLeadsTo() async throws {
+        let h = try Harness()
+        let link = h.volumesDir.appendingPathComponent("\(vol).xml"), elsewhere = h.dir.appendingPathComponent("elsewhere.xml")
+        /// Writes the volume's file elsewhere, and links it into the folder.
+        func put(_ documents: [Doc]) throws {
+            for old in [link, elsewhere] { try? FileManager.default.removeItem(at: old) }
+            try h.write(vol, documents)
+            try FileManager.default.moveItem(at: link, to: elsewhere)
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: elsewhere)
+        }
+        try put(base)
+        _ = try await h.index(vol)
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty, "it's indexed again at every launch")
+
+        // The pass that reads a file takes its mark away, by the file's length.
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        #expect(await h.pipeline.finishIndexing(of: [vol]) == [vol])
+        #expect(marks(h).isEmpty, "the mark stays, and the volume waits again")
+
+        try put(grown)
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []) == [vol], "another file is where the link leads")
+        #expect(await h.pipeline.finishIndexing(of: [vol]) == [vol])
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
+    }
+
     /// The mark is made first, so this is what an app closed between the two leaves.
     @Test("A mark with no new file behind it costs one pass, which changes nothing")
     func aMarkAloneChangesNothing() async throws {

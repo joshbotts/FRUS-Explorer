@@ -32,6 +32,7 @@ import UIKit
 ///
 /// Version history:
 ///   1.0 — 2026-10-09: #1594 — initial implementation
+///   1.1 — 2026-12-31 (row L195): how long a line stays up, and the plate's margin
 @Suite("The confirmation toast is announced to VoiceOver (#1594)")
 struct TransientToastTests {
 
@@ -50,6 +51,31 @@ struct TransientToastTests {
         #expect(TransientToast.duration == .seconds(2.6))
         #expect(TransientToast.announcementDelay > .zero)
         #expect(TransientToast.announcementDelay < TransientToast.duration)
+    }
+
+    /// Row L195: *Save as Working Corpus* says in a toast why there's nothing to save, in 15 words. One of eight words or fewer stays
+    /// up as it did.
+    @Test("A long line stays up for as long as it takes to read, and a short one no less than before")
+    func aLongLineStaysLonger() {
+        #expect(TransientToast.duration(of: "") == .seconds(2.6))
+        #expect(TransientToast.duration(of: "Added 31 documents to “Chile.”") == .seconds(2.6))
+        #expect(TransientToast.duration(of: "one two three four five six seven eight nine") == .milliseconds(2_700))
+        #expect(TransientToast.duration(of: WorkingCorpusSetSave.Refusal.findsNothing.sentence) == .milliseconds(4_500))
+    }
+
+    /// Row L195: a line that wrapped could touch both edges of an iPhone's screen, and at the largest sizes its letters ran out of a
+    /// capsule's round ends. Read from the source: a material draws only in a window.
+    @Test("The plate has a margin outside its shape, and corners that don't grow with its lines")
+    func thePlateHasAMargin() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Theme/ControlHelp.swift"), encoding: .utf8)
+        let start = try #require(source.range(of: "private struct ToastPlate: ViewModifier {"))
+        let plate = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
+        let shape = try #require(plate.range(of: ".background(.regularMaterial, in: Self.shape)"))
+        #expect(plate[shape.upperBound...].contains(".padding(.horizontal, TransientToast.sideMargin)"), "the margin is inside the shape")
+        #expect(TransientToast.sideMargin == 16)
+        #expect(!plate.contains("Capsule()") && plate.contains(".minimumScaleFactor("))
+        #expect(source.components(separatedBy: ".modifier(ToastPlate())").count == 3, "a line at the top is drawn on another plate")
     }
 
     /// The modifier is the one place a toast is drawn, so posting there covers every toast on both

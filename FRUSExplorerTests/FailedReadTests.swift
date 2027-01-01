@@ -26,17 +26,23 @@ private struct AppOverADamagedIndex {
     let appState = AppState()
     private let dir: URL
 
-    /// - Parameter table: The table that can't be read, or `nil` for a sound index.
-    init(ruining table: String?) throws {
+    /// - Parameters:
+    ///   - table: The table that can't be read, or `nil` for a sound index.
+    ///   - searches: Whether the app has its search service, which gives Search's Timeline its dates (row L199). The other
+    ///     screens are drawn without one, so that nothing that looks for like documents can answer for a table that is ruined.
+    init(ruining table: String?, searches: Bool = false) throws {
         dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("damaged-app-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let sound = try IndexWithEverything.make(in: dir)
         let index = dir.appendingPathComponent("app.db")
         try DamagedIndexFile.make(from: sound, at: index, ruining: table, withItsIndexes: true)
-        appState.indexingPipeline = try IndexingPipeline(
-            readingIndexAt: index, fts5Store: try FTS5Store(readingDatabaseAt: index), resources: .none,
+        let store = try FTS5Store(readingDatabaseAt: index)
+        let pipeline = try IndexingPipeline(
+            readingIndexAt: index, fts5Store: store, resources: .none,
             volumesDirectory: dir.appendingPathComponent("volumes", isDirectory: true))
+        appState.indexingPipeline = pipeline
+        if searches { appState.searchService = SearchService(fts5Store: store, pipeline: pipeline) }
         appState.personMentionStore = try PersonMentionStore(readingDatabaseAt: index)
         appState.pageRangeStore = try PageRangeStore(readingDatabaseAt: index)
         // As the others are, to read a file that nothing writes. The app's own way of opening it needs a writer to have it open.
@@ -145,6 +151,8 @@ struct FailedReadScreenTests {
         let says: String
         /// What it said before, which isn't so.
         let untrue: String
+        /// Whether it reads through the app's search service.
+        var searches = false
         /// Makes it.
         let view: @MainActor @Sendable (AppState) -> AnyView
 
@@ -184,7 +192,7 @@ struct FailedReadScreenTests {
                says: "couldn’t read the abbreviations in this device’s index", untrue: "No Results") { _ in
             AnyView(GlossaryLookupView()) },
         Screen(name: "Search's Timeline", table: "document_dates", holds: "1970", says: "couldn’t read these documents’ dates",
-               untrue: "No Dated Documents") { _ in
+               untrue: "No Dated Documents", searches: true) { _ in
             AnyView(DocumentTimelineView(items: [.init(volumeId: "v1", documentId: "d1", header: "Telegram"),
                                                  .init(volumeId: "v2", documentId: "d1", header: "Memorandum")])) },
         Screen(name: "Related Documents", table: "document_sources", holds: "Memorandum of Conversation",
@@ -203,7 +211,7 @@ struct FailedReadScreenTests {
 
     @Test("Over an index that can't be read it says that, with Retry, and over a sound one it shows what's there", arguments: screens)
     func itSaysSo(_ screen: Screen) async throws {
-        let sound = try AppOverADamagedIndex(ruining: nil)
+        let sound = try AppOverADamagedIndex(ruining: nil, searches: screen.searches)
         defer { sound.remove() }
         await sound.appState.reseedIndexedVolumeIds(reading: { ["v1", "v2"] })
         let whole = try DrawnScreen(screen.view(sound.appState), in: sound.appState)
@@ -211,7 +219,7 @@ struct FailedReadScreenTests {
         whole.close()
         #expect(shown.isDrawn, "precondition: over a sound index it reads \(shown.words)")
 
-        let damaged = try AppOverADamagedIndex(ruining: screen.table)
+        let damaged = try AppOverADamagedIndex(ruining: screen.table, searches: screen.searches)
         defer { damaged.remove() }
         // What the launch read before the disk failed.
         await damaged.appState.reseedIndexedVolumeIds(reading: { ["v1", "v2"] })

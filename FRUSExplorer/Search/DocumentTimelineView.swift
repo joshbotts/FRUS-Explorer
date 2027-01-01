@@ -35,6 +35,7 @@ import Charts
 ///   1.1 — 2026-12-29 (row L188, #2401): VoiceOver stops at each year of the chart, or at each decade where it shows more than ten
 ///   1.2 — 2026-12-30 (row L210, the owner's answer 1069): dates that can't be read are said, with *Retry*, where none of the
 ///         documents was said to have one
+///   1.3 — 2026-12-31 (row L199, #2410): the dates come through the search service, as the list did
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -300,14 +301,14 @@ struct DocumentTimelineView: View {
         isUnread = false
         yearSections = []
         undatedCount = 0
-        guard let pipeline = appState.indexingPipeline, !items.isEmpty else {
+        guard let index = appState.searchService, !items.isEmpty else {
             isLoading = false
             return
         }
         let pairs = items.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
         let dates: [String: String]
         do {
-            dates = try await pipeline.datesByDocumentKey(pairs)
+            dates = try await index.datesByDocumentKey(pairs)
         } catch {
             FailureWords.note(error, "Reading the dates of a timeline’s documents")
             isUnread = true

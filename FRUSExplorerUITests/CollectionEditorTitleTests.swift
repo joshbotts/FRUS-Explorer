@@ -2638,6 +2638,7 @@ final class CollectionListExportTests: XCTestCase {
 /// Version history:
 ///   1.0 — L35 (#2006): initial implementation
 ///   1.1 — row L110 (#2085): Delete is required once, where it was required among the actions; L35's run read it twice
+///   1.2 — 2026-12-31 (row L195): Save as Working Corpus…, after Word Cloud
 @MainActor
 final class CollectionListRowActionsTests: XCTestCase {
 
@@ -2704,7 +2705,7 @@ final class CollectionListRowActionsTests: XCTestCase {
         try voiceOver.disable()
 
         print("[L35 VoiceOver] actions: \(heard)")
-        let menu = ["Export…", "Rename", "Duplicate", "Word Cloud"]
+        let menu = ["Export…", "Rename", "Duplicate", "Word Cloud", "Save as Working Corpus…"]
         let unattached = try XCTUnwrap(heard[Self.unattached], "VoiceOver never reached \(Self.unattached): \(spokenOnTheWay)")
         let smart = try XCTUnwrap(heard[Self.smart], "VoiceOver never reached \(Self.smart): \(spokenOnTheWay)")
         // Delete is the row's swipe, which VoiceOver offers of itself: on 1.0's rows it read "Delete" twice and nothing

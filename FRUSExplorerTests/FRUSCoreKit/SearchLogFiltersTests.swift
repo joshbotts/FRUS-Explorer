@@ -65,7 +65,7 @@ struct SearchLogFiltersTests {
         #expect(Self.meaning(search)
                 == "route=semantic;engine=on-device;filters=set;years=1973;type=documents;top=100")
         #expect(try Self.prose(Self.meaning(search))
-                == "\(Self.method); years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches")
+                == "\(Self.method); year 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches")
     }
 
     @Test("A Meaning search with no filter says no more than it did, and its key says that there was none")
@@ -80,8 +80,8 @@ struct SearchLogFiltersTests {
         let search = SearchParameters(keywords: "q", yearKeys: ["1973"], documentIds: (1...212).map { "v/d\($0)" })
         let set = "ranked inside a set of 212 documents, not across the whole series"
         #expect(try Self.prose(Self.meaning(search))
-                == "\(Self.method); \(set); years 1973; filters applied only to the 100 closest matches")
-        #expect(try Self.prose(Self.meaning(search, askedOf: nil)) == "\(Self.method); \(set); years 1973")
+                == "\(Self.method); \(set); year 1973; filters applied only to the 100 closest matches")
+        #expect(try Self.prose(Self.meaning(search, askedOf: nil)) == "\(Self.method); \(set); year 1973")
         #expect(try Self.prose(Self.meaning(SearchParameters(documentIds: search.documentIds), askedOf: 100))
                 == "\(Self.method); \(set)", "a set is what was ranked, and no filter")
     }
@@ -104,7 +104,7 @@ struct SearchLogFiltersTests {
             (SearchParameters(includeFrontMatter: false), "; leaving out all front matter"),
             (SearchParameters(documentTypeFilter: .editorialNotesOnly, includeFrontMatter: false),
              "; editorial notes only; leaving out all front matter"),
-            (SearchParameters(yearKeys: ["1973"]), "; years 1973"),
+            (SearchParameters(yearKeys: ["1973"]), "; year 1973"),
             (SearchParameters(), ""),
           ])
     func aQuestionOverAList(search: SearchParameters, filters: String) throws {
@@ -179,7 +179,7 @@ struct SearchLogFiltersTests {
              "\(method); ranked inside a set of 212 documents, not across the whole series; its filters, if any, were not recorded; inside the results of a keyword search for “wheat shipments” (212 documents)"),
             // A keyword row has always had every filter but one subject, which nothing in it can say was on.
             ("mode=and;dates=none;years=1973;vols=none;docs=none;exdocs=none;subj=Arms Control and Disarmament\u{1F}Collective Security;stags=empty;utags=empty;type=documents;person=none;phrase=0;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=none",
-             "\(fields); years 1973; subject area Collective Security; documents only, leaving out editorial notes"),
+             "\(fields); year 1973; subject area Collective Security; documents only, leaving out editorial notes"),
           ])
     func rowsOfEarlierVersions(key: String, row: String) throws {
         #expect(try Self.prose(key) == row)
@@ -257,10 +257,10 @@ struct SearchLogFiltersTests {
         var search = SearchParameters(keywords: "why did the talks fail", yearKeys: ["1973"], includeNotes: false,
                                       documentTypeFilter: .documentsOnly)
         #expect(Self.corpus(search, route: .meaning, askedOf: 100)
-                == "years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches")
+                == "year 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches")
         // The same rows found by words keep a keyword list's record, the field left out among it.
         #expect(Self.corpus(search, route: .keywords, askedOf: nil)
-                == "searched document text, summaries, and front matter; years 1973; \(Self.documentsOnly)")
+                == "searched document text, summaries, and front matter; year 1973; \(Self.documentsOnly)")
         // A Meaning list with a field turned off, and nothing else, was narrowed by nothing.
         #expect(Self.corpus(SearchParameters(includeNotes: false), route: .meaning, askedOf: 100).isEmpty)
         #expect(Self.corpus(SearchParameters(volumeIds: [], includeFrontMatter: false), route: .meaning, askedOf: 100).isEmpty)

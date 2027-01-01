@@ -1369,7 +1369,7 @@ struct MeaningRowViewModelTests {
         #expect(vm.resultSetScope.captureProvenanceDescription == "Meaning search — the 10 closest matches")
         vm.facetYearKeys = ["1953"]
         #expect(await vm.search())
-        let filtered = "Meaning search — the 10 closest matches (years 1953; filters applied only to the 100 closest matches)"
+        let filtered = "Meaning search — the 10 closest matches (year 1953; filters applied only to the 100 closest matches)"
         #expect(vm.resultSetScope.captureProvenanceDescription == filtered)
         // Held for words, and put back: the record comes back with the rows.
         try #require(vm.holdBase(meaningAvailable: true) != nil)

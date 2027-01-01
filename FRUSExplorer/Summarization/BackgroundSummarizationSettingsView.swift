@@ -42,6 +42,8 @@ import SwiftData
 ///          (`BatchSavedSearch`)
 ///   1.9 — 2026-12-30: row L210 (the owner's answer 1069) — a saved search that can't be run is said, and nothing starts,
 ///          where a run began over no documents and ended with "Nothing to summarize"
+///   1.10 — 2026-12-31 (row L195, the owner's answer 1039): where there is no corpus to choose, the words name more places that
+///          make one than Search
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -369,7 +371,7 @@ struct BackgroundSummarizationSettingsView: View {
     private var corpusPicker: some View {
         if allCorpora.isEmpty {
             Text(String(localized: "bg.summarizer.scope.workingCorpus.empty",
-                        defaultValue: "No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first."))
+                        defaultValue: "No working corpora yet. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search."))
                 .foregroundStyle(.secondary)
                 .font(.callout)
         } else {

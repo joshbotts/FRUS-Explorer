@@ -31,6 +31,7 @@ import SwiftUI
 ///         the view's, and the offer card's search runs in the view's one task, keyed on the host's search and on
 ///         the card's requests, where it ran in a `Task` nothing cancelled
 ///   1.5 — 2026-11-24: FRUS Explorer Light's S27a — the caption's sentences are FRUSCoreKit's (``SemanticFallbackCopy``)
+///   1.6 — 2026-12-31 (row L199, #2410): the documents it lists are looked up through the search service
 struct SemanticSearchFallbackView: View {
 
     /// The executed query, verbatim (the submitted one, never the live field).
@@ -109,7 +110,7 @@ struct SemanticSearchFallbackView: View {
         let indexed = appState.indexedVolumeIds
         let keys = hits.filter { indexed.contains($0.volumeID) }
             .map { DocumentKey(volumeId: $0.volumeID, documentId: $0.documentID) }
-        let records = try await appState.indexingPipeline?.candidateRecords(forKeys: keys) ?? [:]
+        let records = try await appState.searchService?.candidateRecords(forKeys: keys) ?? [:]
         return hits.map { hit in
             let record = records[DocumentKey(volumeId: hit.volumeID, documentId: hit.documentID)]
             let entry = appState.manifestStore.entry(forVolumeId: hit.volumeID)

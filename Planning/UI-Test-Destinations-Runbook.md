@@ -1893,8 +1893,9 @@ iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above unde
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
 (`FRUS_UI_TEST_SEED_SAVED_SEARCH=linked`), does every tap first, then turns VoiceOver on, moves to each row and flicks up
-through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate
-and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete once (since L110, #2085;
+through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate,
+Word Cloud and, since L195, Save as Working Corpus… in that order, and Create Static Snapshot after them on the smart one;
+and Delete once (since L110, #2085;
 L35's version required it among them), which is the row's swipe and which VoiceOver offers of itself. The service cannot
 make VoiceOver do an action, so
 `CollectionListRowActionWiringTests` (unit) holds each action to the menu's own builder. **On the code before L35** it
@@ -2952,6 +2953,33 @@ name, which its line may follow.
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/WorkingCorpusCombineUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusSetsUITests` (L195) runs on an iPhone and an iPad, and nothing skips.** It drives what the row added around a
+working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), each test in a launch of its own:
+- **Out** (`testACorpusGoesOutAsAListOfCitationsAndHistoryKeepsIt`, with L65's corpus, `FRUS_UI_TEST_SEED_CORPUS=1`). *Export
+  Citations* in the toolbar over the corpus's documents gives *UI Test Working Corpus.ris*, and in the menu of the corpus's row
+  *UI Test Working Corpus.csv*. Each kind is read with what it's for under its name. Research ▸ History then has both under
+  *Exports*. The toolbar's item can be in More on an iPad, whose bar has Browse's own items beside it.
+- **In** (`testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo`, with L77's tag and #1619's smart collection). *Save as
+  Working Corpus…* in the menu of a tag's row in Research asks, saying where the documents come from and that they're kept, and
+  Browse then lists the corpus. In the menu of a smart collection's row in Collections, whose saved search finds nothing, a line
+  at the top of the screen says so and nothing is saved. Research lists no smart collection. **The line's plate must stand 15
+  points or more from each side of the screen;** its margin is 16. XCTest gives the plate's frame, and not that of the words. The
+  line wraps on an iPhone at the default text size, which is what the measure needs: on an iPhone 17 the plate stands 23 points from
+  each side, and stood 9.5 before it had a margin (that one computed, with the same text in a program of a few lines, which gives
+  the 23 too). An iPad's screen is too wide to wrap it, so there the measure is a control.
+- **Back** (`testASearchSavedInsideACorpusOpensInsideItAgain`, with the corpus and the Meaning seam, which Search's More menu
+  waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
+  search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
+
+**Measured on 2026-12-31:** iPad Pro 13-inch (M5) under 27.2, 3 tests, 3 passed (165 s), at `6b4e59521`. iPhone 17 (`80CF0F18…`) under 27.0: *Out* and *Back* passed there (44 and 54 s), and *In* at `35e7b2193` (31 s). The first run, at `15b552e05`, failed three of the six, each by the suite's own mistake: it looked for a smart collection in Research, and on the iPad it took the first button of the first bar for *Back*, which is the project's menu.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusSetsUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

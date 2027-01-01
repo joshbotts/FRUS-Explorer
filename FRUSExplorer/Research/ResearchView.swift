@@ -195,6 +195,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.14 — 2026-12-30 (row L210, the owner's answer 1069): changes that can't be read are said under *Changed by an update*,
 ///          with *Retry*, where no annotated document was said to have changed
+///   1.15 — 2026-12-31 (row L195, the owner's answer 1025): a collection's row and a tag's keep their documents as a working
+///          corpus, and VoiceOver has the menu's items as the row's actions
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -226,6 +228,8 @@ struct ResearchView: View {
     @State private var changesAreUnread = false
     /// The row whose change set is open in the review sheet (R-5 P3).
     @State private var reviewEntry: ResearchDocumentEntry?
+    /// The collection or tag that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     /// Every `"volumeId/documentId"` an update removed, reviewed or not (R-5 P3b-1).
     @State private var vanishedKeys: Set<String> = []
 
@@ -505,6 +509,7 @@ struct ResearchView: View {
             }
         }
         .frame(minWidth: 640, minHeight: 480)
+        .savesAsWorkingCorpus($setToSave)
         #else
         // **F-2 on Research.** Same shape as Browse's (`BrowserView.twoPaneLayout`): one outer
         // NavigationStack for the chrome, an HStack of list + a detail that RENDERS the selection
@@ -531,6 +536,8 @@ struct ResearchView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // Row L195: over both panes, where what it says has the room to be read.
+                .savesAsWorkingCorpus($setToSave)
                 // #2244: one bar over both panes, and its title inline, as Browse's two panes have it
                 // (`BrowserView.twoPaneLayout`). A bar shrinks a large title by following ONE scroll
                 // view: the column's while nothing is chosen, and the chosen category's list once there
@@ -543,6 +550,7 @@ struct ResearchView: View {
         } else {
             NavigationStack(path: researchNavigationPath) {
                 sidebar
+                    .savesAsWorkingCorpus($setToSave)
                     .navigationDestination(for: ResearchSidebarItem.self) { item in
                         destination(for: item)
                     }
@@ -866,9 +874,8 @@ struct ResearchView: View {
                                     .foregroundStyle(Color.accentColor)
                             }
                         }
-                        .contextMenu {
-                            wordCloudButton(.collection(id: item.collection.id))
-                        }
+                        .contextMenu { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
+                        .accessibilityActions { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
                     }
                 }
             }
@@ -893,7 +900,10 @@ struct ResearchView: View {
                             }
                         }
                         .contextMenu {
-                            wordCloudButton(.userTag(id: item.tag.id))
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
+                        }
+                        .accessibilityActions {
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
                         }
                     }
                 }
@@ -1179,7 +1189,20 @@ struct ResearchView: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
-    // MARK: - Word Cloud
+    // MARK: - A collection's and a tag's menu
+
+    /// What the menu of a collection's row or a tag's offers: its word cloud, and its documents kept as a working corpus (row
+    /// L195, the owner's answer 1025). VoiceOver offers them as the row's actions, since it offers no menu of a row's (#2006).
+    ///
+    /// - Parameters:
+    ///   - set: The collection or the tag.
+    ///   - cloud: The same, as the word cloud's scope.
+    ///   - hasDocuments: Whether it holds a document of its own. A collection listed here does; a tag may be on notes alone.
+    @ViewBuilder
+    private func setActions(_ set: WorkingCorpusSetRequest.ReaderSet, cloud: WordCloudScope, hasDocuments: Bool = true) -> some View {
+        wordCloudButton(cloud)
+        SaveAsWorkingCorpusButton(isEnabled: hasDocuments) { setToSave = WorkingCorpusSetRequest(set: set) }
+    }
 
     /// A context-menu button that opens a word cloud for the given scope. On macOS the
     /// window opens DIRECTLY (the MainWindowView relay is retired — provenance PR 2),
@@ -1384,8 +1407,9 @@ struct ResearchView: View {
         allAnnotatedKeys.intersection(unreviewedRevisions.keys).count
     }
 
-    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first.
-    private var sortedTagsWithCounts: [(tag: UserTag, count: Int)] {
+    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first, and whether any document
+    /// carries the tag itself, which a working corpus takes (row L195).
+    private var sortedTagsWithCounts: [(tag: UserTag, count: Int, isOnADocument: Bool)] {
         allTags.compactMap { tag in
             let fromNotes = Set(
                 allNotes
@@ -1399,7 +1423,7 @@ struct ResearchView: View {
             )
             let count = fromNotes.union(fromDirect).count
             guard count > 0 else { return nil }
-            return (tag: tag, count: count)
+            return (tag: tag, count: count, isOnADocument: !fromDirect.isEmpty)
         }
         .sorted {
             // Most-used first, then alphabetical, then the unique tag id — a strict total order so
