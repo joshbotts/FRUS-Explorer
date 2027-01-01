@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CoreData
 import Foundation
 import Observation
 import os
@@ -203,6 +204,47 @@ struct OtherWritersTests {
         #expect(seen.map { $0 - saved < .milliseconds(500) } == true, "it came in \(seen.map { "\($0 - saved)" } ?? "never")")
     }
 
+    /// How a Core Data stack writes.
+    enum CoreDataWrite: String, CaseIterable, Sendable {
+        /// A context saves what it changed.
+        case save
+        /// The store is told to change its rows, past any context, and only the store tells of it.
+        case batch
+    }
+
+    /// iCloud writes to the store by a Core Data stack of its own.
+    @Test("What a Core Data stack of its own writes is here a moment later, whichever way it writes", arguments: CoreDataWrite.allCases)
+    func aCoreDataStack(write: CoreDataWrite) async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: ModelContainer.frusModelTypes))
+        let stack = NSPersistentContainer(name: "another", managedObjectModel: model), store = NSPersistentStoreDescription(url: two.url)
+        for option in [NSPersistentHistoryTrackingKey, NSPersistentStoreRemoteChangeNotificationPostOptionKey] {
+            store.setOption(true as NSNumber, forKey: option)
+        }
+        stack.persistentStoreDescriptions = [store]
+        var failure: (any Error)?
+        stack.loadPersistentStores { failure = $1 }
+        if let failure { throw failure }
+        let context = stack.newBackgroundContext()
+        try context.performAndWait {
+            switch write {
+            case .save:
+                let second = NSFetchRequest<NSManagedObject>(entityName: "CollectionEntry")
+                second.predicate = NSPredicate(format: "documentId == %@", "d2")
+                try #require(try context.fetch(second).first).setValue("newer", forKey: "text")
+                try context.save()
+            case .batch:
+                let update = NSBatchUpdateRequest(entityName: "CollectionEntry")
+                update.predicate = NSPredicate(format: "documentId == %@", "d2")
+                update.propertiesToUpdate = ["text": "newer"]
+                try context.execute(update)
+            }
+        }
+        #expect(await TwoWriters.settle { two.entries[1].text == "newer" }, "the entry holds \(two.entries[1].text ?? "nothing")")
+    }
+
     /// When a setting is changed here, beside another writer's save.
     enum Moment: String, CaseIterable, Sendable {
         /// Before it, and not yet saved.
@@ -226,7 +268,9 @@ struct OtherWritersTests {
         try two.elsewhere(writer) { _, _, theirs in theirs[1].text = "newer" }
         switch moment {
         case .before: break
-        case .rightAfter: await TwoWriters.nextPass()
+        case .rightAfter:
+            await TwoWriters.nextPass()
+            #expect(two.entries[1].text == "newer", "another's save wasn't here as the next pass began")
         case .later: #expect(await TwoWriters.settle { two.entries[1].text == "newer" })
         }
         if moment != .before {

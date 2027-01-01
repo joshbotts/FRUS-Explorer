@@ -162,12 +162,12 @@ extension WorkingCorpus: TellsObservers {
 /// gone, and the next goes by date.
 ///
 /// ## What it costs
-/// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and that's what a save
-/// of the app's pays. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows that they
-/// hold take a third of a second. Rows added to a collection with something unsaved take 30 ms where it has a thousand, and most of a
-/// second where it has 20,000. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms. Every
-/// other pass asks whether anything more has changed: nothing to speak of with a few models unsaved, and half a millisecond, two or
-/// three times a pass, while a thousand are (an M5 MacBook Air, L212).
+/// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and a save of the
+/// app's pays for two or three. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows
+/// that they hold take a third of a second. Rows added to a collection with something unsaved take 30 ms where it has a thousand, and
+/// most of a second where it has 20,000. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms.
+/// Every other pass asks whether anything more has changed: nothing to speak of with a few models unsaved, and half a millisecond, two
+/// or three times a pass, while a thousand are (an M5 MacBook Air, L212).
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation
@@ -249,6 +249,10 @@ final class OtherWriters {
         self.context = context
         self.since = since
         let center = NotificationCenter.default
+        let hear: @Sendable (Notification) -> Void = { [heard] _ in
+            heard.withLock { $0 = true }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
         observers = [
             center.addObserver(forName: ModelContext.willSave, object: context, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.takeIn() }
@@ -256,11 +260,12 @@ final class OtherWriters {
             center.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.saved() }
             },
-            // Posted for every save to the store, whoever makes it, on the saver's own thread. The history says whose each was.
-            center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil) { [heard] _ in
-                heard.withLock { $0 = true }
-                CFRunLoopWakeUp(CFRunLoopGetMain())
-            },
+            // Core Data tells of every save in the app, whoever makes it, on the saver's own thread and before the save returns. The
+            // history has the save by then, and says whose it was.
+            center.addObserver(forName: NSManagedObjectContext.didSaveObjectIDsNotification, object: nil, queue: nil, using: hear),
+            // The store tells of it too, from another thread and at no set time: under iOS 26.5 on a busy Mac, after the next pass had
+            // begun. It alone tells of what's written past any context. Which of the two tells of an iCloud import hasn't been seen.
+            center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil, using: hear),
         ]
         // Every pass begins with the first of these. A pass waits only where it found nothing to do, so the loop can go on for long
         // without a wait, as it does while a web page loads, and what was typed then went unnoted when this asked for the waits alone.

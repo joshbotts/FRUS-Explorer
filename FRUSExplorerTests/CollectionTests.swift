@@ -1918,7 +1918,7 @@ struct CollectionTests {
         #expect(html.contains("class=\"see-also\""))                 // related-documents line
         #expect(html.contains("See also:"))
         #expect(html.contains("Related Contract Citation"))
-        #expect(html.contains(".see-also {"))                        // relatedCSS emitted when used
+        #expect(html.contains(".see-also strong {"))                 // relatedCSS emitted when used
         #expect(html.contains("generated-block generated-archivalSources"))  // .generated section
         #expect(html.contains("class=\"generated-title\" id=\"block-1\">Contract Apparatus Block"))
         #expect(html.contains("Record Group 59"))                    // plain row
@@ -2081,7 +2081,7 @@ struct CollectionTests {
         #expect(!page.contains("headnote"))   // Phase 5 layer stays dormant too
         #expect(!page.contains("excerpt"))    // Phase 5 excerpt layer stays dormant too
         // Phase 5 related-documents layer too. The print rules name its class on every page (L212), and nothing here has it.
-        #expect(!page.contains("class=\"see-also\"") && !page.contains(".see-also {"))
+        #expect(!page.contains("class=\"see-also\"") && !page.contains(".see-also strong {"))
         #expect(!page.contains("See also"))
         #expect(!page.contains("generated-block"))   // Phase 6 apparatus layer stays dormant too
         #expect(!page.contains("ai-attribution"))    // AI-attribution layer stays dormant too
