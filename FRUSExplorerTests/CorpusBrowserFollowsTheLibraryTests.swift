@@ -2657,7 +2657,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
     func theMacsAlertForAnUnlistedVolume() throws {
         let page = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
         let start = try #require(page.range(of: "presenting: crossRefDownloadVolumeId ) { volumeId in"))
-        let end = try #require(page.range(of: ".alert(", range: start.upperBound..<page.endIndex))
+        // It's the last thing in its view, since a highlight's question became a card of its own (L207).
+        let end = try #require(page.range(of: "// MARK: - WebKit document view", range: start.upperBound..<page.endIndex))
         let alert = page[start.upperBound..<end.lowerBound]
         #expect(alert.contains("""
             if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) { \
