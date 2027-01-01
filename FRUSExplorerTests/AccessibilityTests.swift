@@ -998,6 +998,119 @@ struct ChosenCorpusRowTests {
     }
 }
 
+/// Every line of the row that a Mac's keyboard is at in Research has the color of the row's title (row L217, the owner's answer
+/// 1142).
+///
+/// ## The defect it stops
+/// The list draws that row on its blue. There SwiftUI's two grays read 3.52:1 and 1.94:1 and the title 5.46:1, and in the dark
+/// 3.96:1, 2.06:1 and 6.32:1. A tag's name, in the same blue, couldn't be seen at all.
+///
+/// ## What it measures
+/// A row's lines, as solid blocks in the styles that Research's rows use, and the app's own two pieces of a row, under what the
+/// Mac's list says of the row it's at (`backgroundProminence`). On the blue each line must be the title's color. In every other row
+/// the picture must be the one without the modifier, pixel for pixel. A scan of the row's source holds that none of its lines has
+/// a color that doesn't ask.
+///
+/// ## Where it can fail
+/// No test runs on a Mac. That its list says so of the row, and what blue it draws, is looked at in the app.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+@Suite("In the row of Research that a Mac's keyboard is at, every line has the title's color (L217)", .serialized)
+@MainActor
+struct ResearchChosenRowTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// The blue that a Mac's list draws the row on: in the light, and in the dark (measured on macOS 27.3).
+    private static func blue(in setting: Setting) -> Color {
+        setting.style == .dark ? Color(red: 36 / 255, green: 88 / 255, blue: 202 / 255) : Color(red: 41 / 255, green: 98 / 255, blue: 217 / 255)
+    }
+
+    /// The styles of a row's lines, as the Mac compiles them: `.secondary` and `.tertiary` are SwiftUI's own there.
+    private static func lines(_ frames: SampleFrames) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SampleText(name: "the title", frames: frames) { $0 }
+            SampleText(name: "a gray line", frames: frames) { $0.foregroundStyle(HierarchicalShapeStyle.secondary) }
+            SampleText(name: "the time", frames: frames) { $0.foregroundStyle(HierarchicalShapeStyle.tertiary) }
+            SampleText(name: "a tag", frames: frames) { $0.foregroundStyle(ResearchRowColor(color: .accentColor)) }
+            SampleText(name: "a collection", frames: frames) { $0.foregroundStyle(ResearchRowColor(color: .secondary)) }
+            SampleText(name: "a change", frames: frames) { $0.foregroundStyle(ResearchRowColor(color: FRUSTheme.warningText)) }
+            SampleText(name: "a document that's gone", frames: frames) { $0.foregroundStyle(ResearchRowColor(color: .red)) }
+        }
+    }
+
+    @Test("On the blue each line is the title's color", arguments: [UIUserInterfaceStyle.light, .dark])
+    func onTheBlue(_ style: UIUserInterfaceStyle) async throws {
+        let setting = Setting(style: style, contrast: .normal), frames = SampleFrames()
+        let picture = try await DrawnView(Self.lines(frames).modifier(ResearchChosenRow()).environment(\.backgroundProminence, .increased)
+            .padding(20).background(Self.blue(in: setting)), in: setting)
+        func color(_ name: String) throws -> UInt32 {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return try picture.color(at: CGPoint(x: frame.midX, y: frame.midY))
+        }
+        let title = try color("the title")
+        #expect(frames.frames.count == 7)
+        for name in frames.frames.keys.sorted() {
+            let line = try color(name)
+            #expect(DrawnView.same(line, title), "\(name) is \(CaptionStyleTests.name(line)), and the title \(CaptionStyleTests.name(title))")
+        }
+    }
+
+    @Test("In every other row each line has the color it has without the modifier", arguments: [UIUserInterfaceStyle.light, .dark])
+    func inEveryOtherRow(_ style: UIUserInterfaceStyle) async throws {
+        let setting = Setting(style: style, contrast: .normal), frames = SampleFrames()
+        let plain = try await DrawnView(Self.lines(frames), in: setting), drawn = try await DrawnView(Self.lines(frames).modifier(ResearchChosenRow()), in: setting)
+        #expect(drawn.isSame(as: plain), "a row that the keyboard isn't at is drawn another way")
+        let gray = try #require(frames.frames["a gray line"]), title = try #require(frames.frames["the title"])
+        let one = try plain.color(at: CGPoint(x: gray.midX, y: gray.midY)), other = try plain.color(at: CGPoint(x: title.midX, y: title.midY))
+        try #require(!DrawnView.same(one, other), "the lines are one color anyway, so this says nothing")
+    }
+
+    /// The row of *All Notes*, and a highlighted passage in a document's row: the app's own views, whose words are real text.
+    @Test("A note's row and a highlighted passage are the title's color on the blue", arguments: [UIUserInterfaceStyle.light, .dark])
+    func theAppsOwnPieces(_ style: UIUserInterfaceStyle) async throws {
+        let setting = Setting(style: style, contrast: .normal), frames = SampleFrames(), ground = Self.blue(in: setting)
+        let highlight = DocumentHighlight(volumeId: "frus1961-63v01", documentId: "d113", startOffset: 0, endOffset: 48, colorTag: "blue",
+                                          selectedText: "to transmit the letter to President Diem at once", renderingVersion: "1")
+        let picture = try await DrawnView(VStack(alignment: .leading, spacing: 12) {
+            SampleText(name: "title", frames: frames) { $0 }
+            SettingsNavRow(label: "Nolting’s letter", detail: "Document 113", value: "Jan 1, 2027")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["note"] = $0 }
+            ResearchHighlightStrip(highlight: highlight)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["passage"] = $0 }
+        }.modifier(ResearchChosenRow()).environment(\.backgroundProminence, .increased).padding(20).background(ground), in: setting)
+        let sample = try #require(frames.frames["title"]), title = try picture.color(at: CGPoint(x: sample.midX, y: sample.midY))
+        let note = try #require(frames.frames["note"]), passage = try #require(frames.frames["passage"])
+        let blue = try picture.color(at: CGPoint(x: note.midX, y: note.minY - 4)), strip = try picture.color(at: CGPoint(x: passage.maxX - 12, y: passage.midY))
+        let ofTheNote = try picture.inks(in: note, on: blue)
+        #expect(ofTheNote.count == 2 && ofTheNote.allSatisfy { DrawnView.same($0, title) }, "a note's two lines are \(ofTheNote.map(CaptionStyleTests.name)), and the title \(CaptionStyleTests.name(title))")
+        // Past the bar, which has the highlight's own color and a white edge.
+        let words = try picture.inks(in: CGRect(x: passage.minX + 8, y: passage.minY, width: passage.width - 16, height: passage.height), on: strip)
+        #expect(words.count == 1 && words.allSatisfy { DrawnView.same($0, title) }, "the passage is \(words.map(CaptionStyleTests.name)), and the title \(CaptionStyleTests.name(title))")
+        #expect(!DrawnView.same(strip, blue), "the passage has no ground of its own on the blue")
+    }
+
+    @Test("No line of a document's row has a color that doesn't ask what the row is drawn on")
+    func noLineKeepsItsColor() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let code = NaturalLanguageReadinessScanTests.code(
+            try String(contentsOf: root.appending(path: "FRUSExplorer/Research/ResearchView.swift"), encoding: .utf8))
+        var read = 0
+        for declaration in ["private func documentRow(_ entry: ResearchDocumentEntry) -> some View", "struct ResearchHighlightStrip: View"] {
+            let start = try #require(code.range(of: declaration), "ResearchView has no \(declaration)")
+            let body = code[try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound))]
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            for style in body.components(separatedBy: ".foregroundStyle(").dropFirst() {
+                read += 1
+                #expect(["ResearchRowColor(", ".secondary)", ".tertiary)", "facts == nil ? .secondary : .primary)"].contains { style.hasPrefix($0) },
+                        "a line has a color of its own on the blue: .foregroundStyle(\(style.prefix(60))")
+            }
+        }
+        #expect(read >= 14, "the scan read \(read) lines, and the row has more")
+    }
+}
+
 /// A caption that is itself a link still looks like one once Increase Contrast is on (L164).
 ///
 /// ## The defect it stops
