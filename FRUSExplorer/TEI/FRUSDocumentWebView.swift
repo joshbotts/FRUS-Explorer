@@ -642,9 +642,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     /// The highlight that the reader was last brought to. A choice of its row is a new value (``HighlightReveal``).
     ///
-    /// It's kept when a page loads, where the two records above are let go: a footnote or an index entry is what the reader came
-    /// to the page for, and a highlight is what they chose while reading it. Let go, a change of the text's size would bring
-    /// them back to one that they left long ago.
+    /// It's kept when another document comes into the view, where the two records above are let go: a footnote of that document
+    /// can have the last one's name, and no two choices of a row are the same.
     var lastHighlightReveal: HighlightReveal?
 
     /// The `renderingVersion` for the currently loaded document; used to compute
