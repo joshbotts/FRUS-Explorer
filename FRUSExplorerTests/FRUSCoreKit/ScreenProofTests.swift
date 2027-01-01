@@ -67,6 +67,8 @@ import Testing
 ///         deleted since, its chip, its sentence and its button
 ///   1.9 — 2026-12-28 (row L185): section 2 no longer shows Collocates' note over a phrase and over a proximity search,
 ///         which say nothing of their own now, and shows a row's numbers as VoiceOver reads them (#2372)
+///   1.10 — 2026-12-31 (row L195, the owner's answer 1042): section 10 shows the last line of a saved search that opened inside the
+///         documents it was saved with, for many and for one
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -603,7 +605,7 @@ struct ScreenProofTests {
         document.section("10. A search that finds nothing", [
             "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Then “-Berlin”, which excludes a word and searches for none: the app doesn't run it, and shows its sentence under the title Search Error.",
             "Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.",
-            "Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”; then limited to those 27 volumes and a person. A search of filters alone has no last line.",
+            "Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”, to a collection, to a saved search, and to the documents that a search was saved with, 282 of them and one; then limited to those 27 volumes and a person. A search of filters alone has no last line.",
         ])
         let none = phone(loaded: 0)
         document.shows(none.headerDescription, "the results' header, on iPhone and iPad")
@@ -646,6 +648,15 @@ struct ScreenProofTests {
                        "the last line, for a search inside a collection")
         document.shows(lastLine(.savedSearch, inside: "Berlin blockade") { $0.documentIds = ["volume1/d1"] },
                        "the last line, for a search inside a saved search")
+        // Row L195: a saved search opens inside the documents it was saved with, where no working corpus holds just those.
+        for count in [282, 1] {
+            let documents = (1...count).map { "volume1/d\($0)" }
+            let scope = ZeroResultScope(parameters: SearchParameters(keywords: "zog", documentIds: documents),
+                                        indexedVolumeIds: indexed, set: .savedWithASearch(documents))
+            document.shows(ZeroResultCopy.denominator(for: scope, hasTextTerms: true, indexedVolumeCount: indexed.count,
+                                                      locale: locale) ?? "",
+                           "the last line, for a saved search inside the documents it was saved with")
+        }
         document.shows(lastLine { $0.volumeIds = early1960s; $0.personRollupId = 1 },
                        "the last line, for a search narrowed any other way, or two ways at once")
 

@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 944 blocks · no ⚑ wording issues
+**In this file:** 947 blocks · no ⚑ wording issues
 
 ---
 
@@ -2852,7 +2852,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All thirteen are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Number (L193)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1893–1893 | key: collection.part.number | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1895–1895 | key: collection.part.number | shared: iOS+macOS (single edit point) -->
 
 *Your answer 1052. The collection’s own number over a document, where it numbers them. It’s the collection’s to change, so a click or a tap on it opens the collection’s settings at **Number the documents**: *Opened the collection’s settings: Number. Citations & wording is in view.**
 
@@ -2861,7 +2861,7 @@ Number
 <!-- END SOURCE: collection.part.number -->
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1895–1895 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1897–1897 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -2870,7 +2870,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1897–1897 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1899–1899 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -2879,7 +2879,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1899–1899 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1901–1901 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -2888,7 +2888,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1901–1901 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1903–1903 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -2897,7 +2897,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1903–1903 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1905–1905 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -2906,7 +2906,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1905–1905 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1907–1907 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -2915,7 +2915,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1907–1907 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1909–1909 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -2924,7 +2924,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1909–1909 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1911–1911 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -2933,7 +2933,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1911–1911 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1913–1913 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -2942,7 +2942,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1913–1913 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1915–1915 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2951,7 +2951,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1915–1915 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1917–1917 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2960,7 +2960,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1917–1917 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1919–1919 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -3026,7 +3026,7 @@ Opened the collection’s settings: %1$@. %2$@ is in view.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. Each names the field that sets its line, as a document's part is named as its control is, with *Collection* where a document's part has a like name (*Title*, *Research note*). All five are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Collection name
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1952–1952 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1954–1954 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
 
 *The collection's title, at the head of the title page: its name, which **Name** sets.*
 
@@ -3035,7 +3035,7 @@ Collection name
 <!-- END SOURCE: collection.part.frontMatter.name -->
 
 #### Subtitle
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1954–1954 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1956–1956 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
 
 *The title page's subtitle, under the title.*
 
@@ -3044,7 +3044,7 @@ Subtitle
 <!-- END SOURCE: collection.part.frontMatter.subtitle -->
 
 #### Author line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1956–1956 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1958–1958 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
 
 *The title page's author line, under the subtitle.*
 
@@ -3053,7 +3053,7 @@ Author line
 <!-- END SOURCE: collection.part.frontMatter.authorLine -->
 
 #### Collection note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1958–1958 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1960–1960 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
 
 *The note under the title, which **Note** sets.*
 
@@ -3062,7 +3062,7 @@ Collection note
 <!-- END SOURCE: collection.part.frontMatter.note -->
 
 #### Introduction
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1960–1960 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1962–1962 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
 
 *The introduction, which opens the body after the table of contents and before the first document.*
 
@@ -3084,7 +3084,7 @@ Introduction
 <!-- END SOURCE: collection.preview.pointed.row %@ -->
 
 #### Section heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1984–1984 | key: collection.part.sectionHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1986–1986 | key: collection.part.sectionHeading | shared: iOS+macOS (single edit point) -->
 
 *A section's heading, at any level: what the **Add** menu's **Add Section Heading** makes.*
 
@@ -3093,7 +3093,7 @@ Section heading
 <!-- END SOURCE: collection.part.sectionHeading -->
 
 #### Note block
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1986–1986 | key: collection.part.noteBlock | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionRowPart.partName | lines: 1988–1988 | key: collection.part.noteBlock | shared: iOS+macOS (single edit point) -->
 
 *A note between the documents: what the **Add** menu's **Add Note Block** makes. A document's own *Research note* and the title page's *Collection note* are other parts.*
 
@@ -3102,7 +3102,7 @@ Note block
 <!-- END SOURCE: collection.part.noteBlock -->
 
 #### Project
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2034–2034 | key: collection.part.project | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2036–2036 | key: collection.part.project | shared: iOS+macOS (single edit point) -->
 
 *The project's name, and its research question under it, on the title page: two lines, each outlined and named so, which **Stamp active project on export** prints.*
 
@@ -3111,7 +3111,7 @@ Project
 <!-- END SOURCE: collection.part.project -->
 
 #### Query log
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2036–2036 | key: collection.part.queryLog | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2038–2038 | key: collection.part.queryLog | shared: iOS+macOS (single edit point) -->
 
 *The searches of the project, at the page's end, which **Append the query log** prints.*
 
@@ -3120,7 +3120,7 @@ Query log
 <!-- END SOURCE: collection.part.queryLog -->
 
 #### Colophon
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2038–2038 | key: collection.part.colophon | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionApparatusPart.partName | lines: 2040–2040 | key: collection.part.colophon | shared: iOS+macOS (single edit point) -->
 
 *The closing line and the sources under it, last on the page, which **Include colophon** prints.*
 
@@ -5343,63 +5343,63 @@ travel into a PDF somebody else opens. Each names a source the exported material
 prints only the ones that apply to its own contents.
 
 #### provenance.source.frusText
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 116–116 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 119–119 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
 
 FRUS text
 
 <!-- END SOURCE: provenance.source.frusText -->
 
 #### provenance.source.nara
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 118–118 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 121–121 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
 
 FRUS + NARA Catalog
 
 <!-- END SOURCE: provenance.source.nara -->
 
 #### provenance.source.ohPeople
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 120–121 | key: provenance.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 123–124 | key: provenance.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
 FRUS + OH people data
 
 <!-- END SOURCE: provenance.source.ohPeople -->
 
 #### provenance.source.ohSubjects
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 123–124 | key: provenance.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 126–127 | key: provenance.source.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 FRUS + OH subjects
 
 <!-- END SOURCE: provenance.source.ohSubjects -->
 
 #### provenance.source.stateSchedule
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 126–127 | key: provenance.source.stateSchedule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 129–130 | key: provenance.source.stateSchedule | shared: iOS+macOS (single edit point) -->
 
 FRUS + State Dept. schedule
 
 <!-- END SOURCE: provenance.source.stateSchedule -->
 
 #### provenance.source.wordLists
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 129–130 | key: provenance.source.wordLists | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 132–133 | key: provenance.source.wordLists | shared: iOS+macOS (single edit point) -->
 
 FRUS + this app’s word lists
 
 <!-- END SOURCE: provenance.source.wordLists -->
 
 #### provenance.source.model
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 132–132 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 135–135 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
 
 This app’s model
 
 <!-- END SOURCE: provenance.source.model -->
 
 #### provenance.source.yourReading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 134–134 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 137–137 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
 
 Your reading
 
 <!-- END SOURCE: provenance.source.yourReading -->
 
 #### provenance.method.frusText
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 149–150 | key: provenance.method.frusText | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 152–153 | key: provenance.method.frusText | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 
@@ -5409,70 +5409,79 @@ FRUS Explorer read this from the text and editorial apparatus of the FRUS volume
 
 **The block above is for a file that drew on the volumes alone. Every other file gives this one in its place, and names its other sources after it (row L176, the owner’s answer 836).**
 
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | ProvenanceSource.frusTextAmongOthers | lines: 167–168 | key: provenance.method.frusText.amongOthers | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | ProvenanceSource.frusTextAmongOthers | lines: 170–171 | key: provenance.method.frusText.amongOthers | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 
 <!-- END SOURCE: provenance.method.frusText.amongOthers -->
 
 #### provenance.method.joined %@
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 152–153 | key: provenance.method.joined %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 155–156 | key: provenance.method.joined %@ | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 
 <!-- END SOURCE: provenance.method.joined %@ -->
 
 #### provenance.method.computed
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 156–157 | key: provenance.method.computed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 159–160 | key: provenance.method.computed | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 
 <!-- END SOURCE: provenance.method.computed -->
 
 #### provenance.method.yourReading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 159–160 | key: provenance.method.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 162–163 | key: provenance.method.yourReading | shared: iOS+macOS (single edit point) -->
 
 Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.
 
 <!-- END SOURCE: provenance.method.yourReading -->
 
 #### provenance.partner.nara
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 175–176 | key: provenance.partner.nara | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 189–190 | key: provenance.partner.nara | shared: iOS+macOS (single edit point) -->
 
 the National Archives catalog
 
 <!-- END SOURCE: provenance.partner.nara -->
 
 #### provenance.partner.ohPeople
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 178–179 | key: provenance.partner.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 192–193 | key: provenance.partner.ohPeople | shared: iOS+macOS (single edit point) -->
 
 the Office of the Historian’s working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission
 
 <!-- END SOURCE: provenance.partner.ohPeople -->
 
 #### provenance.partner.ohSubjects
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 181–182 | key: provenance.partner.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 195–196 | key: provenance.partner.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 the Office of the Historian’s subject taxonomy
 
 <!-- END SOURCE: provenance.partner.ohSubjects -->
 
 #### provenance.partner.stateSchedule
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 184–185 | key: provenance.partner.stateSchedule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 198–199 | key: provenance.partner.stateSchedule | shared: iOS+macOS (single edit point) -->
 
 the State Department’s decimal classification schedule
 
 <!-- END SOURCE: provenance.partner.stateSchedule -->
 
+#### provenance.partner.filingManuals — the same, in a saved table of central files (L209)
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | ProvenanceSource.methodPartnerName | lines: 181–182 | key: provenance.partner.filingManuals | shared: iOS+macOS (single edit point) -->
+
+the State Department’s filing manuals
+
+<!-- END SOURCE: provenance.partner.filingManuals -->
+
+This is what the sentence “FRUS Explorer also matched the volumes to …” says in a table saved from Archival Analytics ▸ *Collections* with **Show** on **Central-file classes**, and from **All Classes** (your answer 1082). It said what the block above says. That one is now only what VoiceOver says of the source label beside a decimal file’s number in Source Explorer.
+
 #### provenance.curated.disclosure
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 199–200 | key: provenance.curated.disclosure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 213–214 | key: provenance.curated.disclosure | shared: iOS+macOS (single edit point) -->
 
 Some archival identifiers in this material were matched by hand rather than found in the catalog, because NARA publishes no control number for them.
 
 <!-- END SOURCE: provenance.curated.disclosure -->
 
 #### provenance.parseResidual.disclosure.v2
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 230–231 | key: provenance.parseResidual.disclosure.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 244–245 | key: provenance.parseResidual.disclosure.v2 | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
@@ -5481,7 +5490,7 @@ FRUS Explorer reads archival units from the volumes’ own source notes. The vol
 Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures are counted in a full index at version 81, one note a document, by the rule written beside the string (your answer 829). The app holds no count to read them from, so they are typed, with their day.
 
 #### provenance.block.heading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 46–46 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 48–48 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
 
 Where this came from
 
@@ -5489,31 +5498,38 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 141–142 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 151–152 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
 #### provenance.plate.source — a short plate’s source line (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 132–133 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 142–143 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain). *(Printed on a figure’s short plate after its paragraphs and before the pointer to the method, in place of the sources’ sentences and the publisher’s credit, where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are, or, since row Copy-5, the volumes alone, as Corpus Analytics’ are. A plate with a partner’s source prints its sources whole. Your answers 284 (D1) and 288.)*
 
 <!-- END SOURCE: provenance.plate.source -->
 
 #### provenance.plate.source.ohPeople — the source line of Person Analytics’ plates (Copy-5)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 123–124 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 129–130 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
 Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State. *(Printed on a Person Analytics figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. It names both sources; “public domain” is said of the volumes only. The plate’s own paragraph says that FRUS Explorer matched the names to the Office’s records. The Office is named once, as both sources’ publisher (row 1.1’s copy pass, the owner’s answer 435); it was named twice.)*
 
 <!-- END SOURCE: provenance.plate.source.ohPeople -->
 
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 127–128 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 133–134 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State. *(Printed on an About the Series geography figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The plate’s own paragraph says that a volume’s regions and places come from those tags. The Office is named once, as Person Analytics’ line names it (row 1.1’s copy pass, the owner’s answer 435).)*
 
 <!-- END SOURCE: provenance.plate.source.ohSubjects -->
+
+#### provenance.plate.source.filingManuals — the source line of a picture of the central files (L209)
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 137–138 | key: provenance.plate.source.filingManuals | shared: iOS+macOS (single edit point) -->
+
+Sources: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain), and the Department’s filing manuals, for what each number means. *(Printed under the picture saved from Archival Analytics ▸ Collections with Show on Central-file classes, whatever Count by is set to, in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The picture has shown what each number means since row L209. Your answer 1082.)*
+
+<!-- END SOURCE: provenance.plate.source.filingManuals -->
 
 ### What VoiceOver reads from a provenance chip
 
@@ -7250,7 +7266,7 @@ Ranked from the first %1$@ of %2$@ documents that share this anchor’s archival
 <!-- END SOURCE: related.poolCut %@ %@ -->
 
 #### No indexed documents share this document’s archival…
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 387–388 | key: related.empty.detail -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 389–390 | key: related.empty.detail -->
 
 No indexed documents share this document’s archival provenance or cross-references — indexing more volumes may surface some.
 
@@ -7343,6 +7359,15 @@ Research logging is off, so new activity is not being recorded. Turn it back on 
 **And the text:** Collections and lists of citations that you export will appear here.
 
 <!-- END SOURCE: history.section.exports, history.exports.empty.title/.detail -->
+
+#### The Mac’s Research ▸ History ▸ Searches Executed — a search and its count
+<!-- SOURCE: FRUSExplorer/Models/HistoryPaneSnapshot.swift | SearchHistoryTitle.label(for:locale:) | lines: 255–255 | key: menu.history.searchesExecuted.item %@ %@ | shared: macOS only -->
+
+*The search’s words, then the count that the History window gives it (your answer 1081): “berlin airlift (282 results)”, or “how did Kennedy answer Khrushchev on Berlin (93 closest matches)” for a question. The line was the words alone until row L196.*
+
+%1$@ (%2$@)
+
+<!-- END SOURCE: menu.history.searchesExecuted.item %@ %@ -->
 
 #### The app moves every note, collection, Archives Visit,…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectContextView.swift | MergeProjectSheet.macBody | lines: 67–68 | key: project.merge.explanation -->
@@ -8122,14 +8147,14 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 691–692 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 692–693 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 
 <!-- END SOURCE: collection.headnote.missing -->
 
 #### Volume not on this server — citation only (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 648–649 | key: collection.preview.volumeNotDownloaded.server -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 649–650 | key: collection.preview.volumeNotDownloaded.server -->
 
 *The note on a citation-only card in a collection's preview where the host keeps its volumes on a server, as the web edition does, in place of the app's “Volume not downloaded — citation only” (`collection.preview.volumeNotDownloaded`). An export prints no such card. The app never prints it.*
 

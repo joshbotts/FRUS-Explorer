@@ -327,6 +327,10 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// the arrow keys scroll it, as they scrolled the page. A table inside a cell stands in no box of its own.
     private let boxesTables: Bool
 
+    /// `table` in that box. The word cloud's tables on a collection's page, which the collection's renderer writes, stand in it
+    /// too.
+    static func tableBox(_ table: String) -> String { "<div class=\"table-scroll\" tabindex=\"0\">\(table)</div>" }
+
     /// Which notes print and how each call is drawn, for the serialization in progress (L34).
     private var footnotePrinting: FootnotePrinting = .all
 
@@ -990,7 +994,7 @@ public struct FRUSRenderNodeHTMLSerializer {
                 t += "</tr>"
             }
             t += "</table>"
-            return isBoxed ? "<div class=\"table-scroll\" tabindex=\"0\">\(t)</div>" : t
+            return isBoxed ? Self.tableBox(t) : t
 
         case .listBlock(let type, let heading, let items, let trailing):
             let tag: String

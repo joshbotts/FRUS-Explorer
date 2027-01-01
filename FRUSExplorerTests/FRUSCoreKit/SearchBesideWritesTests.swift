@@ -44,6 +44,7 @@ import FTS5Store
 /// Version history:
 ///   1.0 — 2026-12-31 (row L199): initial implementation
 ///   1.1 — 2026-12-31 (row L195): what a list of citations reads
+///   1.2 — 2026-12-31 (row L199): a search is answered while the index is compacted, as the app says since
 @Suite("FRUSCoreKit — a search reads beside the pipeline (L199)", .serialized)
 struct SearchBesideWritesTests {
 
@@ -213,6 +214,30 @@ struct SearchBesideWritesTests {
         library.grouping.letGo()
         #expect(try await behind.value == Self.documents)
         try await grouping.value
+    }
+
+    /// *Compact Database* says that you can go on searching while it runs. SQLite writes the smaller index in one statement, and
+    /// lets other connections read meanwhile. So what could hold a search up is the pipeline's line, or a wait of the kit's own,
+    /// and the compaction is held here as that statement begins.
+    @Test("While the index is made smaller each of the service's questions is answered, and one put to the pipeline isn't")
+    func noQuestionWaitsForACompaction() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline, beside = library.beside, through = library.through, compacting = Hold()
+        await pipeline.setStatementTraceForTesting(StatementTraceForTesting { if $0 == "VACUUM" { compacting.hold() } })
+        let compaction = Task { try await pipeline.vacuumIndex() }
+        await compacting.untilHeld()
+        // As every search was: it stands behind the compaction in the actor's line.
+        let behind = Task { try await through.searchCount(parameters: Self.words) }
+        for question in Self.questions {
+            let answer = try await question.ask(beside)
+            #expect(compacting.isHolding, "\(question.testDescription) waited until the compaction was let go")
+            #expect(answer > 0, "\(question.testDescription) finds nothing, so it shows nothing")
+        }
+        #expect(compacting.isHolding, "the compaction let go by itself, so nothing above was asked while it ran")
+        compacting.letGo()
+        #expect(try await behind.value == Self.documents)
+        #expect(try await compaction.value, "the log wasn't written back")
+        await pipeline.setStatementTraceForTesting(nil)
     }
 
     /// Read from the source, so that the next question is asked as these are: one put to the pipeline by name would wait again.
