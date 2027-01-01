@@ -72,6 +72,8 @@ import UniformTypeIdentifiers
 ///          counted and listed
 ///   1.6 — L173 (the owner's answer 799): Rebuild From Scratch works on an index that would not open, and says so
 ///          where that leaves nothing to rebuild; Index Remaining is off without an index, as on iPhone and iPad
+///   1.7 — 2026-12-31 (row L210): a volume that the index can't be asked about is what the app knows it to be, and not one that
+///          isn't indexed
 struct MacVolumesStorageHub: View {
 
     // MARK: - Batch tracking
@@ -859,7 +861,7 @@ struct MacVolumesStorageHub: View {
                         if isCompacting { ProgressView().controlSize(.small) }
                     }
                     Text(String(localized: "settings.storage.compact.caveat",
-                                defaultValue: "Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes."))
+                                defaultValue: "Rewrites the search index to return its unused space to your device. It usually takes a few seconds, longer on a large library, and you can go on searching while it runs. Nothing you’ve written changes."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -969,7 +971,7 @@ struct MacVolumesStorageHub: View {
 
         if let pipeline = appState.indexingPipeline, let report = storageReport {
             indexedVolumeIds = Set(report.perVolume.map(\.volumeId).filter {
-                (try? pipeline.isVolumeIndexed($0)) == true
+                (try? pipeline.isVolumeIndexed($0)) ?? appState.isVolumeIndexed($0)
             })
         } else {
             indexedVolumeIds = []

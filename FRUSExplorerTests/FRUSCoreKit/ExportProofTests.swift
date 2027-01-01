@@ -955,6 +955,9 @@ struct WholeSeriesDayTests {
 ///         series, with their boxes
 ///   1.12 — 2026-12-29 (row L189, #2380): the map's figure measures its regions' names, as the app's does, so a president's
 ///         term, a scope of volumes and a range of dates each name one region fewer
+///   1.13 — 2026-12-31 (row L193, the owner's answers 1044 to 1049): a ninth situation of the generated blocks, a collection
+///         across volumes, without numbers of its own and with them; and the Note's four telegrams have the contents list's
+///         numbers, 1 to 4, as the app gives them, where they had their volume's
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 

@@ -481,8 +481,9 @@ struct CountedSetLineTests {
         }
         let whole = height(offered: 10_000)
         #expect(height(offered: whole) == whole, "\(size): it scrolls where it fits")
+        // Within a point: a size is rounded up to a whole pixel. The line that took its own height was over by at least that.
         for offered in [whole / 2, whole - 1] {
-            #expect(height(offered: offered) <= offered, "\(size): offered \(offered), it took \(height(offered: offered))")
+            #expect(height(offered: offered) < offered + 1, "\(size): offered \(offered), it took \(height(offered: offered))")
         }
         if size == .accessibility5 {
             #expect(whole > 200, "the line is short at the largest size, so this test is vacuous: \(whole)")

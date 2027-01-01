@@ -63,7 +63,7 @@ struct TransientToastTests {
         #expect(TransientToast.duration(of: WorkingCorpusSetSave.Refusal.findsNothing.sentence) == .milliseconds(4_500))
     }
 
-    /// Row L195: a line that wrapped touched both edges of an iPhone's screen, and at the largest sizes its letters ran out of a
+    /// Row L195: a line that wrapped could touch both edges of an iPhone's screen, and at the largest sizes its letters ran out of a
     /// capsule's round ends. Read from the source: a material draws only in a window.
     @Test("The plate has a margin outside its shape, and corners that don't grow with its lines")
     func thePlateHasAMargin() throws {

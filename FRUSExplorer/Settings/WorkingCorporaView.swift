@@ -24,8 +24,8 @@ import SwiftUI
 /// the same idea at two grains, and a researcher who has learned one should not have to learn the
 /// other.
 ///
-/// There is **no "new" button**. A working corpus is captured from a result set — a name with no
-/// documents is not a corpus, and offering to create an empty one would invite exactly that. The
+/// There is **no "new" button**. A working corpus is captured from a result set or, since row L195, from a collection, a tag or a
+/// saved search — a name with no documents is not a corpus, and offering to create an empty one would invite exactly that. The
 /// empty state says where they come from instead. Since L66 (decision 265) the list makes a corpus
 /// from corpora: those chosen combined, the documents they hold in common, or one without another,
 /// each a new corpus that leaves its sources as they were. It still never makes an empty one.
