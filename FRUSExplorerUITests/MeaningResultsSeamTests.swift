@@ -1346,7 +1346,7 @@ final class MeaningStripFitTests: XCTestCase {
             XCTAssertLessThanOrEqual(max(more.width, more.height), 44 + 0.5,
                                      "The ⓘ grew past 44 points at \(size): the row is not drawn at XXXL at most")
             XCTAssertLessThanOrEqual(strip.height, more.height + 0.5,
-                                     "The row is taller than its ⓘ at \(size): its words take more than one line")
+                                     "The row is taller than its ⓘ at \(size): its words take more than one line, or its glyph is past XXXL")
         } else {
             XCTAssertNil(reading.wholeCaptionButton, "The strip offers its ⓘ at \(size), below XXXL")
         }
