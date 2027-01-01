@@ -277,14 +277,15 @@ final class ResearchRailHighlightsTests: XCTestCase {
         XCTAssertTrue(cite.waitForExistence(timeout: Self.patience), "The toggle opened no rail")
     }
 
-    /// Scrolls the rail until `element` stands in the middle of the screen's height, clear of the sheet's foot and its head. An
-    /// iPhone's sheet grows to its full height with the first drag.
+    /// Scrolls the rail until `element` stands clear of the sheet's head and of the screen's foot. An iPhone's sheet grows to its
+    /// full height with the first drag. At the rail's end "+3 more" stands 113 points above an iPhone 17's foot, and no drag brings
+    /// it higher.
     private func reach(_ element: XCUIElement, _ what: String) {
         let screen = app.windows.firstMatch.frame, x = isPad ? screen.maxX - 140 : screen.midX
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<14 {
             let place = element.exists ? element.frame : .zero
-            if place.height > 0, place.midY > screen.height * 0.2, place.midY < screen.height * 0.85 { return }
+            if place.height > 0, place.midY > screen.height * 0.2, place.midY < screen.maxY - 60 { return }
             let isAbove = place.height > 0 && place.midY <= screen.height * 0.2
             let from = screen.height * (isAbove ? 0.35 : 0.72), to = screen.height * (isAbove ? 0.72 : 0.35)
             origin.withOffset(CGVector(dx: x, dy: from))
