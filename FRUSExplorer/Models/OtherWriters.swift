@@ -437,15 +437,15 @@ final class OtherWriters {
     /// this one. A row's own end of the relation is left as it is.
     private func copy<Model: TellsObservers>(_ field: PartialKeyPath<Model>, from theirs: Model, to held: Model, among rows: Rows) {
         /// Puts in the rows that others have added to the list or moved into it, and takes out those they've deleted.
-        func follow<List: RowList>(_ type: List.Type) {
-            guard let context, let list = field as? ReferenceWritableKeyPath<Model, List> else { return }
+        func follow<Relation: RowList>(_ type: Relation.Type) {
+            guard let context, let list = field as? ReferenceWritableKeyPath<Model, Relation> else { return }
             let here = held[keyPath: list].rows
             let staying = here.filter { !rows.deleted.contains($0.persistentModelID) }
             let new = Set(theirs[keyPath: list].rows.map(\.persistentModelID)).intersection(rows.saved)
                 .subtracting(here.map(\.persistentModelID))
             // A row that the reader has deleted here isn't among what's fetched, and so doesn't come back.
-            let coming = new.isEmpty ? [] : fetched(List.Row.self, new, in: context)
-            if !coming.isEmpty || staying.count < here.count { held[keyPath: list] = List(rows: staying + coming) }
+            let coming = new.isEmpty ? [] : fetched(Relation.Row.self, new, in: context)
+            if !coming.isEmpty || staying.count < here.count { held[keyPath: list] = Relation(rows: staying + coming) }
         }
         func copy<Value>(_ type: Value.Type) {
             if let list = type as? any RowList.Type {
