@@ -253,16 +253,20 @@ struct HighlightLandingRenderTests {
     /// The wash hangs where the passage is on the screen, which is no place on paper.
     @Test("A document that's printed just then has no wash on paper, and as many pages as at any other time")
     func paperHasNoWash() async throws {
-        let (harness, made) = try await Self.page(highlighting: ["Paragraph 50 of the telegram"])
-        let addCopy = "return await \(ReaderPrinting.script())"
-        _ = try await harness.webView.callAsyncJavaScript(addCopy, arguments: [:], in: nil, contentWorld: .page)
-        let pages = Self.pagesOnPaper(harness)
-        #expect(pages > 1, "the fixture fits on \(pages) page")
-        #expect(try await Self.goTo(made[0], in: harness).washes == 1)
-        let marks = try await harness.webView.callAsyncJavaScript(addCopy, arguments: [:], in: nil, contentWorld: .page) as? Int
-        #expect(marks == 1)
-        #expect(try await harness.evaluateString("'' + document.querySelectorAll('.frus-paper .\(HighlightLanding.washClass)').length") == "0")
-        #expect(Self.pagesOnPaper(harness) == pages)
+        /// How many pages the document prints on, with its highlight's row chosen just before or not. Each count has a page of its
+        /// own: one that has been counted stays laid out for paper, where nothing but the copy has a place.
+        func pages(afterTheRow: Bool) async throws -> Int {
+            let (harness, made) = try await Self.page(highlighting: ["Paragraph 50 of the telegram"])
+            if afterTheRow { #expect(try await Self.goTo(made[0], in: harness).washes == 1) }
+            let marks = try await harness.webView.callAsyncJavaScript("return await \(ReaderPrinting.script())", arguments: [:], in: nil,
+                                                                      contentWorld: .page) as? Int
+            #expect(marks == 1)
+            #expect(try await harness.evaluateString("'' + document.querySelectorAll('.frus-paper .\(HighlightLanding.washClass)').length") == "0")
+            return Self.pagesOnPaper(harness)
+        }
+        let usual = try await pages(afterTheRow: false)
+        #expect(usual > 1, "the fixture fits on \(usual) page")
+        #expect(try await pages(afterTheRow: true) == usual)
     }
 
     /// US Letter, with half an inch around it.
