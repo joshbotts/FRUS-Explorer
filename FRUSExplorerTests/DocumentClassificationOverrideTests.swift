@@ -1050,9 +1050,9 @@ struct EarlyLandingTests {
 /// A link to a footnote of the document on the page leads there each time it's followed, and so does an index's *See* (row L217).
 ///
 /// Until L217 the page took a second tap on the same link for the first, which it had answered, so nothing happened. The
-/// catalogue's volumes have 1,434 such links, in 1,189 documents. A *See* failed in the same way once for each reader who had
-/// followed it, gone to another document and come back to the index. What the page's record is for stays as it was: the reader
-/// isn't taken back to a footnote they have left, whether the page is drawn again or they come back to the document.
+/// catalogue's volumes have 1,434 such links, in 1,189 documents. On iPhone and iPad a *See* failed in the same way once, for a
+/// reader who had followed it, gone to another document and come back to the index. What the page's record is for stays as it was:
+/// the reader isn't taken back to a footnote they have left, whether the page is drawn again or they come back to the document.
 ///
 /// The reader's own web view is run here, in a window. What the two document views hand it is read from their source: a link
 /// can't be tapped here, and nothing on the Mac runs a unit test.
@@ -1080,7 +1080,7 @@ struct SameLinkAgainTests {
 
     /// What can make a page go back to a footnote.
     enum Occasion: CaseIterable, Sendable {
-        /// The reader follows a link to another document, and comes back. This one's view then names the footnote it was opened at.
+        /// The reader comes back from another document or another tab. This one's view then names the footnote it was opened at again.
         case aReturn
         /// The page is drawn again, here at a larger text size.
         case aRedrawing

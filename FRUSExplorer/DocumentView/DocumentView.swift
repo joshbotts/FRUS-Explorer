@@ -317,7 +317,7 @@ enum DocumentSheet: Identifiable {
 ///          of the list goes to its passage. A rail that covers the page closes for it
 ///   3.41 — 2027-01-01 (row L217): a link to a footnote of this document leads there each time it's followed, where a second tap
 ///          on the same one did nothing. And a document opened at a footnote doesn't go back to it when the reader, who has
-///          since followed a link to another note of it, comes back from another document
+///          since followed a link to another note of it, comes back from another document or another tab
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState

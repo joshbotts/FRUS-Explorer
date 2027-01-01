@@ -417,8 +417,8 @@ extension FRUSDocumentWebView {
 /// A footnote to bring the reader to (#988): the one a document is opened at, or one that a link on the page names.
 ///
 /// Each tap on a link is a new value, so that the same link leads there again once the reader has scrolled away (row L217).
-/// The footnote a document is opened at is one value, however often its view names it, and a view does each time the reader
-/// comes back to the document. The page goes to that one once (``_FRUSWebViewCoordinator/isFootnoteWaiting``).
+/// The footnote a document is opened at is one value, however often its view names it: on iPhone and iPad a view does each time
+/// the reader comes back to the document. The page goes to that one once (``_FRUSWebViewCoordinator/isFootnoteWaiting``).
 struct FootnoteReveal: Equatable {
     /// The note's `xml:id` (`d11fn3`), as the link names it.
     let anchor: String
@@ -447,8 +447,8 @@ struct FootnoteReveal: Equatable {
 struct IndexEntryReveal: Equatable {
     /// The `<item>`'s `xml:id` (`in2`), as the reference names it.
     let anchor: String
-    /// Tells this tap from every other. Until L217 it was a count, which began again when the reader came back to the index
-    /// from another document: the first tap then could be one that the page had answered, and did nothing.
+    /// Tells this tap from every other. Until L217 it was a count, which on iPhone and iPad began again when the reader came back
+    /// to the index from another document: the first tap then could be one that the page had answered, and did nothing.
     private let tap = UUID()
 
     /// A tap on a reference to the entry whose `xml:id` is `anchor`.
@@ -662,8 +662,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     var lastRevealedFootnote: FootnoteReveal?
 
     /// Whether ``pendingFootnote`` is still to be gone to. A link on the page is, each time it's followed. The footnote the
-    /// document was opened at is until the page has gone to any footnote: its view names it again when the reader comes back to
-    /// the document, and by then they have been to it, and perhaps to others since.
+    /// document was opened at is until the page has gone to any footnote: on iPhone and iPad its view names it again when the
+    /// reader comes back to the document, and by then they have been to it, and perhaps to others since.
     var isFootnoteWaiting: Bool {
         guard let footnote = pendingFootnote, footnote != lastRevealedFootnote else { return false }
         return footnote.isFollowed || lastRevealedFootnote == nil
