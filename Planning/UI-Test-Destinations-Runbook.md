@@ -356,17 +356,22 @@ there too: the fixed code passes. **On the code before R6a** it fails at the add
 `NoteEditorUnsavedChangesTests`' three, which guard L19's delete path, passing beside it on each.
 
 **`CollectionFollowsOtherDevicesTests` (L212, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
-nothing skips.** Each of its two tests opens the seeded parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), then has the app
-change its heading and its note, and add a heading under them, on a Darwin signal (`FRUS_UI_TEST_COLLECTION_ON_SIGNAL=1`;
-`UITestBrowseSeams.Signal.changeCollection`), through a second `ModelContext` on the app's container, as an iCloud import
-writes; and requires the open editor to show it within 10 s. The first test then types a letter in the note, and on a second signal
-(`.answerCollection`) the app saves what the screens hold and writes the stored note over the heading, where the test reads
-it: the letter must be in the new note and not in the old one. The second adds a heading as a reader does, leaves the
-collection and opens it again: the row that the other device added must still be there. **For that row the iPhone's run is
-the guard, under iOS 27.0:** there a save of a changed collection puts its whole list of rows back as it was last read, and
-under iOS 27.2, which the iPad here runs, it doesn't. **They're the only tests that fail if the app's launch stops starting
-`OtherWriters`** (`bootDownloadManager`): `AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start one
-themselves. *Not run yet: written on 2026-12-31, before their row's turn on the Mac.*
+nothing skips.** Each of its two tests opens the seeded parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), then has the
+app change its heading and its note, and add a heading under them, on a Darwin signal
+(`FRUS_UI_TEST_COLLECTION_ON_SIGNAL=1`; `UITestBrowseSeams.Signal.changeCollection`), through a second `ModelContext` on the
+app's container, as an iCloud import writes; and requires the open editor to show it within 10 s. The first test then types
+a letter in the note, and on a second signal (`.answerCollection`) the app saves what the screens hold and writes the stored
+note over the heading, where the test reads it: the letter must be in the new note and not in the old one. The second adds a
+heading as a reader does, leaves the collection and opens it again: the row that the other device added must still be there.
+**They're the only tests that fail if the app's launch stops starting `OtherWriters`** (`bootDownloadManager`):
+`AnOpenCollectionTests` and `OtherWritersTests`, in the unit target, start one themselves. **They guard the words, and not
+the row.** With `OtherWriters` not started, both fail on both devices: the open editor shows neither the new heading nor the
+new note, and a heading added there puts the old ones back in the store. The other device's row comes onto the screen and
+stays all the same, since the list of collections behind the editor reads it again within a second. What holds the row is
+`OtherWritersTests`, under iOS 27.0 or earlier, where a save of a changed collection puts its whole list of rows back as it
+was last read. **Measured on L212's code:** 2 passed on the iPhone 17 under iOS 27.0 (41 s) and on the iPad Pro 13-inch (M5)
+under iOS 27.2 (52 s) on January 1, 2027, and on an iPhone Air and an iPad Air 11-inch (M4) under iOS 26.5 (35 and 46 s) on
+January 2.
 
 **`AddToCollectionAnnouncementTests` (#1919, A11Y-3, in `ResearchReadingStaysInTabTests.swift`) runs on an iPhone and an
 iPad under iOS 27, alone, on a simulator shut down before it.** It opens the seeded note's document, `d2`
