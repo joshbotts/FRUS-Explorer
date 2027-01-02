@@ -4021,8 +4021,9 @@ final class CollectionTemplateActionNamesTests: XCTestCase {
 /// The app is launched whole, so these also hold that its launch starts `OtherWriters`: nothing else does. `AnOpenCollectionTests`,
 /// in the unit target, has the cases, and `OtherWritersTests` the rules.
 ///
-/// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s. For the row, the iPhone's is the one
-/// that guards: iOS 27.2 writes a list only where it changed here.
+/// **Run it on iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`)**, allowing 600 s. Both tests guard the words that the
+/// other device wrote. What holds the row is `OtherWritersTests`, under iOS 27.0 or earlier: in the app, the list of collections
+/// reads it again within a second (measured on January 1, 2027).
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation
