@@ -1320,7 +1320,7 @@ struct ChartStopWordsTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29: row L188
-///   1.1 — 2026-12-31: row L217 — the charts over days have stops too
+///   1.1 — 2026-12-31: row L217 — the charts over days have stops too, and a chart with stops has an audio graph
 @Suite("A chart over years or days has stops for VoiceOver (L188, #2401; L217)")
 struct ChartsOverYearsTests {
 
@@ -1356,6 +1356,34 @@ struct ChartsOverYearsTests {
         }
         #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years or days needs `.chartStops`; one over names, a line above")
         #expect(with.count == 15, "\(with)")
+    }
+
+    /// The charts with stops whose audio graph is given by what they stand in.
+    private static let graphFromAround = [
+        "AnalyticsView.swift compareDateChart": "its section",
+        "AnalyticsView.swift compareIntChart": "its section",
+        "AnalyticsView.swift singleTermDateChart": "its section",
+        "SeriesGeographyDashboard.swift regionalEmphasisChart": "its card",
+        "SeriesProductionDashboard.swift cumulativeChart": "its card",
+        "SeriesProductionDashboard.swift lagChart": "its card",
+        "SeriesProductionDashboard.swift perYearChart": "its card",
+        "SourceProvenanceDashboard.swift densityChart": "its card",
+        "SourceProvenanceDashboard.swift provenanceMixChart": "its card",
+    ]
+
+    /// Stops take the place of what Swift Charts says of a chart, and its audio graph isn't among them. Chronology's chart and the
+    /// timeline over a search's results had none (an iPhone 17 under iOS 27.0, January 2, 2027).
+    @Test("A chart with stops has an audio graph too")
+    func everyGraph() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var silent: [String] = []
+        for file in AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer"]) {
+            for chart in Self.charts(in: try String(contentsOf: file, encoding: .utf8))
+            where chart.modifiers.contains(".chartStops(") && !chart.modifiers.contains(".axChartDescriptor(") {
+                silent.append("\(file.lastPathComponent) \(chart.declaration)")
+            }
+        }
+        #expect(silent.sorted() == Self.graphFromAround.keys.sorted(), "a chart with `.chartStops` needs `.axChartDescriptor`, or a card around it")
     }
 
     /// On a Mac every stop stood in its chart's corner, a point wide, with the right words. Where a chart's plot is comes after the chart

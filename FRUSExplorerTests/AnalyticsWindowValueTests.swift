@@ -749,6 +749,10 @@ struct ChronologyChartZoneTests {
                     vm.rangeTimeZone = zone
                     vm.deviceTimeZoneChanged()
                     #expect(vm.chartStops.map { "\($0.name): \($0.value)" } == stops, "\(range), read in \(zone.identifier)")
+                    let graph = ChartAudioGraph(xLabel: "Date", yLabel: "Documents", series: [.init(name: "Chronology", points: vm.chartPoints)])
+                    let played = try #require(AXChartDescriptorBuilder.descriptor(title: "Chronology", graph: graph), "no graph for \(range)").series.first?.dataPoints ?? []
+                    #expect(played.map { "\($0.xValue.__category): \(Int($0.yValue?.__number ?? -1))" } == vm.chartBuckets.map { "\($0.label): \($0.total)" },
+                            "the audio graph plays other bars than are drawn, over \(range)")
                 }
             }
         }

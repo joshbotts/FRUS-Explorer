@@ -82,7 +82,7 @@ import Observation
 ///   1.23 — L148 (answer 623): over the cap, `reload()` reads the two sections the list sets apart, `spanningRows` and
 ///          `overflowRows`, each whole by a query of its own (`IndexingPipeline.documentsInDateRange`'s `kind`), where
 ///          they held what of their kinds the 5,000 rows loaded held; under the cap nothing changes
-///   1.24 — 2026-12-31 (row L217): `chartStops`, what VoiceOver reads along the chart
+///   1.24 — 2026-12-31 (row L217): `chartStops`, what VoiceOver reads along the chart, and `chartPoints`, what its audio graph plays
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -168,6 +168,11 @@ final class ChronologyViewModel {
             let count = bars.filter { days.contains($0.day) }.reduce(0) { $0 + $1.count }
             return count > 0 ? CountCopy.documents(count) : nil
         }
+    }
+
+    /// The chart's bars as VoiceOver's audio graph plays them (row L217): each by its own day, month or year, with all its documents.
+    var chartPoints: [AXChartPoint] {
+        chartBuckets.map { AXChartPoint(label: $0.label, x: nil, y: Double($0.total)) }
     }
 
     /// The bar a point over the chart picks, from the date the chart reads at the point (`ChartProxy.value(atX:)`):

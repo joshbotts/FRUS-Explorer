@@ -861,6 +861,11 @@ struct ChronologyView: View {
         }
         // The volumes are in the legend. A bar's own names were read by nothing, since Swift Charts puts bars together (L217).
         .chartStops([vm.chartStops], in: vm.chartCalendar)
+        .axChartDescriptor(graph: ChartAudioGraph(
+            xLabel: String(localized: "chronology.chart.x", defaultValue: "Date"),
+            yLabel: String(localized: "chronology.chart.y", defaultValue: "Documents"),
+            series: [.init(name: String(localized: "chronology.title", defaultValue: "Chronology"), points: vm.chartPoints)]
+        ), title: String(localized: "chronology.title", defaultValue: "Chronology"))
         .accessibilityLabel(Text(String(
             localized: "chronology.chart.a11y",
             defaultValue: "Document distribution over the selected dates, stacked by volume. Counts are listed in the legend and in each date section below."

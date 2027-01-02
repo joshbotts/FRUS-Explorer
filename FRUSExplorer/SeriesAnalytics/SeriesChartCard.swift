@@ -241,6 +241,8 @@ enum SeriesDecadeChart {
 struct AXChartDescriptorModifier: ViewModifier {
     let inspector: ChartInspectorData?
     let title: String
+    /// The numbers of a chart that has no table, which is then made from them and from nothing else.
+    var graph: ChartAudioGraph? = nil
     /// Which table column holds the x label / plotted value. The defaults (0, 1) fit the
     /// Series tables this shipped with. THEY DO NOT FIT the corpus analytics tables — there
     /// column 0 is the term and column 1 the period, and "1969" PARSES, so the default would
@@ -274,6 +276,7 @@ struct AXChartDescriptorModifier: ViewModifier {
 
     #if canImport(Accessibility)
     private var builtDescriptor: AXChartDescriptor? {
+        if let graph { return AXChartDescriptorBuilder.descriptor(title: title, graph: graph) }
         guard let inspector else { return nil }
         // #1587: a table that carries the numbers its chart plots is read from them, never from
         // its formatted cells.
@@ -322,6 +325,16 @@ extension View {
         modifier(AXChartDescriptorModifier(inspector: inspector, title: title,
                                            labelColumn: labelColumn, valueColumn: valueColumn,
                                            splitBySeriesColumn: splitBySeriesColumn))
+    }
+
+    /// The same for a chart that has no table, from the numbers it draws (row L217). One with stops of its own (`chartStops`) needs
+    /// it: they take the place of what Swift Charts says of the chart.
+    ///
+    /// - Parameters:
+    ///   - graph: The names of the axes, and what's drawn.
+    ///   - title: The descriptor's title, normally the chart's own heading.
+    func axChartDescriptor(graph: ChartAudioGraph, title: String) -> some View {
+        modifier(AXChartDescriptorModifier(inspector: nil, title: title, graph: graph))
     }
 }
 
