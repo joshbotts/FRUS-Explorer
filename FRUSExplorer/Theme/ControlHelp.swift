@@ -361,11 +361,11 @@ extension View {
         accessibilityValue(OnOrOff.word(isOn))
     }
 
-    /// The same, for a button in a bar, where an iPhone or an iPad can show it (L217). Their bar draws a button of UIKit's own for
-    /// each one it's given, and that button takes the name and leaves behind the rest of what VoiceOver would say: the value, the
-    /// hint, and a trait's "Selected". So there the state comes after the name, where VoiceOver says the same words in the same
-    /// order. A Mac's bar passes the value on. Measured on an iPhone 17 under iOS 27.0 and a 13-inch iPad under 27.2, on January 2,
-    /// 2027, with one button told in several ways.
+    /// The same, for a button in a bar (L217). The bar of an iPhone or an iPad draws a button of UIKit's own for each one it's
+    /// given, and that one takes the name and leaves behind the rest of what VoiceOver would say: the value, the hint, and a trait's
+    /// "Selected". So there the state comes after the name, where VoiceOver says the same words in the same order. A Mac's bar
+    /// passes the value on. Measured on an iPhone 17 under iOS 27.0 and a 13-inch iPad under 27.2, on January 2, 2027, with one
+    /// button told in several ways.
     ///
     /// - Parameters:
     ///   - isOn: Whether what the button turns on is on.
