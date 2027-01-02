@@ -67,6 +67,8 @@ import Accessibility
 ///          control needs its name in the label closure as well.
 ///   1.2 — 2026-09-30: #1483 — the examples name the graph's reset control "Reset view", the
 ///          text `graph.resetView.a11y` ships with.
+///   1.3 — 2027-01-02 (row L217): `speaksWhetherOn(_:inABarAs:)`, for a button in a bar, where an iPhone and an iPad take a
+///          button's name and nothing else. The hint set here isn't said there either
 private struct ControlHelpModifier: ViewModifier {
 
     /// Short control name ("Reset view") — VoiceOver label and the Large
@@ -332,17 +334,50 @@ struct MinimumHitShape: Shape {
     }
 }
 
+/// The words by which a button that turns something on and off says which it is (L201, L217).
+enum OnOrOff {
+
+    /// "On" or "Off", as Search's *Checklist* and *Select* have said since #1576.
+    static func word(_ isOn: Bool) -> String {
+        isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
+             : String(localized: "search.checklist.state.off", defaultValue: "Off")
+    }
+
+    /// A button's name and its state after it, "Toggle reference list, On", for a place that takes only a name.
+    static func name(_ name: String, isOn: Bool) -> String {
+        String(localized: "control.nameAndState", defaultValue: "\(name), \(word(isOn))")
+    }
+}
+
 extension View {
 
     /// Tells VoiceOver whether a button that turns something on and off is on: "On" or "Off", after its name (L201, #2428). For
-    /// a button that says so on the screen by its color alone. The words are those that Search's *Checklist* and *Select* have
-    /// had since #1576.
+    /// a button that says so on the screen by its color alone. One in an iPhone's or an iPad's bar needs
+    /// ``speaksWhetherOn(_:inABarAs:)``, since a value doesn't arrive there.
     ///
     /// - Parameter isOn: Whether what the button turns on is on.
     /// - Returns: The button, with its state as its accessibility value.
     func speaksWhetherOn(_ isOn: Bool) -> some View {
-        accessibilityValue(isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
-                                : String(localized: "search.checklist.state.off", defaultValue: "Off"))
+        accessibilityValue(OnOrOff.word(isOn))
+    }
+
+    /// The same, for a button in a bar, where an iPhone or an iPad can show it (L217). Their bar draws a button of UIKit's own for
+    /// each one it's given, and that button takes the name and leaves behind the rest of what VoiceOver would say: the value, the
+    /// hint, and a trait's "Selected". So there the state comes after the name, where VoiceOver says the same words in the same
+    /// order. A Mac's bar passes the value on. Measured on an iPhone 17 under iOS 27.0 and a 13-inch iPad under 27.2, on January 2,
+    /// 2027, with one button told in several ways.
+    ///
+    /// - Parameters:
+    ///   - isOn: Whether what the button turns on is on.
+    ///   - name: The button's name, as ``controlHelp(_:detail:systemImage:)`` has it. This goes after that one, and takes its place.
+    /// - Returns: The button, which says its state wherever it's drawn.
+    @ViewBuilder
+    func speaksWhetherOn(_ isOn: Bool, inABarAs name: String) -> some View {
+        #if os(iOS)
+        accessibilityLabel(OnOrOff.name(name, isOn: isOn))
+        #else
+        speaksWhetherOn(isOn)
+        #endif
     }
 
     /// Grows this control's hit area to at least `side` points each way without moving anything (IPH-5): Apple's

@@ -101,6 +101,8 @@ import XCTest
 ///         #1368's guard lets XCTest wait for the app, whose state it could miss while it slept
 ///   1.12 — 2026-12-30 (row L196): `testChronologyLeftOpenAtAQuitComesBackAsItWasLeft`: the days, the order and the chart
 ///         that the reader left, where the window came back on the days it had been opened with
+///   1.13 — 2027-01-02 (row L217): `testTheGraphsListButtonSaysWhetherTheListIsOpen`, which is about no window's close: it reads
+///         a button in the bar of an iPad's graph, and this suite is the one that opens that window from a document
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -444,6 +446,29 @@ final class AuxWindowCloseTests: XCTestCase {
     /// The cross-reference graph's window (`GraphWindowRequest`), from the rail's Graph tile.
     func testCrossReferenceGraphDoneReturnsToTheDocument() throws {
         try openRailToolAndClose("Graph")
+    }
+
+    /// The button that opens the list beside a document's graph says whether the list is open, by its color and to VoiceOver
+    /// (L217). It's read from the bar, as VoiceOver has it, since an iPad's bar takes a button's name and leaves its value behind:
+    /// the button said "Off" and "On" in the code, and nothing in the bar.
+    func testTheGraphsListButtonSaysWhetherTheListIsOpen() throws {
+        launch(withFixture: true)
+        try openTheFixtureDocument()
+        let tile = try XCTUnwrap(firstHittable(app.buttons.matching(NSPredicate(format: "label == 'Graph'"))),
+                                 "The Research rail has no 'Graph' tile.\n\(tree())")
+        tile.tap()
+        try waitForAuxWindow("Graph")
+        let button = app.navigationBars.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Toggle reference list'")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "The graph's bar has no button for its list.\n\(tree())")
+        for state in ["Off", "On", "Off"] {
+            XCTAssertTrue(waitUntil { button.label == "Toggle reference list, \(state)" }, """
+                The list's button is '\(button.label)' with the value '\(button.value as? String ?? "")', and should say that the \
+                list is \(state.lowercased()).
+                """)
+            button.tap()
+        }
+        app.navigationBars.buttons["Done"].firstMatch.tap()
     }
 
     /// The rail word cloud's window (`WordCloudScope`), from the rail's Word Cloud tile.

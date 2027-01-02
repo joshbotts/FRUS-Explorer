@@ -1550,7 +1550,7 @@ struct CrossReferenceGraphView: View {
         #else
         .foregroundStyle(showReferenceList ? Color.accentColor : Color.primary)
         #endif
-        .speaksWhetherOn(showReferenceList)
+        .speaksWhetherOn(showReferenceList, inABarAs: Self.referenceListToggleName)
     }
 
     /// The title over a graph whose cross-references the app couldn't read: this graph's and a volume's

@@ -66,7 +66,9 @@ struct ToolbarAccessibilityAuditTests {
     /// The Research rail's button in the Mac's two windows, and Search's *Facets*, turned blue when they were on and told
     /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). The button that opens the list
     /// beside a document's cross-references, on an iPad and a Mac, didn't say it by its color either (L217). Read from the
-    /// source, since nothing on the Mac runs a unit test.
+    /// source, since nothing on the Mac runs a unit test. That the words are asked for doesn't say that they arrive: an iPad's bar
+    /// takes a button's name alone, so its button has the state there (`OnOrOff`), and
+    /// `AuxWindowCloseTests.testTheGraphsListButtonSaysWhetherTheListIsOpen` reads it from the bar.
     @Test("The buttons whose color says they're on say so to VoiceOver as well", arguments: [
         ("App/MainWindowView.swift", "researchPanelVisible"), ("App/MacDocumentView.swift", "researchPanelVisible"),
         ("App/SearchSheet.swift", "showFacetPanel"), ("CrossReference/CrossReferenceGraphView.swift", "showReferenceList")])
@@ -77,7 +79,16 @@ struct ToolbarAccessibilityAuditTests {
         let press = try #require(code.range(of: "\(state).toggle()"), "\(file) has no button that turns \(state) on and off")
         let button = code[press.upperBound...].prefix(1_200)
         try #require(button.contains("(\(state) ? Color.accentColor : "), "precondition: the button's color says whether it's on")
-        #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
+        // The first three stand in the Mac's own windows. The graph's is in an iPad's bar as well.
+        let asked = file.hasPrefix("App/") ? ".speaksWhetherOn(\(state))" : ".speaksWhetherOn(\(state), inABarAs: "
+        #expect(button.contains(asked), "\(file): VoiceOver isn't told whether \(state) is on")
+    }
+
+    /// The state comes after the name, as VoiceOver would say a name and its value (L217).
+    @Test("A button in a bar says its name, and then On or Off")
+    func aBarsButtonSaysItsState() {
+        #expect(OnOrOff.name("Toggle reference list", isOn: true) == "Toggle reference list, On")
+        #expect(OnOrOff.name("Toggle reference list", isOn: false) == "Toggle reference list, Off")
     }
 
     /// Only their colors told the kinds of source apart on *Series Maps*, so a menu beside *Color by* shows one of them alone (L217, the
