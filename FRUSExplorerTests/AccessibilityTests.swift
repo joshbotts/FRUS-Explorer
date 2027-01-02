@@ -20,6 +20,13 @@ import UIKit
 
 struct VoiceOverLabelTests {
 
+    /// The state comes after the name, as VoiceOver would say a name and its value (L217).
+    @Test("A button in a bar says its name, and then On or Off")
+    func aBarsButtonSaysItsState() {
+        #expect(OnOrOff.name("Toggle reference list", isOn: true) == "Toggle reference list, On")
+        #expect(OnOrOff.name("Toggle reference list", isOn: false) == "Toggle reference list, Off")
+    }
+
     @Test("VoiceOverLabelTest: DisplayNode accessibilityLabel is non-empty for all node kinds")
     func displayNodeLabelsNonEmpty() {
         let central  = DisplayNode(id: "vol1/d1", kind: .central, metadata: nil, isDownloaded: true)

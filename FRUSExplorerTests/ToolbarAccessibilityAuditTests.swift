@@ -84,13 +84,6 @@ struct ToolbarAccessibilityAuditTests {
         #expect(button.contains(asked), "\(file): VoiceOver isn't told whether \(state) is on")
     }
 
-    /// The state comes after the name, as VoiceOver would say a name and its value (L217).
-    @Test("A button in a bar says its name, and then On or Off")
-    func aBarsButtonSaysItsState() {
-        #expect(OnOrOff.name("Toggle reference list", isOn: true) == "Toggle reference list, On")
-        #expect(OnOrOff.name("Toggle reference list", isOn: false) == "Toggle reference list, Off")
-    }
-
     /// Only their colors told the kinds of source apart on *Series Maps*, so a menu beside *Color by* shows one of them alone (L217, the
     /// owner's answer 1126). What is in color then goes by one mask, and what is said of the reader's scope by the scope itself. These are
     /// read from the source: the lines are the view's own, and one that read the other mask would give a wrong count and break nothing.
