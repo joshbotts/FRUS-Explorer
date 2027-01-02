@@ -1124,21 +1124,20 @@ struct PersonIndexDetailSheet: View {
         await mergeRollup(rollupId, named: entry.entry.name)
     }
 
-    /// Resolves this rollup and `otherRollupId` to their stable `(volumeId, ref)` member anchors and
-    /// records a must-link merge override between them. Shared by the candidate and manual paths.
-    /// `isMerging` is raised BEFORE the representative-member lookups so a double-tap cannot enter
-    /// twice during those awaits (the buttons disable on it).
+    /// Resolves this rollup and `otherRollupId` to their stable `(volumeId, ref)` member anchors
+    /// (`PersonClusterOverrideStore.entriesToMerge(_:_:in:)`) and records a must-link merge override
+    /// between them. Shared by the candidate and manual paths. `isMerging` is raised BEFORE the
+    /// lookup so a double-tap cannot enter twice during that await (the buttons disable on it).
     private func mergeRollup(_ otherRollupId: Int, named otherName: String) async {
         guard !isMerging else { return }
         isMerging = true
         defer { isMerging = false }
         guard let store = appState.personMentionStore, let myRollup = effectiveRollupId else { return }
         mergeUnread = nil
-        let mine: (volumeId: String, ref: String), theirs: (volumeId: String, ref: String)
+        let mine: PersonRollupAnchor, theirs: PersonRollupAnchor
         do {
-            guard let first = try await store.representativeMember(forRollupId: myRollup),
-                  let second = try await store.representativeMember(forRollupId: otherRollupId) else { return }
-            (mine, theirs) = (first, second)
+            guard let entries = try await PersonClusterOverrideStore.entriesToMerge(myRollup, otherRollupId, in: store) else { return }
+            (mine, theirs) = entries
         } catch {
             let sentence = FailureWords.peopleNotRead(error, "Reading two people to merge")
             mergeUnread = sentence

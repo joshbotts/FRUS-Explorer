@@ -45,6 +45,8 @@ import SwiftData
 ///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — *Reset*'s help says what it shows again, the
 ///          volumes too where the page's reset clears its scope (`resetsVolumes`); it named the current
 ///          year, and the span ends with the series
+///   1.5 — 2026-12-31: row L218 (the owner's answer 1100) — `note`, under the fields: Corpus Analytics says that its chart
+///          takes the years too
 struct AnalyticsYearRangeBar: View {
 
     /// Start year of the range. Clamped on write to `1776...end`.
@@ -66,6 +68,9 @@ struct AnalyticsYearRangeBar: View {
     /// Whether ``onReset`` clears the page's volume scope as well, as it does on three of the About the Series pages:
     /// *Reset*'s help then says so.
     var resetsVolumes = false
+    /// A line under the fields, for a page whose chart takes the years as well, or `nil`. Where the box has no room for it, it isn't
+    /// there.
+    var note: String?
 
     /// How the control presents: `.bar` (default) keeps the full-width HStack+padding wrapper the six
     /// existing callers rely on; `.chip` renders just the 44pt `rangeChip` for the Corpus consolidated
@@ -199,6 +204,8 @@ struct AnalyticsYearRangeBar: View {
                     identifier: "analytics.yearRange.endField"
                 )
             }
+
+            if let note { YearsNote(note: note) }
 
             if isCustom {
                 Button {
@@ -378,6 +385,52 @@ private struct YearFieldSizer: View {
         .disabled(true)
         .hidden()
         .accessibilityHidden(true)
+    }
+}
+
+/// The line under the years' fields: all of it where it has room, and none of it where it hasn't. The box doesn't scroll, and a field
+/// that's being typed into can't be drawn anew, so this gives way, and never the last field or *Reset*.
+///
+/// - **It has a point to spare.** An iPhone gave the box 197.66666666666663 points for the 197.6667 that it asked for, and
+///   `ViewThatFits`, which compares exactly, drew nothing in the room that the box had kept for the line.
+/// - **Its ideal width is 228 points,** what the narrowest box has inside. A popover takes its height from the ideal size of what's in
+///   it, and a text's own ideal is one line. A wider box, as at the largest text sizes, gives the line all of its width.
+/// - **It stops growing at the first accessibility size.** At the largest it would be 357 points tall, by Core Text, over fields that
+///   take 252.
+/// - **On the Mac it never gives way.** A Mac's popover takes the least height that its content allows, and the least of a view that may
+///   give way is nothing: the box had an empty band and no line. A Mac has the room, at its one text size.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L218): initial implementation, on its own since January 2
+struct YearsNote: View {
+    /// What the line says.
+    let note: String
+
+    var body: some View {
+        #if os(macOS)
+        line
+        #else
+        VStack(spacing: 0) {
+            ViewThatFits(in: .vertical) {
+                line
+                Color.clear.frame(height: 0)
+            }
+            .layoutPriority(1)
+            // The point to spare, which goes first.
+            Color.clear.frame(width: 0).frame(minHeight: 0, idealHeight: 1, maxHeight: 1)
+        }
+        #endif
+    }
+
+    /// The text, as tall as it needs to be in the width it has.
+    private var line: some View {
+        Text(note)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(idealWidth: 228, maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("analytics.yearRange.note")
     }
 }
 

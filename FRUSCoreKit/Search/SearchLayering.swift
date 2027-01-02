@@ -672,9 +672,10 @@ extension PinnedResultBase {
     }
 
     /// Whether `parameters` filter a search at all: anything the scope signature records away from its default, one
-    /// subject, a document set, a scope toggle off and a document type among them. The same set as
-    /// `SearchViewModel.hasActiveFilters`, read from a parameter value, which the Mac's window holds and iPhone and
-    /// iPad build from their fields.
+    /// subject, a document set, a scope toggle off and a document type among them. Read from a parameter value, which
+    /// the Mac's window holds and iPhone and iPad build from their fields. It is the set that
+    /// `SearchViewModel.hasActiveFilters` counts for a Keywords search, and `booleanMode` besides, which the signature
+    /// records and no search reads.
     ///
     /// - Parameter parameters: The parameters.
     /// - Returns: Whether any filter is set.

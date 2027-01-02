@@ -47,6 +47,8 @@ import XCTest
 /// Version history:
 ///   1.0 — 2026-09-19: initial implementation, with the width fix in `AnalyticsYearRangeBar`
 ///   1.1 — 2026-09-19: launched with view animations off, which removes the iOS 27 idle stall
+///   1.2 — 2026-12-31 (row L218): the line under the fields stands inside the popover too, at every size. Vision reads it, since the
+///         accessibility tree can hold a line that isn't drawn. And with the years narrowed, *Reset* and both fields are whole
 @MainActor
 final class YearRangeFieldWidthTests: XCTestCase {
 
@@ -191,6 +193,34 @@ final class YearRangeFieldWidthTests: XCTestCase {
                               "At \(size) on iPad the two fields should share a row")
         }
 
+        // The line that says the chart takes the years too (row L218). The box doesn't scroll, so a line taller than its room would
+        // push a field out, which the checks above would see. It gives way before that, and with the years as they are it never has to.
+        let note = app.staticTexts["analytics.yearRange.note"].firstMatch
+        print("[YearRangeFieldWidth] \(size): the line under the fields \(note.exists ? "\(note.frame)" : "isn't there")")
+        XCTAssertTrue(note.exists, "At \(size) the line under the fields has given way")
+        XCTAssertTrue(inside.contains(note.frame), "The line \(note.frame) is not \(Self.minimumInset) pt inside the popover \(popover.frame)")
+        XCTAssertGreaterThanOrEqual(note.frame.minY, max(startField.frame.maxY, endField.frame.maxY), "The line is over the fields")
+        XCTAssertEqual(try lineDrawn(in: popover, attachmentName: "the line at \(size)"), .whole, "At \(size) the line isn't drawn whole")
+
+        // With the years narrowed, *Reset* takes a line too. On the smallest iPhone at the largest size there's no room for both, and
+        // then it's the line that goes, all of it.
+        app.buttons.matching(NSPredicate(format: "label == %@", "Start year, Increment")).firstMatch.tap()
+        let reset = popover.buttons["Reset"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 5), "No Reset in the popover at \(size), with the years narrowed")
+        Thread.sleep(forTimeInterval: 1.0)
+        let narrowed = popover.frame.intersection(window).insetBy(dx: Self.minimumInset, dy: Self.minimumInset)
+        for (element, name) in [(startField, "Start year"), (endField, "End year"), (reset, "Reset")] {
+            XCTAssertTrue(narrowed.contains(element.frame), """
+                With the years narrowed at \(size), \(name) \(element.frame) is not \(Self.minimumInset) pt inside the popover \(popover.frame)
+                """)
+        }
+        let drawn = try lineDrawn(in: popover, attachmentName: "popover at \(size), narrowed")
+        print("[YearRangeFieldWidth] \(size), narrowed: popover \(popover.frame), Reset \(reset.frame), the line is \(drawn)")
+        XCTAssertNotEqual(drawn, .cut, "With the years narrowed at \(size) the line is cut")
+        XCTAssertTrue(reset.isHittable, "Reset can't be tapped at \(size)")
+        reset.tap()
+        XCTAssertTrue(reset.waitForNonExistence(timeout: 5), "Reset didn't show every year again at \(size)")
+
         // 4. The hidden "8888" sizer never reaches the accessibility tree.
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == %@", "8888")).count, 0,
                        "The hidden width sizer is visible to accessibility")
@@ -215,6 +245,25 @@ final class YearRangeFieldWidthTests: XCTestCase {
             While editing at \(size) the start field shows "\(editing)", not all of "\(startValue)" — \
             the text scrolled a digit out of view (frame \(startField.frame)).
             """)
+    }
+
+    /// How much of the line under the fields a picture of the popover shows.
+    private enum LineDrawn { case whole, cut, none }
+
+    /// Screenshots the popover, attaches the image, and says what Vision reads of the line: its first words and its last.
+    private func lineDrawn(in popover: XCUIElement, attachmentName: String) throws -> LineDrawn {
+        let shot = popover.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = attachmentName
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        try VNImageRequestHandler(cgImage: XCTUnwrap(shot.image.cgImage)).perform([request])
+        let read = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
+        let parts = ["you can also", "two fingers", "its years"].filter(read.contains)
+        if parts.count != 3 { print("[YearRangeFieldWidth] Vision reads: \(read)") }
+        return parts.count == 3 ? .whole : parts.isEmpty ? .none : .cut
     }
 
     /// Screenshots `field`, attaches the image, and returns what Vision reads there.

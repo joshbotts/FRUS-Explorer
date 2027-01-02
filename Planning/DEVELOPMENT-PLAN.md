@@ -11592,3 +11592,30 @@ Row L213 of the plan of record from 2026-12-26, on `claude/l213-nothing-waits-fo
 **Records.** The plan: L213's record, its decisions, and #2478's Merged line. The kit's runbook has a section on it.
 
 **Not done:** a device, iOS 26, and the Mac app itself with a whole library.
+
+## Session 2027-01-02 — L218: people the app knows apart, a download that waits, and what narrows a search (the owner's answers 1100 and 1114 to 1116)
+
+Row L218 of the plan of record from 2026-12-26, on `claude/l218-people-downloads-search`, from L200's `f4698dd31` with L207's `a81612f1e` in it, in L181's session with a worktree of its own. Shared code: five files of `FRUSCoreKit`, two of them in comments alone. Each device groups its people once more. No index version, no stored property, no iCloud change and no bundled file.
+
+**Why.** Seven small faults that L183, L188, L200 and L210 had found and left. The owner took them into this version (answer 1100, items 3 to 9).
+
+**What it did:** the plan's record has it in full. In short, a person's page no longer offers to join people whom the app's data holds apart; a merge outlives a separation; the Mac says how a download goes, and why one failed; a download that waits to be tried again is remembered; and whatever fills in the *Filters* button is said beside it.
+
+**What went wrong on the way:**
+
+- **The list of pairs was counted by the reason that was recorded,** eight, and the rule asks the data, which gives thirteen. The five more are people the data holds apart too, left undecided for another reason.
+- **The line in the years' box would have been taller than its box.** By Core Text it needs 357 points at the largest text size, over fields that take 252, and the box doesn't scroll. Found by reading the suite's own history before any run.
+- **The unit suites for `job2` were first chosen by subject,** 302 of them, and left out 299 that call, name or scan something the row changed. The list is made from the code now.
+- **A compile check of a merge left out the package's own suites,** which Xcode never compiles. Three tests of another row's that didn't compile went through it. `silpkg.py` compiles every suite that a change reaches, with no build.
+- **Two of its jobs would have passed over what they were for,** found by reading them again while they waited. The run that shows a test failing on the older page named the wrong suite of the test's file. And the walks printed a line for what they didn't find, which fails nothing: L201 and L216 had met that. Each such line fails its test now, and each hidden walk of the Mac is judged.
+- **The line in the years' box wasn't drawn on an iPhone 17 at the standard text size,** and the box kept its room empty. The box gets its height a rounding error short of what it asked for, and `ViewThatFits` compares exactly. It had read well in the code and in Core Text's numbers, and only the run showed it. The suite then held a second surprise: on an iPhone SE the accessibility tree had a line that the screen didn't show, so the check reads a picture now.
+- **And on the Mac it wasn't drawn at all.** A Mac's popover takes the least height that its content allows, where an iPhone's takes the ideal, and the least of a line that may give way is nothing. A hidden copy of the app showed an empty band, and the job said so only because each walk is asked for the words it has to show.
+- **A walk swiped the page behind *Filters* on an iPad,** where it's a sheet, and another asked a Mac for a field by its name on an iPhone. Both failed for it, where they would have passed the day before.
+
+**How it was checked.** The plan's record has it in full.
+
+**Found.** **A view that only just fits can go missing at one text size and not at the next,** with its room left empty: `ViewThatFits` compares exactly, and a popover comes back a hair short. It wants a point to spare. **A popover's height is the ideal of what's in it on an iPhone, and the least on a Mac,** so what may give way is never drawn there. **And the accessibility tree can hold a view that isn't drawn,** so a test of what a reader sees has to read a picture.
+
+**Records.** The plan: L218's record, its decisions, and #2479's Merged line. Both manuals. EditableContent: four blocks added, and 67 ranges moved. The UI suites' index and runbook: `YearRangeFieldWidthTests`, which had stood without a row since September.
+
+**Not done:** a device.

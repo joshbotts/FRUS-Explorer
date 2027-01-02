@@ -22,8 +22,32 @@ import SwiftData
 ///   1.0 — Person rollup Phase 3: initial implementation
 ///   1.1 — Session 4 / #243: `saveAndReconsolidate(context:pipeline:)` — the shared
 ///          persist → snapshot → live-reconsolidate tail used by every correction surface
+///   1.2 — 2026-12-31 (row L218, the owner's answer 1100): `entriesToMerge(_:_:in:)`, by which a merge names its two people
 @MainActor
 enum PersonClusterOverrideStore {
+
+    /// The two entries that a merge is recorded under: each person's main one, which most documents name them by, as a saved
+    /// search keeps its person (#2429).
+    ///
+    /// Until row L218 it was each person's first in order of volume, which is often a minor one, and can be someone else's. In
+    /// 1.1.1 the first entry of William P. Clark, Jr. was Ramsey Clark's, so whoever a reader merged with him has gone with
+    /// Ramsey Clark since the data told the two apart. The same happens when a reader separates that entry, since separations
+    /// are applied before merges.
+    ///
+    /// A merge that was recorded before keeps the entries it has, and holds as it did. The two people can't be told from the
+    /// entries alone once the data has moved one, and each change would be a write to iCloud from every device.
+    ///
+    /// - Parameters:
+    ///   - person: One of the two, by the number the index gives them now.
+    ///   - other: The other.
+    ///   - people: The index's people.
+    /// - Returns: Their entries, or `nil` where the index has no entry for one of them.
+    static func entriesToMerge(_ person: Int, _ other: Int, in people: PersonMentionStore) async throws
+        -> (mine: PersonRollupAnchor, theirs: PersonRollupAnchor)? {
+        let entries = try await people.mainEntries(of: [person, other])
+        guard let mine = entries[person], let theirs = entries[other] else { return nil }
+        return (mine, theirs)
+    }
 
     /// Records that two members are the same person (a must-link merge), unless an equivalent
     /// override already exists. Returns the created override, or `nil` when it was a duplicate
