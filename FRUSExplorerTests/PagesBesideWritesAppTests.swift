@@ -76,7 +76,10 @@ struct PagesBesideWritesAppTests {
     @Test("A document opened while the index's people are being grouped has its text, its neighbors and its week at once")
     func aDocumentOpensDuringAGrouping() async throws {
         let library = try await Library(), pipeline = library.pipeline, hold = Hold()
-        defer { library.remove() }
+        defer {
+            hold.letGo()
+            library.remove()
+        }
         let context = try ModelContainer.makeTestContainer().mainContext
         let grouping = await library.holdAGrouping(hold)
 
@@ -105,7 +108,10 @@ struct PagesBesideWritesAppTests {
     @Test("Browse lists a chapter and Chronology a month while the index's people are being grouped")
     func browseAndChronologyLoadDuringAGrouping() async throws {
         let library = try await Library(), pipeline = library.pipeline, hold = Hold()
-        defer { library.remove() }
+        defer {
+            hold.letGo()
+            library.remove()
+        }
         let chapter = try #require(try await pipeline.cachedVolumeStructure(forVolumeId: Self.volume)?.section(withId: "comp1"))
         let grouping = await library.holdAGrouping(hold)
 
