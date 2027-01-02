@@ -386,3 +386,153 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 17 | `provenance.method.frusText.amongOthers` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
+
+## 6. One kind of source
+
+The map colored by Provenance, by the bundled source-provenance-index.json, with Presidential and Other Libraries chosen in the menu beside it, and no scope.
+
+### The figure and the table
+
+#### The figure's plate
+
+> The series’ chronology
+
+¶1 · title · `seriesMaps.chronology.export.title`
+
+> Presidential and Other Libraries · 1860–1991 · Colored by archival category · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `analytics.export.range %lld %lld` · `semanticMap.lens.provenance.plate` · `analytics.export.credit %@`
+
+> Of the 35,737 documents in volumes whose source notes name presidential and other libraries most often, the figure draws the 32,820 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. Each document takes the color of the archival category its volume’s source notes name most often. Each row marks its densest month and busiest day.
+
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.kind.source %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.provenance.plateSentence` · `seriesMaps.chronology.plate.marks`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶4 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶5 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: The series’ chronology
+# Grouped by: Decade
+# Scope: Presidential and Other Libraries
+# Year range: 1860–1991
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.
+# In scope: the timeline draws 32,820 documents, each on the day it is dated. It leaves out 2,917 dated to a span of days, months, or years.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
+# Color lens in effect when this export was taken: Provenance, the semantic map’s. The lens changes only how the documents are colored.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
+| 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 10 | `analytics.export.preamble.method` |
+| 11 | `seriesMaps.chronology.export.dating %@` |
+| 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 14 | `seriesMaps.chronology.export.reading` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
+| 17 | `provenance.method.frusText.amongOthers` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
+
+## 7. One kind of source in a scope
+
+The same, with the map scoped By Subseries to 1961-63.
+
+### The figure and the table
+
+#### The figure's plate
+
+> The series’ chronology
+
+¶1 · title · `seriesMaps.chronology.export.title`
+
+> 1961-63, Presidential and Other Libraries · 1860–1991 · Colored by archival category · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `analytics.export.range %lld %lld` · `semanticMap.lens.provenance.plate` · `analytics.export.credit %@`
+
+> Of the 3,951 documents in those of the 27 volumes of “1961-63” whose source notes name presidential and other libraries most often, the figure draws the 3,619 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. Each document takes the color of the archival category its volume’s source notes name most often. Each row marks its densest month and busiest day.
+
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.plate.scope.kind.volumes %@ %@ %@` · `semanticMap.plate.scope.kind.volumes.unnamed %@ %@` · `semanticMap.kind.source %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.provenance.plateSentence` · `seriesMaps.chronology.plate.marks`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶4 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶5 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: The series’ chronology
+# Grouped by: Decade
+# Scope: 1961-63, Presidential and Other Libraries
+# Year range: 1860–1991
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: all 10,476 documents on the map from 27 of the series’ 553 volumes. Shown alone: the 3,951 documents in volumes whose source notes name presidential and other libraries most often.
+# In scope: the timeline draws 3,619 documents, each on the day it is dated. It leaves out 332 dated to a span of days, months, or years.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
+# Color lens in effect when this export was taken: Provenance, the semantic map’s. The lens changes only how the documents are colored.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
+| 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 10 | `analytics.export.preamble.method` |
+| 11 | `seriesMaps.chronology.export.dating %@` |
+| 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.summary.many` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 14 | `seriesMaps.chronology.export.reading` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
+| 17 | `provenance.method.frusText.amongOthers` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
