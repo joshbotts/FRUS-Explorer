@@ -3786,18 +3786,20 @@ struct VoiceOverLandingTests {
         let back = CGRect(x: page.minX + 16, y: page.minY - 54, width: 44, height: 44)
         coordinator.isVoiceOverOn = { true }
         coordinator.voiceOverWaits = 10
-        /// How often the entry is asked to take the focus, with VoiceOver at each of these places in turn, and then at the last.
-        func asked(_ places: [CGRect?]) async throws -> Int {
+        /// How often the entry takes the focus, with VoiceOver at each of these places in turn, and then at the last.
+        func timesTaken(_ places: [CGRect?]) async throws -> Int {
             var left = places
             coordinator.voiceOverPlace = { left.count > 1 ? left.removeFirst() : left[0] }
+            let before = try await Self.focus(in: harness).taken.count
             try await Self.follow(landing, in: harness)
             await coordinator.voiceOverTrip?.value
-            return try #require(try await harness.webView.evaluateJavaScript("window.later.splice(0).length") as? Int)
+            try await Self.letTimePass(in: harness)
+            return try await Self.focus(in: harness).taken.count - before
         }
-        let inThePage = try await asked([page]), nowhere = try await asked([nil])
+        let inThePage = try await timesTaken([page]), nowhere = try await timesTaken([nil])
         #expect(inThePage == 1, "VoiceOver is in the page, and is moved from where a reader may have taken it")
         #expect(nowhere == 1, "the app isn't told where VoiceOver is")
-        let late = try await asked([back, page]), never = try await asked([back])
+        let late = try await timesTaken([back, page]), never = try await timesTaken([back])
         #expect(late == 2, "VoiceOver stands on the bar, and is left there")
         #expect(never == 3, "VoiceOver is called to the page again and again")
     }
