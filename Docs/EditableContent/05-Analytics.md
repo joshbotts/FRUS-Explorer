@@ -1490,7 +1490,7 @@ By Subseries and By Volume count every year, whatever years you’ve chosen.
 
 #### Tooltip — chart or table
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsViewModePicker | lines: 452–453 | key: analytics.viewMode.picker.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsViewModePicker | lines: 465–466 | key: analytics.viewMode.picker.help -->
 
 Show a chart or a table of the same numbers.
 
@@ -1532,7 +1532,7 @@ Choose what the chart counts and how it looks, or export it.
 
 *(The second is on three of the About the Series pages: Production, Geography, and Administration Profiles.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 228–231 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 221–224 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
 
 **Everywhere else:** Show every year again.
 
@@ -1552,7 +1552,7 @@ Choose what the chart counts and how it looks, or export it.
 <!-- END SOURCE: analytics.yearRange.onTheChart.mac/.onTheChart -->
 
 #### The scope menu's first item and the bar's label, on Corpus, Person and Cross-Reference Analytics (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 684–684 | key: analytics.scope.indexed -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 697–697 | key: analytics.scope.indexed -->
 
 *New with Copy-2a (your answer 266). The scope menu on these three screens counts the volumes indexed on this device, so the scope with nothing narrowed says so, where every screen read “Whole corpus”. The bar's label and its clear button read the same. Archival Analytics and the semantic map scope over the series, from data that ships with the app, and keep “Whole corpus”, which carries no block.*
 
@@ -1564,7 +1564,7 @@ All indexed volumes
 
 *(L176, your answer 836: one text for Corpus, Person, Cross-Reference and Archival Analytics and the semantic map. Since L194 Corpus Analytics has the next block's, because its menu has your own sets too. There were two, and both left out subjects and your volume scopes. The first item above says what the whole counts.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 713–714 | key: analytics.scope.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 726–727 | key: analytics.scope.menu.help -->
 
 Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.
 
@@ -1574,7 +1574,7 @@ Count only the volumes you choose: a subseries, a volume, a subject, or one of y
 
 *(New with L194; your answer 1023. The menu's last section is “Your Research” (`semanticMap.scope.research`, in §13.7), with a list for each kind of set, as over the maps.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 711–712 | key: analytics.scope.menu.help.sets -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 724–725 | key: analytics.scope.menu.help.sets -->
 
 Count only what you choose: a subseries, a volume, a subject, or one of your volume scopes, tags, collections, working corpora, or saved searches.
 

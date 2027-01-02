@@ -205,14 +205,7 @@ struct AnalyticsYearRangeBar: View {
                 )
             }
 
-            if let note {
-                // The box doesn't scroll, and a field typed into can't be drawn anew. So where there's no room for all of it, this
-                // gives way, and never the last field or *Reset*.
-                ViewThatFits(in: .vertical) {
-                    noteLine(note)
-                    Color.clear.frame(height: 0)
-                }
-            }
+            if let note { YearsNote(note: note) }
 
             if isCustom {
                 Button {
@@ -233,21 +226,6 @@ struct AnalyticsYearRangeBar: View {
         }
         .padding()
         .frame(minWidth: 260)
-    }
-
-    /// The line under the fields.
-    ///
-    /// It has a width of its own: a popover takes its height from the ideal size of what's in it, and a text's ideal is one line, so
-    /// without it the line would be cut. And it grows to the first accessibility size alone. At the largest it would be 357 points
-    /// tall, by Core Text, over fields that take 252.
-    private func noteLine(_ note: String) -> some View {
-        Text(note)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(width: 228, alignment: .leading)
-            .accessibilityIdentifier("analytics.yearRange.note")
     }
 
     /// A year value rendered as an editable, clamped text field paired with an
@@ -407,6 +385,41 @@ private struct YearFieldSizer: View {
         .disabled(true)
         .hidden()
         .accessibilityHidden(true)
+    }
+}
+
+/// The line under the years' fields: all of it where it has room, and none of it where it hasn't. The box doesn't scroll, and a field
+/// that's being typed into can't be drawn anew, so this gives way, and never the last field or *Reset*.
+///
+/// - **It has a point to spare.** An iPhone gave the box 197.66666666666663 points for the 197.6667 that it asked for, and
+///   `ViewThatFits`, which compares exactly, drew nothing in the room that the box had kept for the line.
+/// - **Its ideal width is 228 points,** what the narrowest box has inside. A popover takes its height from the ideal size of what's in
+///   it, and a text's own ideal is one line. A wider box, as at the largest text sizes, gives the line all of its width.
+/// - **It stops growing at the first accessibility size.** At the largest it would be 357 points tall, by Core Text, over fields that
+///   take 252.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L218): initial implementation, on its own since January 2
+struct YearsNote: View {
+    /// What the line says.
+    let note: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ViewThatFits(in: .vertical) {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(idealWidth: 228, maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("analytics.yearRange.note")
+                Color.clear.frame(height: 0)
+            }
+            .layoutPriority(1)
+            // The point to spare, which goes first.
+            Color.clear.frame(width: 0).frame(minHeight: 0, idealHeight: 1, maxHeight: 1)
+        }
     }
 }
 
