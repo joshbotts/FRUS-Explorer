@@ -206,6 +206,7 @@ struct PagesBesideWritesTests {
     @Test("While the index's people are being grouped each read a page asks for is answered, as it was before, and what's not a page's waits")
     func noPageWaitsForAGrouping() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         var before: [String] = []
         for question in PageQuestion.all { before.append(try await question.ask(pipeline)) }
         let grouping = await library.holdAGrouping(hold)
@@ -225,10 +226,11 @@ struct PagesBesideWritesTests {
     }
 
     /// Held inside a statement, a connection answers nobody else. A question put to it would come back only once the hold has let
-    /// go by itself, ten seconds later.
+    /// go by itself.
     @Test("A small question that the main thread asks waits for no statement of the pipeline's")
     func aSmallQuestionWaitsForNoStatement() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         let grouping = await library.holdAGrouping(hold)
         #expect(try pipeline.isVolumeIndexed("v1") && !pipeline.isVolumeIndexed("v4"))
         #expect(try pipeline.isStoreUnfinished("v3") && !pipeline.isStoreUnfinished("v1"))
@@ -274,7 +276,8 @@ struct PagesBesideWritesTests {
 
     /// What `question` reads that a reader of the app can change, or that is made again now and then, by the columns and the tables
     /// its statements name. By every statement that its connection begins: a trace keeps the text of those alone that `auxPrepare`
-    /// made, and a read can prepare one by itself, as `archivalNeighborsEmptyState(forVolumeId:documentId:)` does.
+    /// made, and a read can prepare one by itself, as `archivalNeighborsEmptyState(forVolumeId:documentId:)` does. One of them,
+    /// `indexPageStatistics()`, asks SQLite about the file itself, and names no table.
     private func whatItReads(_ question: PageQuestion) async throws -> AwaitedWrites.Change {
         // As a search does, whatever its filters are.
         if question.testDescription.hasPrefix("documentKeysMatching(") { return .all }
@@ -284,7 +287,7 @@ struct PagesBesideWritesTests {
         await library.pipeline.setStatementTraceForTesting(StatementTraceForTesting { begun.add($0) })
         _ = try await question.ask(library.pipeline)
         let statements = begun.all
-        try #require(statements.contains("SELECT"), "it ran nothing that reads: \(statements)")
+        try #require(statements.contains("SELECT") || statements.contains("PRAGMA"), "it ran nothing that reads: \(statements)")
         let named: [(String, AwaitedWrites.Change)] = [
             ("is_editorial_note", .types), ("note_text", .notes), ("summary_text", .summaries), ("user_tag_ids", .tags),
             ("frus_documents", .text), ("user_content", .text), ("document_subject", .subjects),
@@ -321,6 +324,7 @@ struct PagesBesideWritesTests {
     @Test("What a reader has just done is there, though a grouping stands before it: a corrected type, a tag, a volume removed")
     func whatWasJustDoneIsThere() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         #expect(try await pipeline.effectiveIsEditorialNote(volumeId: "v1", documentId: "d1") == false)
         let grouping = await library.holdAGrouping(hold)
         let correction = Task {
@@ -369,6 +373,7 @@ struct PagesBesideWritesTests {
     @Test("A question that's being answered while a volume is stored or removed is asked again", arguments: Ending.allCases)
     func aQuestionIsAskedAgain(_ ending: Ending) async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold(), asked = Counter()
+        defer { hold.letGo() }
         let question = Task {
             try await pipeline.beside { index in
                 asked.count()
@@ -429,6 +434,7 @@ struct PagesBesideWritesTests {
     @Test("Corpus Analytics keeps no count from before a volume was removed")
     func aKeptCountIsNoOlderThanARemoval() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         let analytics = CorpusAnalyticsService(fts5Store: library.store, pipeline: pipeline)
         #expect(try await analytics.documentTotalsByYear().values.reduce(0, +) == 4, "the fixture's four dated documents")
         await analytics.invalidateCache()
