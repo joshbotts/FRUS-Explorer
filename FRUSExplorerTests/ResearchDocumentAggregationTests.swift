@@ -606,7 +606,7 @@ struct ResearchDocumentRowTextTests {
         let range = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound))
         let row = code[range].split(whereSeparator: \.isWhitespace).joined(separator: " ")
         #expect(row.contains("let naming = ResearchDocumentRowText.parts(facts: facts, documentId: entry.documentId) "
-                             + "Text(naming.label) .font(.caption.weight(.medium)) .foregroundStyle(.secondary) .lineLimit(1) "
+                             + "Text(naming.label) .font(.caption.weight(.medium)) .foregroundStyle(ResearchRowColor(caption: .secondary)) .lineLimit(1) "
                              + "Text(naming.title) .font(.body)"),
                 "the row does not draw the number's line above the title: \(row.prefix(600))")
         #expect(!row.contains("Text(DocumentDisplayTitle.text(facts, documentId: entry.documentId))"),
