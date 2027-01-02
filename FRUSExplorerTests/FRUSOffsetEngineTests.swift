@@ -3654,7 +3654,7 @@ struct IndexEntryLandingWebKitTests {
 ///
 /// Version history:
 ///   1.0 — 2027-01-01 (row L217): initial implementation
-///   1.1 — 2027-01-02 (row L217): VoiceOver that's still on a bar is taken along again
+///   1.1 — 2027-01-02 (row L217): the page has the keyboard first, and VoiceOver that's still on a bar is taken along again
 @Suite("With VoiceOver on, the footnote, index entry or highlight that the page goes to takes the keyboard's focus as well (L217)")
 @MainActor
 struct VoiceOverLandingTests {
@@ -3746,8 +3746,39 @@ struct VoiceOverLandingTests {
         #expect(after == Focus(at: "", passedBy: 0, taken: [entry, entry]), "the entry isn't as it was")
     }
 
-    /// A document that a link has opened slides in, and VoiceOver can go to the bar's *Back* by itself once the note has the focus.
-    /// The page then has to ask for it again, and no longer once VoiceOver is in the page, or for ever.
+    /// A page that a link has just opened doesn't have the keyboard, and an entry that takes the focus in it tells no one: VoiceOver
+    /// stayed on *Back*. Every other test here passed while it did.
+    @Test("The page has the keyboard by the time its entry asks for the focus, and with VoiceOver off it's left without", arguments: Landing.allCases)
+    func pageHasTheKeyboard(_ landing: Landing) async throws {
+        let harness = try await Self.page(), coordinator = harness.coordinator
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene), controller = UIViewController()
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        controller.view.addSubview(harness.webView)
+        func hasTheKeyboard(after seconds: Double) async throws -> Bool {
+            for _ in 0..<Int(seconds * 20) {
+                if try await harness.webView.evaluateJavaScript("document.hasFocus()") as? Bool == true { return true }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            return false
+        }
+        coordinator.isVoiceOverOn = { false }
+        try await Self.follow(landing, in: harness)
+        let without = try await hasTheKeyboard(after: 0.5)
+        #expect(!without, "every reader's keyboard goes to the page, or it had it from the start and this says nothing")
+        coordinator.isVoiceOverOn = { true }
+        try await Self.follow(landing, in: harness)
+        let with = try await hasTheKeyboard(after: 3)
+        #expect(with, "the entry takes the focus in a page without the keyboard, and VoiceOver isn't told")
+    }
+
+    /// The page can lose the keyboard as it slides in, and VoiceOver is then left on a bar. It's asked for again, and no longer once
+    /// VoiceOver is in the page, or for ever.
     @Test("While VoiceOver stands outside the page it's taken along again, twice at most", arguments: Landing.allCases)
     func takenAlongAgain(_ landing: Landing) async throws {
         let harness = try await Self.page(), coordinator = harness.coordinator
@@ -3767,7 +3798,7 @@ struct VoiceOverLandingTests {
         #expect(inThePage == 1, "VoiceOver is in the page, and is moved from where a reader may have taken it")
         #expect(nowhere == 1, "the app isn't told where VoiceOver is")
         let late = try await asked([back, page]), never = try await asked([back])
-        #expect(late == 2, "VoiceOver went to the bar after the note had the focus, and stays there")
+        #expect(late == 2, "VoiceOver stands on the bar, and is left there")
         #expect(never == 3, "VoiceOver is called to the page again and again")
     }
 

@@ -913,9 +913,9 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject)?.accessibilityFrame
     }
 
-    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so, mostly, is
-    /// what VoiceOver does by itself when a page has just come up, or a rail that covered it has closed: it goes to the top of the
-    /// screen. A test waits less.
+    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so is what
+    /// VoiceOver does by itself when a page has just come up, or a rail that covered it has closed, which takes about half a
+    /// second: it goes to the top of the screen. A test waits less.
     var voiceOverWaits = 1_000
 
     /// What looks after VoiceOver once it has been taken along, until it's in the page. Another landing ends it.
@@ -925,21 +925,29 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// goes where the keyboard's focus goes. So this is done while VoiceOver is on, and at no other time: everyone else's keyboard
     /// stays where it is.
     ///
-    /// A document that a link has opened slides in, and VoiceOver can go to the top of the screen after all this: it stood on *Back*,
-    /// and the focus was on the note (an iPhone 17 under iOS 27.0, January 2, 2027). So where it stands is asked half a second later,
-    /// and while that's on something outside the page, it's taken along again, twice at most.
+    /// Where it stands is asked half a second later. While that's on something outside the page it's taken along again, twice at most.
     private func takeVoiceOver(on webView: WKWebView, by script: String?) async {
         guard isVoiceOverOn(), let script else { return }
         voiceOverTrip?.cancel()
-        _ = try? await webView.evaluateJavaScript(script)
+        await focus(by: script, in: webView)
         voiceOverTrip = Task { @MainActor [weak self, weak webView] in
             for _ in 1...2 {
                 guard let waits = self?.voiceOverWaits else { return }
                 try? await Task.sleep(for: .milliseconds(waits * 3 / 2))
                 guard !Task.isCancelled, let self, let webView, isVoiceOverOn(), isVoiceOverOutside(webView) else { return }
-                _ = try? await webView.evaluateJavaScript(script)
+                await focus(by: script, in: webView)
             }
         }
+    }
+
+    /// Gives the page the keyboard, and then an element of it the focus, by `script`.
+    ///
+    /// A page that a link has just opened doesn't have the keyboard, and what takes the focus in it then tells no one: with the
+    /// focus on the note, VoiceOver stood on *Back*, and after five seconds too (an iPhone 17 under iOS 27.0, January 2, 2027). A
+    /// page that the reader has touched has it already.
+    private func focus(by script: String, in webView: WKWebView) async {
+        webView.becomeFirstResponder()
+        _ = try? await webView.evaluateJavaScript(script)
     }
 
     /// Whether VoiceOver stands on something that isn't in the page, such as a button of the bar over it. The page is one element to
