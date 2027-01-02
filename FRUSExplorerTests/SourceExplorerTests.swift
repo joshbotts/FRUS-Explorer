@@ -1009,11 +1009,15 @@ struct ArchivalNeighborsRequestTests {
                           anchorVolumeId: nil),
             .collection(lotFileNorm: "64D199", repository: nil, recordGroup: "59",
                         names: ["PPS Files", "Policy Planning Staff Files"]),
-            .decimalClass("POL 27 ARAB-ISR")
+            .decimalClass("POL 27 ARAB-ISR"),
+            .decimalClass("868.00", years: 1950...1963)
         ]
         for request in requests {
             #expect(try roundTrip(request) == request)
         }
+        // A window kept before a file could have years of its own (row L215).
+        let kept = try JSONDecoder().decode(ArchivalNeighborsRequest.self, from: Data(#"{"decimalClass":{"_0":"868.00"}}"#.utf8))
+        #expect(kept == .decimalClass("868.00"))
     }
 
     @Test("docKey init maps the document-keyed surfaces' sheet item losslessly")
@@ -1064,6 +1068,9 @@ struct ArchivalNeighborsRequestTests {
         #expect(a != c)
         #expect(ArchivalNeighborsRequest.decimalClass("POL 27")
                 != ArchivalNeighborsRequest.decimalClass("POL 27 ARAB-ISR"))
+        // Greece's file and Yugoslavia's have one number, and a window each (row L215).
+        #expect(ArchivalNeighborsRequest.decimalClass("868.00", years: 1910...1949)
+                != ArchivalNeighborsRequest.decimalClass("868.00", years: 1950...1963))
     }
 }
 

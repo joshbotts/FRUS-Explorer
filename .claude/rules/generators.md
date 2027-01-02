@@ -34,7 +34,7 @@ measured failure).
 | `VolumeSourcesIndexGenerator` | `volume-sources-index.json` | `central-files-index.json`; optionally the Catalog |
 | `CollectionAuthorityGenerator` | `collection-authority.json` and its report | the two indexes above |
 | `CollectionUsageIndexGenerator` | `collection-usage-index.json` | the authority, the manifest |
-| `ProvenanceFlowIndexGenerator` | `provenance-flow-index.json` | the authority, the manifest; a full index built with the page map, which it builds with the data files in `RESOURCES_DIR`, or `INDEX_DB` |
+| `ProvenanceFlowIndexGenerator` | `provenance-flow-index.json` | the authority, the manifest, `decimal-class-labels.json`; a full index built with the page map, which it builds with the data files in `RESOURCES_DIR`, or `INDEX_DB` |
 | `ResolvedEdgeIndexGenerator` | `resolved-edge-index.json`, `cited-page-map.json` (one run writes both, from a full index it builds of the corpus through the kit's pipeline) | the manifest |
 | `VolumeAnnotationsIndexGenerator` | `volume-annotations-index.json` (what each volume's editors annotated; regenerated with every index bump) | the manifest, `CORPUS_COMMIT` (required); a full index it builds through the kit's pipeline, or `INDEX_DB` |
 | `ExternalCitationIndexGenerator` | `external-citation-index.json` | the authority, `decimal-class-labels.json` |
@@ -51,7 +51,7 @@ measured failure).
 | `DigitizedRangeIndexGenerator` | `digitized-ranges-index.json`, `roll-scans-index.json` | the record-group harvest only |
 | `PresidentialLibraryCatalogGenerator` | `presidential-library-catalog.json` | NARA Catalog (`CATALOG_API_KEY`), or its cache with `PROJECT_ONLY=1` |
 | `RecordGroupCatalogGenerator` | `Planning/nara-record-group-catalog/` | NARA's public S3 export; start with `PROBE=1` |
-| `DecimalClassLabelGenerator` | `decimal-class-labels.json` | the Department's manuals in `SCHEDULE_DIR` |
+| `DecimalClassLabelGenerator` | `decimal-class-labels.json` | the Department's manuals in `SCHEDULE_DIR`; the names of 1950 to 1963 are typed in `LaterNames.swift`, and the owner approves each |
 | `SubjectNumericLabelGenerator` | `subject-numeric-labels.json` | the handbooks in `SCHEDULE_DIR`, the usage index, `external-citation-index.json`, `decimal-class-labels.json` |
 | `PersonAuthorityIndexGenerator` | `person-authority-index.json` | the people registry, `persons-complete.xml`, the merge audit; then the committed corrections and Wikidata snapshot beside the tool (`tools/person-authority-facts/` refreshes the snapshot) |
 | `POCOMIndexGenerator` | `pocom-index.json` | the POCOM register; run it after `PersonAuthorityIndexGenerator` |
@@ -76,7 +76,9 @@ Rules that span entries:
   `PRUNE_FLAGGED_LOTS` → `CollectionAuthorityGenerator` → `CollectionUsageIndexGenerator` →
   `LotClaimantsIndexGenerator` → `SeriesFactsIndexGenerator`.
 - **A change to the country or class keys of `decimal-class-labels.json`** moves
-  `external-citation-index.json`'s vocabulary digest: regenerate it in the same commit.
+  `external-citation-index.json`'s vocabulary digest: regenerate it in the same commit. **A change to
+  what it says a number means** can move which numbers were two files, so regenerate
+  `provenance-flow-index.json` too (row L215); `ArchivalFlowsCentralFilesTests` fails where it did.
 - **Files that come out of one run are committed together**: `CloudVectorsGenerator`'s four, and
   `SemanticVectorsGenerator`'s index, binary and shard manifest. Run the second with `EXPECT_DIGEST`
   set to the shipped family's digest. The series maps tool's six images and `figures.json`, and the

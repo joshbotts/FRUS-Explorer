@@ -150,8 +150,11 @@ enum ArchivalNeighborsRequest: Codable, Hashable, Sendable {
     case collection(lotFileNorm: String?, repository: String?, recordGroup: String?,
                     names: [String])
     /// Neighbors of one decimal / subject-numeric class leaf (a collection record's
-    /// class-keyed sub-series).
-    case decimalClass(String)
+    /// class-keyed sub-series). `years` are a central file's own, where its number had two
+    /// meanings (row L215, the owner's answer 1122): `868.00` lists Greece's papers to 1949 or
+    /// Yugoslavia's from 1950, and not both. Optional and last, as `jobNumber` is, so that a
+    /// window kept before it still opens.
+    case decimalClass(String, years: ClosedRange<Int>? = nil)
 
     /// Builds a document-keyed request from the sheet-item key used by iOS surfaces.
     init(docKey: ArchivalNeighborsDocKey) {
@@ -259,13 +262,21 @@ enum ArchivalNeighborsRequest: Codable, Hashable, Sendable {
                     names:       names,
                     scopeVolumeIds: scopeVolumeIds)
             }
-        case .decimalClass(let cls):
-            return await .ofSource(in: pipeline) {
+        case .decimalClass(let cls, let years):
+            var volumes = scopeVolumeIds
+            if let years {
+                let own = ArchivesClassAxis.volumes(ofFileIn: years, coverage: ArchivalVolumeCoverage.map(
+                    from: appState.manifestStore.browsableEntries))
+                volumes = scopeVolumeIds?.intersection(own) ?? own
+            }
+            var result = await ArchivalNeighborsResult.ofSource(in: pipeline) { [volumes] in
                 try await $0.archivalNeighbors(
                     forLotFile: nil, recordGroup: nil, series: nil,
                     repository: nil, decimalClass: cls,
-                    scopeVolumeIds: scopeVolumeIds)
+                    scopeVolumeIds: volumes)
             }
+            if let years { result.basis = result.basis.map { DecimalClassLabelTable.dated($0, years) } }
+            return result
         }
     }
 }

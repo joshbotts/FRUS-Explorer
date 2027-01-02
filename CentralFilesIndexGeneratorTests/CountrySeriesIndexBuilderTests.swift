@@ -141,6 +141,41 @@ struct CountrySeriesIndexBuilderTests {
         #expect(try dates(as: "188501087") == ["1900-12-08", nil], "the correction is that roll's alone, and no rule for a title of one date")
     }
 
+    static let centralAmerica = (naId: "177380749", title: "Despatches from U.S. Ministers to Central America, 1824-1906")
+
+    /// Twelve of the 93 rolls of our despatches from Central America have no title in the Catalog, so no rule could date them. Their days are the
+    /// University of Colorado's (L214, the owner's answer 1106).
+    @Test("A roll that the Catalog gives no title has its days from another library's list, and says whose they are")
+    func untitledRollsHaveTheirDays() throws {
+        let unit = Self.centralAmerica
+        let rolls = CountrySeriesIndexBuilder.build(category: .despatches, records: [
+            ("188495458", "60/Central America/Nicaragua, Costa Rica/and/Salvador/Lewis Baker/November 1, 1894/December 31, 1895/425-583/Department of State"),
+            ("188496204", "No Title"), ("188496757", "No Title"),
+            // No roll of the twelve, though it has no title either; and one of the twelve, if the Catalog should give it a title.
+            ("188496758", "No Title"), ("188497271", "63/Central America/Nicaragua/November 1, 1897/May 31, 1898/Department of State"),
+        ].map { Self.item($0.0, $0.1, fileUnit: unit.naId, fileUnitTitle: unit.title) }).index.rolls
+        func roll(_ naId: String) throws -> [String?] {
+            let roll = try #require(rolls.first { $0.naId == naId })
+            return [roll.startISO, roll.endISO, roll.datesFrom]
+        }
+        #expect(try roll("188496204") == ["1896-01-04", "1896-10-26", "University of Colorado"])
+        #expect(try roll("188496757") == ["1896-11-02", "1897-09-30", "University of Colorado"])
+        #expect(try roll("188496758") == [nil, nil, nil], "nothing says what it covers")
+        #expect(try roll("188497271") == ["1897-11-01", "1898-05-31", nil], "its own title says it now")
+        #expect(try roll("188495458") == ["1894-11-01", "1895-12-31", nil])
+    }
+
+    /// The list is of one film, whose rolls the Catalog numbers as they run, in two runs: Guatemala's and Honduras's, then Nicaragua's.
+    @Test("The list's days follow one another down the film")
+    func theListRunsInOrder() {
+        let film = CountrySeriesIndexBuilder.daysByAnotherList.sorted { $0.key < $1.key }.map(\.value)
+        #expect(film.count == 12)
+        for (earlier, later) in zip(film, film.dropFirst()) where later.first > "1896-01-04" || earlier.first < "1904" {
+            #expect(earlier.first <= earlier.last && earlier.first <= later.first, "\(earlier) and \(later)")
+        }
+        #expect(film.last?.last == "1902-07-30" && film[2].last == "1906-08-14", "each run ends where the next titled roll, or the filing by country, does")
+    }
+
     @Test("A roll with one date otherwise runs from the previous roll's end to the next one's start")
     func oneDateTakesTheGapBetweenItsNeighbours() throws {
         let china = Self.china

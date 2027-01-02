@@ -47,7 +47,8 @@ struct ConfidenceChip: View {
 // MARK: - CountryRollLink
 
 /// One roll of a country's series, as both Source Explorer views list it: a link by its title in the NARA Catalog, with the days
-/// that it covers under it where the title misprints a year (`SourceExplorerCopy.misprintedRollTitle(_:locale:)`).
+/// that it covers under it where the title misprints a year (`SourceExplorerCopy.misprintedRollTitle(_:locale:)`) or isn't there
+/// (`SourceExplorerCopy.untitledRoll(_:locale:)`).
 ///
 /// Each view drew its own link until row L187. The two are hand-kept twins, and a line added to one has been missed in the other.
 ///
@@ -56,6 +57,7 @@ struct ConfidenceChip: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L187): initial implementation
+///   1.1 — 2026-12-31 (row L214, the owner's answer 1106): a roll that the Catalog gives no title
 struct CountryRollLink: View {
 
     /// The roll.
@@ -68,12 +70,12 @@ struct CountryRollLink: View {
             Button {
                 if let url = URL(string: roll.catalogURL) { openURL(url) }
             } label: {
-                Label(roll.title, systemImage: "film")
+                Label(SourceExplorerCopy.rollName(roll), systemImage: "film")
             }
             #if os(macOS)
             .buttonStyle(.link)
             #endif
-            if let note = SourceExplorerCopy.misprintedRollTitle(roll) {
+            if let note = SourceExplorerCopy.misprintedRollTitle(roll) ?? SourceExplorerCopy.untitledRoll(roll) {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)

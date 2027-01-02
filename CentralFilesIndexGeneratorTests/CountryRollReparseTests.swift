@@ -86,6 +86,20 @@ struct CountryRollReparseTests {
         #expect(try CountryRollReparse.reparse(outcome.index).index == outcome.index)
     }
 
+    /// The days of a roll with no title come from the build too, with whose list gives them (L214).
+    @Test("A roll that the Catalog gives no title takes the days of another library's list, and keeps them at the next read")
+    func untitledRollTakesItsDays() throws {
+        let untitled = CountryRoll(
+            naId: "188496204", title: "No Title", geoKeys: ["central america"], startISO: nil, endISO: nil,
+            catalogURL: "https://catalog.archives.gov/id/188496204",
+            fileUnitNaId: "177380749", fileUnitTitle: "Despatches from U.S. Ministers to Central America, 1824-1906")
+        let outcome = try CountryRollReparse.reparse(Self.index(despatches: [untitled]))
+        #expect(outcome.changes.map { [$0.naId, $0.newStart, $0.newEnd] } == [["188496204", "1896-01-04", "1896-10-26"]])
+        #expect(outcome.index.countrySeries[0].rolls.map(\.datesFrom) == ["University of Colorado"])
+        #expect(outcome.index.countrySeries[1].rolls.map(\.datesFrom) == [nil], "Great Britain's instructions have their own title")
+        #expect(try CountryRollReparse.reparse(outcome.index).index == outcome.index)
+    }
+
     /// Argentina's despatches, January 1864 to May 1866, as the bundled index stored them until L138 (#2258): keyed
     /// by their file unit's whole title, whose spelled-out *United States* the parser's lead did not strip.
     static let argentina = CountryRoll(

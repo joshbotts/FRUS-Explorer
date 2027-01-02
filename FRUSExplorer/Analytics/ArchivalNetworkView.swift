@@ -67,6 +67,7 @@ import SwiftUI
 ///   1.15 — 2026-12-30 (row L196, #2423): the Document menu's Back works here
 ///   1.16 — 2026-12-31 (row L209, from L208): the list to choose from says so when a search finds nothing; and at the largest text
 ///          sizes the slider's name has a line of its own, and its value room for both figures
+///   1.17 — 2026-12-31 (row L214, the owner's answer 1104): the list to choose from opens whole, where it opened on the last search
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -215,6 +216,7 @@ struct ArchivalNetworkView: View {
     @ViewBuilder
     private var controlChips: some View {
         Button {
+            searchText = ""   // the list opens whole, whatever was searched for last
             isChoosingFocus = true
         } label: {
             HStack(spacing: 4) {

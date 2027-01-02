@@ -780,6 +780,27 @@ needs review a line over its words (answer 1109). It looked at every capture wit
   the sections. They change with the next version's store frames.
 - **Not `macos/document` and `ipad/document`,** whose rail is closed, and nothing on the iPhone: no capture there has the rail's sheet.
 
+### Stale since L214 (2026-12-31)
+
+Row L214 says what else a central file's number names on a line of its own, where the name used to end *and 1 other*.
+
+- **`browse-archives`, in `ipad/` (no. 16), again:** *861.00* has *61 also names Russia* under its name, in blue, so its row is a line taller. The
+  frame may hold one file fewer. *763.72*'s *and 1 other* went with L209, above. Every count stands.
+- **`archival-analytics`, in both folders, stands:** the six controls fit one row there. Two rows of three are for an iPad held upright, which no
+  capture is.
+- **`source-explorer`, in all three folders, stands:** its source is a lot file. The new sentences are for letters of before 1906, and it's a
+  library's document that no longer asks for a key before the app's own list has answered.
+- **No capture shows Flows,** whose lists of pairs say who holds each collection, or *All Classes*.
+
+### Nothing goes stale with L215 (2026-12-31)
+
+Row L215 names the central files of 1950 to 1963, and counts a number that had two meanings as two files, each with its years after its name.
+
+- **`browse-archives`, in `ipad/` (no. 16), stands but for L209 and L214, above:** the frame holds the first files of 1910 to 1949, whose names
+  don't change. A capture scrolled to *Decimal file · 1950–1959* would show the new names, *Korea — Political affairs* first among them.
+- **`archival-analytics`, in both folders, stands:** it ranks named collections.
+- **No capture shows Flows,** the ranking of central files, or a collection's *Sources & Archives*.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

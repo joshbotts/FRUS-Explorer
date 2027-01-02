@@ -423,20 +423,17 @@ struct CountCopySiteTests {
         #expect(ArchivalCounts.groupsCaption(weight: .volumes).contains("don’t add up"))
     }
 
-    /// A class code with one other claimant read "and 1 others" on Archives ▸ Classes and in the
-    /// Archival ranking, "also names 1 other places" to VoiceOver, and "(and 1 others)" in the CSV.
-    @Test("A shared class code says \"and 1 other\" on screen, to VoiceOver and in the CSV")
+    /// Until row L214 a file whose country's number is several places' said "and 1 other" after its name. Once names had a subject at their
+    /// end it read as one more of those: "Cuba — Financial conditions and 1 other" (the owner's answer 1102). Now the line says whose number it
+    /// is, and names the place where there is one.
+    @Test("A shared number says what else it names, by the place's name at one and by a count at more, on screen, to VoiceOver and in the CSV")
     func glossAlternates() {
-        #expect(ArchivalCounts.andOthers(1) == "and 1 other")
-        #expect(ArchivalCounts.andOthers(21) == "and 21 others")
-        #expect(ArchivalCounts.andOthersAccessibilityLabel(key: "811.6363", count: 1)
-                == "811.6363 also names 1 other place")
-        #expect(ArchivalCounts.andOthersAccessibilityLabel(key: "44e", count: 21)
-                == "44e also names 21 other places")
-        #expect(ArchivalCounts.exportReading(gloss: "Panama Canal Zone", alternates: 1)
-                == "Panama Canal Zone (and 1 other)")
-        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", alternates: 21) == "Bahamas (and 21 others)")
-        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", alternates: 0) == "Bahamas")
+        #expect(ArchivalCounts.alsoNames(number: "61", places: ["Russia"]) == "61 also names Russia")
+        #expect(ArchivalCounts.alsoNames(number: "11F", places: ["Culebra Island", "Flamenco Island", "Naos Island", "Perico Island"])
+                == "11F also names 4 other places")
+        #expect(ArchivalCounts.exportReading(gloss: "Union of Soviet Socialist Republics — Railway", others: "61 also names Russia")
+                == "Union of Soviet Socialist Republics — Railway (61 also names Russia)")
+        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", others: nil) == "Bahamas")
     }
 
     /// The glossary's expand link under a term with two definitions read "1 other definitions".
