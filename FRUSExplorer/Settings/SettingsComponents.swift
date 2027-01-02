@@ -597,6 +597,7 @@ struct SettingsNewItemRow: View {
 /// Version history:
 ///   1.0 — S-2a: initial implementation
 ///   1.1 — L174: the value goes under the title at the accessibility text sizes
+///   1.2 — 2027-01-02 (row L217): another gray can be given (`gray`), for *All Notes* in the Mac's Research window
 struct SettingsNavRow: View {
 
     /// Row title.
@@ -608,6 +609,9 @@ struct SettingsNavRow: View {
     var detail: String? = nil
     /// Optional trailing value.
     var value: String? = nil
+    /// The gray of the symbol, the detail line and the value. In a list that draws a row on its blue it's one that gives way there
+    /// (``ResearchRowColor``).
+    var gray = AnyShapeStyle(CaptionStyle.secondary)
 
     /// The reader's text size, which says where the value stands.
     @Environment(\.dynamicTypeSize) private var textSize
@@ -631,7 +635,7 @@ struct SettingsNavRow: View {
         HStack(alignment: .top, spacing: 10) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(gray)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -640,7 +644,7 @@ struct SettingsNavRow: View {
                 if let detail {
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(gray)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -654,7 +658,7 @@ struct SettingsNavRow: View {
     /// The value, in the gray and the even digits it has in either place.
     private func valueText(_ value: String) -> some View {
         Text(value)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(gray)
             .monospacedDigit()
     }
 }

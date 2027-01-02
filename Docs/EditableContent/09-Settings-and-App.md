@@ -4239,13 +4239,13 @@ The app couldn’t read the folder that holds your volumes. It tries again each 
 #### Volumes & Storage — Compact Database
 *The row under Compact Database, and the line below it.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 759–759 | key: settings.storage.compact.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 763–763 | key: settings.storage.compact.failed | shared: iOS+macOS (single edit point) -->
 
 Couldn’t compact the database
 
 <!-- END SOURCE: settings.storage.compact.failed -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 760–761 | key: settings.storage.compact.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 764–765 | key: settings.storage.compact.failed.detail | shared: iOS+macOS (single edit point) -->
 
 Nothing was lost, and searches work as before. Make sure this device has free space, then try again.
 

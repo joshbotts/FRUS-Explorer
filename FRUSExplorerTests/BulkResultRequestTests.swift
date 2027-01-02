@@ -593,7 +593,7 @@ struct MacPickerKeyboardTests {
         #expect(list.contains(Self.squeezed("""
             #if os(macOS)
             List(selection: $chosen) {
-                ForEach(items) { row($0).modifier(ResearchChosenRow()) }
+                ForEach(items) { row($0) }
             }.measuresLastRows()
             .onKeyPress(.return) {
                 guard let item = items.first(where: { $0.id == chosen }) else { return .ignored }

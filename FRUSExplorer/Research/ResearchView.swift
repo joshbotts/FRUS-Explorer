@@ -1056,11 +1056,11 @@ struct ResearchView: View {
             // drawn, so the row keeps its height when `loadHeaders` lands.
             Text(naming.label)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ResearchRowColor(caption: .secondary))
                 .lineLimit(1)
             Text(naming.title)
                 .font(.body)
-                .foregroundStyle(facts == nil ? .secondary : .primary)
+                .foregroundStyle(ResearchRowColor(caption: facts == nil ? .secondary : .primary))
                 .lineLimit(2, reservesSpace: true)
 
             // Volume title + most-recent annotation date
@@ -1068,7 +1068,7 @@ struct ResearchView: View {
                 let volumeTitle = appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                 Text(volumeTitle ?? entry.volumeId)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ResearchRowColor(caption: .secondary))
                     .lineLimit(1)
                 Spacer()
                 // Show the date of whichever annotation is newest
@@ -1079,7 +1079,7 @@ struct ResearchView: View {
                 if let date = annotationDate {
                     Text(date, style: .relative)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
                 }
             }
 
@@ -1112,7 +1112,7 @@ struct ResearchView: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(ResearchRowColor(caption: .tertiary))
             }
 
             if !entry.highlights.isEmpty {
@@ -1127,7 +1127,7 @@ struct ResearchView: View {
                             Int64(entry.highlights.count - 3)
                         ))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ResearchRowColor(caption: .secondary))
                         .padding(.leading, 10)
                     }
                 }
@@ -1138,7 +1138,7 @@ struct ResearchView: View {
             if let note = entry.latestNote, !note.bodyText.isEmpty {
                 Text(note.bodyText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ResearchRowColor(caption: .secondary))
                     .lineLimit(2)
                     .italic()
             }
@@ -1174,7 +1174,7 @@ struct ResearchView: View {
                                               many: String(localized: "research.row.noteCount.many",
                                                            defaultValue: "%@ notes")))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
                     }
                     ForEach(collectionRows, id: \.id) { row in
                         HStack(spacing: 2) {
@@ -1766,10 +1766,10 @@ struct ResearchHighlightStrip: View {
                     Text(String(localized: "research.highlight.noText",
                                 defaultValue: "Highlighted passage"))
                         .italic()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
                 } else {
                     Text(highlight.selectedText)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ResearchRowColor(caption: .secondary))
                 }
             }
             .font(.caption)
@@ -1798,9 +1798,9 @@ struct ResearchHighlightStrip: View {
 ///
 /// ## What can be read on the blue
 /// The list draws the row that the keyboard is at on its blue. SwiftUI's two grays were 3.52:1 and 1.94:1 there, and 3.96:1 and
-/// 2.06:1 in the dark (macOS 27.3). So each line of that row has the color of its title, 5.46:1 and 6.32:1
-/// (``ResearchChosenRow``), and a line with a color of its own gives it up there (``ResearchRowColor``). In a window that isn't in
-/// front the chosen row is gray, and every line has its own color again.
+/// 2.06:1 in the dark (macOS 27.3). So each line of that row has the color of its title, 5.46:1 and 6.32:1, and a line with a color
+/// of its own gives it up there (``ResearchRowColor``). In a window that isn't in front the chosen row is gray, and every line has
+/// its own color again.
 ///
 /// Version history:
 ///   1.0 — 2027-01-01 (row L217): initial implementation
@@ -1820,7 +1820,7 @@ struct ResearchRowList<Item: Identifiable, Row: View>: View {
     var body: some View {
         #if os(macOS)
         List(selection: $chosen) {
-            ForEach(items) { row($0).modifier(ResearchChosenRow()) }
+            ForEach(items) { row($0) }
         }.measuresLastRows()
         .onKeyPress(.return) {
             guard let item = items.first(where: { $0.id == chosen }) else { return .ignored }
@@ -1833,27 +1833,33 @@ struct ResearchRowList<Item: Identifiable, Row: View>: View {
     }
 }
 
-/// Gives each gray line of a row the color of the row's title while the list draws the row on its blue (``ResearchRowList``).
-struct ResearchChosenRow: ViewModifier {
-    @Environment(\.backgroundProminence) private var backgroundProminence
-
-    func body(content: Content) -> some View {
-        // One modifier in both cases, so that a row keeps what it holds, such as *Delete Note?*, as the color under it changes.
-        let isOnBlue = backgroundProminence == .increased
-        content.foregroundStyle(HierarchicalShapeStyle.primary,
-                                isOnBlue ? HierarchicalShapeStyle.primary : .secondary,
-                                isOnBlue ? HierarchicalShapeStyle.primary : .tertiary)
-    }
-}
-
-/// A color that a line of a document's row in Research has of its own, such as a tag's, and the color of the row's title while the
-/// list draws the row on its blue (``ResearchRowList``), where a tag's blue couldn't be seen.
+/// The color of a line in a row of Research: the line's own, and the color of the row's title while the list draws the row on its
+/// blue (``ResearchRowList``), where a gray is hard to read and a tag's blue couldn't be seen.
+///
+/// Each line asks for itself, since a row can't hand its lines another gray. On a text, `.secondary` is half of the first color set
+/// around it, and the second and the third that are set with that one never show (macOS 27.3 and iOS 27.0).
 struct ResearchRowColor: ShapeStyle {
-    /// The color in every other row.
-    let color: Color
+
+    /// What a line has in every other row.
+    private enum Own {
+        case color(Color)
+        case caption(CaptionStyle)
+    }
+
+    private let own: Own
+
+    /// A line with a color of its own, such as a tag's.
+    init(color: Color) { own = .color(color) }
+
+    /// A line in one of the app's grays, or in the color of the words themselves (``CaptionStyle``).
+    init(caption: CaptionStyle) { own = .caption(caption) }
 
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        environment.backgroundProminence == .increased ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(color)
+        let isOnBlue = environment.backgroundProminence == .increased, title = AnyShapeStyle(HierarchicalShapeStyle.primary)
+        return switch own {
+        case .color(let color): isOnBlue ? title : AnyShapeStyle(color)
+        case .caption(let caption): isOnBlue ? title : caption.resolve(in: environment)
+        }
     }
 }
 

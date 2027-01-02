@@ -295,7 +295,8 @@ struct AllNotesScreen: View {
                                    detail: row.detail,
                                    value: row.lastModified.map {
                                        $0.formatted(date: .abbreviated, time: .omitted)
-                                   })
+                                   },
+                                   gray: AnyShapeStyle(ResearchRowColor(caption: .secondary)))
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
