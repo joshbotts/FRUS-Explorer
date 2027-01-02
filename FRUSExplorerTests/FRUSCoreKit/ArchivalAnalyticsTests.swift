@@ -1627,26 +1627,26 @@ struct ArchivalCollectionsDataTests {
     /// files. With the list, both together are two.
     @Test("A class on both sides of 1950 is named by the years most of its documents are from, in one era and in several (L215)")
     func mostOfItsDocumentsNameARow() throws {
-        let index = try Self.usage(
-            volumes: ["v1936", "v1939", "v1948", "v1950", "v1952"], noteCounts: [40, 40, 40, 40, 40],
-            classKeys: ["740.00"], rows: [(key: 0, volumes: [0, 1, 2, 3, 4], counts: [20, 30, 2, 9, 12])])
         func years(_ first: Int, _ last: Int) -> ArchivalVolumeCoverage { ArchivalVolumeCoverage(firstYear: first, lastYear: last) }
-        func names(_ bands: [Int], renumbered: [String: [ClosedRange<Int>]]) -> [String?] {
+        func names(_ bands: [Int], counts: [Int] = [20, 30, 2, 9, 12], renumbered: [String: [ClosedRange<Int>]]) throws -> [String?] {
             ArchivalCollectionsData.make(
-                authority: [], usage: index,
+                authority: [], usage: try Self.usage(
+                    volumes: ["v1936", "v1939", "v1948", "v1950", "v1952"], noteCounts: [40, 40, 40, 40, 40],
+                    classKeys: ["740.00"], rows: [(key: 0, volumes: [0, 1, 2, 3, 4], counts: counts)]),
                 coverage: ["v1936": years(1936, 1936), "v1939": years(1939, 1939), "v1948": years(1948, 1948), "v1950": years(1950, 1950),
                            "v1952": years(1952, 1954)], renumbered: renumbered)
                 .ranking(bands: bands.map { ArchivalEraBand.all[$0] }, lens: .centralFileClasses, weight: .documents, hidingUmbrella: false)
                 .rows.map(\.gloss)
         }
-        #expect(names([0], renumbered: [:]) == ["Europe and The World"])
-        #expect(names([1], renumbered: [:]) == ["Europe — Political affairs"], "21 of the era's 23 documents")
-        #expect(names([0, 1], renumbered: [:]) == ["Europe and The World"], "52 of the 73")
+        #expect(try names([0], renumbered: [:]) == ["Europe and The World"])
+        #expect(try names([1], renumbered: [:]) == ["Europe — Political affairs"], "21 of the era's 23 documents")
+        #expect(try names([0, 1], renumbered: [:]) == ["Europe and The World"], "52 of the 73")
+        #expect(try names([0, 1], counts: [2, 3, 2, 9, 12], renumbered: [:]) == ["Europe — Political affairs"], "21 of the 28: both eras decide, not the first")
 
         let two = ["740.00": [1910...1949, 1950...1963]]
-        #expect(names([0], renumbered: two) == ["Europe and The World"])
-        #expect(names([1], renumbered: two) == ["Europe — Political affairs (1950–1963)", "Europe and The World (1910–1949)"], "21 and 2")
-        #expect(names([0, 1], renumbered: two) == ["Europe and The World (1910–1949)", "Europe — Political affairs (1950–1963)"], "52 and 21")
+        #expect(try names([0], renumbered: two) == ["Europe and The World"])
+        #expect(try names([1], renumbered: two) == ["Europe — Political affairs (1950–1963)", "Europe and The World (1910–1949)"], "21 and 2")
+        #expect(try names([0, 1], renumbered: two) == ["Europe and The World (1910–1949)", "Europe — Political affairs (1950–1963)"], "52 and 21")
     }
 
     @Test("A merged-band selection labels what its keys support, not nothing at all")
@@ -1743,14 +1743,14 @@ struct ArchivalCollectionsDataTests {
             }
         }
         #expect(named == 1_765 && pointers == 2_377, "\(named) files with \(pointers) pointers (1,518 with 2,036 until row L215)")
-        // Its documents decide where a file has any in the era, so that it has one name whatever is counted.
-        for (key, name) in [("792.54", "Thailand — Maneuvers. Target practice. Troop movements"), ("793.94", "China and Japan")] {
-            for band in ArchivalEraBand.all {
-                let names = ArchivalWeight.allCases.compactMap { weight in
-                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }?.gloss
+        // Its documents decide where a file has any in the era, so that it has one name whatever is counted. Each of these two is in one era
+        // alone: no volume of 1948–1960 has a document from China and Japan's file, or a footnote that cites it.
+        for (key, era, name) in [("792.54", 1, "Thailand — Maneuvers. Target practice. Troop movements"), ("793.94", 0, "China and Japan")] {
+            for (number, band) in ArchivalEraBand.all.enumerated() {
+                let rows = ArchivalWeight.allCases.compactMap { weight in
+                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }
                 }
-                #expect(Set(names).count <= 1, "\(key), \(band.title): \(names)")
-                if band == ArchivalEraBand.all[1] || key == "793.94" && band == ArchivalEraBand.all[0] { #expect(names.contains(name), "\(key), \(band.title): \(names)") }
+                #expect(rows.isEmpty == (number != era) && rows.allSatisfy { $0.gloss == name }, "\(key), \(band.title): \(rows.map(\.gloss))")
             }
         }
     }
