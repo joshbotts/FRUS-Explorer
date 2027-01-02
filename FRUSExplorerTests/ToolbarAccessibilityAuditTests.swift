@@ -5277,6 +5277,10 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
+    /// The captions' gray, as a line takes it, and as one in a row of Research does, which asks what the row is drawn on
+    /// (``ResearchRowColor``, L217).
+    private static let captionsGray = [".foregroundStyle(.secondary)", ".foregroundStyle(ResearchRowColor(caption: .secondary))"]
+
     @Test("#2260: the list names 33 caveats and the Mac's line")
     func namesThirtyFour() {
         #expect(Self.caveats.reduce(0) { $0 + $1.count } == 34)
@@ -5299,7 +5303,8 @@ struct CaveatGrayAuditTests {
             let line = try #require(styled, """
                 \(caveat.path):\(anchor + 1): no .foregroundStyle( within eight lines of \(caveat.anchor)
                 """)
-            #expect(ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line]).hasSuffix(".foregroundStyle(.secondary)"), """
+            let style = ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line])
+            #expect(Self.captionsGray.contains { style.hasSuffix($0) }, """
                 \(caveat.path):\(line + 1): the caveat at \(caveat.anchor) is drawn by \
                 \(ArchiveVisitMacToolbarFitTests.collapse(rawLines[line])), where a caveat takes the captions' gray, \
                 .foregroundStyle(.secondary) (the owner's answer 681)
