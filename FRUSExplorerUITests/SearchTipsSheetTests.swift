@@ -512,7 +512,7 @@ final class SearchActionsBarFitTests: XCTestCase {
 /// The actions bar's five controls were default buttons and menus in an `HStack(spacing: 20)` with no frame or content
 /// shape, Filter's glyph about 19 × 19 pt on an iPhone, and the pager's two `.footnote` chevrons, the only way to page,
 /// smaller still (the review's IPH-5). Each stands in front of a hidden twin of 44 points that does the same
-/// (`SearchView.menuHitTwin` and `buttonHitTwin`), which leaves its frame as it was, and `SearchActionsBarFitTests` above
+/// (`SearchView.menuHitTwin` and `hitTwin(disabled:action:)`), which leaves its frame as it was, and `SearchActionsBarFitTests` above
 /// measures that. A menu's label takes no hit area beyond its frame, whatever its shape, and a button of iOS's own style takes
 /// no notice of its label's. Until L217 the buttons here had such a shape in place of a twin.
 ///
@@ -525,7 +525,9 @@ final class SearchActionsBarFitTests: XCTestCase {
 /// ## The control
 /// On the code before #1918 (iPhone 17, iOS 27.0, 2026-11-15) the four menu taps fail, each opening nothing. **The
 /// Filter and pager taps pass there too**: the system already takes a tap 6–8 pt off a button's frame, so those three
-/// hold the declared 44 pt's taps without guarding it.
+/// hold the declared 44 pt's taps without guarding it. So do the three at the foot of a button's 44 points, 6 to 11 pt off its
+/// frame: with the buttons' hidden twins put away all ten taps passed (iPhone 17, iOS 27.0, 2027-01-02), since nothing else
+/// that takes a tap is as near. The four menu taps are the guard.
 ///
 /// ## Fixture and devices
 /// The bulk volume (`FRUS_UI_TEST_SEED_BULK_VOLUME`, which `SearchBulkActionsTests` describes): thirty results, two
@@ -546,7 +548,7 @@ final class SearchHitAreaTests: XCTestCase {
     /// bar's own padding (16 pt across, 8 pt down). On the code before the fix only the menus' taps opened nothing.
     private static let besideAcross: CGFloat = 8
     private static let besideDown: CGFloat = 6
-    /// How far under a glyph's middle the foot of its 44 points is tapped: four points inside it, and eight or more past the glyph.
+    /// How far under a glyph's middle the foot of its 44 points is tapped: four points inside it, and six or more past the glyph.
     private static let foot: CGFloat = 18
 
     override func setUp() async throws {

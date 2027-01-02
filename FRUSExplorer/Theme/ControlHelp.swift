@@ -406,9 +406,12 @@ extension View {
     ///
     /// For a button of iOS's own style, a borderless or a bordered one, none of which takes notice of its label's content shape. iOS
     /// takes a touch a little off a button by itself, until something else is as near: on an iPhone 17 (iOS 27.0) a touch 14 points
-    /// under the middle of a glyph of 15 opened the tile that began 9 points further down. A style of the app's own would heed the
-    /// shape. But the button's frame would then be the shape's, which UI suites read as the glyph's
-    /// (`SearchActionsBarFitTests`, `SearchWithinResultsTests`).
+    /// under the middle of a glyph of 15 opened the tile that began 9 points further down. In Search's bar nothing else is as near.
+    /// There *Filter*, *Checklist* and a page's arrow took a touch 18 points under their middles without a twin too, so no test
+    /// tells that one is gone (2027-01-02). The twin holds the 44 points whatever comes to stand beside the button.
+    ///
+    /// A style of the app's own would heed the shape. But the button's frame would then be the shape's, which UI suites read as the
+    /// glyph's (`SearchActionsBarFitTests`, `SearchWithinResultsTests`).
     ///
     /// Apply it last, after the button's accessibility modifiers: a twin inside the button's element makes the element 44 points.
     ///

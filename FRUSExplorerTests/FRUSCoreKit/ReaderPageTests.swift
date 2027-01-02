@@ -1330,7 +1330,7 @@ struct LinksAloneTargetRenderTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L201): initial implementation
-///   1.1 — 2027-01-01 (row L217): a card whose number stands at the end of its line
+///   1.1 — 2027-01-01 (row L217): a card whose number stands at the end of its line, with a long note and a short one
 @Suite("The reader's page at iOS's larger text sizes keeps its words, its cards and its tables on the screen (L201)")
 @MainActor
 struct LargeTextRenderTests {
@@ -1482,10 +1482,16 @@ struct LargeTextRenderTests {
     </div>
     """
 
-    /// On an iPad with the Research rail open, where the page is 752 points wide (the owner's answer 1143).
-    @Test("A card whose number stands at the end of its line keeps its width, to the left of the number, where it was a narrow column")
-    func aCardAtTheEndOfItsLine() async throws {
-        let model = try await ListShapeFixtures.renderModel(Self.telegram), measure = ReaderMeasure(ch: 87)
+    /// The same, with the first words of its source note alone, which a narrow column holds within the view.
+    static let telegramOfAShortNote = telegram.replacing(/(Secret; Priority\.).*?<\/note>/) { "\($0.1)</note>" }
+
+    /// On an iPad with the Research rail open, where the page is 752 points wide (the owner's answer 1143). The whole note as a
+    /// narrow column runs off the view's foot, and that alone would send it to the left. Its first words fit where they are, in a
+    /// column of 107 points by 171, so nothing but the card's own width moves them.
+    @Test("A card whose number stands at the end of its line keeps its width, to the left of the number, where it was a narrow column",
+          arguments: [false, true])
+    func aCardAtTheEndOfItsLine(_ isShort: Bool) async throws {
+        let model = try await ListShapeFixtures.renderModel(isShort ? Self.telegramOfAShortNote : Self.telegram), measure = ReaderMeasure(ch: 87)
         func first(_ page: String) async throws -> Card {
             let harness = OffsetEngineTestHarness()
             harness.webView.frame = CGRect(x: 0, y: 0, width: 752, height: 1000)
@@ -1493,7 +1499,7 @@ struct LargeTextRenderTests {
             return try #require(try await cards(with: "center", in: harness, of: 1).first)
         }
         let before = try await first(ReaderPage.build(model: model, measure: measure))
-        try #require(before.right - before.left < 200 && before.bottom - before.top > 400, "precondition: it has room as it was: \(before)")
+        try #require(before.right - before.left < 200 && before.bottom - before.top > (isShort ? 120 : 400), "precondition: it has room as it was: \(before)")
         let now = try await first(HTMLTemplate.build(model: model, colorScheme: .light, measure: measure))
         #expect(now.right - now.left > 330 && now.bottom - now.top < 300, "the card is still a column: \(now)")
         #expect(now.left < before.left - 200 && now.right < before.right, "it doesn't open to the left: \(now)")
