@@ -1410,8 +1410,8 @@ struct ArchivalCollectionsDataTests {
             if !ranking.rows.isEmpty { ranked += 1 }
             // Every row must be a class key, not an authority id that leaked across the axes.
             for row in ranking.rows {
-                #expect(SourceNoteParser.decimalClassKey(row.id) != nil, """
-                    \(row.id) is ranked on the class lens but is not a class key. The two axes have \
+                #expect(SourceNoteParser.decimalClassKey(row.name) != nil, """
+                    \(row.name) is ranked on the class lens but is not a class key. The two axes have \
                     separate vocabularies and separate index spaces; a leak here means a collection \
                     id is being ranked as a class.
                     """)
@@ -1562,15 +1562,91 @@ struct ArchivalCollectionsDataTests {
             falls outside 1951–59 as surely as outside 1910–49.
             """)
 
-        // The other key is cited from both sides of the renumbering, so its union spans it, and it reads what the two
-        // schedules agree on (row L188, the owner's answer 970). Its subject changed in 1950 and its country didn't.
-        let straddling = try #require(rows.first { $0.id == "893.00" })
-        #expect(straddling.gloss == "China", """
-            1948–1958 crosses the 1950 renumbering, where the same digits can mean different things, \
-            so the subject would be a confident guess. Note the LAST volume citing this key \
-            covers 1948–1949 and would give one on its own: the span has to widen across every \
-            contributor rather than track the most recent.
-            """)
+        // The other key is cited from both sides of the renumbering, where its digits mean two things. Each side is a file of its own
+        // (row L215, the owner's answer 1122). Note the LAST volume citing this key covers 1948–1949 and would name both on its own:
+        // every contributor's years have to be kept rather than the most recent's.
+        let straddling = rows.filter { $0.name == "893.00" }
+        #expect(straddling.map(\.gloss) == ["China — Political affairs (1910–1949)", "China — Economic matters (1950–1963)"],
+                "\(straddling.map(\.gloss))")
+        #expect(straddling.map(\.value) == [5, 5])
+        // A host that has no list of such numbers gives it one row, and what the two schedules agree on (row L188, answer 970).
+        let one = ArchivalCollectionsData.make(
+            authority: [], usage: index,
+            coverage: ["b-early": ArchivalVolumeCoverage(firstYear: 1948, lastYear: 1949),
+                       "a-late": ArchivalVolumeCoverage(firstYear: 1955, lastYear: 1958)], renumbered: [:])
+            .ranking(band: band, lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
+        #expect(one.first { $0.id == "893.00" }.map { [$0.gloss ?? "", "\($0.value)"] } == ["China", "10"])
+    }
+
+    /// `868.00` was Greece's political affairs until 1949, and is Yugoslavia's economic matters from 1950. In the volumes of 1948 to 1960 the
+    /// ranking had one row, by the name that most of its documents have (row L215). The figures are another program's too, which read the
+    /// same files by the same volumes' years.
+    @Test("A number that the Department gave two meanings is two files, each with its own years, name and counts (L215)")
+    func aNumberOfTwoFiles() throws {
+        let data = try #require(Self.shipped), later = ArchivalEraBand.all[1]
+        func rows(_ band: ArchivalEraBand, _ weight: ArchivalWeight = .documents) -> [ArchivalRankingRow] {
+            data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows
+        }
+        func greece(_ weight: ArchivalWeight) -> [ArchivalRankingRow] { rows(later, weight).filter { $0.name == "868.00" } }
+        for (weight, counts) in [(ArchivalWeight.documents, [107, 18]), (.unprintedPointers, [69, 15]), (.volumes, [5, 4])] {
+            #expect(greece(weight).map(\.value) == counts, "\(weight): \(greece(weight).map(\.value))")
+        }
+        let files = greece(.documents)
+        #expect(files.map(\.gloss) == ["Greece — Political affairs (1910–1949)", "Yugoslavia — Economic matters (1950–1963)"])
+        #expect(files.map(\.id) == ["868.00|1910-1949", "868.00|1950-1963"] && files.map(\.years) == [1910...1949, 1950...1963])
+        #expect(files.map(ArchivalCounts.tableLabel(of:)) == ["868.00 — Greece — Political affairs (1910–1949)",
+                                                             "868.00 — Yugoslavia — Economic matters (1950–1963)"])
+        // Each is a file of its own, and not a group of files.
+        #expect(files.allSatisfy { !$0.isFamily && $0.leaves.map(\.key) == ["868.00"] && $0.leaves.map(\.documents) == [$0.value] })
+        // What else the number names goes in with the years.
+        #expect(rows(later).filter { $0.name == "861.00" }.map(ArchivalCounts.tableLabel(of:)) == [
+            "861.00 — Union of Soviet Socialist Republics — Political affairs (1910–1949; 61 also names Russia)",
+            "861.00 — Union of Soviet Socialist Republics — Economic matters (1950–1963)"])
+
+        // Through 1947 it's Greece's alone, so its years go unsaid. It is still that file: its documents are Greece's, and none of them
+        // Yugoslavia's.
+        let first = rows(ArchivalEraBand.all[0]).filter { $0.name == "868.00" }
+        #expect(first.map(\.gloss) == ["Greece — Political affairs"] && first.map(\.years) == [1910...1949] && first.map(\.value) == [540])
+        #expect(first.map(ArchivalCounts.tableLabel(of:)) == ["868.00 — Greece — Political affairs"])
+
+        // A volume whose own years reach both says neither, so it counts with most of the others: two of `310`'s 35 are the Secretariat's.
+        #expect(rows(later).filter { $0.name == "310" }.map(\.value) == [35])
+
+        // In the whole era: 53 numbers, and no two bars that a chart would draw as one.
+        let numbers = Dictionary(grouping: rows(later).filter { $0.years != nil }, by: \.name).filter { $0.value.count > 1 }
+        #expect(numbers.count == 53 && numbers.values.joined().reduce(0) { $0 + $1.value } == 4_492)
+        for band in ArchivalEraBand.all {
+            let all = rows(band)
+            #expect(Set(all.map(\.axisValue)).count == all.count && Set(all.map(\.id)).count == all.count, "\(band.title)")
+            if band != later { #expect(Set(all.map(\.name)).count == all.count, "\(band.title) has one file of each number") }
+        }
+    }
+
+    /// `740.00` is Europe's relations with the world until 1949, and Europe's political affairs from 1950. The same five volumes' documents
+    /// decide it in each era, and in both together (row L215, the owner's answer 1113), for a host with no list of the numbers that were two
+    /// files. With the list, both together are two.
+    @Test("A class on both sides of 1950 is named by the years most of its documents are from, in one era and in several (L215)")
+    func mostOfItsDocumentsNameARow() throws {
+        func years(_ first: Int, _ last: Int) -> ArchivalVolumeCoverage { ArchivalVolumeCoverage(firstYear: first, lastYear: last) }
+        func names(_ bands: [Int], counts: [Int] = [20, 30, 2, 9, 12], renumbered: [String: [ClosedRange<Int>]]) throws -> [String?] {
+            ArchivalCollectionsData.make(
+                authority: [], usage: try Self.usage(
+                    volumes: ["v1936", "v1939", "v1948", "v1950", "v1952"], noteCounts: [40, 40, 40, 40, 40],
+                    classKeys: ["740.00"], rows: [(key: 0, volumes: [0, 1, 2, 3, 4], counts: counts)]),
+                coverage: ["v1936": years(1936, 1936), "v1939": years(1939, 1939), "v1948": years(1948, 1948), "v1950": years(1950, 1950),
+                           "v1952": years(1952, 1954)], renumbered: renumbered)
+                .ranking(bands: bands.map { ArchivalEraBand.all[$0] }, lens: .centralFileClasses, weight: .documents, hidingUmbrella: false)
+                .rows.map(\.gloss)
+        }
+        #expect(try names([0], renumbered: [:]) == ["Europe and The World"])
+        #expect(try names([1], renumbered: [:]) == ["Europe — Political affairs"], "21 of the era's 23 documents")
+        #expect(try names([0, 1], renumbered: [:]) == ["Europe and The World"], "52 of the 73")
+        #expect(try names([0, 1], counts: [2, 3, 2, 9, 12], renumbered: [:]) == ["Europe — Political affairs"], "21 of the 28: both eras decide, not the first")
+
+        let two = ["740.00": [1910...1949, 1950...1963]]
+        #expect(try names([0], renumbered: two) == ["Europe and The World"])
+        #expect(try names([1], renumbered: two) == ["Europe — Political affairs (1950–1963)", "Europe and The World (1910–1949)"], "21 and 2")
+        #expect(try names([0, 1], renumbered: two) == ["Europe and The World (1910–1949)", "Europe — Political affairs (1950–1963)"], "52 and 21")
     }
 
     @Test("A merged-band selection labels what its keys support, not nothing at all")
@@ -1599,13 +1675,13 @@ struct ArchivalCollectionsDataTests {
             """)
 
         // The other key reaches band 1's far side, so its contributions across the two bands
-        // straddle the renumbering. Reading only the first band's span would label it on the
-        // strength of evidence the rest of the row contradicts.
-        let straddling = try #require(rows.first { $0.id == "893.00" })
-        #expect(straddling.value == 12)
-        #expect(straddling.gloss == "China", """
-            1938–1958 crosses 1950. The band-0 half alone resolves to China's political affairs, which is exactly why \
-            the span is unioned across every band being ranked rather than taken from the first.
+        // straddle the renumbering. Reading only the first band's span would label all of it on the
+        // strength of evidence the rest contradicts. Each side is a file of its own (row L215, answer 1122).
+        let straddling = rows.filter { $0.name == "893.00" }
+        #expect(straddling.map(\.value) == [6, 6])
+        #expect(straddling.map(\.gloss) == ["China — Political affairs (1910–1949)", "China — Economic matters (1950–1963)"], """
+            1938–1958 crosses 1950. The band-0 half alone is China's political affairs, and has no years to say. Ranked with the other \
+            era's, it has.
             """)
     }
 
@@ -1630,15 +1706,16 @@ struct ArchivalCollectionsDataTests {
         let shared = try #require(rows.first { $0.id == "811f.00" })
         #expect(shared.gloss?.hasPrefix("Panama Canal Zone") == true)
         #expect(shared.glossAlternates.contains("Naos Island"), """
-            The row carries the OTHER claimants, or the `and N others` link has nothing to open \
+            The row carries the OTHER claimants, or the line under its name has nothing to open \
             and the disclosure exists only in the artifact.
             """)
         #expect(shared.glossAlternates.contains("Panama Canal Zone") == false)
+        #expect(shared.countryNumber == "11F" && ArchivalCounts.alsoNames(shared) == "11F also names 4 other places", "the number is the country's, as a key prints it")
 
         // A code naming one place has nothing to disclose — the link must be absent, not empty.
-        let sole = try #require(rows.first { $0.id == "893.00" })
-        #expect(sole.gloss != nil, "the control: this row IS glossed, it simply has no others")
-        #expect(sole.glossAlternates.isEmpty)
+        let sole = try #require(rows.first { $0.name == "893.00" })
+        #expect(sole.gloss == "China — Political affairs", "the control: this row IS glossed, it simply has no others")
+        #expect(sole.glossAlternates.isEmpty && sole.countryNumber == nil && ArchivalCounts.alsoNames(sole) == nil)
 
         // And the subject-numeric half of the vocabulary is refused outright rather than run
         // through the decimal table, where `POL 27 VIET S` has no country number to look up.
@@ -1648,12 +1725,39 @@ struct ArchivalCollectionsDataTests {
         #expect(subjectNumeric.glossAlternates.isEmpty)
     }
 
+    /// Nine footnotes of `frus1955-57v21` cite `792.54`, and no document of 1948–1960 is from it. Counted by *Unprinted pointers* it ranked as
+    /// a bare number, as 1,518 decimal files did in one era or another: a file was named by the years of its documents' volumes alone, which
+    /// such a file has none of. The figure is another program's too, which read the same table by the same volumes' years.
+    @Test("A file that only footnotes cite is named by the years of the volumes that do (L214)")
+    func aPointersOwnFileHasAName() throws {
+        let data = try #require(Self.shipped)
+        var named = 0, pointers = 0
+        for band in ArchivalEraBand.all {
+            func ids(_ weight: ArchivalWeight) -> [ArchivalRankingRow] {
+                data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows
+            }
+            let printed = Set(ids(.documents).map(\.id))
+            for row in ids(.unprintedPointers) where row.gloss != nil && !printed.contains(row.id) && row.id.first?.isNumber == true {
+                named += 1
+                pointers += row.value
+            }
+        }
+        #expect(named == 1_765 && pointers == 2_377, "\(named) files with \(pointers) pointers (1,518 with 2,036 until row L215)")
+        // Its documents decide where a file has any in the era, so that it has one name whatever is counted. Each of these two is in one era
+        // alone: no volume of 1948–1960 has a document from China and Japan's file, or a footnote that cites it.
+        for (key, era, name) in [("792.54", 1, "Thailand — Maneuvers. Target practice. Troop movements"), ("793.94", 0, "China and Japan")] {
+            for (number, band) in ArchivalEraBand.all.enumerated() {
+                let rows = ArchivalWeight.allCases.compactMap { weight in
+                    data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false, limit: .max).rows.first { $0.id == key }
+                }
+                #expect(rows.isEmpty == (number != era) && rows.allSatisfy { $0.gloss == name }, "\(key), \(band.title): \(rows.map(\.gloss))")
+            }
+        }
+    }
+
     @Test("A key's span reaches back to its earliest citing volume, not just its latest")
     func spanWidensBackwards() throws {
-        // Unobservable against the shipped table, which carries one schedule: every lower bound
-        // that could matter is either below 1910 and clamped, or inside the only schedule there
-        // is. With two, it decides the answer — so the table is injected and the case is pinned
-        // here rather than left for the schedule that will depend on it.
+        // In a table of two small schedules, so that each number's country is in plain sight.
         let json = """
         {"schemaVersion":1,"generated":"2026-08-11","provenance":"test","schedules":[
           {"id":"1910-1949","startYear":1910,"endYear":1949,"source":"test",
@@ -1675,7 +1779,7 @@ struct ArchivalCollectionsDataTests {
             authority: [], usage: index,
             coverage: ["v1948": ArchivalVolumeCoverage(firstYear: 1947, lastYear: 1949),
                        "v1955": ArchivalVolumeCoverage(firstYear: 1954, lastYear: 1956)],
-            labels: table)
+            labels: table, renumbered: [:])   // the shipped list has 891.00, by the shipped manuals
         let rows = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses,
                                 weight: .documents, hidingUmbrella: false).rows
         let row = try #require(rows.first { $0.id == "891.00" })
@@ -1690,10 +1794,11 @@ struct ArchivalCollectionsDataTests {
     /// The ranking reads a key through the shipped table over the coverage of the volumes citing it, so under the
     /// later schedules a conference's file and a subject heading rank with no place beside them (plan of record row
     /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, and `601.6111`, the Soviet Union's
-    /// diplomatic representation in the United States, as Outer Space. The Antarctic's own file keeps its name. An export
+    /// diplomatic representation in the United States, as Outer Space. They had no name from then until row L215, which has the
+    /// manuals' own. The Antarctic's own file keeps its place. An export
     /// trade's file, `400.119`, read as the World and then had no name (the owner's answer 708), and ranks by the country
     /// whose exports it's on since row L187 (answer 934).
-    @Test("Under the later schedules, a conference's file and a subject heading rank with no place (L158)")
+    @Test("Under the later schedules, a conference's file and a subject heading rank by their own names (L158, L215)")
     func laterSchedulesRankAConferencesFileWithNoPlace() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -1711,12 +1816,13 @@ struct ArchivalCollectionsDataTests {
             labels: labels)
         let rows = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses,
                                 weight: .documents, hidingUmbrella: false).rows
-        for key in ["396.1-GE", "601.6111"] {
+        for (key, name) in [("396.1-GE", "International conferences at Geneva"),
+                            ("601.6111", "Diplomatic representation of the Soviet Union in the United States")] {
             let row = try #require(rows.first { $0.id == key })
-            #expect(row.gloss == nil, "\(key) ranks beside \(row.gloss ?? "nil"), a place its file is not about")
-            #expect(row.glossAlternates.isEmpty, "\(key) lists \(row.glossAlternates) beside no name")
+            #expect(row.gloss == name, "\(key) ranks beside \(row.gloss ?? "nil")")
+            #expect(row.glossAlternates.isEmpty && row.countryNumber == nil, "\(key) lists \(row.glossAlternates), and its name is no one place's")
         }
-        #expect(rows.first { $0.id == "702.022" }?.gloss == "Antarctic")
+        #expect(rows.first { $0.id == "702.022" }?.gloss == "Antarctic — Territory")
         let exports = try #require(rows.first { $0.id == "400.119" })
         #expect(exports.gloss == "United States — Export controls")
         #expect(exports.glossAlternates.isEmpty, "400.119 lists \(exports.glossAlternates), and it's on one country's exports")
@@ -1749,12 +1855,12 @@ struct ArchivalCollectionsDataTests {
         }
         let later = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents,
                                  hidingUmbrella: false).rows
-        #expect(later.first { $0.id == "711.00" }?.gloss == "United States and The World")
+        #expect(later.first { $0.name == "711.00" }?.gloss == "United States and The World")
     }
 
     @Test("A key cited only by undated volumes produces no row to label")
     func unplacedKeysStaySilent() throws {
-        // The invariant behind `gloss(forKey:bands:)` treating a missing span as unreachable: a
+        // The invariant behind `name(forKey:bands:)` treating missing years as unreachable: a
         // volume absent from `coverage` cannot be attributed to a band, so it supplies neither a
         // document count nor a span, and no row exists to be glossed either way. If that stopped
         // holding, a row would reach the label lookup with no evidence behind it.

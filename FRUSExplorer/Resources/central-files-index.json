@@ -19896,6 +19896,19 @@
           "title" : "Volume 182- January 3-31, 1896"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188496204",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1896-10-26",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188496204",
+          "startISO" : "1896-01-04",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189225248",
           "endISO" : "1897-10-25",
           "fileUnitNaId" : "177380757",
@@ -20212,6 +20225,19 @@
           "naId" : "189070741",
           "startISO" : "1896-11-02",
           "title" : "Volume 102: November 2, 1896 - June 28, 1897"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188496757",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1897-09-30",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188496757",
+          "startISO" : "1896-11-02",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188933754",
@@ -20611,6 +20637,19 @@
           "naId" : "188849833",
           "startISO" : "1897-10-01",
           "title" : "Volume 64-Germany: Oct. 1, 1897-Jan. 31, 1898"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188497271",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1898-05-28",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188497271",
+          "startISO" : "1897-10-01",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188767336",
@@ -21022,6 +21061,19 @@
           "naId" : "189167715",
           "startISO" : "1898-05-16",
           "title" : "Volume 135; May 16-July 13, 1898"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188497917",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1899-03-31",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188497917",
+          "startISO" : "1898-06-05",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189355733",
@@ -21436,6 +21488,19 @@
           "title" : "Apr. 1, 1899--Oct. 30, 1901"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188498593",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1899-12-29",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188498593",
+          "startISO" : "1899-04-01",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188355975",
           "endISO" : "1899-12-28",
           "fileUnitNaId" : "177380743",
@@ -21847,6 +21912,19 @@
           "naId" : "188345270",
           "startISO" : "1900-01-03",
           "title" : "Volume 65: January 3-December 27, 1900"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188499267",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1900-11-24",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188499267",
+          "startISO" : "1900-01-04",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189174401",
@@ -22283,6 +22361,19 @@
           "title" : "Volume 201- December 1, 1900 - April 17, 1901"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188499873",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1901-11-30",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188499873",
+          "startISO" : "1900-12-01",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188937638",
           "endISO" : "1902-07-15",
           "fileUnitNaId" : "177380735",
@@ -22305,6 +22396,19 @@
           "naId" : "188501086",
           "startISO" : "1900-12-08",
           "title" : "69\/Part 2\/Central America\/Nicaragua, Costa Rica\/and Salvador.\/Williams L. Merry.\/December 8, 1900\/Claim of Salvador\/Commercial Co\/vs\/Salvador\/Department of State"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188500518",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1900-12-08",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188500518",
+          "startISO" : "1900-12-08",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189075344",
@@ -22814,6 +22918,19 @@
           "naId" : "189313736",
           "startISO" : "1901-11-12",
           "title" : "Nov, 12, 1901-Dec. 31, 1903"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188501478",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1902-07-30",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188501478",
+          "startISO" : "1901-12-01",
+          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188510015",
@@ -24651,6 +24768,19 @@
           "title" : "Volume 172 annex; October 5, 1904"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188489737",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1905-07-26",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188489737",
+          "startISO" : "1904-10-05",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188915671",
           "endISO" : "1905-06-29",
           "fileUnitNaId" : "177380734",
@@ -25256,6 +25386,19 @@
           "title" : "August 1, 1905 - July 31, 1906"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188490639",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1906-04-09",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188490639",
+          "startISO" : "1905-08-12",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188402402",
           "endISO" : "1906-02-28",
           "fileUnitNaId" : "177380744",
@@ -25596,6 +25739,19 @@
           "title" : "Apr. 1-Aug. 14, 1906"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188491111",
+          "datesFrom" : "University of Colorado",
+          "endISO" : "1906-08-14",
+          "fileUnitNaId" : "177380749",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
+          "geoKeys" : [
+            "central america"
+          ],
+          "naId" : "188491111",
+          "startISO" : "1906-04-09",
+          "title" : "No Title"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189243484",
           "endISO" : "1906-08-15",
           "fileUnitNaId" : "177380758",
@@ -25643,126 +25799,6 @@
           "naId" : "189203801",
           "startISO" : "1906-06-21",
           "title" : "Volume 184; June 21- August 11, 1906"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188501478",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188501478",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188500518",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188500518",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188499873",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188499873",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188499267",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188499267",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188498593",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188498593",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188497917",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188497917",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188497271",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188497271",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188496757",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188496757",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188496204",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188496204",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188491111",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188491111",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188490639",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188490639",
-          "title" : "No Title"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188489737",
-          "fileUnitNaId" : "177380749",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
-          "geoKeys" : [
-            "central america"
-          ],
-          "naId" : "188489737",
-          "title" : "No Title"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/119652164",
@@ -78930,7 +78966,7 @@
       "seriesNaId" : "871874"
     }
   ],
-  "generated" : "2026-12-28",
+  "generated" : "2026-12-31",
   "lotFiles" : [
     {
       "catalogURL" : "https:\/\/catalog.archives.gov\/id\/2124670",

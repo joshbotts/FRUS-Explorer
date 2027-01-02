@@ -20,7 +20,22 @@ import Foundation
 ///   1.0 — 2026-12-23: row L176 (the owner's answer 836)
 ///   1.1 — 2026-12-30 (row L194, the owner's answers 1018 and 1023): what it says of a chart of one of the reader's sets,
 ///         or of a search: how many of its documents are counted, and why none is
+///   1.2 — 2026-12-31 (row L218, the owner's answer 1100): that the chart takes its years too, where they're chosen
 enum CorpusAnalyticsCopy {
+
+    // MARK: - Choosing the years on the chart
+
+    /// The line under the years' own fields that says that the chart takes them too: with two fingers on an iPhone and an iPad,
+    /// where one finger does nothing however long it rests, and with a drag on the Mac.
+    static var yearsOnTheChart: String {
+        #if os(macOS)
+        String(localized: "analytics.yearRange.onTheChart.mac",
+               defaultValue: "You can also drag across the chart to choose its years.")
+        #else
+        String(localized: "analytics.yearRange.onTheChart",
+               defaultValue: "You can also spread two fingers over the chart to choose its years.")
+        #endif
+    }
 
     // MARK: - A chart with nothing to show
 

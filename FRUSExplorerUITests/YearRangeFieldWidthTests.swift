@@ -47,6 +47,7 @@ import XCTest
 /// Version history:
 ///   1.0 — 2026-09-19: initial implementation, with the width fix in `AnalyticsYearRangeBar`
 ///   1.1 — 2026-09-19: launched with view animations off, which removes the iOS 27 idle stall
+///   1.2 — 2026-12-31 (row L218): the line under the fields stands inside the popover too, at every size
 @MainActor
 final class YearRangeFieldWidthTests: XCTestCase {
 
@@ -190,6 +191,14 @@ final class YearRangeFieldWidthTests: XCTestCase {
             XCTAssertLessThan(abs(startField.frame.midY - endField.frame.midY), 1,
                               "At \(size) on iPad the two fields should share a row")
         }
+
+        // The line that says the chart takes the years too (row L218). The box doesn't scroll, so a line taller than its room would
+        // push a field out, which the checks above would see. It gives way before that.
+        let note = app.staticTexts["analytics.yearRange.note"].firstMatch
+        print("[YearRangeFieldWidth] \(size): the line under the fields \(note.exists ? "\(note.frame)" : "isn't there")")
+        XCTAssertTrue(note.exists, "At \(size) the line under the fields has given way")
+        XCTAssertTrue(inside.contains(note.frame), "The line \(note.frame) is not \(Self.minimumInset) pt inside the popover \(popover.frame)")
+        XCTAssertGreaterThanOrEqual(note.frame.minY, max(startField.frame.maxY, endField.frame.maxY), "The line is over the fields")
 
         // 4. The hidden "8888" sizer never reaches the accessibility tree.
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == %@", "8888")).count, 0,

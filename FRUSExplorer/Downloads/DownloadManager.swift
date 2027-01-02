@@ -99,6 +99,8 @@ import Foundation
 ///          a cancel during a failed attempt's backoff now holds, where the retry came back after it
 ///   2.8 — 2026-12-30 (row L210): a volume stays in the published queue while a failed attempt's backoff runs, so that the
 ///          app goes on saying it's downloading until the last attempt has failed
+///   2.9 — 2026-12-31 (row L218, the owner's answer 1100): it is in the saved queue too, so an app that closes in those 5 or
+///          10 seconds goes on with it at the next launch
 ///
 /// ## Figure Images (#1516)
 /// When a volume's download finishes, `fetchFigureImages(for:)` reads the names its `<figure>`s
@@ -1223,9 +1225,12 @@ public actor DownloadManager {
         }
 
         processQueue()
-        // Offline that starts nothing, and publishes nothing either: a volume whose last attempt had failed stayed in the
-        // queue, and its page went on saying that it was downloading (row L210).
-        if !isEnabled { notifyStateChanged() }
+        // Offline that starts nothing, and publishes and saves nothing either: a volume whose last attempt had failed stayed in
+        // the queue, and its page went on saying that it was downloading (row L210).
+        if !isEnabled {
+            persistQueue()
+            notifyStateChanged()
+        }
     }
 
     /// Re-enqueues a failed download at the back of the pending queue, preserving
@@ -1239,7 +1244,11 @@ public actor DownloadManager {
         guard pendingUrls[volumeId] != nil,
               updatingVolumeIds.contains(volumeId) || !isVolumeDownloaded(volumeId),
               !activeVolumeIds.contains(volumeId),
-              !pendingQueue.contains(volumeId) else { return notifyStateChanged() }
+              !pendingQueue.contains(volumeId) else {
+            // It waits no longer, so it leaves the saved queue: the next launch would download it over the copy that has come.
+            persistQueue()
+            return notifyStateChanged()
+        }
         pendingQueue.append(volumeId)
         pendingUrls[volumeId] = downloadUrl
         persistQueue()
@@ -1253,8 +1262,14 @@ public actor DownloadManager {
         let downloadUrl: String
     }
 
+    /// Saves what the next launch is to download: the volumes in line, then those whose last attempt failed and which wait to be
+    /// tried again (row L218). Until then a volume was in neither the saved queue nor the system's hands while it waited, and an
+    /// app that closed forgot it.
+    ///
+    /// A transfer that is running isn't here. The system's background session has it (``resumeQueuedDownloads()``).
     private func persistQueue() {
-        let entries = pendingQueue.compactMap { volumeId -> PersistedEntry? in
+        let waiting = pendingQueue + retryingVolumeIds.filter { !pendingQueue.contains($0) }
+        let entries = waiting.compactMap { volumeId -> PersistedEntry? in
             guard let url = pendingUrls[volumeId] else { return nil }
             return PersistedEntry(volumeId: volumeId, downloadUrl: url)
         }

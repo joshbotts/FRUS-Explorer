@@ -31,15 +31,21 @@ import Foundation
 ///   volumes. The heaviest are legible: the Kennedy Library's National Security Files → Central Files (447, and 269 the
 ///   other way), the Nixon NSC Files → Central Files 1970–73 (402 and 295), and the Johnson Library's National Security
 ///   File → Central Files (322 and 194).
-/// - **Classes** (``classFlows``): 28,092 references between different classes over 15,079 pairs, 1.9 a pair, from
+/// - **Classes** (``classFlows``): 28,092 references between different classes over 15,085 pairs, 1.9 a pair, from
 ///   370 volumes. The largest single cell is 117 (`740.00119` → `740.00119-EW`), and the top 100 pairs hold 10.4% of the axis,
 ///   against 40.4% on the collections'.
 ///
 /// Flows draws each axis by itself since row L188 (the owner's answer 947): the class axis as *Between central files*, one
 /// file at a time or the heaviest pairs.
 ///
+/// ## A number that had two meanings is two classes
+/// The Department gave its numbers new meanings in 1950, and a few of them again in 1960. Where its manuals give a number two, the file has
+/// both, with their years: `868.00|1910-1949`, Greece's political affairs, and `868.00|1950-1963`, Yugoslavia's economic matters
+/// (``CentralFileID``, row L215, the owner's answer 1122). Each document counts under the one its own filing year falls in. 102 numbers of
+/// the series are two (``renumbered``), and no reference runs from one to the other. A file made before the row has each number once.
+///
 /// ## From one axis to the other
-/// ``crossing`` has the references between a collection and a central file: 16,307 over 6,714 pairs, from 322 volumes (row L208,
+/// ``crossing`` has the references between a collection and a central file: 16,307 over 6,715 pairs, from 322 volumes (row L208,
 /// the owner's answers 969 and 1003). A document counts there under its file where its note gives a number, so 7,558 of them
 /// are on the collections' axis too, under the Department's Central Files.
 ///
@@ -53,6 +59,7 @@ import Foundation
 ///          `AxisCoverage.volumesBetweenUnits` says how many volumes lead from one unit to another
 ///   1.4 — 2026-12-29 (row L188, the owner's answer 947): the class axis is read too, by the look-ups that name a class key
 ///   1.5 — 2026-12-30 (row L208, the owner's answers 969 and 1003): ``crossing``
+///   1.6 — 2026-12-31 (row L215, the owner's answer 1122): a class key can end in its years, and ``renumbered`` lists the numbers that do
 public struct ProvenanceFlowIndex: Decodable, Sendable {
 
     /// One ordered (source → target) pair and its reference count.
@@ -137,7 +144,7 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
 
         /// Authority collection ids at either end, sorted.
         let collectionIds: [String]
-        /// Class keys at either end, sorted.
+        /// Class keys at either end, sorted, each with its years where the number had two meanings (``CentralFileID``).
         let classKeys: [String]
         /// From a document of the collection to one of the file.
         let toFiles: [Link]
@@ -176,7 +183,7 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     let generated: String
     /// Authority collection ids at either end of a collection flow, sorted.
     let collectionIds: [String]
-    /// Class keys at either end of a class flow, sorted.
+    /// Class keys at either end of a class flow, sorted, each with its years where the number had two meanings (``CentralFileID``).
     let classKeys: [String]
     /// Collection-to-collection flows.
     let collectionFlows: [Flow]
@@ -186,6 +193,23 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     let coverage: Coverage
     /// What runs from one axis to the other, or `nil` in a file made before row L208.
     let crossing: Crossing?
+    /// ``renumbered`` as the file writes it, or `nil` in one made before row L215.
+    let renumberedYears: [String: [String]]?
+
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion, generated, collectionIds, classKeys, collectionFlows, classFlows, coverage, crossing
+        case renumberedYears = "renumbered"
+    }
+
+    /// The decimal file's numbers that the Department gave two meanings, with the years of each, the earliest first: `868.00` from 1910
+    /// to 1949, and from 1950 to 1963 (row L215, the owner's answer 1122).
+    ///
+    /// It has every such number that a source note of the series gives, whether or not a reference leads to or from one of its documents,
+    /// and it's by the year each document was filed in. The Collections ranking goes by it too
+    /// (`ArchivalCollectionsData.make`), so that the two count the same files. It's empty in a file made before the row.
+    public var renumbered: [String: [ClosedRange<Int>]] {
+        (renumberedYears ?? [:]).mapValues { $0.compactMap { CentralFileID("|\($0)").years } }
+    }
 
     /// How many volumes this file counted, and the day it counted them: what an archival export that claims the whole
     /// series from it names (row L118, the owner's answer 260). `nil` when `generated` is not a day.

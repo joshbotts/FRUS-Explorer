@@ -332,6 +332,7 @@ struct OpenedSearchIndex: Sendable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+///   1.1 — 2026-12-31 (row L213): `open()` opens what pages read by, beside the pipeline
 struct SearchIndexFile: Sendable {
 
     /// The index's file, `frus.db`.
@@ -366,6 +367,8 @@ struct SearchIndexFile: Sendable {
     /// app was stopped before it could, the next launch does it. And the volumes that were removed while there was no
     /// index are taken out of it (``noteRemoval(of:)``), before anything can read their rows.
     ///
+    /// The app's pages read it beside the pipeline from here on (`IndexingPipeline.openPagesReaders()`, row L213).
+    ///
     /// - Throws: The store's error or the pipeline's, which ``reason(for:)`` puts in words for the log.
     func open() async throws -> OpenedSearchIndex {
         let store = try FTS5Store(databaseURL: databaseURL)
@@ -381,6 +384,7 @@ struct SearchIndexFile: Sendable {
             }
             await forgetRemoval(of: volumeId)
         }
+        pipeline.openPagesReaders()
         return OpenedSearchIndex(store: store, pipeline: pipeline)
     }
 

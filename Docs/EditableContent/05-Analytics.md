@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 665 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 666 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -1286,7 +1286,7 @@ Measure works for one word at a time. Values works only in a chart that counts d
 
 *(Reworded with L176, your answer 836. It said that a share was “of your local corpus, not the entire FRUS series,” which isn’t so with every volume indexed.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 356–366 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 371–381 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
 
 **By Year:** The chart divides each year’s matches by all of that year’s documents in the volumes you’ve indexed.
 
@@ -1326,7 +1326,7 @@ word never appears" — the opposite of the truth. The distinction it teaches (A
 stem, Search filters to the exact word) must survive editing.*
 
 #### Title
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1828–1829 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1835–1836 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
 
 Exact-Word Charting Isn’t Available
 
@@ -1336,7 +1336,7 @@ Exact-Word Charting Isn’t Available
 <!-- Placeholder note: the leading interpolation renders the refused terms as a list ("=containment
      and =détente"). Keep `\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and)))`
      intact exactly as written. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1832–1833 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1839–1840 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
 
 \(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell “containment” from “container.” Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.
 
@@ -1373,14 +1373,14 @@ Type a keyword and click Search to chart its frequency across the FRUS corpus.
 <!-- END SOURCE: analytics.prompt.detail.mac -->
 
 #### Detail (iPhone and iPad) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2954–2955 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2961–2962 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.
 
 <!-- END SOURCE: analytics.prompt.detail.v2 -->
 
 #### Detail (macOS) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2951–2952 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2958–2959 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
 
 Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.
 
@@ -1390,7 +1390,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *(New with L176. The period goes inside the term’s closing quotation mark when it’s drawn. With no scope the message says “No indexed documents match …”, as it did.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noResults | lines: 45–53 | keys: analytics.empty.detail.scope, analytics.empty.detail.scope.compare -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noResults | lines: 60–68 | keys: analytics.empty.detail.scope, analytics.empty.detail.scope.compare -->
 
 **One term:** No indexed document in this scope matches “\(quoted(terms))”. Choose another scope above the chart.
 
@@ -1404,7 +1404,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingInYears | lines: 87–104 | keys: analytics.years.empty.title, analytics.years.empty.detail, analytics.years.empty.detail.oneYear, analytics.years.empty.detail.compare, analytics.years.empty.detail.compare.oneYear -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingInYears | lines: 102–119 | keys: analytics.years.empty.title, analytics.years.empty.detail, analytics.years.empty.detail.oneYear, analytics.years.empty.detail.compare, analytics.years.empty.detail.compare.oneYear -->
 
 **Title:** No Matches in These Years
 
@@ -1422,7 +1422,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *(New with L176.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingInYears | lines: 75–80 | keys: analytics.undated.title, analytics.undated.detail, analytics.undated.detail.compare -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingInYears | lines: 90–95 | keys: analytics.undated.title, analytics.undated.detail, analytics.undated.detail.compare -->
 
 **Title:** No Dates to Chart
 
@@ -1436,7 +1436,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *(L176. It said “Error,” over the system’s own message. Since L210 its title is Person Analytics’ too, over the sentence for people who can’t be read.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.indexDidNotAnswer | lines: 117–125 | keys: analytics.error.title, analytics.error.detail, analytics.error.detail.compare -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.indexDidNotAnswer | lines: 132–140 | keys: analytics.error.title, analytics.error.detail, analytics.error.detail.compare -->
 
 **Title:** This Chart Didn’t Load
 
@@ -1462,7 +1462,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 379–382 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 394–397 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
 
 **Under the chart:** By Decade counts whole decades, so this chart includes years outside %@.
 
@@ -1476,7 +1476,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 304–307 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 319–322 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
 
 **One:** Found in %2$@ of %1$@ indexed volume.
 
@@ -1490,7 +1490,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 300–301 | key: analytics.dispersion.volumes.scope %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 315–316 | key: analytics.dispersion.volumes.scope %@ %@ -->
 
 Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 of the 23 indexed volumes in this scope.”)*
 
@@ -1502,7 +1502,7 @@ Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 o
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 332–333 | key: analytics.dispersion.concentration -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 347–348 | key: analytics.dispersion.concentration -->
 
 Three of them hold \(dispersion.topThreePercent)% of these documents.
 
@@ -1510,7 +1510,7 @@ Three of them hold \(dispersion.topThreePercent)% of these documents.
 
 #### Under the filters, on By Subseries and By Volume
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1713–1714 | key: analytics.yearRange.categoricalNote -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1720–1721 | key: analytics.yearRange.categoricalNote -->
 
 By Subseries and By Volume count every year, whatever years you’ve chosen.
 
@@ -1518,7 +1518,7 @@ By Subseries and By Volume count every year, whatever years you’ve chosen.
 
 #### Tooltip — the button that draws the curve
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 458–461 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 473–476 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
 
 **Over bars:** Draw a curve that joins the bars’ tops. It isn’t a trend line.
 
@@ -1528,7 +1528,7 @@ By Subseries and By Volume count every year, whatever years you’ve chosen.
 
 #### Tooltip — chart or table
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsViewModePicker | lines: 423–424 | key: analytics.viewMode.picker.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsViewModePicker | lines: 452–453 | key: analytics.viewMode.picker.help -->
 
 Show a chart or a table of the same numbers.
 
@@ -1536,7 +1536,7 @@ Show a chart or a table of the same numbers.
 
 #### Tooltip — save a query
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3331–3332 | key: analytics.saved.star.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3338–3339 | key: analytics.saved.star.help -->
 
 Save these terms with their grouping, years, and scope, so you can chart them again.
 
@@ -1544,7 +1544,7 @@ Save these terms with their grouping, years, and scope, so you can chart them ag
 
 #### Tooltip — export, in Corpus Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3268–3269 | key: analytics.export.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3275–3276 | key: analytics.export.menu.help -->
 
 Save this chart or its numbers, with how they were counted.
 
@@ -1560,7 +1560,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### What VoiceOver says of the iPhone’s Options menu
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3146–3147 | key: analytics.options.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3153–3154 | key: analytics.options.help -->
 
 Choose what the chart counts and how it looks, or export it.
 
@@ -1570,7 +1570,7 @@ Choose what the chart counts and how it looks, or export it.
 
 *(The second is on three of the About the Series pages: Production, Geography, and Administration Profiles.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 214–217 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 228–231 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
 
 **Everywhere else:** Show every year again.
 
@@ -1578,8 +1578,19 @@ Choose what the chart counts and how it looks, or export it.
 
 <!-- END SOURCE: analytics.yearRange.reset.help/.volumes -->
 
+#### Under the years’ two fields — You can also spread two fingers over the chart… (L218)
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.yearsOnTheChart | lines: 32–36 | keys: analytics.yearRange.onTheChart.mac, analytics.yearRange.onTheChart -->
+
+**On the Mac:** You can also drag across the chart to choose its years.
+
+**On iPhone and iPad:** You can also spread two fingers over the chart to choose its years.
+
+*In the small box that the years over a Corpus Analytics chart open, and only where the chart takes them: one term’s, by year or by decade.*
+
+<!-- END SOURCE: analytics.yearRange.onTheChart.mac/.onTheChart -->
+
 #### The scope menu's first item and the bar's label, on Corpus, Person and Cross-Reference Analytics (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 706–706 | key: analytics.scope.indexed -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 735–735 | key: analytics.scope.indexed -->
 
 *New with Copy-2a (your answer 266). The scope menu on these three screens counts the volumes indexed on this device, so the scope with nothing narrowed says so, where every screen read “Whole corpus”. The bar's label and its clear button read the same. Archival Analytics and the semantic map scope over the series, from data that ships with the app, and keep “Whole corpus”, which carries no block.*
 
@@ -1591,7 +1602,7 @@ All indexed volumes
 
 *(L176, your answer 836: one text for Corpus, Person, Cross-Reference and Archival Analytics and the semantic map. Since L194 Corpus Analytics has the next block's, because its menu has your own sets too. There were two, and both left out subjects and your volume scopes. The first item above says what the whole counts.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 735–736 | key: analytics.scope.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 764–765 | key: analytics.scope.menu.help -->
 
 Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.
 
@@ -1601,7 +1612,7 @@ Count only the volumes you choose: a subseries, a volume, a subject, or one of y
 
 *(New with L194; your answer 1023. The menu's last section is “Your Research” (`semanticMap.scope.research`, in §13.7), with a list for each kind of set, as over the maps.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 733–734 | key: analytics.scope.menu.help.sets -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 762–763 | key: analytics.scope.menu.help.sets -->
 
 Count only what you choose: a subseries, a volume, a subject, or one of your volume scopes, tags, collections, working corpora, or saved searches.
 
@@ -1615,7 +1626,7 @@ Count only what you choose: a subseries, a volume, a subject, or one of your vol
 
 *The set is the next block's, and a count comes with its noun. Interpolated at runtime — keep every `%1$@`, `%2$@` and `%3$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.countedSet | lines: 180–187 | keys: analytics.set.counts %@ %@, analytics.set.counts.partial.one %@ %@ %@, analytics.set.counts.partial %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.countedSet | lines: 195–202 | keys: analytics.set.counts %@ %@, analytics.set.counts.partial.one %@ %@ %@, analytics.set.counts.partial %@ %@ %@ -->
 
 **All of them indexed:** Counts %1$@ %2$@. *(“Counts the working corpus’s 282 documents.”)*
 
@@ -1627,7 +1638,7 @@ Count only what you choose: a subseries, a volume, a subject, or one of your vol
 
 #### What those lines, and the one on volumes, call the set
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.possessive | lines: 155–159 | keys: analytics.set.of.workingCorpus, analytics.set.of.collection, analytics.set.of.tag, analytics.set.of.savedSearch, analytics.set.of.search -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.possessive | lines: 170–174 | keys: analytics.set.of.workingCorpus, analytics.set.of.collection, analytics.set.of.tag, analytics.set.of.savedSearch, analytics.set.of.search -->
 
 **A working corpus:** the working corpus’s
 
@@ -1645,7 +1656,7 @@ Count only what you choose: a subseries, a volume, a subject, or one of your vol
 
 *The button above it reads “Your search.” A search's documents are always all indexed, so there is no line for a part of them.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.countedSet | lines: 173–176 | keys: analytics.set.counts.search.one, analytics.set.counts.search.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.countedSet | lines: 188–191 | keys: analytics.set.counts.search.one, analytics.set.counts.search.many -->
 
 **One:** Counts the %@ document your search looked in.
 
@@ -1667,7 +1678,7 @@ Your search
 
 *Beside the link to Search, in the place of the two lines on volumes above; what the top three hold can follow it. A set in one volume gets no line. Interpolated at runtime — keep every `%1$@`, `%2$@` and `%3$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 323–325 | keys: analytics.dispersion.volumes.set %@ %@ %@, analytics.dispersion.volumes.set.indexed %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 338–340 | keys: analytics.dispersion.volumes.set %@ %@ %@, analytics.dispersion.volumes.set.indexed %@ %@ %@ -->
 
 **All of them indexed:** Found in %1$@ of %2$@ %3$@ volumes. *(“Found in 22 of the working corpus’s 66 volumes.”)*
 
@@ -1677,7 +1688,7 @@ Your search
 
 #### What a share divides by, for one of your sets
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 349–352 | keys: analytics.normalize.caption.set, analytics.normalize.caption.decade.set -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 364–367 | keys: analytics.normalize.caption.set, analytics.normalize.caption.decade.set -->
 
 **By Year:** The chart divides each year’s matches by all of that year’s documents in this scope.
 
@@ -1687,7 +1698,7 @@ Your search
 
 #### In the chart's place — the title, where the set has nothing to count
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 214–214 | key: analytics.set.nothing.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 229–229 | key: analytics.set.nothing.title -->
 
 Nothing to Count
 
@@ -1697,7 +1708,7 @@ Nothing to Count
 
 *A chart never goes back to every indexed volume by itself. Each of these, and of the next two, is followed by “Choose another scope above the chart.”*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 234–241 | keys: analytics.set.gone.workingCorpus, analytics.set.gone.collection, analytics.set.gone.tag, analytics.set.gone.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 249–256 | keys: analytics.set.gone.workingCorpus, analytics.set.gone.collection, analytics.set.gone.tag, analytics.set.gone.savedSearch -->
 
 **A working corpus:** This working corpus has been deleted, here or on another device.
 
@@ -1711,7 +1722,7 @@ Nothing to Count
 
 #### In the chart's place — a set with no documents
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 246–251 | keys: analytics.set.empty.workingCorpus, analytics.set.empty.collection, analytics.set.empty.tag, analytics.set.empty.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 261–266 | keys: analytics.set.empty.workingCorpus, analytics.set.empty.collection, analytics.set.empty.tag, analytics.set.empty.savedSearch -->
 
 **A working corpus:** This working corpus has no documents.
 
@@ -1725,7 +1736,7 @@ Nothing to Count
 
 #### In the chart's place — a smart collection whose saved search is gone
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 230–231 | key: analytics.set.linkedSearchGone -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 245–246 | key: analytics.set.linkedSearchGone -->
 
 The saved search this collection follows has been deleted.
 
@@ -1733,7 +1744,7 @@ The saved search this collection follows has been deleted.
 
 #### What follows each of those
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 208–208 | key: analytics.set.chooseAnother -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 223–223 | key: analytics.set.chooseAnother -->
 
 Choose another scope above the chart.
 
@@ -1743,7 +1754,7 @@ Choose another scope above the chart.
 
 *The set is the next block's, and its count comes with its noun. Interpolated at runtime — keep every `%1$@`, `%2$@` and `%3$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 265–268 | keys: analytics.set.noneIndexed.one %@ %@, analytics.set.noneIndexed %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 280–283 | keys: analytics.set.noneIndexed.one %@ %@, analytics.set.noneIndexed %@ %@ -->
 
 **One:** %1$@ %2$@ is in a volume you haven’t indexed. *(“This tag’s 1 document is in a volume you haven’t indexed.”)*
 
@@ -1753,7 +1764,7 @@ Choose another scope above the chart.
 
 #### What those two call the set
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 259–262 | keys: analytics.set.this.workingCorpus, analytics.set.this.collection, analytics.set.this.tag, analytics.set.this.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 274–277 | keys: analytics.set.this.workingCorpus, analytics.set.this.collection, analytics.set.this.tag, analytics.set.this.savedSearch -->
 
 **A working corpus:** This working corpus’s
 
@@ -1767,7 +1778,7 @@ Choose another scope above the chart.
 
 #### What follows those two
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 209–212 | keys: analytics.set.indexThat, analytics.set.indexThose -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 224–227 | keys: analytics.set.indexThat, analytics.set.indexThose -->
 
 **One:** Index that volume, or choose another scope above the chart.
 
@@ -1779,7 +1790,7 @@ Choose another scope above the chart.
 
 *Under “This Chart Didn’t Load.” While the search runs, the line under the scope's button is the maps' “Running the saved search…” (`semanticMap.scope.set.searching`, in §13.7).*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 227–228 | key: analytics.set.searchFailed -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 242–243 | key: analytics.set.searchFailed -->
 
 The saved search couldn’t run, because the search index didn’t answer.
 
@@ -1787,7 +1798,7 @@ The saved search couldn’t run, because the search index didn’t answer.
 
 #### What follows it
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 204–205 | key: analytics.set.searchFailed.again -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 219–220 | key: analytics.set.searchFailed.again -->
 
 Close Corpus Analytics and open it again.
 
@@ -5965,7 +5976,7 @@ Open these documents in Search. Search’s count can differ from the chart’s, 
 
 *(Reworded with L206, your answer 961, to match Person Analytics’ below.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3193–3194 | key: analytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3200–3201 | key: analytics.normalize.help -->
 
 Show how many documents match each term, or what share of the indexed documents do. With shares, you can compare years that have many documents with years that have few.
 

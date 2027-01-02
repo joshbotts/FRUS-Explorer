@@ -273,12 +273,15 @@ struct MacDocumentView: View {
                          : String(localized: "document.notDownloaded.detail",
                                   defaultValue: "This document is in a volume you haven’t downloaded yet."))
                 } actions: {
+                    // L218: the download as it goes, and why one failed, as on the volume's page. The button stayed up through both.
                     if let download {
-                        Button(String(localized: "document.notDownloaded.download",
-                                      defaultValue: "Download Volume")) {
-                            if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
-                        }
-                        .buttonStyle(.borderedProminent)
+                        ReaderVolumeDownload(
+                            volumeId: entry.volumeId,
+                            title: String(localized: "document.notDownloaded.download", defaultValue: "Download Volume"),
+                            underWay: String(localized: "corpus.volume.downloading", defaultValue: "Downloading…"),
+                            identifier: "document.notDownloaded.downloadButton") {
+                                if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
+                            }
                     }
                 }
                 .padding(.top, 40)

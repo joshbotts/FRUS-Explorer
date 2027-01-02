@@ -57,7 +57,7 @@
      and the section's margin together, and the page's last element has none. */
   section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
   section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) { padding-bottom: 0; margin-bottom: 1.5rem; }
-  body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+  body > :last-child, body > :last-child > :last-child, body > section[id^="doc-"]:last-child > :last-child { margin-bottom: 0; }
 
   /* For Safari alone, whose own font this asks for. Safari keeps `break-inside: avoid`, so each heading
      asks for room under itself, a clear box whose negative margin gives its height back, and goes to

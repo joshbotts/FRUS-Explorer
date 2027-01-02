@@ -1615,11 +1615,18 @@ struct AnalyticsView: View {
             isCompactWidth: isCompactWidth,
             isCustom: years.canReset,
             onReset: { years.reset() },
+            note: chartTakesYears ? CorpusAnalyticsCopy.yearsOnTheChart : nil,
             presentation: .chip
         )
         .controlSize(.small)   // match the sibling menu chips' height in the row
         .disabled(chartAxis.isCategorical)
         .opacity(chartAxis.isCategorical ? 0.45 : 1)
+    }
+
+    /// Whether the chart on the screen takes its years from two fingers, or from the Mac's pointer: one term's, by year or by
+    /// decade (`singleTermDateChart`).
+    private var chartTakesYears: Bool {
+        viewMode == .chart && !isComparing && !committedTerm.isEmpty && [.byYear, .byDecade].contains(chartAxis)
     }
 
     /// The first year shown, as the reader sets it.

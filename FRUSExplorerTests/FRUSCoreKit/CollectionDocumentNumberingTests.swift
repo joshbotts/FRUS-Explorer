@@ -218,15 +218,17 @@ struct CollectionNumberedPlanTests {
         #expect(documents.map(\.headingLine?.role) == [.title, .citation, .title], "what leads is what led")
     }
 
-    @Test("A collection that doesn't number its documents prints what it did, to the byte")
-    func offIsUnchanged() async throws {
+    @Test("A collection that doesn't number its documents has no number on its page or in Word, and none of its style")
+    func offHasNone() async throws {
         let items = try await Self.items()
         for leads in [false, true] {
             let options = CollectionExportOptions(volumeHeadingLeads: leads)
             let plan = CollectionExportPlan(items: items, options: options)
             #expect(plan.items.compactMap(\.document).allSatisfy { $0.numberLine == nil })
             let page = F.page(items, options: options), package = F.package(items, options: options)
-            #expect(!page.contains("doc-number") && !page.contains("Item 1"), "the page has the number, or its style")
+            // The print rules name the number's class on every page, with a document's other first lines (L212). Nothing here has it.
+            #expect(!page.contains("class=\"doc-number\"") && !page.contains(".doc-number {") && !page.contains("Item 1"),
+                    "the page has the number, or its style")
             #expect(!package.contains("DocumentNumber") && !package.contains("Item 1"), "the file has the number, or its style")
         }
     }

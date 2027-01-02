@@ -42,6 +42,7 @@ import UIKit
 ///   1.1 — 2026-12-12: L124 (#2210) — the rule takes what the index finds (`PersonMentionStore.person(rollupId:name:anchor:)`),
 ///          and a search finds its person again as it runs
 ///   1.2 — 2026-12-29: row L206 — Person Analytics is asked whose documents it draws (`PersonAnalyticsRenumberingTests`)
+///   1.3 — 2026-12-31: row L218 — a merge is kept under the two people's main entries
 @Suite("Person rollup identity")
 struct PersonRollupIdentityTests {
 
@@ -201,6 +202,34 @@ struct PersonRollupIdentityTests {
         #expect(try await fixture.documents(found)
                 == ["volB/d1", "volB/d2", "volB/d3", "volC/d1", "volC/d2", "volC/d3"],
                 "the record that was taken out is in volA/d1")
+    }
+
+    /// Row L218: a merge named each person by their first entry in order of volume, and a separation is applied before a merge.
+    @Test("A merge of two people holds when the first record of one turns out to be someone else's") @MainActor
+    func mergeOutlivesASeparation() async throws {
+        let fixture = try await PersonIndexFixture(PersonIndexFixture.ruskInThree + [
+            ("volD", [("p_KJF1", "Kennedy, John F.</persName>, President of the United States, 1961–1963")], ["p_KJF1"]),
+        ])
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let rusk = try #require(try await fixture.person("volB", "p_RD1").rollupId)
+        let kennedy = try #require(try await fixture.person("volD", "p_KJF1").rollupId)
+        #expect(try await people.representativeMember(forRollupId: rusk)?.volumeId == "volA", "precondition: his first entry is a minor one")
+        let entries = try #require(try await PersonClusterOverrideStore.entriesToMerge(rusk, kennedy, in: people))
+        #expect(entries.mine == PersonRollupAnchor(volumeId: "volB", ref: "p_RD1"), "the entry that most documents name him by")
+        #expect(entries.theirs == PersonRollupAnchor(volumeId: "volD", ref: "p_KJF1"))
+
+        /// Whether the two are one person once volA's entry has been separated from him, with the merge recorded under `his` entry.
+        func areOne(under his: PersonRollupAnchor) async throws -> Bool {
+            try await fixture.pipeline.consolidatePersonRollup(overrides: [
+                PersonClusterOverrideData(kind: .merge, volumeIdA: his.volumeId, refA: his.ref,
+                                          volumeIdB: entries.theirs.volumeId, refB: entries.theirs.ref),
+                PersonClusterOverrideData(kind: .split, volumeIdA: "volA", refA: "p_RD1", volumeIdB: nil, refB: nil),
+            ])
+            return try await fixture.person("volB", "p_RD1").rollupId == fixture.person("volD", "p_KJF1").rollupId
+        }
+        #expect(try await areOne(under: entries.mine), "the merge went with the entry that was separated")
+        #expect(try await !areOne(under: PersonRollupAnchor(volumeId: "volA", ref: "p_RD1")), "and under his first entry it does")
     }
 
     @Test("A search whose person is in no volume here keeps its filter and finds nothing")
@@ -1086,6 +1115,13 @@ struct PersonRollupWiringTests {
         // A task is cancelled by the next letter, and by an emptied field. Its answer comes all the same.
         #expect(lookup[asked.upperBound..<written.lowerBound].contains("guard !Task.isCancelled else { return }"),
                 "a slow answer to an earlier letter would take the place of a later one's")
+    }
+
+    @Test("A person's page records a merge under the two people's main entries")
+    func theMergeIsRecordedUnderTheMainEntries() throws {
+        let page = try source("FRUSExplorer/Browser/PersonIndexView.swift")
+        #expect(page.contains("PersonClusterOverrideStore.entriesToMerge(myRollup, otherRollupId, in: store)"))
+        #expect(!page.contains("representativeMember("), "that's each person's first entry in order of volume")
     }
 
     @Test("Both volume hubs reconsolidate the rollup after a corpus change")

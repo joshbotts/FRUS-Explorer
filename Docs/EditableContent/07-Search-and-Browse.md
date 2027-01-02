@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 767 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 769 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -2222,7 +2222,7 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3168–3169 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3175–3176 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions.
 
@@ -2997,7 +2997,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1750–1751 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1752–1753 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -4072,13 +4072,39 @@ One person
 <!-- END SOURCE: search.narrowing.person -->
 
 #### Front matter left out — No front matter
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3144–3144 | key: search.narrowing.frontMatter | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3163–3163 | key: search.narrowing.frontMatter | shared: iOS only -->
 
 No front matter
 
 *A chip in Narrowed by, on iPhone and iPad, while Include front matter is off in Filters. Its ✕ turns front matter back on (row L200, your answer 1088).*
 
 <!-- END SOURCE: search.narrowing.frontMatter -->
+
+#### What a search doesn’t read — No document text, No summaries, No research notes
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3145–3155 | keys: search.narrowing.documentText, search.narrowing.summaries, search.narrowing.notes | shared: iOS only -->
+
+**With *Include document text* off:** No document text
+
+**With *Include summaries* off:** No summaries
+
+**With *Include research notes* off:** No research notes
+
+*Three chips in Narrowed by, on iPhone and iPad, for a Keywords search. The ✕ on each turns what it names back on (row L218).*
+
+<!-- END SOURCE: search.narrowing.documentText/.summaries/.notes -->
+
+#### A project’s scope — Project history, Project focus
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.projectScopeNarrowing | lines: 3195–3198 | keys: search.narrowing.project.history, search.narrowing.project.focus.onlyNew, search.narrowing.project.focus | shared: iOS only -->
+
+**With *History* chosen:** Project history
+
+**With *Focus* chosen:** Project focus
+
+**With *Focus*, and *Only new to this project* on:** Project focus, only new
+
+*A chip in Narrowed by, on iPhone and iPad, while a project’s scope is chosen in Filters. Its ✕ goes back to the entire corpus (row L218).*
+
+<!-- END SOURCE: search.narrowing.project.history/.focus.onlyNew/.focus -->
 
 #### Tooltip — How to read these results. The concordance covers %@; the…
 <!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1206–1207 | key: search.reading.help %@ | shared: macOS only -->
@@ -4475,7 +4501,7 @@ The National Archives divides its records into record groups. Collections whose 
 <!-- END SOURCE: browser.archives.accessory.share %@ %@ -->
 
 #### Over the list of classes — its first paragraph
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 313–314 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 342–343 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
 
 These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.
 
@@ -4483,7 +4509,7 @@ These are the classes of the Department of State’s central files that FRUS’s
 
 #### Over the list of classes — its second paragraph
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 315–316 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 344–345 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
 
 The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.
 
@@ -4493,21 +4519,21 @@ The app puts a volume in the section for the years it covers. One that runs to 1
 
 *`%1$@` is the documents and `%2$@` the volumes, each with its noun: “14,947 documents”, “44 volumes”. The app counts both, and leaves the sentence out when there is nothing to count.*
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 318–319 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 347–348 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
 
 <!-- END SOURCE: browser.archives.classes.unlisted %@ %@ -->
 
 #### Over the list of collections in Browse
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 611–612 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 609–610 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
 
 About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes.
 
 <!-- END SOURCE: browser.archives.collections.ceiling %@ -->
 
 #### A class’s page — over its volumes
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 384–387 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 401–404 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class.
 
@@ -4517,7 +4543,7 @@ About %@%% of FRUS’s source notes name a collection, and their documents are c
 
 #### Archives Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 596–597 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 594–595 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -4525,7 +4551,7 @@ The app couldn’t read its data on FRUS’s source notes. Quit the app and open
 
 #### Collection Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 687–688 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 685–686 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app can’t find this collection. Its name may have changed in an update, so look for it under Collections.
 
@@ -4661,7 +4687,7 @@ Volumes filed by the type of source their documents cite, and the archival colle
 
 #### Tooltip — a type in the list of types
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 578–579 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 576–577 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
 
 Show the volumes whose source notes cite this type of source
 
@@ -4904,14 +4930,14 @@ Use this when one person appears under different names and the app kept them apa
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1163–1164 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1162–1163 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1167–1168 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1166–1167 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 

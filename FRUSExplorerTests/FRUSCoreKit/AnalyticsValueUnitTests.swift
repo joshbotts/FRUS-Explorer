@@ -572,10 +572,10 @@ struct AnalyticsDisplayedModeTests {
             "CorpusAnalyticsExport.isNormalized(axis: chartAxis, showsChart: viewMode == .chart, unit: valueUnit,"))
         // The content switch has no branch of its own for a comparison any more.
         #expect(!code.contains("} else if isComparing {"))
-        // Measured 2026-10-09: eight gates read `viewMode ==` or `viewMode !=`. Fewer means a gate
-        // went back to reading something else.
+        // Measured 2026-10-09: eight gates read `viewMode ==` or `viewMode !=`, and nine since row L218's `chartTakesYears`.
+        // Fewer means a gate went back to reading something else.
         let gates = code.filter { $0.contains("viewMode == .chart") || $0.contains("viewMode != .chart") }
-        #expect(gates.count == 8, "\(gates.count) gates read the display on screen: \(gates)")
+        #expect(gates.count == 9, "\(gates.count) gates read the display on screen: \(gates)")
     }
 }
 #endif

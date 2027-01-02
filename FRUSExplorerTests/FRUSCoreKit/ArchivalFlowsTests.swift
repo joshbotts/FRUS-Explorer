@@ -605,7 +605,7 @@ struct ArchivalFlowsCopyTests {
         ArchivalFlowsCopy.caption(
             ArchivalFlowsData(focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: total,
                               sameUnitReferences: inside, topPairs: [], footnoteShare: 0.946, volumesWithEdges: 527,
-                              volumesScanned: 553, classBetweenReferences: 28_092, classBetweenPairs: 15_079, layer: layer),
+                              volumesScanned: 553, classBetweenReferences: 28_092, classBetweenPairs: 15_085, layer: layer),
             direction: direction, locale: english)
     }
 
@@ -722,6 +722,7 @@ struct ArchivalFlowsCopyTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188): initial implementation
+///   1.1 — 2026-12-31 (row L215, the owner's answer 1122): a number that is two files
 @Suite("Archival analytics — flows between central files")
 struct ArchivalFlowsCentralFilesTests {
 
@@ -739,19 +740,18 @@ struct ArchivalFlowsCentralFilesTests {
 
     // MARK: What the manuals agree on
 
-    @Test("Where a number's years cross 1950 the table gives what its schedules agree on: the reading, or else the country")
+    @Test("Where a number's years cross 1950 the table gives what its manuals agree on: the reading, or else the country")
     func theSchedulesAgree() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         // China's political affairs until 1949, and an economic file of China's after. The subject changed.
-        #expect(table.gloss(for: "893.00", coveringYears: 1910...1960) == nil, "no one schedule covers the years")
-        #expect(table.agreedGloss(for: "893.00", coveringYears: 1910...1960) == "China")
-        // Europe's under all three, in the same words.
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1963) == "Europe")
-        #expect(table.agreedGloss(for: "684A.86", coveringYears: 1951...1963) == table.gloss(for: "684A.86", coveringYears: 1951...1959))
+        #expect(table.gloss(for: "893.00", coveringYears: 1910...1960) == "China")
+        // National defense under the later ones, where the first has no such figures.
+        #expect(table.gloss(for: "740.5", coveringYears: 1949...1963) == "Europe — National defense")
+        #expect(table.gloss(for: "684A.86", coveringYears: 1951...1963) == table.gloss(for: "684A.86", coveringYears: 1951...1959))
         // Greece's until 1949 and Yugoslavia's after: nothing is true of both.
-        #expect(table.agreedGloss(for: "868.00", coveringYears: 1914...1960) == nil)
-        // A conference's file has no country in any of them.
-        #expect(table.agreedGloss(for: "396.1-GE", coveringYears: 1952...1963) == nil)
+        #expect(table.gloss(for: "868.00", coveringYears: 1914...1960) == nil)
+        // A conference's file is the same in all of the later ones.
+        #expect(table.gloss(for: "396.1-GE", coveringYears: 1952...1963) == "International conferences at Geneva")
     }
 
     @Test("A country renamed between two manuals is one country, by its later name, where either lists the other's name for it")
@@ -764,29 +764,28 @@ struct ArchivalFlowsCentralFilesTests {
                "countryAlternates": {"92": \(earlier)}, "subjects": {"8": {"00": "Political affairs"}}},
               {"id": "1950-1959", "startYear": 1950, "endYear": 1959, "source": "test", "classes": {"8": "Internal Economic Affairs"},
                "relationsClasses": ["6"], "countryArrangedClasses": ["8"], "countries": {"92": "Thailand", "68": "Yugoslavia"},
-               "countryAlternates": {"92": \(later)}, "subjects": {}}]}
+               "countryAlternates": {"92": \(later)}, "subjects": {"8": {"00": "Economic matters"}}}]}
             """.utf8))
         }
         let years = 1945...1955
         for named in [try table(#"["Thailand"]"#, #"["Siam"]"#), try table(#"["Thailand"]"#, "[]"), try table("[]", #"["Siam"]"#)] {
-            #expect(named.agreedGloss(for: "892.00", coveringYears: years) == "Thailand")
-            #expect(named.agreedAlternates(for: "892.00", coveringYears: years) == ["Siam"], "so that a search for Siam finds it")
-            #expect(named.agreedGloss(for: "868.00", coveringYears: years) == nil, "68 went to another country")
+            #expect(named.gloss(for: "892.00", coveringYears: years) == "Thailand")
+            #expect(named.alternates(for: "892.00", coveringYears: years) == ["Siam"], "so that a search for Siam finds it")
+            #expect(named.gloss(for: "868.00", coveringYears: years) == nil, "68 went to another country")
         }
         // Neither manual says that the two are one.
-        #expect(try table("[]", "[]").agreedGloss(for: "892.00", coveringYears: years) == nil)
-        #expect(try table("[]", "[]").agreedAlternates(for: "892.00", coveringYears: years).isEmpty)
+        #expect(try table("[]", "[]").gloss(for: "892.00", coveringYears: years) == nil)
+        #expect(try table("[]", "[]").alternates(for: "892.00", coveringYears: years).isEmpty)
     }
 
-    @Test("It says nothing where one schedule covers the years, where the ordinary reading answers, or past the last one")
-    func agreementIsForCrossingYearsAlone() throws {
+    @Test("It says what the one manual of a file's years does, and nothing before the first or past the last")
+    func theYearsAManualCovers() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         #expect(table.gloss(for: "893.00", coveringYears: 1912...1949) == "China — Political affairs")
-        #expect(table.agreedGloss(for: "893.00", coveringYears: 1912...1949) == nil)
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1968) == nil, "the decimal file closed in 1963")
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1870...1900) == nil, "and began in 1910")
-        #expect(table.agreedAlternates(for: "868.00", coveringYears: 1914...1960).isEmpty, "no name, so none beside it")
-        #expect(table.agreedAlternates(for: "861.00", coveringYears: 1914...1950).contains("Russia"))
+        #expect(table.gloss(for: "740.5", coveringYears: 1949...1968) == nil, "the decimal file closed in 1963")
+        #expect(table.gloss(for: "740.5", coveringYears: 1870...1900) == nil, "and began in 1910")
+        #expect(table.alternates(for: "868.00", coveringYears: 1914...1960).isEmpty, "no name, so none beside it")
+        #expect(table.alternates(for: "861.00", coveringYears: 1914...1950).contains("Russia"))
     }
 
     // MARK: Names
@@ -796,11 +795,19 @@ struct ArchivalFlowsCentralFilesTests {
         let names = try Self.shipped().names
         #expect(names.file("793.94").title == "793.94, China and Japan")
         #expect(names.file("893.51").name == "China — Financial conditions")
-        #expect(names.file("893.00").name == "China")
+        // The largest number on both sides of 1950. It was "China" until row L215, and is two files (the owner's answer 1122).
+        #expect(names.file("893.00|1910-1949").title == "893.00, China — Political affairs (1910–1949)")
+        #expect(names.file("893.00|1950-1963").title == "893.00, China — Economic matters (1950–1963)")
+        #expect(names.file("893.00|1910-1949").id == "893.00|1910-1949" && names.file("893.00|1910-1949").key == "893.00")
+        #expect(names.file("893.00|1910-1949").numberInWords == "893.00 (1910–1949)" && names.file("793.94").numberInWords == "793.94")
+        // Over a file made before that, its number is one, by most of its documents.
+        #expect(names.file("893.00").name == "China — Political affairs")
+        #expect(names.file("740.5").name == "Europe — National defense" && names.file("711.56396").name == "United States — Bases in the Philippines")
         // The country is part of the file in the Subject-Numeric File, and the ranking's group leaves it out.
         #expect(names.file("POL 27 VIET S").name == "Vietnam, South — MILITARY OPERATIONS")
-        #expect(names.file("396.1-GE") == CentralFile(key: "396.1-GE", name: nil, otherNames: []))
-        #expect(names.file("396.1-GE").title == "396.1-GE", "no comma after a number with no name")
+        #expect(names.file("396.1-GE") == CentralFile(key: "396.1-GE", name: "International conferences at Geneva", otherNames: []))
+        #expect(names.file("501.BB") == CentralFile(key: "501.BB", name: nil, otherNames: []))
+        #expect(names.file("501.BB").title == "501.BB", "no comma after a number with no name")
         #expect(names.file("no such file").name == nil)
     }
 
@@ -824,7 +831,8 @@ struct ArchivalFlowsCentralFilesTests {
         #expect(out.endpoints.count == ArchivalFlowsData.endpointCap + 1)
         #expect(out.endpoints.last?.label == "90 more files", "\(out.endpoints.last?.label ?? "")")
         #expect(out.endpoints.reduce(0) { $0 + $1.count } == out.totalReferences, "nothing is dropped without being counted")
-        #expect(out.endpoints.first?.id == "711.00")
+        #expect(out.endpoints.first?.id == "711.00|1910-1949" && out.endpoints.first?.label == "711.00")
+        #expect(out.endpoints.first?.spokenName == "711.00, United States and The World (1910–1949)")
         #expect(!out.allEndpoints.contains { $0.id == "793.94" }, "a file's references to itself are counted, not drawn")
         #expect(Set(out.allEndpoints.map(\.label)).count == 100)
 
@@ -843,7 +851,7 @@ struct ArchivalFlowsCentralFilesTests {
         #expect(first.source.label == "740.00119" && first.target.label == "740.00119-EW" && first.source.count == 117)
         #expect(data.topPairs.allSatisfy { $0.source.id != $0.target.id })
         #expect(data.volumesBetweenFiles == 370 && data.volumesBetweenCollections == nil)
-        #expect(data.classBetweenReferences == 28_092 && data.classBetweenPairs == 15_079 && data.classSameUnitReferences == 39_832)
+        #expect(data.classBetweenReferences == 28_092 && data.classBetweenPairs == 15_085 && data.classSameUnitReferences == 39_832)
         // The other layers don't carry the files' own counts.
         let collections = ArchivalFlowsData.corpusWide(index: index, authority: try #require(CollectionAuthorityStore.shared))
         #expect(collections.volumesBetweenFiles == nil && collections.classSameUnitReferences == nil)
@@ -855,12 +863,12 @@ struct ArchivalFlowsCentralFilesTests {
     func choices() throws {
         let (index, names) = try Self.shipped()
         let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
-        #expect(choices.count == 5_785)
+        #expect(choices.count == 5_845)
         #expect(choices.first?.file?.key == "740.00119" && choices.first?.references == 1_677)
         #expect(zip(choices, choices.dropFirst()).allSatisfy { $0.references >= $1.references })
         let large = choices.filter { $0.references >= 20 }
         let named = large.count { $0.file?.name != nil }
-        #expect(large.count == 519)
+        #expect(large.count == 523)
         // 317 by the ranking's rule alone, which leaves China's 893.00, Korea's 795.00 and Indochina's 751G.00 as numbers.
         #expect(named >= 420, "\(named) of \(large.count) files with twenty references or more have a name")
     }
@@ -886,6 +894,10 @@ struct ArchivalFlowsCentralFilesTests {
         let russia = found("russia")
         #expect(russia.first?.file?.key == "861.00" && russia.first?.foundBy == "Russia",
                 "the file with the most references that the manuals also list as Russia's: \(russia.prefix(3).map(\.file?.title))")
+        #expect(russia.first?.listedName == "Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)",
+                "its years and that name share a bracket, as in a saved table")
+        #expect(russia.first { $0.file?.key == "861.77" }?.listedName == "Union of Soviet Socialist Republics — Railway (also Russia)")
+        #expect(number.first?.listedName != nil && number.first?.listedName == number.first?.file?.name, "found by its number, it has its name alone")
         // Sakhalin Island's is named "(Russian portion)", which holds the word and isn't it.
         let whole = russia.prefix { $0.foundBy == "Russia" }.count
         let part = try #require(russia.firstIndex { $0.file?.key == "861B.6363" }, "a part of a word is found too")
@@ -894,6 +906,55 @@ struct ArchivalFlowsCentralFilesTests {
                 "inside a group the list keeps its order")
         #expect(found("russi").first?.file?.key == "861.00", "and halfway through the word, where every match is a part of one")
         #expect(found("zzzz").isEmpty)
+    }
+
+    /// `868.00` was Greece's political affairs until 1949, and is Yugoslavia's economic matters from 1950 (row L215, the owner's answer
+    /// 1122). It was one file, whose diagram drew what both lead to.
+    @Test("A number that the Department gave two meanings is two files: both are found, and each has a diagram of its own (L215)")
+    func aNumberOfTwoFiles() throws {
+        let (index, names) = try Self.shipped()
+        let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
+        let found = ArchivalFlowChoice.matching("868.00", among: choices)
+        #expect(found.prefix(2).map { $0.file?.title } == ["868.00, Greece — Political affairs (1910–1949)",
+                                                           "868.00, Yugoslavia — Economic matters (1950–1963)"], "\(found.prefix(3).map(\.id))")
+        #expect(found.prefix(2).map(\.id) == ["868.00|1910-1949", "868.00|1950-1963"] && found.prefix(2).map(\.references) == [196, 12])
+        #expect(ArchivalFlowChoice.matching("greece political", among: choices).first?.id == "868.00|1910-1949")
+        #expect(ArchivalFlowChoice.matching("868.00 1950", among: choices).map(\.id) == ["868.00|1950-1963"], "and a year finds the one of its years")
+        #expect(Set(choices.map(\.id)).count == choices.count)
+
+        let greece = ArchivalFlowsData.focused(onFile: "868.00|1910-1949", direction: .outgoing, index: index, names: names)
+        let yugoslavia = ArchivalFlowsData.focused(onFile: "868.00|1950-1963", direction: .outgoing, index: index, names: names)
+        #expect(greece.totalReferences == 91 && yugoslavia.totalReferences == 9)
+        #expect(greece.focusTitle == "868.00, Greece — Political affairs (1910–1949)")
+        // Both lead to one file besides. A memorandum of 1950 on Yugoslavia (`frus1950v04/d810`) cites Acheson's talk with Kardelj of
+        // November 1949, which is in the Security Council's file, as what three documents on Greece cite is.
+        let both = Set(greece.allEndpoints.map(\.id)).intersection(yugoslavia.allEndpoints.map(\.id))
+        #expect(both == ["501.BC"] && greece.allEndpoints.count > 30 && yugoslavia.allEndpoints.count == 5, "what one leads to, the other doesn't: \(both)")
+
+        // The list of such numbers, and the files of the index's own keys: each key with years is one of its number's.
+        #expect(index.renumbered.count == 102 && index.renumbered["868.00"] == [1910...1949, 1950...1963])
+        #expect(index.renumbered["310"] == [1950...1959, 1960...1963])
+        let keys = index.classKeys + (index.crossing?.classKeys ?? [])
+        for file in keys.map(CentralFileID.init) {
+            #expect(file.years.map { index.renumbered[file.number]?.contains($0) == true } ?? (index.renumbered[file.number] == nil), "\(file.text)")
+        }
+        // No reference in the series runs from one file of a number to its other, so the split moved no total.
+        for flow in index.classFlows where flow.source != flow.target {
+            #expect(CentralFileID(index.classKeys[flow.source]).number != CentralFileID(index.classKeys[flow.target]).number)
+        }
+    }
+
+    /// The index's list and the table of names are made by two generators. A name that changed for one meaning of a number could end it.
+    @Test("Every number the index has as two files has two names by the manuals of those years, and the years are the manuals' (L215)")
+    func theListFollowsTheManuals() throws {
+        let index = try #require(ProvenanceFlowIndexStore.shared), labels = try #require(DecimalClassLabelStore.shared)
+        for (number, years) in index.renumbered {
+            let once = Dictionary(uniqueKeysWithValues: years.map { ($0.lowerBound...$0.lowerBound, 1) })
+            #expect(labels.periods(of: number, citedIn: once)?.all == years,
+                    "\(number): make provenance-flow-index.json again after decimal-class-labels.json")
+            let names = years.map { labels.file(number, in: $0).name }
+            #expect(!names.contains(nil) && Set(names).count == years.count, "\(number): \(names)")
+        }
     }
 
     // MARK: Words
@@ -913,7 +974,7 @@ struct ArchivalFlowsCentralFilesTests {
                 == "1 reference, the only one that runs from other files to this one.")
         #expect(ArchivalFlowsCopy.filesMeasured(data, locale: Self.english)
                 == "Of the series’ 553 volumes, 370 have a reference from one central file to another. "
-                + "There are 28,092 of those references, over 15,079 pairs of files. "
+                + "There are 28,092 of those references, over 15,085 pairs of files. "
                 + "Another 39,832 stay inside one file, and the diagrams leave them out.")
     }
 
@@ -933,8 +994,8 @@ struct ArchivalFlowsCentralFilesTests {
         #expect(series[2] == "Excluded: 39,832 references from one document to another in the same file. This table counts only references between files.")
         let statement = ArchivalAnalyticsExport.flows(
             title: "T", axisLabel: "A",
-            data: ArchivalFlowsData.focused(onFile: "893.00", direction: .incoming, index: index, names: names))
-        #expect(statement.scopeLabel == "893.00, China")
+            data: ArchivalFlowsData.focused(onFile: "893.00|1910-1949", direction: .incoming, index: index, names: names))
+        #expect(statement.scopeLabel == "893.00, China — Political affairs (1910–1949)")
 
         let authority = try #require(CollectionAuthorityStore.shared)
         let collections = caveats(ArchivalFlowsData.corpusWide(index: index, authority: authority))
@@ -964,6 +1025,9 @@ struct FlowHolderTests {
                                         "Whitman File", "White House Tapes"])
         #expect(blocks.map(\.holderUnderLabel) == [nil, nil, "Eisenhower Library", nil])
         #expect(blocks.map(\.repository) == ["Nixon Library", "National Archives", "Eisenhower Library", nil], "the saved table still has each")
+        // VoiceOver read the name alone, over a block that shows the holder under it (row L214).
+        #expect(blocks.map(\.spokenName) == ["NSC Institutional Files · Nixon Library", "NSC Institutional Files · National Archives",
+                                             "Whitman File, Eisenhower Library", "White House Tapes"])
     }
 
     @Test("In the series' diagrams between collections, a block's label and its line never say the holder twice")
@@ -1024,14 +1088,14 @@ struct ArchivalFlowsCrossingTests {
     func whatTheFileHolds() throws {
         let index = try Self.shipped().index
         let crossing = try #require(index.crossing, "the shipped file has no crossing list")
-        #expect(crossing.references == 16_307 && crossing.pairCount == 6_714 && crossing.volumes == 322)
+        #expect(crossing.references == 16_307 && crossing.pairCount == 6_715 && crossing.volumes == 322)
         #expect(crossing.toFiles.reduce(0) { $0 + $1.count } == 8_540 && crossing.fromFiles.reduce(0) { $0 + $1.count } == 7_767)
-        #expect(crossing.collectionIds.count == 723 && crossing.classKeys.count == 2_105)
+        #expect(crossing.collectionIds.count == 723 && crossing.classKeys.count == 2_121)
         #expect(crossing.alsoBetweenCollections == 7_558)
         #expect(crossing.collectionIds == crossing.collectionIds.sorted() && crossing.classKeys == crossing.classKeys.sorted())
-        // Its vocabularies are its own: 61 collections and 412 files are at no end of a reference on their own axis.
+        // Its vocabularies are its own: 61 collections and 415 files are at no end of a reference on their own axis.
         #expect(Set(crossing.collectionIds).subtracting(index.collectionIds).count == 61)
-        #expect(Set(crossing.classKeys).subtracting(index.classKeys).count == 412)
+        #expect(Set(crossing.classKeys).subtracting(index.classKeys).count == 415)
     }
 
     @Test("A file made before the list has none, and the layer is then empty")
@@ -1065,7 +1129,7 @@ struct ArchivalFlowsCrossingTests {
         ])
         #expect(data.topPairs.allSatisfy { ($0.source.file == nil) != ($0.target.file == nil) }, "a collection and a file, always")
         #expect(zip(data.topPairs, data.topPairs.dropFirst()).allSatisfy { $0.source.count >= $1.source.count })
-        #expect(data.crossingFacts == ArchivalFlowsData.CrossingFacts(references: 16_307, pairs: 6_714, volumes: 322,
+        #expect(data.crossingFacts == ArchivalFlowsData.CrossingFacts(references: 16_307, pairs: 6_715, volumes: 322,
                                                                       alsoBetweenCollections: 7_558))
         #expect(data.volumesBetweenCollections == nil && data.volumesBetweenFiles == nil && data.classSameUnitReferences == nil)
         // The other layers don't carry this one's counts.
@@ -1091,7 +1155,7 @@ struct ArchivalFlowsCrossingTests {
     func aFile() throws {
         let shipped = try Self.shipped()
         let into = shipped.file("751J.00", .incoming), out = shipped.file("751J.00", .outgoing)
-        #expect(into.focusTitle == "751J.00, Laos" && into.focus == nil && into.focusCategory == .stateDepartment)
+        #expect(into.focusTitle == "751J.00, Laos — Political affairs" && into.focus == nil && into.focusCategory == .stateDepartment)
         #expect(into.totalReferences == 94 && into.allEndpoints.count == 18 && out.totalReferences == 53)
         #expect(!into.leadsToFiles && into.allEndpoints.allSatisfy { $0.file == nil })
         #expect(into.endpoints.first?.label == "National Security Files" && into.endpoints.first?.repository == "Kennedy Library")
@@ -1145,16 +1209,16 @@ struct ArchivalFlowsCrossingTests {
     func theList() throws {
         let shipped = try Self.shipped()
         let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
-        #expect(choices.count == 723 + 2_105, "\(choices.count)")
+        #expect(choices.count == 723 + 2_121, "\(choices.count)")
         #expect(choices.prefix(3).map(\.id) == ["740.00119", "txt:|truman paper", "lot:M88"], "\(choices.prefix(3).map(\.id))")
         #expect(choices.first?.references == 1_842)
         #expect(zip(choices, choices.dropFirst()).allSatisfy { $0.references >= $1.references })
         #expect(choices.allSatisfy { ($0.file == nil) != ($0.collection == nil) })
-        #expect(choices.prefix(200).count { $0.collection != nil } == 87)
+        #expect(choices.prefix(200).count { $0.collection != nil } == 88)
         // Each line opens a diagram with something in it, one way or the other.
         let none = choices.filter { choice in
             ArchivalFlowDirection.allCases.allSatisfy { direction in
-                choice.file.map { shipped.file($0.key, direction).isEmpty }
+                choice.file.map { shipped.file($0.id, direction).isEmpty }
                     ?? (try? shipped.collection(choice.id, direction).isEmpty) ?? true
             }
         }
@@ -1198,11 +1262,14 @@ struct ArchivalFlowsCrossingTests {
         #expect(burke.repository == "Naval Historical Center" && burke.category == .otherInstitution)
 
         let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
-        for (name, keyword, count) in [("Nixon Library", "nixon", 9), ("Naval Historical Center", "Naval Historical", 1)] {
+        // A file is found by a word of its name too: *Visits of Vice President Nixon* has one since row L215.
+        for (name, keyword, count, files) in [("Nixon Library", "nixon", 9, ["033.1100-NI"]), ("Naval Historical Center", "Naval Historical", 1, [])] {
             let held = choices.filter { $0.collection?.repositoryName == name }.map(\.id)
             #expect(held.count == count, "\(held)")
             #expect(ArchivalFlowChoice.matching(name, among: choices).map(\.id) == held, "by its name")
-            #expect(ArchivalFlowChoice.matching(keyword, among: choices).map(\.id) == held, "by its keyword")
+            let found = ArchivalFlowChoice.matching(keyword, among: choices)
+            #expect(found.filter { $0.collection != nil }.map(\.id) == held, "by its keyword")
+            #expect(found.filter { $0.collection == nil }.map(\.id) == files, "and no other file: \(found.map(\.id))")
         }
         #expect(ArchivalFlowChoice.matching("nixon library nsc files", among: choices).first?.id == "txt:nixon|nsc file")
     }
@@ -1236,7 +1303,7 @@ struct ArchivalFlowsCrossingTests {
         #expect(ArchivalFlowsCopy.crossingMeasured(try #require(johnson.crossingFacts), volumesScanned: johnson.volumesScanned,
                                                    locale: Self.english)
                 == "Of the series’ 553 volumes, 322 have a reference between a collection and a central file. "
-                + "There are 16,307 of those references, over 6,714 pairs. "
+                + "There are 16,307 of those references, over 6,715 pairs. "
                 + "Of them, 7,558 also count in **Between collections**, but under the State Department’s Central Files and not "
                 + "under each file.")
     }

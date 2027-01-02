@@ -31,6 +31,7 @@ import Foundation
 ///         `Turkish Empire` is deliberately NOT aliased: in `frus1876` it is the parent chapter of
 ///         `Egypt.`, and Source Explorer takes the first title from the volume root that resolves,
 ///         so reading it as Turkey moved a document that resolved to Egypt onto the Turkey rolls.
+///   1.2 — 2026-12-31 (row L214): `chapterTitleAliases` reads two legations' names as well
 public enum GeoKeyNormalizer {
 
     /// Maps a normalized variant → preferred canonical key.
@@ -133,8 +134,14 @@ public enum GeoKeyNormalizer {
     /// resolve exactly. Its Papal States despatches sit inside the Italian States series under
     /// `italian states`, beside the Kingdom of Italy's, so a dateline that names the legation at Rome is
     /// looked up there and keeps the Papal States' rolls alone (`CentralFilesClassifier.italianRolls`, #2316).
+    ///
+    /// **Two legations' names are misprints or older spellings** that no roll's title has: the *Legation of Gebmany* (frus1891) and
+    /// the *Haytien legation* (frus1868p2). Until row L214 the letters in them were placed by the country's own chapter alone.
+    ///
+    /// **`North Germany.`** is the chapter of 1870 on the war with France, in two parts, whose letters from Berlin and to it are on
+    /// Germany's rolls.
     public static let chapterTitleAliases: [String: String] = [
-        "rome": "papal states",
+        "rome": "papal states", "north germany": "germany", "gebmany": "germany", "haytien": "haiti",
     ]
 
     /// Returns the canonical geographic key(s) for a raw country/post string.
@@ -161,7 +168,7 @@ public enum GeoKeyNormalizer {
 
         text = stripChapterDecoration(text)
         if let legationCountry = foreignLegationName(inChapterTitle: text) {
-            text = legationCountry
+            text = chapterTitleAliases[legationCountry] ?? legationCountry
         } else if let alias = chapterTitleAliases[fold(text)] {
             return [alias]
         }

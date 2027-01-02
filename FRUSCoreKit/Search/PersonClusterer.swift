@@ -394,10 +394,11 @@ public struct PersonClusterOutput: Sendable {
 ///     holding a member standing apart never unites with a covered component; the refused pair is a
 ///     candidate. It may still unite with uncovered members, so one unrecorded person's entries
 ///     roll up together
+///   Rollup v17 (row L218, the owner's answer 1100) — someone the bundled index holds apart and a
+///     reconciled person are never a candidate pair, whatever left the pair undecided: the index has
+///     answered it. A pair refused by the tie rule still is one
 public enum PersonClusterer {
 
-    /// The reason recorded for a pair refused because one side was held apart by the bundled index.
-    static let heldApartReason = "held apart from reconciled identities; possibly the same person"
     /// The reason recorded for a pair refused because one side fits two reconciled identities.
     static let tieReason = "possible match; fits two reconciled identities"
 
@@ -500,22 +501,17 @@ public enum PersonClusterer {
             if let id = inputs[i].authorityId { authorityOfRoot[uf.find(i)] = id }
         }
 
-        // Components standing apart (rollup v13): each root maps to the reason a pair it is refused
-        // is recorded under. An uncovered member is still its own root here, since only covered
-        // members have been united. Maintained across every union below, like `authorityOfRoot`;
-        // no root carries both.
-        var apartReasonOfRoot: [Int: String] = [:]
-        for i in 0..<n where inputs[i].authorityId == nil && inputs[i].standsApart {
-            apartReasonOfRoot[i] = heldApartReason
-        }
+        // Components standing apart (rollup v13), by their roots. An uncovered member is still its own
+        // root here, since only covered members have been united. Maintained across every union below,
+        // like `authorityOfRoot`; no root is in both.
+        let heldByTheIndex = (0..<n).filter { inputs[$0].authorityId == nil && inputs[$0].standsApart }
+        var apartRoots = Set(heldByTheIndex)
         // The tie rule (#1658): decided before any pair is visited, so the order of the pairs no
         // longer chooses for a member whose own merges reach two reconciled identities. A member it
         // joins to the identity its exact name fits is united here, as the authority groups were, and
         // the cannot-link below refuses its other unions.
         let ties = tieDecisions(inputs, normalized: normalized, blocks: blocks, rule: tieRule)
-        for i in ties.held {
-            apartReasonOfRoot[i] = tieReason
-        }
+        apartRoots.formUnion(ties.held)
         for (member, covered) in ties.joins {
             let id = authorityOfRoot.removeValue(forKey: uf.find(covered))
             uf.union(member, covered)
@@ -551,30 +547,40 @@ public enum PersonClusterer {
                             break
                         }
                         // Apart (rollup v13): never union a component standing apart with a
-                        // covered one, by the same under-merge rule.
-                        if let reason = apartReasonOfRoot[ri], authorityOfRoot[rj] != nil {
-                            rawCandidates.append((i, j, reason))
-                            break
-                        }
-                        if let reason = apartReasonOfRoot[rj], authorityOfRoot[ri] != nil {
-                            rawCandidates.append((i, j, reason))
+                        // covered one, by the same under-merge rule. Where the bundled index holds
+                        // it apart, the pair is dropped below.
+                        if (apartRoots.contains(ri) && authorityOfRoot[rj] != nil)
+                            || (apartRoots.contains(rj) && authorityOfRoot[ri] != nil) {
+                            rawCandidates.append((i, j, tieReason))
                             break
                         }
                         let carried = authorityOfRoot[ri] ?? authorityOfRoot[rj]
-                        let apartReason = apartReasonOfRoot[ri] ?? apartReasonOfRoot[rj]
+                        let standsApart = apartRoots.contains(ri) || apartRoots.contains(rj)
                         authorityOfRoot.removeValue(forKey: ri)
                         authorityOfRoot.removeValue(forKey: rj)
-                        apartReasonOfRoot.removeValue(forKey: ri)
-                        apartReasonOfRoot.removeValue(forKey: rj)
+                        apartRoots.subtract([ri, rj])
                         uf.union(i, j)
                         if let carried { authorityOfRoot[uf.find(i)] = carried }
-                        if let apartReason { apartReasonOfRoot[uf.find(i)] = apartReason }
+                        if standsApart { apartRoots.insert(uf.find(i)) }
                     case .candidate(let reason):
                         rawCandidates.append((i, j, reason))
                     case .none:
                         break
                     }
                 }
+            }
+        }
+
+        // Someone the bundled index holds apart is no reconciled person, by the index's own list, so the
+        // two are not offered as possibly one (rollup v17): not Adlai Stevenson II and III, whose names
+        // fit, nor Hamilton Fish and Hamilton Fish, Jr., whose suffixes differ. Asked once every union is
+        // made, so that the order of the pairs has no say.
+        let heldRoots = Set(heldByTheIndex.map { uf.find($0) })
+        if !heldRoots.isEmpty {
+            rawCandidates.removeAll { i, j, _ in
+                let a = uf.find(i), b = uf.find(j)
+                return (heldRoots.contains(a) && authorityOfRoot[b] != nil)
+                    || (heldRoots.contains(b) && authorityOfRoot[a] != nil)
             }
         }
 

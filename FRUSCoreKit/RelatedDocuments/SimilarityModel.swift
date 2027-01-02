@@ -419,11 +419,28 @@ public enum RelatedDocumentsCounts {
     ///   - documents: How many documents cleared the anchor's cut.
     ///   - volumes: How many volumes hold them.
     ///   - isCapped: Whether the scan stopped at its cap.
+    ///   - matchesAbove: Whether the list has matches over the section. Without any, as where the library has none or
+    ///     couldn't be looked in, there is nothing to compare with, and the sentence says only that the documents may be
+    ///     related (row L218). It doesn't call them close: a small library's own best can be far from the document.
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The sentence.
-    public static func offIndexCaption(documents: Int, volumes: Int, isCapped: Bool,
+    public static func offIndexCaption(documents: Int, volumes: Int, isCapped: Bool, matchesAbove: Bool = true,
                                        locale: Locale = .autoupdatingCurrent) -> String {
         let inVolumes = CountCopy.volumes(volumes, locale: locale)
+        guard matchesAbove else {
+            if isCapped {
+                return String(format: String(localized: "related.offIndex.caption.alone.capped %@ %@",
+                                             defaultValue: "At least %1$@ documents in %2$@ you haven’t downloaded may be related to this one."),
+                              documents.formatted(.number.locale(locale)), inVolumes)
+            }
+            return CountCopy.phrase(
+                documents,
+                one: String(localized: "related.offIndex.caption.alone.one %@ %@",
+                            defaultValue: "%1$@ document in %2$@ you haven’t downloaded may be related to this one."),
+                many: String(localized: "related.offIndex.caption.alone.many %@ %@",
+                             defaultValue: "%1$@ documents in %2$@ you haven’t downloaded may be related to this one."),
+                then: [inVolumes], locale: locale)
+        }
         if isCapped {
             return String(format: String(localized: "related.offIndex.caption.capped %@ %@",
                                          defaultValue: "At least %1$@ documents in %2$@ you have not downloaded read as close to this one as the matches ranked above."),

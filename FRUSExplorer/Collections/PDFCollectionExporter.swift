@@ -1539,13 +1539,20 @@ final class PDFCollectionExporter: CollectionExporter {
         guard next != NSNotFound, let first = drawn.first, let last = drawn.last else { return full }
         var kept = drawn[...]
         if next >= document.closing, last.words < document.closing { kept = kept.dropLast(2) }
-        while let foot = kept.last, let heading = heading(at: foot.words, of: text) {
-            kept = kept.dropLast()
-            // An attachment's label is a line of its own over its heading, in the attachment's section and in no other.
-            guard let attachment = heading.parent, attachment.kind == .section, attachment.parent?.kind == .section else { continue }
+        /// Takes an attachment's label off the page's foot where `heading`, which stands under it, goes to the next page. A label is a
+        /// line of its own or two, in the attachment's section and in no other. Of the series' 49,328 attachments none has text of its
+        /// own over a heading (2027-01-01).
+        func takeLabel(over heading: PDFTag) {
+            guard let attachment = heading.parent, attachment.kind == .section, attachment.parent?.kind == .section else { return }
             while let label = kept.last, (text.attribute(Self.tagKey, at: label.words, effectiveRange: nil) as? PDFTag)?.parent === attachment {
                 kept = kept.dropLast()
             }
+        }
+        // The heading that the next page begins with as it is, and then each one at this page's foot.
+        if let heading = heading(at: next, of: text) { takeLabel(over: heading) }
+        while let foot = kept.last, let heading = heading(at: foot.words, of: text) {
+            kept = kept.dropLast()
+            takeLabel(over: heading)
         }
         guard kept.count < drawn.count, let end = kept.last.map({ NSMaxRange($0.range) }), end > first.range.location else { return full }
         return end

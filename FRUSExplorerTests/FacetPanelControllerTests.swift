@@ -630,6 +630,99 @@ struct IOSFacetNarrowingTests {
         #expect(!vm.hasActiveFilters)
     }
 
+    /// Who says on the screen what lights the filter glyph (row L218).
+    private enum Said {
+        /// A chip in *Narrowed by*, by its id.
+        case chip(String)
+        /// The strip that shows what's searched for, by what it shows.
+        case strip(String)
+        /// The line over the results that names a set of documents, or the ones left out.
+        case line
+    }
+
+    /// Until row L218 a project's scope and three switches of *Search Scope* lit the glyph with nothing on the screen to say what
+    /// narrowed the search. A filter that is added has its row here, with who says it.
+    @Test("Whatever lights the filter glyph is said on the screen, and a chip's ✕ puts it out")
+    func whateverLightsTheGlyphIsSaid() async throws {
+        let (dir, vm) = try await makeViewModel()
+        defer { cleanUp(dir) }
+        let documents = ["frus1961-63v05/d87"]
+        let causes: [(name: String, set: () -> Void, said: Said)] = [
+            ("a project's history", { vm.projectScope = .history }, .chip("project")),
+            ("a project's focus", { vm.projectScope = .focus }, .chip("project")),
+            ("a range of dates", { vm.dateRangeEnabled = true }, .chip("date")),
+            ("years", { vm.facetYearKeys = ["1948"] }, .chip("years")),
+            ("a volume", { vm.selectedVolumeIds = ["frus1948v03"] }, .chip("volume")),
+            ("a subseries", { vm.selectedSubseriesIds = ["1948"] }, .chip("subseries")),
+            ("a person", { vm.personRollupId = 7; vm.personLabel = "Acheson, Dean" }, .chip("person")),
+            ("a person's entry in one volume", { vm.personRefText = "p_ADG1" }, .chip("person")),
+            ("a tag", { vm.selectedUserTagIds = [UUID()] }, .chip("tag")),
+            ("a document type", { vm.documentTypeFilter = .documentsOnly }, .chip("type")),
+            ("no document text", { vm.includeDocumentText = false }, .chip("documentText")),
+            ("no summaries", { vm.includeSummaries = false }, .chip("summaries")),
+            ("no research notes", { vm.includeNotes = false }, .chip("notes")),
+            ("no front matter", { vm.includeFrontMatter = false }, .chip("frontMatter")),
+            ("a subject area", { vm.subjectBucket = 3 }, .chip("subject")),
+            ("a subject", { vm.subjectRef = "t-12"; vm.subjectName = "Containment" }, .chip("subjectRef")),
+            ("a saved search's phrase", { vm.phrase = "cold war" }, .strip("cold war")),
+            ("a saved search's word's beginning", { vm.prefixWildcard = "contain" }, .strip("contain")),
+            ("a saved search's excluded word", { vm.excludedTermsText = "korea" }, .strip("korea")),
+            ("a set of documents", { vm.take(handedOver: NamedDocumentSet(record: nil, name: "Berlin", documentKeys: documents)) }, .line),
+            ("the documents left out", {
+                vm.take(handedOver: nil, leavingOut: ProjectDocumentsLeftOut(documentKeys: documents, asOf: nil))
+            }, .line),
+        ]
+        for cause in causes {
+            vm.clearFilters()
+            // Clear goes back to what Settings has, and another test may be changing that.
+            (vm.includeDocumentText, vm.includeSummaries, vm.includeNotes, vm.documentTypeFilter) = (true, true, true, .all)
+            vm.keywords = "berlin"
+            try #require(!vm.hasActiveFilters && vm.activeNarrowings.isEmpty, "precondition: nothing narrows the search")
+            cause.set()
+            #expect(vm.hasActiveFilters, "\(cause.name) doesn't light the glyph")
+            switch cause.said {
+            case .chip(let id):
+                #expect(vm.activeNarrowings.map(\.id) == [id], "\(cause.name): nothing on the screen says what narrows the search")
+                vm.clearNarrowing(id)
+                #expect(!vm.hasActiveFilters && vm.activeNarrowings.isEmpty, "\(cause.name): the chip's ✕ left the glyph lit")
+            case .strip(let words):
+                let line = QueryInspector.firstLine(of: vm.searchParameters, indexedVolumeCount: 1)
+                #expect(line.showsStrip && line.expression?.displayed?.contains(words) == true, "\(cause.name): the strip doesn't say it")
+            case .line:
+                #expect(vm.appliedSet != nil || vm.leftOut != nil, "\(cause.name): no line over the results names it")
+            }
+        }
+    }
+
+    @Test("What no search reads doesn't light the glyph: any of these words, and in a question a saved search's words")
+    func whatNoSearchReadsIsNotAFilter() async throws {
+        let (dir, vm) = try await makeViewModel()
+        defer { cleanUp(dir) }
+        (vm.includeDocumentText, vm.includeSummaries, vm.includeNotes, vm.documentTypeFilter) = (true, true, true, .all)
+        vm.booleanMode = .or
+        #expect(!vm.hasActiveFilters, "no search has read it since June 2026")
+
+        (vm.phrase, vm.prefixWildcard, vm.excludedTermsText) = ("cold war", "contain", "korea")
+        #expect(vm.hasActiveFilters)
+        vm.searchMode = .meaning
+        #expect(!vm.hasActiveFilters && vm.activeNarrowings.isEmpty, "a question reads none of the three, and there is no strip to say them")
+        vm.projectScope = .history
+        #expect(vm.hasActiveFilters && vm.activeNarrowings.map(\.label) == ["Project history"], "a project's scope narrows either search")
+    }
+
+    @Test("A chip says which of a project's scopes narrows the search, and whether it leaves out what the project has")
+    func aProjectsScopeIsNamed() async throws {
+        let (dir, vm) = try await makeViewModel()
+        defer { cleanUp(dir) }
+        (vm.includeDocumentText, vm.includeSummaries, vm.includeNotes, vm.documentTypeFilter) = (true, true, true, .all)
+        vm.projectScope = .focus
+        #expect(vm.activeNarrowings.map(\.label) == ["Project focus"])
+        vm.projectOnlyNew = true
+        #expect(vm.activeNarrowings.map(\.label) == ["Project focus, only new"])
+        vm.clearNarrowing("project")
+        #expect(vm.projectScope == .off && !vm.projectOnlyNew)
+    }
+
     @Test("An unknown identifier is ignored rather than clearing something else")
     func unknownClearIsANoOp() async throws {
         let (dir, vm) = try await makeViewModel()

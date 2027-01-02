@@ -371,12 +371,129 @@ struct CrossingFlowTests {
         let object = try #require(try JSONSerialization.jsonObject(
             with: try encoder.encode(try build([1: [3, 2]]))) as? [String: Any])
         #expect(object.keys.sorted() == ["classFlows", "classKeys", "collectionFlows", "collectionIds", "coverage", "crossing",
-                                         "generated", "schemaVersion"])
+                                         "generated", "renumbered", "schemaVersion"])
         let crossing = try #require(object["crossing"] as? [String: Any])
         #expect(crossing.keys.sorted() == ["alsoBetweenCollections", "classKeys", "collectionIds", "fromFiles", "toFiles", "volumes"])
         #expect(crossing["toFiles"] as? [[String: Int]] == [["c": 0, "f": 0, "n": 1]])
         // The axes' own block is as it was, so that a run can be compared with the one before it.
         #expect((object["coverage"] as? [String: Any])?.keys.contains { $0.contains("cross") } == false)
+    }
+}
+
+// MARK: - RenumberedFileFlowTests
+
+/// A number that the Department gave two meanings is two files (row L215, the owner's answer 1122): which of them each document is from,
+/// and what the index then counts.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L215)
+@Suite("Provenance flow index — a number that was two files")
+struct RenumberedFileFlowTests {
+
+    private static let volume = "frus1950v04"
+    private static let library = "txt:johnson library|national security file"
+    /// One volume's five documents: Greece's politics in 1947 and Yugoslavia's economy in 1951, under one number, a file of one meaning, one
+    /// from a library, and another of Greece's, whose number has a serial number and no date.
+    private static let documents: [(note: String, date: String)] = [
+        ("868.00/3–747: Telegram", "1947-03-07"), ("868.00/4–2551: Telegram", "1951-04-25"), ("793.94/7465: Telegram", "1933-11-02"),
+        ("Source: Johnson Library, National Security File, Country File, Vietnam.", "1965-02-01"), ("868.00/646", "1932-05-01"),
+    ]
+
+    /// The shipped table, which says what the numbers mean.
+    private static func labels() throws -> DecimalClassLabelTable {
+        try DecimalClassLabelTable(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Resources/decimal-class-labels.json"))
+    }
+
+    /// Builds over that volume, each document with the references given by its number.
+    private func build(_ references: [Int: [Int]], labels: DecimalClassLabelTable?) throws -> FlowIndex {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("flow-renumbered-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let divs = Self.documents.enumerated().map { index, document in
+            let links = (references[index + 1] ?? []).map { "<ref target=\"#d\($0)\">see</ref>" }.joined()
+            return """
+            <div type="document" xml:id="d\(index + 1)"><note type="source">\(document.note)</note>
+            <p>Text.<note type="editorial">\(links)</note></p></div>
+            """
+        }
+        let file = folder.appendingPathComponent("\(Self.volume).xml")
+        try Data("<TEI><text><body>\(divs.joined(separator: "\n"))</body></text></TEI>".utf8).write(to: file)
+        let filings = Dictionary(uniqueKeysWithValues: Self.documents.enumerated().map { index, document in
+            ("\(Self.volume)/d\(index + 1)", DocumentFilings.Filing(
+                number: document.note.components(separatedBy: ":").first, date: document.date, precision: "day"))
+        })
+        return try ProvenanceFlowIndexRunner.build(
+            files: [file], authority: AuthorityLookup(collections: [
+                AuthorityCollection(id: Self.library, name: "National Security File", repository: "Johnson Library"),
+            ]), pages: CitedPagePlacements([:]), labels: labels, filings: DocumentFilings(filings),
+            volumeYears: [Self.volume: 1950...1950], generated: "2026-12-31")
+    }
+
+    @Test("Each document counts under the file it was filed in, on the files' own axis and beside the collections")
+    func twoFiles() throws {
+        // To the library and back, so that the collections' axis has a pair: a run that joins none is refused.
+        let references = [1: [3, 2, 4], 2: [3], 4: [1, 4], 5: [1]]
+        let index = try build(references, labels: Self.labels())
+        #expect(index.renumbered == ["868.00": ["1910-1949", "1950-1963"]])
+        #expect(index.classKeys == ["793.94", "868.00|1910-1949", "868.00|1950-1963"])
+        let flows = Dictionary(uniqueKeysWithValues: index.classFlows.map {
+            ("\(index.classKeys[$0.source]) → \(index.classKeys[$0.target])", $0.count)
+        })
+        #expect(flows == ["868.00|1910-1949 → 793.94": 1, "868.00|1950-1963 → 793.94": 1, "868.00|1910-1949 → 868.00|1950-1963": 1,
+                          "868.00|1910-1949 → 868.00|1910-1949": 1], "\(flows)")
+        #expect(index.coverage.classes.joinedReferences == 4 && index.coverage.classes.sameUnitReferences == 1)
+        #expect(index.crossing.classKeys == ["868.00|1910-1949"] && index.crossing.toFiles.count == 1 && index.crossing.fromFiles.count == 1)
+        #expect(index.schemaVersion == 2)
+
+        // Without the manuals each number is one file, and the reference from Greece's paper to Yugoslavia's stays inside it.
+        let one = try build(references, labels: nil)
+        #expect(one.renumbered.isEmpty && one.classKeys == ["793.94", "868.00"] && one.coverage.classes.sameUnitReferences == 2)
+    }
+
+    @Test("The list has a number with two meanings that no reference leads to, and none with one")
+    func theListIsOfEveryDocument() throws {
+        let index = try build([3: [4], 4: [3, 4]], labels: Self.labels())
+        #expect(index.classKeys.isEmpty && index.crossing.classKeys == ["793.94"])
+        #expect(index.renumbered == ["868.00": ["1910-1949", "1950-1963"]])
+    }
+
+    @Test("A document was filed when its number says, or on its own date, and its volume says which of two is misprinted")
+    func theYearOfFiling() {
+        func year(_ number: String?, _ date: String?, _ precision: String? = "day", in volume: ClosedRange<Int>? = nil) -> Int? {
+            DocumentFilings(["v/d1": .init(number: number, date: date, precision: precision)]).year(of: "v/d1", volumeYears: volume)
+        }
+        #expect(year("868.00/646", "1932-05-01") == 1932, "a serial number has no year")
+        // A paper of the Potsdam conference, filed when the Department put its records in order.
+        #expect(year("790.00/1–2050", "1945-07-26", in: 1945...1945) == 1950)
+        #expect(year("868.00/3–747", "1947-03-01", "month") == 1947)
+        // One day of two years. `740.0011 EW/8–2045` is on a document of 1943, and a telegram of January 24, 1950, is printed as 1949's.
+        #expect(year("740.0011 EW/8–2045", "1943-08-20", in: 1943...1943) == 1943)
+        #expect(year("611.68/1–2450", "1949-01-24", in: 1950...1950) == 1950 && year("611.68/1–2450", "1949-01-24") == 1949)
+        #expect(year("868.00/646", nil, nil) == nil && year(nil, "1932-05-01") == 1932)
+        #expect(DocumentFilings().year(of: "v/d1", volumeYears: 1950...1950) == nil)
+    }
+
+    @Test("The filings are read from the index's own tables, a document without a date among them")
+    func theIndexsFilings() throws {
+        let database = FileManager.default.temporaryDirectory.appendingPathComponent("flow-filings-\(UUID().uuidString).db")
+        defer { try? FileManager.default.removeItem(at: database) }
+        var handle: OpaquePointer?
+        try #require(sqlite3_open(database.path, &handle) == SQLITE_OK)
+        let sql = """
+            CREATE TABLE document_sources (volume_id TEXT, document_id TEXT, series_name TEXT, decimal_class TEXT);
+            CREATE TABLE document_dates (volume_id TEXT, document_id TEXT, date_iso TEXT, date_precision TEXT);
+            INSERT INTO document_sources VALUES ('v', 'd1', '868.00/4–2551', '868.00'), ('v', 'd2', '868.00/646', '868.00'), ('v', 'd3', 'PPS Files', NULL);
+            INSERT INTO document_dates VALUES ('v', 'd1', '1951-04-25', 'day'), ('v', 'd3', '1951-04-26', 'day');
+            """
+        try #require(sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(handle)
+        let filings = try DocumentFilings.read(database: database)
+        #expect(filings.year(of: "v/d1", volumeYears: nil) == 1951)
+        #expect(filings.year(of: "v/d2", volumeYears: nil) == nil, "neither its number nor the index has a year")
+        #expect(filings.year(of: "v/d3", volumeYears: nil) == nil, "a lot's paper has no class")
+        #expect(throws: ProvenanceFlowError.self) { _ = try DocumentFilings.read(database: database.appendingPathExtension("none")) }
     }
 }
 

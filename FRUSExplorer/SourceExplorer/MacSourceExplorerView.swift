@@ -121,6 +121,8 @@ import AppKit
 ///           the reader's own lists up to five records (the owner's answer 934); and the Department's records page isn't offered for a
 ///           series that has been placed (#2390). A country's rolls are `CountryRollLink`s, which say which days a roll covers where its
 ///           title misprints a year. Mirrors SourceExplorerView 1.26.
+///   1.26 — 2026-12-31 (row L214): a library's document isn't said to need a key before the app's own list has been asked
+///           (`knownKey`). Mirrors SourceExplorerView 1.27.
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -217,6 +219,9 @@ struct MacSourceExplorerView: View {
     /// Resolved in `load()` rather than in `body` — it reads a 3.1 MB bundle and the box
     /// re-renders on every state change. Mirrors the iOS twin.
     private var libraryOutcome: PresidentialLibraryOutcome { resolution?.presidentialLibrary ?? .none }
+    /// Whether a key is saved, as far as this document needs one: `nil`, a spinner, until the Keychain has answered, and until the app's
+    /// own list of the libraries' collections has, which needs no key (row L214).
+    private var knownKey: Bool? { resolution?.isLibraryAnswerPending ?? true ? nil : hasAPIKey }
 
     /// Whether the rows currently held may be presented as the answer: they must have come
     /// from the automatic lookup **and** that lookup must have constrained on something.
@@ -1282,7 +1287,7 @@ struct MacSourceExplorerView: View {
             // Lot file and Presidential Library require an API key
             GroupBox(header) {
                 VStack(alignment: .leading, spacing: 12) {
-                    let content = catalog.content(hasKey: hasAPIKey)
+                    let content = catalog.content(hasKey: knownKey)
                     switch content {
                     case .needsKey:
                         noAPIKeyView
@@ -1969,10 +1974,10 @@ struct MacSourceExplorerView: View {
         guard !Task.isCancelled else { return }
         catalogEvidence = CatalogQueryEvidence.forNote(note, rawNote: rawSourceNote)
 
-        // The sequence both twins run, once (`SourceExplorerResolution.resolved`): the authority record,
-        // the pre-1906 country series, which also reads a year the route did not pass, the document's
-        // day, the marking the index stores, the unprinted pointers, the related documents and the
-        // bundled library catalogue, in that order, none of which needs a key or the network. Each step's
+        // The sequence both twins run, once (`SourceExplorerResolution.resolved`): the bundled library
+        // catalogue, for a library's document, the authority record, the pre-1906 country series, which also
+        // reads a year the route did not pass, the document's day, the marking the index stores, the unprinted
+        // pointers and the related documents, in that order, none of which needs a key or the network. Each step's
         // value is drawn as it lands, unless this load was cancelled: this window stays alive across
         // documents, and a key change mid-load would otherwise let one document's answer land on the next.
         let route = CountrySeriesRoute(header: documentHeader, dateline: documentDateline, year: documentYear,

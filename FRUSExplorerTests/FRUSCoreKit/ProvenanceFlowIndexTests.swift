@@ -30,6 +30,7 @@ import Testing
 ///   1.0 — Session 2026-08-08: #764
 ///   1.1 — index version 81 (L171): references by page count, so nearly every volume contributes and the class axis is
 ///          no longer thin
+///   1.2 — 2026-12-31 (row L215): schema 2, whose class keys have a file's years where its number was two files
 @Suite("Provenance flow index — artifact")
 struct ProvenanceFlowIndexTests {
 
@@ -46,7 +47,7 @@ struct ProvenanceFlowIndexTests {
     @Test("The artifact decodes, and every row points inside its vocabulary")
     func shape() throws {
         let flows = try index()
-        #expect(flows.schemaVersion == 1)
+        #expect(flows.schemaVersion == 2, "schema 2 gives each file of a number with two meanings its years (row L215)")
         #expect(flows.collectionIds == flows.collectionIds.sorted())
         #expect(flows.classKeys == flows.classKeys.sorted())
         var checked = 0

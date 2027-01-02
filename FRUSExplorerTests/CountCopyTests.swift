@@ -423,20 +423,17 @@ struct CountCopySiteTests {
         #expect(ArchivalCounts.groupsCaption(weight: .volumes).contains("don’t add up"))
     }
 
-    /// A class code with one other claimant read "and 1 others" on Archives ▸ Classes and in the
-    /// Archival ranking, "also names 1 other places" to VoiceOver, and "(and 1 others)" in the CSV.
-    @Test("A shared class code says \"and 1 other\" on screen, to VoiceOver and in the CSV")
+    /// Until row L214 a file whose country's number is several places' said "and 1 other" after its name. Once names had a subject at their
+    /// end it read as one more of those: "Cuba — Financial conditions and 1 other" (the owner's answer 1102). Now the line says whose number it
+    /// is, and names the place where there is one.
+    @Test("A shared number says what else it names, by the place's name at one and by a count at more, on screen, to VoiceOver and in the CSV")
     func glossAlternates() {
-        #expect(ArchivalCounts.andOthers(1) == "and 1 other")
-        #expect(ArchivalCounts.andOthers(21) == "and 21 others")
-        #expect(ArchivalCounts.andOthersAccessibilityLabel(key: "811.6363", count: 1)
-                == "811.6363 also names 1 other place")
-        #expect(ArchivalCounts.andOthersAccessibilityLabel(key: "44e", count: 21)
-                == "44e also names 21 other places")
-        #expect(ArchivalCounts.exportReading(gloss: "Panama Canal Zone", alternates: 1)
-                == "Panama Canal Zone (and 1 other)")
-        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", alternates: 21) == "Bahamas (and 21 others)")
-        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", alternates: 0) == "Bahamas")
+        #expect(ArchivalCounts.alsoNames(number: "61", places: ["Russia"]) == "61 also names Russia")
+        #expect(ArchivalCounts.alsoNames(number: "11F", places: ["Culebra Island", "Flamenco Island", "Naos Island", "Perico Island"])
+                == "11F also names 4 other places")
+        #expect(ArchivalCounts.exportReading(gloss: "Union of Soviet Socialist Republics — Railway", others: "61 also names Russia")
+                == "Union of Soviet Socialist Republics — Railway (61 also names Russia)")
+        #expect(ArchivalCounts.exportReading(gloss: "Bahamas", others: nil) == "Bahamas")
     }
 
     /// The glossary's expand link under a term with two definitions read "1 other definitions".
@@ -817,7 +814,7 @@ struct CountCopyWiringTests {
         // #1618's sites, each driven by `RelatedDocumentsOffIndexCountTests`.
         Site(path: "FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift",
              declaration: "private var offIndexSection: some View",
-             needle: "Text(RelatedDocumentsCounts.offIndexCaption(\n documents: offIndexLeads.documentCount,\n volumes: offIndexLeads.volumes.count,\n isCapped: offIndexLeads.isCapped))"),
+             needle: "Text(RelatedDocumentsCounts.offIndexCaption(\n documents: offIndexLeads.documentCount,\n volumes: offIndexLeads.volumes.count,\n isCapped: offIndexLeads.isCapped,\n matchesAbove: !rows.isEmpty))"),
         Site(path: "FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift",
              declaration: "private var offIndexSection: some View",
              needle: "Text(RelatedDocumentsCounts.offIndexMoreVolumes(\n offIndexLeads.volumes.count - Self.offIndexVolumeDisplayLimit))"),
@@ -965,6 +962,25 @@ struct RelatedDocumentsOffIndexCountTests {
         // What the `%lld` form printed whenever the cap bound.
         #expect(String(format: "At least %1$lld documents in %2$lld volumes", Int64(cap), Int64(12))
                 == "At least 4096 documents in 12 volumes")
+    }
+
+    /// Row L218: the sentence compared the documents with "the matches ranked above" where there were none above, because the
+    /// library has no match for the document or its index couldn't be read.
+    @Test("With no match above, the opening sentence compares the documents with nothing")
+    @MainActor
+    func captionWithNothingAbove() {
+        let caption = { (documents: Int, volumes: Int, isCapped: Bool) in
+            RelatedDocumentsCounts.offIndexCaption(documents: documents, volumes: volumes, isCapped: isCapped, matchesAbove: false,
+                                                   locale: Self.us)
+        }
+        #expect(caption(1, 1, false) == "1 document in 1 volume you haven’t downloaded may be related to this one.")
+        #expect(caption(94, 19, false) == "94 documents in 19 volumes you haven’t downloaded may be related to this one.")
+        #expect(caption(1_204, 1, false) == "1,204 documents in 1 volume you haven’t downloaded may be related to this one.")
+        #expect(caption(SemanticSimilarityGenerator.offIndexScanCap, 312, true)
+                == "At least 4,096 documents in 312 volumes you haven’t downloaded may be related to this one.")
+        // Beside matches it says what it did.
+        #expect(RelatedDocumentsCounts.offIndexCaption(documents: 94, volumes: 19, isCapped: false, matchesAbove: true, locale: Self.us)
+                == "94 documents in 19 volumes \(Self.tail)")
     }
 
     @Test("A volume's count and the line for the volumes not named say one and group many")

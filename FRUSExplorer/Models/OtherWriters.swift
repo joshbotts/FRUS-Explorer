@@ -9,6 +9,7 @@
 import CoreData
 import Foundation
 import Observation
+import os
 import SwiftData
 
 // MARK: - TellsObservers
@@ -119,18 +120,22 @@ extension WorkingCorpus: TellsObservers {
 /// second context and then a second container over the same file, as iCloud's import is.
 ///
 /// ## What it does
-/// It reads the store's history for what others changed since it last looked: just before each save of the screens' context, and a
-/// moment after any other save. Then, for each model that the context holds:
+/// It reads the store's history for what others changed since it last looked: just before each save of the screens' context, and
+/// after any other save as the main run loop's next pass begins, before whatever the reader does in it. Then, for each model that
+/// the context holds:
 /// - **with nothing unsaved,** the model is fetched again, and whoever watches the properties that changed is told;
 /// - **with something unsaved,** each property that the other writer changed is copied in, unless the reader has changed it here
 ///   too.
 ///
 /// **What the reader has typed or chosen and not saved stays.** Theirs is then the later save, as it would be in iCloud. SwiftData
-/// doesn't say which properties of a model changed here. So at the end of each pass of the main run loop, what the store has of
-/// every model that the pass was the first to change is read into a context of its own, where a copy keeps its values whatever the
-/// store takes later (measured). What differs from that copy was changed here. No screen has to say what its controls change, and
-/// a field that a later screen adds is covered. Where another's save lands in the very pass that changes the same property here,
-/// before there's a copy, theirs is taken.
+/// doesn't say which properties of a model changed here. So after each pass of the main run loop, what the store has of every model
+/// that the pass was the first to change is read into a context of its own, where a copy keeps its values whatever the store takes
+/// later (measured). What differs from that copy was changed here. No screen has to say what its controls change, and a field that
+/// a later screen adds is covered.
+///
+/// Where another's save lands in the very pass that first changes a model here, before there's a copy, nothing says which of its
+/// properties were changed. So all of them stay as they are here, and the save here puts the others back, as every save did before
+/// this. Words that the reader has typed are never given up for it.
 ///
 /// **A row added or deleted elsewhere comes in too,** by the collection it belongs to: the history says that the collection's list
 /// of entries changed. With something unsaved in the collection, the row is put into the list here, or taken out of it. A save under
@@ -157,11 +162,12 @@ extension WorkingCorpus: TellsObservers {
 /// gone, and the next goes by date.
 ///
 /// ## What it costs
-/// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and that's what a save
-/// of the app's pays. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows that they
-/// hold take a third of a second. Rows added to a collection with something unsaved take 30 ms where it has a thousand, and most of a
-/// second where it has 20,000. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms (an M5
-/// MacBook Air, L212).
+/// A look with nothing new takes a tenth of a millisecond, however much the app itself has saved since the last, and a save of the
+/// app's pays for two or three. One of an import's saves, of 400 rows, takes 0.7 ms, or 7 where the screens hold all 400; 20,000 rows
+/// that they hold take a third of a second. Rows added to a collection with something unsaved take 30 ms where it has a thousand, and
+/// most of a second where it has 20,000. The pass that first changes a model takes 0.3 ms more, and one that changes a thousand 16 ms.
+/// Every other pass asks whether anything more has changed: nothing to speak of with a few models unsaved, and half a millisecond, two
+/// or three times a pass, while a thousand are (an M5 MacBook Air, L212).
 ///
 /// Version history:
 ///   1.0 — L212: initial implementation
@@ -187,9 +193,6 @@ final class OtherWriters {
     /// A question to the store's history.
     typealias Saves = HistoryDescriptor<DefaultHistoryTransaction>
 
-    /// How long it waits after another's save, so that an import's many saves are read together.
-    private static let pause: Duration = .milliseconds(100)
-
     /// How much further back a look by date goes than the last one. A save is dated when it starts and can be read when it ends, so
     /// a long one may be dated before a look that couldn't see it.
     private static let longestSave: TimeInterval = 10
@@ -207,15 +210,15 @@ final class OtherWriters {
     private var token: DefaultHistoryToken?
     /// When the last look was, for one that can't go by ``token``.
     private var since = Date.now
-    /// The look that waits after another's save.
-    private var waiting: Task<Void, Never>?
+    /// Whether the store has taken a save since the last pass of the main run loop. The saver says so, on a thread of its own.
+    private let heard = OSAllocatedUnfairLock(initialState: false)
     /// What the store had of each model with something unsaved here, read when it was first changed, and again as another's change
     /// to it came in.
     private var stored: [PersistentIdentifier: any PersistentModel] = [:]
     /// The models whose copies have been asked for since the last save, whether or not the store still had them.
     private var noted: Set<PersistentIdentifier> = []
-    /// Calls ``noteChanges()`` at the end of each pass of the main run loop.
-    private var endOfPass: CFRunLoopObserver?
+    /// Calls ``betweenPasses()``.
+    private var passes: CFRunLoopObserver?
     /// Whether it's reading now. A fetch of its own must not start it again.
     private var isTakingIn = false
 
@@ -246,6 +249,10 @@ final class OtherWriters {
         self.context = context
         self.since = since
         let center = NotificationCenter.default
+        let hear: @Sendable (Notification) -> Void = { [heard] _ in
+            heard.withLock { $0 = true }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
         observers = [
             center.addObserver(forName: ModelContext.willSave, object: context, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.takeIn() }
@@ -253,25 +260,30 @@ final class OtherWriters {
             center.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.saved() }
             },
-            // Posted for every save to the store, whoever makes it. The history says whose each was.
-            center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.takeInSoon() }
-            },
+            // Core Data tells of every save in the app, whoever makes it, on the saver's own thread and before the save returns. The
+            // history has the save by then, and says whose it was.
+            center.addObserver(forName: NSManagedObjectContext.didSaveObjectIDsNotification, object: nil, queue: nil, using: hear),
+            // The store tells of it too, from another thread and at no set time: under iOS 26.5 on a busy Mac, after the next pass had
+            // begun. It alone tells of what's written past any context. Which of the two tells of an iCloud import hasn't been seen.
+            center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil, using: hear),
         ]
-        endOfPass = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.noteChanges() }
+        // Every pass begins with the first of these. A pass waits only where it found nothing to do, so the loop can go on for long
+        // without a wait, as it does while a web page loads, and what was typed then went unnoted when this asked for the waits alone.
+        // Before a wait this comes last, after SwiftUI has drawn, since what a view does as it's drawn can change a model too.
+        let between: CFRunLoopActivity = [.beforeTimers, .beforeWaiting, .afterWaiting]
+        passes = CFRunLoopObserverCreateWithHandler(nil, between.rawValue, true, .max) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.betweenPasses() }
         }
-        CFRunLoopAddObserver(CFRunLoopGetMain(), endOfPass, .commonModes)
+        CFRunLoopAddObserver(CFRunLoopGetMain(), passes, .commonModes)
     }
 
     /// Stops. A test calls it, so that its context is let go.
     func stop() {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
-        if let endOfPass { CFRunLoopObserverInvalidate(endOfPass) }
-        endOfPass = nil
-        waiting?.cancel()
-        waiting = nil
+        if let passes { CFRunLoopObserverInvalidate(passes) }
+        passes = nil
+        heard.withLock { $0 = false }
         context = nil
         token = nil
         stored = [:]
@@ -284,14 +296,22 @@ final class OtherWriters {
         noted = []
     }
 
-    /// At the end of a pass, reads what the store has of each model that the pass was the first to change.
+    /// After one pass of the main run loop and before the next: notes what the reader changed in the one, and takes in what others have
+    /// saved before the reader changes anything in the other.
+    private func betweenPasses() {
+        noteChanges()
+        let isNew = heard.withLock { heard in
+            defer { heard = false }
+            return heard
+        }
+        if isNew { takeIn() }
+    }
+
+    /// Reads what the store has of each model that the last pass was the first to change.
     private func noteChanges() {
         guard let context, context.hasChanges else { return }
         let changed = context.changedModelsArray.filter { !noted.contains($0.persistentModelID) }
         guard !changed.isEmpty else { return }
-        // What others have just saved comes first. Read with it, a copy would have it already, and what's only old here would look
-        // like the reader's own.
-        takeIn()
         noted.formUnion(changed.map(\.persistentModelID))
         let reader = Self.reader(of: context)
         let ids = Dictionary(grouping: changed.map(\.persistentModelID), by: \.entityName)
@@ -319,17 +339,6 @@ final class OtherWriters {
         let reader = ModelContext(context.container)
         reader.autosaveEnabled = false
         return reader
-    }
-
-    /// Looks a moment after a save, once for all that come in that moment.
-    private func takeInSoon() {
-        guard waiting == nil, context != nil else { return }
-        waiting = Task { [weak self] in
-            try? await Task.sleep(for: Self.pause)
-            guard !Task.isCancelled else { return }
-            self?.waiting = nil
-            self?.takeIn()
-        }
     }
 
     /// Takes in what others have saved since the last look.
@@ -420,14 +429,16 @@ final class OtherWriters {
         (held as? any LastModifiedStamping)?.lastModified = .now
     }
 
-    /// Those of `fields` that the reader has changed in `held` since the last save, with what goes together with them.
+    /// Those of `fields` that the reader has changed in `held` since the last save, with what goes together with them. Where `held`
+    /// was first changed in this very pass there's no copy yet to tell them by, and it's all of them.
     private func changedHere<Model: TellsObservers>(among fields: Set<PartialKeyPath<Model>>,
                                                     of held: Model) -> Set<PartialKeyPath<Model>> {
-        guard let before = stored[held.persistentModelID] as? Model else { return [] }
+        let before = stored[held.persistentModelID] as? Model
         /// Whether `held` and the store's copy have different values. A relation isn't compared: a list is followed row by row.
         func differs(_ field: PartialKeyPath<Model>) -> Bool {
-            guard Swift.type(of: field).valueType is any Encodable.Type, let ours = held[keyPath: field] as? any Equatable
-            else { return false }
+            guard Swift.type(of: field).valueType is any Encodable.Type else { return false }
+            guard let before else { return true }
+            guard let ours = held[keyPath: field] as? any Equatable else { return false }
             return !ours.isSame(as: before[keyPath: field])
         }
         return Model.together.filter { $0.contains(where: differs) }.reduce(into: fields.filter(differs)) { $0.formUnion($1) }

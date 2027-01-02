@@ -388,11 +388,11 @@ extension IndexingPipeline {
     /// - Parameter keys: The documents.
     /// - Returns: The ones it holds.
     /// - Throws: What reading the index throws.
-    public func citedDocuments(_ keys: [DocumentKey]) async throws -> [DocumentKey: CitationList.Document] {
+    public func citedDocuments(_ keys: [DocumentKey]) throws -> [DocumentKey: CitationList.Document] {
         try beginReading()
         defer { endReading() }
         let dates = try dateMetadataByDocumentKey(keys.map { ($0.volumeId, $0.documentId) })
-        return try await Dictionary(uniqueKeysWithValues: candidateRecords(forKeys: keys).map { key, record in
+        return try Dictionary(uniqueKeysWithValues: candidateRecords(forKeys: keys).map { key, record in
             let days = dates[key.compositeString]
             return (key, CitationList.Document(
                 header: record.header, dateline: record.dateline, printedNumber: record.documentNumber,

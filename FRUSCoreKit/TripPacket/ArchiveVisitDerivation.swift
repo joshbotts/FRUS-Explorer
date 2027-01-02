@@ -555,6 +555,7 @@ public enum ArchiveVisitDerivation {
 ///   1.9 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): and the Central Intelligence Agency's are its jobs
 ///   1.10 — 2026-12-28 (row L182, the owner's answer 965, "By number"): and a shipment an agency's own files are cited in is one
 ///          target with the National Archives' notes of its number (``entryKeys(_:)``)
+///   1.11 — 2026-12-31 (row L214, the owner's answer 1100): and so is a series that its notes name two ways and give one number for
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -601,18 +602,22 @@ public enum ArchiveVisitTargetKeys {
     /// group, and seven more give the same three numbers and Record Group 330. Where two groups have the number, or none has, the notes
     /// without one are a target of their own.
     ///
-    /// - Parameter notes: Each note's own key, and its place.
+    /// **A series that the notes name two ways is one target** where they give one number for it and the names say the same (row L214,
+    /// `ArchivalPlace.namedTwoWays(_:)`): 29 of the 37 numbers that have two names in a visit of a whole volume.
+    ///
+    /// - Parameter notes: Each note's own key, its place, and the lot it cites or `nil`.
     /// - Returns: What each note's place shares with others (`ArchivalPlace.identity`), to the key its target is listed under.
-    public static func entryKeys(_ notes: [(key: String, place: ArchivalPlace)]) -> [String: String] {
+    public static func entryKeys(_ notes: [(key: String, place: ArchivalPlace, lot: String?)]) -> [String: String] {
         // The shipments of the visit that a record group is given for, by their number alone.
         var shipments: [String: Set<String>] = [:]
         for note in notes {
             guard case .accession(let accession) = note.place.unit, !accession.recordGroup.isEmpty else { continue }
             shipments[accession.number, default: []].insert(note.place.identity)
         }
+        let series = ArchivalPlace.namedTwoWays(notes.map { ($0.place, $0.lot) })
         func target(of place: ArchivalPlace) -> String {
             guard case .accession(let accession) = place.unit, accession.recordGroup.isEmpty,
-                  let named = shipments[accession.number], named.count == 1 else { return place.identity }
+                  let named = shipments[accession.number], named.count == 1 else { return series[place.identity] ?? place.identity }
             return named.first ?? place.identity
         }
         let targets = Dictionary(grouping: notes) { target(of: $0.place) }

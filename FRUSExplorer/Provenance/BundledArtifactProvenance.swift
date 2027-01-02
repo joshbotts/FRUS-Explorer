@@ -55,6 +55,7 @@ import Foundation
 ///   1.0 — PV-0: initial implementation
 ///   1.1 — 2026-12-22: L168 — `presidential-handovers.json`, an input of the profiles and a row of its own
 ///   1.2 — 2026-12-28: L187 — `EXTERNAL_CITATION_INDEX`, an input of the subject-numeric labels
+///   1.3 — 2026-12-31: L215 — `DECIMAL_LABELS`, an input of the flow index, which tells the two files of a number apart by it
 enum BundledArtifactProvenance {
 
     /// One artifact's provenance, and the declaration the test checks it against.
@@ -146,10 +147,12 @@ enum BundledArtifactProvenance {
             readsOnlyFRUSFields: "Counts FRUS documents into authority clusters keyed on identity, aliases and volume lists — all read from FRUS front matter. The authority's NARA identifiers are not read here."),
         "provenance-flow-index.json": .init(
             generator: "ProvenanceFlowIndex",
-            inputs: ["VOLUMES_DIR", "MANIFEST", "COLLECTION_AUTHORITY"], source: .frusText,
-            readsOnlyFRUSFields: "Edges between archival units named in FRUS's own cross-references; the units are authority clusters read by identity, never by NARA identifier."),
+            inputs: ["VOLUMES_DIR", "MANIFEST", "COLLECTION_AUTHORITY", "DECIMAL_LABELS"], source: .frusText,
+            readsOnlyFRUSFields: "Edges between archival units named in FRUS's own cross-references; the units are authority clusters read by identity, never by NARA identifier, and central files by the numbers FRUS prints. The State Department's filing manuals say only which of those numbers had two meanings, and are two files."),
 
         // ── Tier 2: NARA's catalogue ────────────────────────────────────────────────────────
+        // Twelve of its rolls have no title in the Catalog, and their days are from the University of Colorado's list of the film
+        // (`CountryRoll.datesFrom`, row L214). The roll's own line in Source Explorer says so, which is where a reader meets them.
         "central-files-index.json": .init(
             generator: "CentralFilesIndex",
             inputs: ["HARVEST_DIR", "CATALOG_API_KEY", "CURATED_LOTS", "CITATIONS_CSV",

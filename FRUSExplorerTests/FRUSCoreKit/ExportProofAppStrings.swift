@@ -577,7 +577,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/SourceExplorer/CollectionAuthorityStore.swift",
                               text: "shared?.seriesCount(countedWith: CollectionUsageIndexStore.shared?.seriesCount)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalCollectionsData+App.swift",
-                              text: "authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)"),
+                              text: "authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount, renumbered: [String: [ClosedRange<Int>]] = ProvenanceFlowIndexStore.shared?.renumbered ?? [:])"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
                               text: "@State private var minimumStrength: Double = 0.25"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",

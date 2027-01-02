@@ -45,6 +45,8 @@ import SwiftData
 ///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — *Reset*'s help says what it shows again, the
 ///          volumes too where the page's reset clears its scope (`resetsVolumes`); it named the current
 ///          year, and the span ends with the series
+///   1.5 — 2026-12-31: row L218 (the owner's answer 1100) — `note`, under the fields: Corpus Analytics says that its chart
+///          takes the years too
 struct AnalyticsYearRangeBar: View {
 
     /// Start year of the range. Clamped on write to `1776...end`.
@@ -66,6 +68,9 @@ struct AnalyticsYearRangeBar: View {
     /// Whether ``onReset`` clears the page's volume scope as well, as it does on three of the About the Series pages:
     /// *Reset*'s help then says so.
     var resetsVolumes = false
+    /// A line under the fields, for a page whose chart takes the years as well, or `nil`. Where the box has no room for it, it isn't
+    /// there.
+    var note: String?
 
     /// How the control presents: `.bar` (default) keeps the full-width HStack+padding wrapper the six
     /// existing callers rely on; `.chip` renders just the 44pt `rangeChip` for the Corpus consolidated
@@ -200,6 +205,15 @@ struct AnalyticsYearRangeBar: View {
                 )
             }
 
+            if let note {
+                // The box doesn't scroll, and a field typed into can't be drawn anew. So where there's no room for all of it, this
+                // gives way, and never the last field or *Reset*.
+                ViewThatFits(in: .vertical) {
+                    noteLine(note)
+                    Color.clear.frame(height: 0)
+                }
+            }
+
             if isCustom {
                 Button {
                     onReset()
@@ -219,6 +233,21 @@ struct AnalyticsYearRangeBar: View {
         }
         .padding()
         .frame(minWidth: 260)
+    }
+
+    /// The line under the fields.
+    ///
+    /// It has a width of its own: a popover takes its height from the ideal size of what's in it, and a text's ideal is one line, so
+    /// without it the line would be cut. And it grows to the first accessibility size alone. At the largest it would be 357 points
+    /// tall, by Core Text, over fields that take 252.
+    private func noteLine(_ note: String) -> some View {
+        Text(note)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 228, alignment: .leading)
+            .accessibilityIdentifier("analytics.yearRange.note")
     }
 
     /// A year value rendered as an editable, clamped text field paired with an

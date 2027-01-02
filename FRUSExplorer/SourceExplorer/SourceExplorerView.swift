@@ -155,6 +155,8 @@ import SwiftUI
 ///           the catalog has answered (#2391, `CatalogSearchState.content(hasKey:)`); and the Department's records page isn't offered
 ///           for a series that has been placed (#2390). A country's rolls are `CountryRollLink`s, which say which days a roll covers
 ///           where its title misprints a year. Mirrors MacSourceExplorerView 1.25.
+///   1.27 — 2026-12-31 (row L214): a library's document isn't said to need a key before the app's own list has been asked
+///           (`knownKey`). Mirrors MacSourceExplorerView 1.26.
 struct SourceExplorerView: View {
 
     // MARK: - Input
@@ -217,6 +219,9 @@ struct SourceExplorerView: View {
     /// Resolved in `load()` rather than in `body` — it reads a 3.1 MB bundle and the panel
     /// re-renders on every state change.
     private var libraryOutcome: PresidentialLibraryOutcome { resolution?.presidentialLibrary ?? .none }
+    /// Whether a key is saved, as far as this document needs one: `nil`, a spinner, until the Keychain has answered, and until the app's
+    /// own list of the libraries' collections has, which needs no key (row L214).
+    private var knownKey: Bool? { resolution?.isLibraryAnswerPending ?? true ? nil : hasAPIKey }
     /// Whether a NARA Catalog API key is saved, or `nil` until the Keychain has answered.
     @State private var hasAPIKey: Bool?
     /// Same-collection document discovery results.
@@ -2127,7 +2132,7 @@ struct SourceExplorerView: View {
     ) -> some View {
         Section(catalogEvidence?.sectionTitle
                 ?? String(localized: "source.explorer.nara.header", defaultValue: "NARA Catalog")) {
-            let content = catalog.content(hasKey: requiresKey ? hasAPIKey : true)
+            let content = catalog.content(hasKey: requiresKey ? knownKey : true)
             switch content {
             case .needsKey:
                 noAPIKeyPrompt
@@ -2286,10 +2291,10 @@ struct SourceExplorerView: View {
         guard !Task.isCancelled else { return }
         catalogEvidence = hasAPIKey == true ? CatalogQueryEvidence.forNote(note, rawNote: rawSourceNote) : nil
 
-        // The sequence both twins run, once (`SourceExplorerResolution.resolved`): the authority record,
-        // the pre-1906 country series, which also reads a year the route did not pass, the document's
-        // day, the marking the index stores, the unprinted pointers, the related documents and the
-        // bundled library catalogue, in that order, none of which needs a key or the network. Each step's
+        // The sequence both twins run, once (`SourceExplorerResolution.resolved`): the bundled library
+        // catalogue, for a library's document, the authority record, the pre-1906 country series, which also
+        // reads a year the route did not pass, the document's day, the marking the index stores, the unprinted
+        // pointers and the related documents, in that order, none of which needs a key or the network. Each step's
         // value is drawn as it lands, unless this load was cancelled: a key change mid-load would
         // otherwise let the previous document's answer land on the next one.
         let route = CountrySeriesRoute(header: documentHeader, dateline: documentDateline, year: documentYear,

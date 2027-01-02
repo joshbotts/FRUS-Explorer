@@ -40,11 +40,12 @@ graph's figure names, and the reader's choices on screen.
 | [collection-blocks.md](collection-blocks.md) | A collection's generated blocks, each where it prints its sentences: the eight telegrams of 1946, vol. VI, and the Note on the Text (row Copy-5) |
 | [method-appendix.md](method-appendix.md) | The method appendix: the research export's query log as Markdown and CSV, and a collection's appendix, over one project's trail (row Copy-5) |
 
-**The three maps' figures print a short plate** (row Copy-3; the owner's answers 284, 287 and 288, decisions 591,
-604 and 605): the title, the facts line, the owner's paragraphs on what the figure covers and how to read it, under a
-scope a paragraph on what the figure colors, labels or draws of it, a source line naming the volumes and their
-publisher, and a pointer to the method, which is in the CSV below it. After the plate, each of their proofs says what
-the figure's PNG and PDF metadata hold. Every other figure's plate still prints its method block.
+**Every figure prints a short plate, but for a word cloud's** (the maps' since row Copy-3, the owner's answers 284, 287
+and 288, decisions 591, 604 and 605, and the others' since row Copy-5, all in 1.1): the title, the facts line, the owner's
+paragraphs on what the figure covers and how to read it, under a scope a paragraph on what the figure colors, labels, counts or
+draws of it, a source line naming the volumes and their publisher, and a pointer to the method, which is in the CSV below it.
+After a map's plate, its proof says what the figure's PNG and PDF metadata hold. The two manuals tell a reader of the plate
+under *Before you publish a figure alone* (row L214, the owner's answer 1105).
 
 Every proof is written under one fixed host: FRUS Explorer 1.1, in English (United States), the Gregorian calendar
 and UTC, exported on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces, so a proof reads

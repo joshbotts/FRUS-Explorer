@@ -419,6 +419,9 @@ struct MacChromeHonestyTests {
             #expect(states.contains { $0.contains(drawn) }, "MacDocumentView no longer draws \(drawn)")
         }
         #expect(states.count >= 6, "MacDocumentView draws \(states.count) states, not the six read here")
+        // Row L218: the page for a volume that isn't here shows its download, and why one failed, and not its button alone.
+        #expect(states.contains { $0.contains("\"document.notDownloaded.title\"") && $0.contains("ReaderVolumeDownload(") },
+                "Volume Not Downloaded no longer shows its download, or why one failed")
         for state in states {
             #expect(state.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"),
                     "a state doesn't fill the window, so the status bar would sit halfway up it: \(state)")
