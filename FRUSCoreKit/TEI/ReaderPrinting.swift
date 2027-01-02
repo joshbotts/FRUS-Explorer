@@ -273,7 +273,8 @@ public enum ReaderPrinting {
     /// **The box of such a table is the only container.** Only a container can go by the paper's width: in print, a media query has the
     /// window's. But a table in one can be broken wrongly. WebKit leaves room between two rows where a page ends, and an attachment that
     /// fits on a page then goes to the next one whole (``breaksCSS``). In a container the room stayed, up to a line of it, and the
-    /// attachment's last line could go to another page for want of it. So a table that fits is left alone.
+    /// attachment's last line could go to another page for want of it. So a table that fits is left alone. One that's fitted, in an
+    /// attachment that moves, can still have such a gap.
     private static let tablesCSS = """
           .\(copyClass) .\(fittedClass) { container-type: inline-size; margin-inline: calc(-0.5 * clamp(0px, var(--frus-wants) - 100%, \(sideMargins)px)); }
           .\(copyClass) .\(fittedClass) > .frus-table { font-size: min(0.92em, calc((100cqi - var(--frus-rest) - 1px) * var(--frus-per))); }
