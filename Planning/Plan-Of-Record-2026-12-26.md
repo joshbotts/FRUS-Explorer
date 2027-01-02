@@ -1029,6 +1029,18 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1939. **Whatever writes goes on waiting,** and so does what the app reads to decide what to index next.
 
+### L218's, 2027-01-02
+
+*These are this row's own. The owner can change any.*
+
+1940. **A pair is left out by what the data says of the two, and not by the reason it was recorded under.**
+
+1941. **A merge made before keeps the entries it has.** Where the data has moved one of them since, the app can't tell whom the reader meant, and moving the rest would be a write to iCloud from every device, for merges that work.
+
+1942. **A volume that waits to be tried again comes after the ones in line,** as it does when its wait is over.
+
+1943. **In the years' box the line gives way, and never a field or *Reset*.**
+
 ---
 
 ## 1. The rows, in landing order
@@ -3040,6 +3052,7 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **Pictures it makes stale:** none.
 - **Owed:** the web edition's note, after the merge. `CLAUDE.md`'s line on searches could say that pages read so too, which is for the owner to decide.
 - **At the head (2027-01-02):** `v2` at `b5b59af38` (#2478), merged as `f060e0146` from L214 and L215's pushed head, `410e205d1`, which both sides hold. One document conflicted, the kit's runbook, where each row adds a section at the end, and both stay. Outside the documents the tree is the tested one, `e35b9b040`.
+- **Merged** as #2479, `e98e84f19`, a squash onto `b5b59af38` (#2478) at 04:40:14 UTC on 2027-01-02, by the orchestrator, from its head `726b2ee6d`, whose tree, `5badf4e35`, it keeps; auto-merge was off, and it closed no issue. A and B both passed on that head. Its landing set ran at `e35b9b040`: 7,311 package tests in 40 targets with none failed, and 11,741 unit tests, of which 11,724 passed, none failed and 17 were skipped, with no new warning. Recorded by L218, at its head.
 
 **L214. Eleven small finds in Source Explorer, Archives Visits and Archival Analytics** (answer 1100, items 10 to 20). Medium; shared code. By L209's session.
 - **Two give a wrong answer or none:** 1,146 of the Secretary's own notes to a legation are offered as instructions too, and 88 letters from Central America have no roll, though the untitled rolls stand in order.
@@ -3231,6 +3244,29 @@ No reference in the series runs from one file of a number to its other, so no to
 
 **L218. People, downloads and Search, seven small faults** (answer 1100, items 3 to 9). Small to medium; shared code. By L200's session.
 - Eight pairs that a person's page offers to merge back; the name after a reader's merge; the Mac's *Volume Not Downloaded*; a download forgotten between two tries; filters with no chip; a sentence in Related Documents that isn't always true; and a word on the two fingers that narrow a chart's years.
+
+**L218's record, 2027-01-02.** Seven small faults, items 3 to 9 of the owner's answer 1100. In L181's session. Shared code: five files of `FRUSCoreKit` (`Search/PersonClusterer.swift`, `Search/IndexingPipeline.swift`, `Models/PersonMentionStore.swift` and `Search/SearchLayering.swift` in a comment, `RelatedDocuments/SimilarityModel.swift`). **Each device groups its people once more, at version 17.** No index version, stored property or iCloud change.
+
+- **3. People whom the app's data holds apart aren't offered as one.** Thirteen pairs of the 169 that a full library offers, where L183 counted eight. L183 counted by the reason that was recorded. The rule asks the data now: is one of the two held apart by it, and the other reconciled? That takes in five that were left undecided for another reason.
+    - **The eight:** Adlai Stevenson II and III; Hamilton Fish, Secretary of State, and the congressman of 1979; Charles Erwin and Charles Edward Wilson; Richard Hallock Davis and Richard Davis; M.J.L. Greene and Myles Greene; James D. Hughes and James Hughes; Franklin Murphy and Frank Murphy; and two officials named Donald S. MacDonald.
+    - **The five:** Hamilton Fish and Hamilton Fish, Jr.; Earle G. Wheeler and E. Romney Wheeler; William McChesney Martin, Jr. and William F. Martin; and the later Donald S. MacDonald with Donald Macdonald and with Donald A. MacDonald.
+    - Someone held apart is still offered with a person the data doesn't have (three pairs), and so is a pair that the tie rule left.
+- **4. A merge is kept under each person's main entry** and not their first in order of volume, as a saved search is since L183. A separation is applied before a merge, so separating a merge's own entry took the merge with it. **Merges already made stay as they are** (decision 1941).
+- **5. The Mac's *Volume Not Downloaded* shows its download as it goes, and says why one failed,** with *Retry*. The three states are one view now, `ReaderVolumeDownload`, which *Not in Your Copy* draws too.
+- **6. A download that waits to be tried again is in the saved queue,** so an app that closes in those 5 or 10 seconds goes on with it. Offline a failure wasn't saved either.
+- **7. Whatever fills in the *Filters* button is said on the screen** (1114): six chips in *Narrowed by* on an iPhone and an iPad, *No document text*, *No summaries*, *No research notes*, *Project history*, *Project focus*, and *Project focus, only new*. The button no longer fills in for *any of these words*, which no search has read since June 2026, or in *Meaning* for a saved search's phrase, word's beginning or excluded words, which a question doesn't read. A test has a row for each of 21 causes, with who says it.
+- **8. *Beyond your library*, with nothing above it** (1115): "94 documents in 19 volumes you haven’t downloaded may be related to this one." It said that they read as close as the matches ranked above.
+- **9. The years' box says that the chart takes them too** (1116), for one term by year or by decade: "You can also spread two fingers over the chart to choose its years", and "drag across" on the Mac. It's there whole at every text size, as the box opens. The box doesn't scroll, so the line gives way where there's no room for it and *Reset* both: on an iPhone SE at the largest size once the years are narrowed, and on a phone on its side with the keyboard up. Its text stops growing at the first accessibility size, since at the largest it would be 357 points tall over fields that take 252.
+- **Shown first:** with each item's older behavior put back, the tests that should catch it fail, 14 by a switch and five by the older files, and with the row's code they pass. The older rule offers the thirteen pairs, over the whole series. And the Mac's page, in a hidden copy, kept its button and said nothing while a download failed.
+- **A view that only just fits can go missing at one text size and not at the next.** The line in the years' box wasn't drawn on an iPhone 17 at three of six sizes, the standard one among them, since the box comes back a rounding error short of the height that it asked for and `ViewThatFits` compares exactly. On the Mac it was never drawn, since a popover there takes the least height that its content allows. It's `YearsNote` now, with a point to spare, and by itself on the Mac.
+- **Checked over the whole series:** the people of all 553 volumes, grouped by the older rule and by this one: the same 18,029 people, with the same names, records and counts; 169 pairs offered before and 156 now, and the thirteen that go are those above. The one grouping takes about 8 seconds here.
+- **Unit and package tests, before the landing set:** the 568 suites that call, name or scan what the row changed, 4,832 tests with none failed and 11 skipped (at `4113ca762`), and after the years' box was mended the 90 that the mend reaches, 902 tests, none failed. `swift test` whole: 7,314 tests in 849 suites, none failed, and no proof written anew.
+- **UI suites:** `YearRangeFieldWidthTests`, 6 of 6 on each of an iPhone 17 and an iPhone SE under 27.0, an iPad Pro 13-inch under 27.2, and an iPad mini (A17 Pro) under 27.0 and 26.5. On the iPhone 17 and the iPad Pro, those of the downloads and of *Filters*: `VolumeDownloadFailureTests`, `DownloadCancelAllTests`, `OnboardingBackCancelsDownloadsTests`, `MeaningResultsSeamTests`, `FilterSheetDoneTests` and `FilterDateRangeHandOffTests`, 14 of 14 on each. On the mini, `KeyboardDismissBarReachTests` and `AnalyticsKeyboardTests`, 5 of 5, and the year range's under 26.5: one tap on *Done* still closes the box and the keyboard together.
+- **Looked at:** the six chips on an iPhone 17, an iPhone SE and an iPad Pro 13-inch, by themselves, together and with one turned off in Settings, and by the switch in *Filters* on both phones and an iPad mini; the years' box at four text sizes, and on the phones on their side. There an SE's box is better off: without the line it stands over the chip and cuts its own title and *Reset* once the keyboard is up, and with it the box opens beside the chip, whole. The Mac in a hidden copy: a download that fails, and *Retry*, before and after; and the years' box at rest, with the years narrowed, and over a table.
+- **The landing set,** at `ccb2098ad` over `e98e84f19`, was clean the first time: 7,314 package tests in 40 targets with none failed; 11,758 unit tests, of which 11,741 passed, none failed and 17 were skipped; and both apps built, with no warning but the two known ones. The source scans and a last walk of the Mac's years' box stood in front of it.
+- **Not run:** a device.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2027-01-02):** `v2` at `e98e84f19` (#2479), merged as `ccb2098ad` over `775ff0efb`, the last commit of L213's that both sides held, with no conflict. The landing set ran on that merge, so outside the documents the tree is the tested one.
 
 **L202. Gray lines, and the largest text sizes** (#2379, #2381). Medium, by count.
 - **Late, because the two issues open at least 15 files** that other rows change.
