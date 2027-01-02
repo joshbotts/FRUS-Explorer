@@ -1013,6 +1013,22 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1933. **The conferences' and organizations' files list no other places,** since they aren't about one.
 
+### L213's, 2027-01-02
+
+*These are this row's own. The owner can change any.*
+
+1934. **Pages read by a pipeline of their own, and not by the searches'.** That one is held for as long as a search's panel is counted: 1.1 seconds for *treaty* over the whole series, and 3.6 for *government*. A document opened from the results would stand behind it.
+
+1935. **A read has a twin of the same name for pages, and no page changes.** Chosen over changing 60 files to ask in another way, which a later page could forget. Swift takes the twin from outside the pipeline and the plain read inside it, and code inside that forgets doesn't compile. A test names each read that a page asks and that has no twin, unless it's listed with a reason.
+
+1936. **The main thread's three small questions have a connection to themselves.** Put to the pages' reader, one could be answered from the state that a longer question had begun with, and a page would be told that a volume isn't indexed a moment after it was.
+
+1937. **A page waits for less than a search does.** Each write says what it changes. A note saved during a grouping would otherwise have made the next document wait for the grouping.
+
+1938. **A question that a write overtakes is asked again.** After three tries it stands in the pipeline's line, as all of them did, where no write can end meanwhile. A search isn't asked again: one can take a minute, and a long pass stores a volume every second or two.
+
+1939. **Whatever writes goes on waiting,** and so does what the app reads to decide what to index next.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2980,6 +2996,51 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 **L213. What still waits while the app groups its people** (answer 1100, item 2). Medium; shared code. By L199's session.
 - About ten seconds over a whole library on a Mac, after volumes are indexed. A search no longer waits for it, since L199. Browse, Corpus Analytics, word clouds, Chronology and a document's page still do.
 
+**L213's record, 2027-01-02.** Built on `claude/l213-nothing-waits-for-a-grouping`, in L199's session and worktree. Begun from L207's head (`a81612f1e`), it took in the heads of the rows that landed before it, each with `v2` as it stood then: L201's `735f5a865` (`abc727fd4`), and L214's with L215's, `410e205d1` (`b5b59af38`). No file of code clashed. The owner's answer 1100, item 2. Shared code: `FRUSCoreKit/Search/IndexingPipeline+Pages.swift`, new, with `IndexingPipeline.swift` and `Citation/CitationList.swift`. No index version, no stored property, no iCloud change, and no new words.
+
+**Shown first,** over the finished kit and a clone of the full index, on a Mac, by a build for debugging:
+
+- **A document's text waited for a grouping of the index's people, and not only its rail.** Its page asks the index which type the document has before it draws. Sent 0.2 seconds into a grouping, that was answered after 6.4 seconds. On an iPhone or an iPad the page asks before that what an update changed, and only then reads the volume's file, so *Opening document…* stood there for all of it.
+- **Browse, Chronology, Corpus Analytics and the word clouds waited as long,** and so did everything else that asks the pipeline: 55 reads, asked from 60 files.
+- **The main thread stood still for up to 0.74 seconds,** where a list of volumes asked whether each is indexed while the longest statement of a grouping ran.
+- **A grouping runs once for each queue,** two seconds after its last volume, and after a removal, a merge or a separation. It also runs at the first launch after an update that groups by another rule, as this version's does (16, where 1.1.1's is 15). On the M5 a release build takes 0.14 seconds for 20 volumes, 0.6 for 50, 1.1 for 100 and 2.9 for the whole series, and 7.2 the first time after the index is opened.
+
+**What it does now:**
+
+- **Every page is answered beside the pipeline,** by a reader of the pages' own. No screen had to change, and a new one can't forget: each read has a twin of the same name, which Swift takes wherever it's asked from outside the pipeline.
+- **The main thread's small questions have a connection to themselves.**
+- **A page waits only for a write that changes what it reads:** a volume removed, and a corrected type, a tag or a summary where it reads one.
+- **No page keeps an answer from before a volume was stored or removed.**
+- **A volume that's indexed again keeps its list of sources, and the types its reader corrected, all the while.**
+
+**What still waits:** whatever writes. A corrected type, *Mark Reviewed*, a summary just made, a volume removed or indexed, and a merge itself show when the grouping before them is over. People, a person's page and Person Analytics never waited: they read by a store of their own.
+
+**Checked:**
+
+- **The old behaviors put back:** 42 faults, 23 of this row's and L199's 19 on this tree, each caught by a test that passes without it.
+- **The same answers.** Each of the 54 reads in the kit is asked both ways over an index with a row in every table.
+- **Timed.** On the M5, a release build, over the full index, each page's questions sent 0.2 seconds into a grouping: a document's text and its rail 2.6 seconds before and 0.7 ms now, a chapter in Browse 2.9 and 0.5 ms, a month in Chronology 2.7 and 46 ms, *treaty* by year in Corpus Analytics 3.2 and 0.23, a word cloud's texts 3.0 and 2 ms, and *Your Library* in Archival Analytics 3.2 and 0.11. Each of these takes about as long as it does alone. Source Explorer with a document's neighbors in the archives, for three documents: 2.7 to 2.8 seconds before, and 0.19, 0.06 and 0.59 now, where they take 0.08, 0.04 and 0.01 alone (*Found, and left*). A small question of the main thread's waited 0.64 seconds at the longest, and 0.1 ms now. While the index is compacted, for 19 seconds, a chapter takes 27 ms at the longest.
+- **On an iPhone 17's simulator** (iOS 27.0), a build for debugging over the same index, where a grouping takes 5.7 seconds and took 10.5 the first time: a document 6.2 seconds before and 3 ms now, a chapter 5.7 and 2 ms, a month in Chronology 6.4 and 59 ms, *treaty* by year 6.4 and 0.23. A small question waited 0.54 seconds at the longest, and 0.2 ms now.
+- **By instructions and memory.** Every page's questions once take 0.9% fewer instructions than put to the pipeline. The pages' two connections take 0.3 MB once every page has asked: 100.2 MB at the peak, against 99.9.
+- **The index's log.** Twenty volumes indexed again over the full index, in an iPhone's batches of 50: 27.5 and 27.7 seconds with no page asking, 27.7 with every page asking once a second, and 28.5 with one after another. The log at its longest was 6, 46 and 80 MB, and it's empty after each.
+- **While developing:** every suite of the kit once, 4,873 tests, over `3f7bcb287`. Five failed: four were L214's and L215's, mended there before they landed, and one was this row's own, where the test's guard was wrong and not the app. 55 of the app's tests passed on the Mac. On the iPhone 17, 2,988 tests in the 414 suites that this row reaches, over `6018ebdd4`: that same test failed, and nothing else. It's mended since (`775ff0efb`). L204's run of the whole package over this code failed another of this row's: the test had a grouping held for ten seconds at most, and on a busy Mac its 54 answers took longer. The hold has five minutes now (`e35b9b040`).
+- **The landing set,** on `e35b9b040` over `b5b59af38`, all passing (02:53 to 03:35 UTC on January 2): `swift test`, 7,311 tests in 849 suites; the unit target on an iPhone 17 under iOS 27.0, 11,741 tests in 1,489 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks. It started by itself once a script had found every run before it as it should be, and began with this row's suite and L199's alone, 43 tests, and with one fault put back that only the hold's own limit can show.
+- **Not run:** a device, iOS 26, and the Mac app itself with a whole library.
+
+**Found, and left:**
+
+- **A document's neighbors in the archives take longer beside a grouping than alone,** by 0.02 to 0.58 seconds over four documents, and no other page does. It isn't a wait for the grouping, which goes on for two seconds more. What slows that page isn't known yet.
+- **A word cloud counted while a volume is removed keeps its count for the session,** a mix of before and after. Corpus Analytics can too, in a narrower moment. It's so in 1.1.1.
+- **The grouping could give up its turn** between reading the people, comparing them and writing them, so that what a reader writes meanwhile waits half as long.
+
+**For what comes next:**
+
+- **For testers** (a new sentence, for the owner): "While the app groups the people in its index, after a download, after you merge two people, and the first time you open this version, documents, Browse, Chronology, Corpus Analytics and word clouds open as quickly as ever."
+- **For the owner's device pass,** with fifty volumes or more: in *People*, merge two people, and open a document at once.
+- **Pictures it makes stale:** none.
+- **Owed:** the web edition's note, after the merge. `CLAUDE.md`'s line on searches could say that pages read so too, which is for the owner to decide.
+- **At the head (2027-01-02):** `v2` at `b5b59af38` (#2478), merged as `f060e0146` from L214 and L215's pushed head, `410e205d1`, which both sides hold. One document conflicted, the kit's runbook, where each row adds a section at the end, and both stay. Outside the documents the tree is the tested one, `e35b9b040`.
+
 **L214. Eleven small finds in Source Explorer, Archives Visits and Archival Analytics** (answer 1100, items 10 to 20). Medium; shared code. By L209's session.
 - **Two give a wrong answer or none:** 1,146 of the Secretary's own notes to a legation are offered as instructions too, and 88 letters from Central America have no roll, though the untitled rolls stand in order.
 - The rest: a key asked for that isn't needed; one series listed twice in a visit; names for 1,503 files that only unprinted documents cite; *and 1 other* after a subject; three countries with two names at once; two lists of pairs; a list that opens on the last search; the ranking's controls on an iPad held upright; and a sentence in both manuals.
@@ -3104,6 +3165,7 @@ No reference in the series runs from one file of a number to its other, so no to
 - **Pictures it makes stale:** none beyond L214's. `ipad/browse-archives.png` was held beside this branch's own picture of that page: the same ten files, with the same counts.
 - **Owed:** the web edition's note, after the merge, one for both rows.
 - **At the head (2027-01-02):** `v2` at `f4fb0f8d4` (#2477), merged the evening before as `4b02b5cef` from L216's pushed head, `feffae263`, which both sides hold. Two documents conflicted, the editing files' log and the captures' ledger, and both keep both sides. Outside the documents the tree is the tested one, `0dc7daf00`.
+- **Merged** as #2478, `b5b59af38`, a squash onto `f4fb0f8d4` (#2477) at 02:29:13 UTC on 2027-01-02, by the orchestrator, from its head `410e205d1`, whose tree, `cd37306b3`, it keeps; auto-merge was off, and it closed no issue. A and B both passed on that head. Its landing set ran at `0dc7daf00`: 7,296 package tests in 40 targets with none failed, and 11,722 unit tests, of which 11,705 passed, none failed and 17 were skipped, with no new warning. Recorded by L213, at its head.
 
 **L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
 - A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.

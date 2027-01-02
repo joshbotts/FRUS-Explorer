@@ -11562,3 +11562,33 @@ Rows L214 and L215 of the plan of record from 2026-12-26, in L209's session: L21
 **Records.** The plan: both rows' records, their decisions, and #2477's Merged line. The kit's, the generators' and the UI suites' runbooks. Both manuals and the analysis guide (1.72 and 1.73). EditableContent: six blocks added and three with other words, and both rows' ranges moved. The captures' ledger.
 
 **Not done:** a device, and iOS 26.
+
+## Session 2027-01-02 — L213: nothing on screen waits while the app groups its people (the owner's answer 1100)
+
+Row L213 of the plan of record from 2026-12-26, on `claude/l213-nothing-waits-for-a-grouping`, in L199's session. Shared code: one new file of `FRUSCoreKit`, and two that change. No index version, no stored property, no iCloud change, and no words of the app's.
+
+**What was missing.** The app groups the people in its index after a queue of downloads, after a volume is removed, and after two people are merged or separated. Since L199 a search reads beside that. Every other page still stood behind it: a document stayed at *Opening document…*, and Browse, Chronology, Corpus Analytics and the word clouds at a spinner, for half a second with fifty volumes and for three to seven with the whole series, on an M5 Mac.
+
+**What it did.**
+
+- **`IndexingPipeline+Pages.swift`** (FRUSCoreKit, new) gives each of the 54 reads that a page asks a twin with the same name, arguments and defaults, answered by a reader of the pages' own. From outside the pipeline Swift takes the twin, so no screen changed. The app's own read, the documents in reading order, has its twin beside it.
+- **The main thread's three small questions** go to a connection that nothing else uses.
+- **`AwaitedWrites`** knows what each write changes. A page waits for a write only where it reads what that changes, and a question that a write has overtaken is asked again.
+- **A pass puts a volume's list of sources and its cited files in place in one transaction each,** and stores each batch of documents with the types that their reader has corrected.
+
+**Found.**
+
+- **The text waited, and not only its rail.** The brief allowed that a document might show its text at once. Its page asks the index for the document's type before it draws anything.
+- **The main thread stood still too,** for half a second and more. Its questions never stood in the pipeline's line, but they went to the connection that was writing.
+- **Pages can't share the searches' reader.** That one is held while the panel beside the results is counted, and a document is opened from just there.
+- **An answer can be older than a write that has ended.** The pipeline's line had ruled that out, and nobody had written it down. Beside it, a count that began before a volume was removed could have been kept for the rest of the session.
+- **A test learned what a page reads from the SQL it runs, and heard too little of it.** First it heard only the statements made in the usual way, and one read makes its own. Mended, it took nothing but a `SELECT`, and one read asks only for `PRAGMA`s. That mend had been type-checked and not run, and two jobs failed on it.
+- **A limit meant for a failure decided a pass.** A test asks 54 questions while a grouping is held, and the hold let go by itself after ten seconds. Alone the test takes less than one. Beside the whole package it took 77, since every suite shares a few threads, and it said that a page had waited. L204's run found that, an hour before this row's own landing set would have met it. Each test lets go as it leaves now, so a longer hold keeps no thread from the others.
+- **A planted fault can hide behind a test that never ends.** Under one of the 42, a test that came before the one meant for it waited for something that couldn't come, so the run stopped at its limit and the fault was never tried. Such a wait now ends, as a failure.
+- **Where a job and the landing set build one tree, the set has little left to compile.** Xcode knows what it has compiled by each file's whole path, so the same code in another folder is compiled from nothing. This row's last job built the tree that its set ran in, and the set's build for testing took 69 seconds, where others take five minutes or six.
+
+**How it was checked.** The plan's record of L213 has it.
+
+**Records.** The plan: L213's record, its decisions, and #2478's Merged line. The kit's runbook has a section on it.
+
+**Not done:** a device, iOS 26, and the Mac app itself with a whole library.
