@@ -3038,8 +3038,8 @@ struct FRUSExplorerApp: App {
             appState.personMentionStore = try? PersonMentionStore(databaseURL: dbURL)
             // Its searches read beside the pipeline, on a connection of their own (row L199, #2410). The work
             // started below can group the index's people, which holds the pipeline for seconds, and a search
-            // stood still for as long as it did. What else is made here asks the pipeline: Corpus Analytics,
-            // word clouds and Browse can still wait for it.
+            // stood still for as long as it did. So did each page that asked the pipeline. Since row L213 what
+            // they ask, and what is made here asks, is answered beside it too (`IndexingPipeline+Pages.swift`).
             appState.searchService = index.searchService(people: appState.personMentionStore)
             // A page with no date counts in the first year its volume covers, by the catalogue of the moment, side-loaded
             // volumes included (L176, the owner's answer 836).

@@ -19,95 +19,6 @@ import Testing
 #if canImport(FTS5Store)
 import FTS5Store
 #endif
-// SQLite3 is the system's on Apple platforms; on Linux the web edition supplies CSQLite.
-#if canImport(SQLite3)
-import SQLite3
-#else
-import CSQLite
-#endif
-
-// MARK: - Hold
-
-/// Keeps whatever comes to it waiting, for as long as a test needs something of the pipeline's held half way.
-///
-/// It lets go by itself after ten seconds, unless it's given another time, so that a search which does wait for what is held comes
-/// back, and the test that says it shouldn't can say so.
-private final class Hold: @unchecked Sendable {
-
-    private let lock = NSLock()
-    private var hasLetGo = false
-    private let reached = DispatchSemaphore(value: 0)
-    private let go = DispatchSemaphore(value: 0)
-    private let limit: TimeInterval
-
-    init(limit: TimeInterval = 10) {
-        self.limit = limit
-    }
-
-    /// What is held calls this, and waits in it. The second to come isn't held.
-    func hold() {
-        guard isHolding else { return }
-        reached.signal()
-        _ = go.wait(timeout: .now() + limit)
-        lock.lock()
-        hasLetGo = true
-        lock.unlock()
-    }
-
-    /// Whether nothing has been let go yet.
-    var isHolding: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return !hasLetGo
-    }
-
-    /// Lets go.
-    func letGo() {
-        lock.lock()
-        hasLetGo = true
-        lock.unlock()
-        go.signal()
-    }
-
-    /// Returns once something is held.
-    func untilHeld() async {
-        await withCheckedContinuation { goOn in
-            DispatchQueue.global().async { [reached] in
-                reached.wait()
-                goOn.resume()
-            }
-        }
-    }
-}
-
-/// Something that happened, or didn't, noted on whatever thread it happens on.
-private final class Flag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var raised = false
-
-    /// Notes it.
-    func raise() {
-        lock.lock()
-        raised = true
-        lock.unlock()
-    }
-
-    /// Whether it happened.
-    var isRaised: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return raised
-    }
-}
-
-/// Waits for `condition`, and throws where it hasn't come true in five seconds.
-private func until(_ what: String, _ condition: @Sendable () async throws -> Bool) async throws {
-    let deadline = ContinuousClock.now + .seconds(5)
-    while try await !condition() {
-        try #require(ContinuousClock.now < deadline, "never: \(what)")
-        try await Task.sleep(for: .milliseconds(5))
-    }
-}
 
 // MARK: - SearchBesideWritesTests
 
@@ -134,6 +45,7 @@ private func until(_ what: String, _ condition: @Sendable () async throws -> Boo
 ///   1.0 — 2026-12-31 (row L199): initial implementation
 ///   1.1 — 2026-12-31 (row L195): what a list of citations reads
 ///   1.2 — 2026-12-31 (row L199): a search is answered while the index is compacted, as the app says since
+///   1.3 — 2027-01-02 (row L213): what it waits by is in `IndexingTestSupport.swift`, with limits that a busy machine keeps within
 @Suite("FRUSCoreKit — a search reads beside the pipeline (L199)", .serialized)
 struct SearchBesideWritesTests {
 
@@ -226,7 +138,10 @@ struct SearchBesideWritesTests {
             through = SearchService(fts5Store: store, pipeline: pipeline)
         }
 
-        deinit { try? FileManager.default.removeItem(at: folder) }
+        deinit {
+            grouping.letGo()
+            try? FileManager.default.removeItem(at: folder)
+        }
 
         /// Starts a grouping of the index's people, and returns once it's held half way. ``grouping`` lets it go.
         func holdAGrouping() async -> Task<Void, any Error> {
@@ -312,6 +227,7 @@ struct SearchBesideWritesTests {
     func noQuestionWaitsForACompaction() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, through = library.through, compacting = Hold()
+        defer { compacting.letGo() }
         await pipeline.setStatementTraceForTesting(StatementTraceForTesting { if $0 == "VACUUM" { compacting.hold() } })
         let compaction = Task { try await pipeline.vacuumIndex() }
         await compacting.untilHeld()
@@ -549,10 +465,10 @@ struct SearchBesideWritesTests {
         let writes = AwaitedWrites()
         // Nothing under way: it doesn't wait.
         await writes.wait()
-        let before = writes.begin(), alsoBefore = writes.begin()
+        let before = writes.begin(.notes), alsoBefore = writes.begin(.documents)
         let search = Task { await writes.wait() }
         try await until("it waits") { writes.waitingForTesting == 1 }
-        let after = writes.begin()
+        let after = writes.begin(.tags)
         writes.end(alsoBefore)
         #expect(writes.waitingForTesting == 1, "one of the two before it is still under way")
         writes.end(before)
@@ -573,6 +489,7 @@ struct SearchBesideWritesTests {
         try DamagedIndexFile.rows("INSERT INTO frus_documents(frus_documents) VALUES('delete-all')", in: library.index)
         #expect(try await beside.searchCount(parameters: Self.words) == 0, "precondition: the text index is empty")
         let hold = Hold()
+        defer { hold.letGo() }
         await pipeline.setStatementTraceForTesting(StatementTraceForTesting { if $0.contains("VALUES('rebuild')") { hold.hold() } })
         let rebuild = Task { try await pipeline.rebuildSearchIndexFromCache() }
         await hold.untilHeld()
@@ -589,6 +506,7 @@ struct SearchBesideWritesTests {
     func aSearchWaitsForAWipe() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, wiping = Hold()
+        defer { wiping.letGo() }
         // For a person and with no words, since the text index is emptied first and would find nothing.
         let person = try library.number("SELECT rollup_id FROM person_rollup_member WHERE ref = 'p_KHA1'")
         let named = SearchParameters(personRollupId: person)
@@ -617,6 +535,7 @@ struct SearchBesideWritesTests {
     func aSearchWaitsForTheSubjectsOfANewList() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, writing = Hold()
+        defer { writing.letGo() }
         let rows: @Sendable (String) -> [(documentId: String, buckets: [Int], subjects: [Int])] = { _ in
             (1...Self.documents).map { (documentId: "d\($0)", buckets: [1], subjects: [2]) }
         }
@@ -668,14 +587,15 @@ struct SearchBesideWritesTests {
     @Test("The log is emptied though a search is reading, and the next search waits until it is", arguments: Emptying.allCases)
     func theLogIsEmptiedThoughASearchReads(_ emptying: Emptying) async throws {
         let library = try await Library()
-        let pipeline = library.pipeline, beside = library.beside, reading = Hold(limit: 40)
+        let pipeline = library.pipeline, beside = library.beside, reading = Hold()
+        defer { reading.letGo() }
         func log() throws -> Int {
             try #require(try FileManager.default.attributesOfItem(atPath: library.index.path + "-wal")[.size] as? Int)
         }
         try await pipeline.indexVolume(Self.volume)
         #expect(try log() > 0, "precondition: a short log is left as it is")
 
-        await pipeline.setLogLimitForTesting(bytes: 0, patience: 10_000)
+        await pipeline.setLogLimitForTesting(bytes: 0, patience: Int(testPatience * 1_000))
         // Held between a search's first statement, by which it has begun to read, and its second.
         await library.reader.setSearchStatementTestHook { if $0 == .prepared { reading.hold() } }
         let search = Task { try await beside.search(parameters: Self.words, limit: 50).count }
@@ -721,7 +641,7 @@ struct SearchBesideWritesTests {
 
         // And one whose task is cancelled before it comes to wait.
         let writes = AwaitedWrites(), wentOn = Flag()
-        _ = writes.begin()
+        _ = writes.begin(.notes)
         Task {
             withUnsafeCurrentTask { $0?.cancel() }
             await writes.wait()
@@ -888,43 +808,13 @@ struct SearchBesideWritesTests {
 
     // MARK: A volume that is being written
 
-    /// What another connection finds of a volume in the tables a search reads, looked at as each of the pipeline's statements
-    /// begins: what every statement before it had committed.
-    private final class Onlooker: @unchecked Sendable {
-        private var db: OpaquePointer?
-        private let questions: [String]
-        /// What it found, each time it looked. Written on the pipeline's thread, and read once that's done.
-        private(set) var seen: [[Int]] = []
-
-        init(_ index: URL, _ questions: [String]) throws {
-            self.questions = questions
-            try #require(sqlite3_open_v2(index.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
-        }
-
-        deinit { sqlite3_close(db) }
-
-        /// Looks.
-        func look() {
-            seen.append(questions.map { sql in
-                var statement: OpaquePointer?
-                defer { sqlite3_finalize(statement) }
-                guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else { return -1 }
-                return Int(sqlite3_column_int64(statement, 0))
-            })
-        }
-    }
-
     /// How many of the volume's documents a search finds, and finds by a date, by a person and by its source.
     private static let whatASearchReads = ["document_cache", "document_dates", "person_mentions", "document_sources"]
         .map { "SELECT COUNT(DISTINCT document_id) FROM \($0) WHERE volume_id = '\(volume)'" }
 
     /// Has `work` done with an onlooker at each statement, and gives what it saw.
     private func watching(_ library: Library, _ questions: [String], _ work: (IndexingPipeline) async throws -> Void) async throws -> [[Int]] {
-        let onlooker = try Onlooker(library.index, questions)
-        await library.pipeline.setStatementTraceForTesting(StatementTraceForTesting { _ in onlooker.look() })
-        try await work(library.pipeline)
-        await library.pipeline.setStatementTraceForTesting(nil)
-        return onlooker.seen
+        try await Onlooker.watching(library.pipeline, of: library.index, questions, work)
     }
 
     @Test("A volume that is indexed again never loses its documents, their dates, people or sources to a search meanwhile")
