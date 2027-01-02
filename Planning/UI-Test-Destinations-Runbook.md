@@ -893,6 +893,13 @@ bar goes on naming the app, and its window in front stays in the foreground. Qui
 (the whole suite, 2026-12-31). It passes both ways now, with a window that floats and in Full
 Screen Apps, in 72 s each. In that whole run the other fifteen did as they should: 14 passed, and 1 was skipped.
 
+**A seventeenth test, since L217, is about no window's close** (`testTheGraphsListButtonSaysWhetherTheListIsOpen`). This
+suite is the one that opens an iPad's graph in its window, from the Research rail. The test reads the button for the graph's
+list from the bar, *Off*, *On* and *Off* as it's pressed, in the button's name. It reads the bar and not the source because
+an iPad's bar hands VoiceOver a button's name alone: a value, a hint or a trait that's set on a bar's button is in the code
+and reaches no one. Measured on 2027-01-02 on an iPad Pro 13-inch (M5) under 27.2, in Windowed Apps: passed in 51 s, and with
+the state as the button's value, as it was at first, failed in 47 s. The other 16 weren't run again for it.
+
 **How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
 its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
 (L125's two and the rail-tool case) first reads the switcher's windows by scene, and the teardown swipes away the one
