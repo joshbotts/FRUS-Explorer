@@ -861,10 +861,9 @@ struct ChronologyView: View {
         }
         // The volumes are in the legend. A bar's own names were read by nothing, since Swift Charts puts bars together (L217).
         .chartStops([vm.chartStops], in: vm.chartCalendar)
-        .axChartDescriptor(graph: ChartAudioGraph(
+        .axChartDescriptor(graph: vm.chartGraph(
             xLabel: String(localized: "chronology.chart.x", defaultValue: "Date"),
-            yLabel: String(localized: "chronology.chart.y", defaultValue: "Documents"),
-            series: [.init(name: String(localized: "chronology.title", defaultValue: "Chronology"), points: vm.chartPoints)]
+            yLabel: String(localized: "chronology.chart.y", defaultValue: "Documents"), volumeTitle: seriesTitle
         ), title: String(localized: "chronology.title", defaultValue: "Chronology"))
         .accessibilityLabel(Text(String(
             localized: "chronology.chart.a11y",

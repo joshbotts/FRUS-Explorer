@@ -38,7 +38,6 @@ import Charts
 ///   1.3 — 2026-12-31 (row L199, #2410): the dates come through the search service, as the list did
 ///   1.4 — 2026-12-31 (row L200): a host can keep whether it's a chart or a list (`mode`), as Search does for a phone that is
 ///         turned, and the list says when it comes up, to be put back where the reader had it (`ComesUpInReading`)
-///   1.5 — 2027-01-02 (row L217): the chart has an audio graph, which its stops had left it without
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -213,13 +212,6 @@ struct DocumentTimelineView: View {
         // rendered edge-to-edge across the whole plot area.
         .chartXScale(domain: chartXDomain)
         .chartStops([stops], byDecade: false)
-        .axChartDescriptor(graph: ChartAudioGraph(
-            xLabel: String(localized: "timeline.x", defaultValue: "Year"),
-            yLabel: String(localized: "timeline.y", defaultValue: "Documents"),
-            series: [.init(name: String(localized: "timeline.sheet.title", defaultValue: "Timeline"), points: yearSections.map {
-                AXChartPoint(label: String($0.year), x: Double($0.year), y: Double($0.count))
-            })]
-        ), title: String(localized: "timeline.sheet.title", defaultValue: "Timeline"))
         // Fill all available width — replaces the previous fixed-width
         // ScrollView(.horizontal) sizing (`max(300, count * 22pt)`), which left
         // the chart looking cramped and scrollable even when the window had

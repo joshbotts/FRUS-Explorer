@@ -749,13 +749,37 @@ struct ChronologyChartZoneTests {
                     vm.rangeTimeZone = zone
                     vm.deviceTimeZoneChanged()
                     #expect(vm.chartStops.map { "\($0.name): \($0.value)" } == stops, "\(range), read in \(zone.identifier)")
-                    let graph = ChartAudioGraph(xLabel: "Date", yLabel: "Documents", series: [.init(name: "Chronology", points: vm.chartPoints)])
-                    let played = try #require(AXChartDescriptorBuilder.descriptor(title: "Chronology", graph: graph), "no graph for \(range)").series.first?.dataPoints ?? []
-                    #expect(played.map { "\($0.xValue.__category): \(Int($0.yValue?.__number ?? -1))" } == vm.chartBuckets.map { "\($0.label): \($0.total)" },
-                            "the audio graph plays other bars than are drawn, over \(range)")
                 }
             }
         }
+    }
+
+    /// Swift Charts gave the chart's audio graph a series for each volume, by its id, and the chart lost that graph with stops of its
+    /// own (row L217; both on an iPhone under iOS 27.0).
+    @Test("VoiceOver's audio graph plays all the documents of each bar, and then each volume's, with the days in their order")
+    func theAudioGraphHasEachVolume() throws {
+        let vm = ChronologyViewModel(startDay: "1961-04-01", endDay: "1961-04-03")
+        func bar(_ day: Int, _ counts: [(String, Int)]) -> ChronologyChartBucket {
+            ChronologyChartBucket(bucketKey: "1961-04-0\(day)", label: "April \(day), 1961", date: Date(timeIntervalSince1970: Double(day) * 86_400),
+                                  segments: counts.map { ChronologyChartSegment(seriesKey: $0.0, count: $0.1) })
+        }
+        vm.chartSeries = [ChronologyChartSeries(key: "v10", total: 9), ChronologyChartSeries(key: "v01", total: 3)]
+        vm.chartBuckets = [bar(1, [("v01", 1)]), bar(2, [("v10", 4), ("v01", 2)]), bar(3, [("v10", 5)])]
+        func played() throws -> (days: [String]?, series: [String]) {
+            let graph = vm.chartGraph(xLabel: "Date", yLabel: "Documents") { "the legend's \($0)" }
+            let descriptor = try #require(AXChartDescriptorBuilder.descriptor(title: "Chronology", graph: graph))
+            return ((descriptor.xAxis as? AXCategoricalDataAxisDescriptor)?.categoryOrder, descriptor.series.map { series in
+                "\(series.name ?? "?"): " + series.dataPoints.map { "\($0.xValue.__category) \(Int($0.yValue?.__number ?? -1))" }.joined(separator: ", ")
+            })
+        }
+        let both = try played()
+        #expect(both.days == ["April 1, 1961", "April 2, 1961", "April 3, 1961"], "the largest volume has nothing on the first day, which comes first all the same")
+        #expect(both.series == ["Documents: April 1, 1961 1, April 2, 1961 6, April 3, 1961 5",
+                                "the legend's v10: April 2, 1961 4, April 3, 1961 5", "the legend's v01: April 1, 1961 1, April 2, 1961 2"])
+        vm.chartSeries = [ChronologyChartSeries(key: "v10", total: 9)]
+        vm.chartBuckets = [bar(2, [("v10", 4)]), bar(3, [("v10", 5)])]
+        let one = try played()
+        #expect(one.series == ["the legend's v10: April 2, 1961 4, April 3, 1961 5"], "a chart of one volume plays it twice")
     }
 
     /// The device's zone changes under a loaded chart. A bucket's first moment differs from zone to zone, so each bar and

@@ -1358,11 +1358,12 @@ struct ChartsOverYearsTests {
         #expect(with.count == 15, "\(with)")
     }
 
-    /// The charts with stops whose audio graph is given by what they stand in.
-    private static let graphFromAround = [
+    /// The charts with stops that aren't given an audio graph of their own, each with where theirs comes from.
+    private static let graphFromElsewhere = [
         "AnalyticsView.swift compareDateChart": "its section",
         "AnalyticsView.swift compareIntChart": "its section",
         "AnalyticsView.swift singleTermDateChart": "its section",
+        "DocumentTimelineView.swift chartView": "Swift Charts, whose graph its stops leave it (an iPhone, L201)",
         "SeriesGeographyDashboard.swift regionalEmphasisChart": "its card",
         "SeriesProductionDashboard.swift cumulativeChart": "its card",
         "SeriesProductionDashboard.swift lagChart": "its card",
@@ -1371,8 +1372,8 @@ struct ChartsOverYearsTests {
         "SourceProvenanceDashboard.swift provenanceMixChart": "its card",
     ]
 
-    /// Stops take the place of what Swift Charts says of a chart, and its audio graph isn't among them. Chronology's chart and the
-    /// timeline over a search's results had none (an iPhone 17 under iOS 27.0, January 2, 2027).
+    /// Stops can take with them the audio graph that Swift Charts makes: Chronology's chart had none once it had its own (an iPhone 17
+    /// under iOS 27.0, January 2, 2027), and the timeline over a search's results keeps its.
     @Test("A chart with stops has an audio graph too")
     func everyGraph() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1383,7 +1384,8 @@ struct ChartsOverYearsTests {
                 silent.append("\(file.lastPathComponent) \(chart.declaration)")
             }
         }
-        #expect(silent.sorted() == Self.graphFromAround.keys.sorted(), "a chart with `.chartStops` needs `.axChartDescriptor`, or a card around it")
+        #expect(silent.sorted() == Self.graphFromElsewhere.keys.sorted(),
+                "a chart with `.chartStops` needs `.axChartDescriptor`, or a line above once it's seen on a phone that VoiceOver is offered its graph")
     }
 
     /// On a Mac every stop stood in its chart's corner, a point wide, with the right words. Where a chart's plot is comes after the chart

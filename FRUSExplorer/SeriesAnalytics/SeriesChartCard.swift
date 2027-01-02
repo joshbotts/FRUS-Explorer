@@ -327,8 +327,8 @@ extension View {
                                            splitBySeriesColumn: splitBySeriesColumn))
     }
 
-    /// The same for a chart that has no table, from the numbers it draws (row L217). One with stops of its own (`chartStops`) needs
-    /// it: they take the place of what Swift Charts says of the chart.
+    /// The same for a chart that has no table, from the numbers it draws (row L217). One with stops of its own (`chartStops`) can need
+    /// it: with them Chronology's chart lost the audio graph that Swift Charts makes.
     ///
     /// - Parameters:
     ///   - graph: The names of the axes, and what's drawn.
