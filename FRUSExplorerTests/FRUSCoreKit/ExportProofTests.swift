@@ -1066,7 +1066,7 @@ struct ExportProofTests {
         // does, on an iPhone, an iPad and a Mac, and so does any width from 5.4 to 5.8.
         func size(ofName name: String) -> CGSize { CGSize(width: CGFloat(name.count) * 5.6 + 8, height: 14) }
         // A situation's figure through `camera` and its regions table, as the app makes both, and what the figure shows.
-        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera)
+        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera, lens: SemanticMapLens = .cluster)
             -> (figure: AnalyticsProvenance, table: AnalyticsProvenance, inView: SemanticMapFraming.InView) {
             let labels = SemanticMapLabelLayout.labels(
                 for: SemanticMapLabelLayout.labelledClusters(index.clusters, scope: situation.mask),
@@ -1078,11 +1078,11 @@ struct ExportProofTests {
                 SemanticMapMarkers.rows(scopeFlags: situation.mask?.flags ?? []).count, in: frame)
             let table = SemanticMapExport.provenance(
                 index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
-                lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
+                lens: lens, indexedVolumeCount: Self.indexedVolumeCount,
                 scopeDescription: situation.scopeDescription, locale: ExportProof.locale)
             var figure = SemanticMapExport.provenance(
                 index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
-                lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
+                lens: lens, indexedVolumeCount: Self.indexedVolumeCount,
                 figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"), frame: frame,
                 scopeDescription: situation.scopeDescription, plateScope: situation.plateScope,
                 locale: ExportProof.locale)
@@ -1168,6 +1168,15 @@ struct ExportProofTests {
         let rangePlate = document.plate(rangeFigure)
         document.csv(rangeTable, plate: rangePlate)
         document.figureMethod(rangeFigure, beyond: rangeTable)
+        // Row L217 (the owner's answer 1126): one kind of source shown alone, of the whole series and of a scope.
+        for (number, situation) in [(9, shared.kind), (10, shared.kindInScope)] {
+            document.situation("\(number). \(situation.title)", [situation.description])
+            let (figure, table, _) = exports(situation, through: whole, lens: .provenance)
+            document.export("The figure and the regions CSV")
+            let plate = document.plate(figure)
+            document.csv(table, plate: plate)
+            document.figureMethod(figure, beyond: table)
+        }
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 
@@ -1183,7 +1192,9 @@ struct ExportProofTests {
             ],
             strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
-        for (title, situation) in shared.situations.map({ ($0.title, $0) }) + [("5. \(shared.range.title)", shared.range)] {
+        let others = [("5. \(shared.range.title)", shared.range), ("6. \(shared.kind.title)", shared.kind),
+                      ("7. \(shared.kindInScope.title)", shared.kindInScope)]
+        for (title, situation) in shared.situations.map({ ($0.title, $0) }) + others {
             document.situation(title, [situation.description])
             let chronology = SeriesChronology(dates: shared.maps.dates, colours: nil, scope: situation.mask?.flags)
             let statement = { (title: String?) in
@@ -1225,7 +1236,8 @@ struct ExportProofTests {
         let whole = SemanticMapCamera(centre: .zero, halfExtent: Float(shared.maps.layout.gridExtent))
         // A situation's figure through `camera`, naming `labelled`, and its table, as the app makes both, and what the
         // figure shows.
-        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera, labelled: [Int])
+        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera, labelled: [Int],
+                     lens: SemanticMapLens = .cluster)
             -> (figure: AnalyticsProvenance, table: AnalyticsProvenance, inView: SemanticMapFraming.InView) {
             let flags = situation.mask?.flags
             let mask = SeriesGraph.linkMask(links: links, scope: flags)
@@ -1235,8 +1247,8 @@ struct ExportProofTests {
                 SeriesMapsExport.graphProvenance(
                     index: shared.maps.index, mask: mask, linkedDocuments: groups.linkedDocuments, links: links,
                     scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
-                    lens: SemanticMapLens.cluster.displayName, scopeDescription: situation.scopeDescription,
-                    figureTitle: title, labelledRanks: labelledRanks, coloringLens: .cluster,
+                    lens: lens.displayName, scopeDescription: situation.scopeDescription,
+                    figureTitle: title, labelledRanks: labelledRanks, coloringLens: lens,
                     plateScope: situation.plateScope, frame: frame,
                     locale: ExportProof.locale)
             }
@@ -1294,6 +1306,13 @@ struct ExportProofTests {
         let rangePlate = document.plate(rangeFigure)
         document.csv(rangeTable, plate: rangePlate)
         document.figureMethod(rangeFigure, beyond: rangeTable)
+        // Row L217: one kind of source shown alone.
+        document.situation("8. \(shared.kind.title)", [shared.kind.description])
+        let (kindFigure, kindTable, _) = exports(shared.kind, through: whole, labelled: Array(1...10), lens: .provenance)
+        document.export("The figure and the most-cited table")
+        let kindPlate = document.plate(kindFigure)
+        document.csv(kindTable, plate: kindPlate)
+        document.figureMethod(kindFigure, beyond: kindTable)
         ExportProof.check(document.text, file: "series-cross-references.md")
     }
 

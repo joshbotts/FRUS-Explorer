@@ -37,6 +37,9 @@ import Foundation
 ///   1.0 — Wave R / R-8: initial implementation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
 ///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
+///   1.3 — 2026-12-31 (row L217): and the one that opens the list beside a document's cross-references; and the menu that shows one kind
+///          of source alone on *Series Maps* (`aKindOfSourceHasAMenu`); and a graph's list that hides no card
+///          (`theGraphsListHidesNoCard`)
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -61,20 +64,69 @@ struct ToolbarAccessibilityAuditTests {
     // MARK: - Test
 
     /// The Research rail's button in the Mac's two windows, and Search's *Facets*, turned blue when they were on and told
-    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). Read from the source, since
-    /// nothing on the Mac runs a unit test.
-    @Test("The Mac's buttons whose color says they're on say so to VoiceOver as well", arguments: [
+    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). The button that opens the list
+    /// beside a document's cross-references, on an iPad and a Mac, didn't say it by its color either (L217). Read from the
+    /// source, since nothing on the Mac runs a unit test. That the words are asked for doesn't say that they arrive: an iPad's bar
+    /// takes a button's name alone, so its button has the state there (`OnOrOff`), and
+    /// `AuxWindowCloseTests.testTheGraphsListButtonSaysWhetherTheListIsOpen` reads it from the bar.
+    @Test("The buttons whose color says they're on say so to VoiceOver as well", arguments: [
         ("App/MainWindowView.swift", "researchPanelVisible"), ("App/MacDocumentView.swift", "researchPanelVisible"),
-        ("App/SearchSheet.swift", "showFacetPanel")])
+        ("App/SearchSheet.swift", "showFacetPanel"), ("CrossReference/CrossReferenceGraphView.swift", "showReferenceList")])
     func colorIsNotTheOnlySign(_ file: String, _ state: String) throws {
         let code = NaturalLanguageReadinessScanTests.code(
             try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let press = try #require(code.range(of: "\(state).toggle()"), "\(file) has no button that turns \(state) on and off")
         let button = code[press.upperBound...].prefix(1_200)
-        try #require(button.contains(".foregroundStyle(\(state) ? Color.accentColor : Color.secondary)"),
-                     "precondition: the button's color says whether it's on")
-        #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
+        try #require(button.contains("(\(state) ? Color.accentColor : "), "precondition: the button's color says whether it's on")
+        // The first three stand in the Mac's own windows. The graph's is in an iPad's bar as well.
+        let asked = file.hasPrefix("App/") ? ".speaksWhetherOn(\(state))" : ".speaksWhetherOn(\(state), inABarAs: "
+        #expect(button.contains(asked), "\(file): VoiceOver isn't told whether \(state) is on")
+    }
+
+    /// Only their colors told the kinds of source apart on *Series Maps*, so a menu beside *Color by* shows one of them alone (L217, the
+    /// owner's answer 1126). What is in color then goes by one mask, and what is said of the reader's scope by the scope itself. These are
+    /// read from the source: the lines are the view's own, and one that read the other mask would give a wrong count and break nothing.
+    @Test("A kind of source can be shown alone on Series Maps, by its name, and the scope's own lines still count the scope")
+    func aKindOfSourceHasAMenu() throws {
+        let code = NaturalLanguageReadinessScanTests.code(
+            try String(contentsOf: Self.sourceRoot.appendingPathComponent("Semantic/Map/SemanticMapSpikeView.swift"), encoding: .utf8))
+        func braces(_ header: String) throws -> Substring {
+            let start = try #require(code.range(of: header), "the maps' page has no \(header)")
+            let body = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound), "\(header) has no body")
+            return code[body]
+        }
+        for header in ["private var showsScopeLine: Bool", "private func scopeLine(_ scopable: Set<String>) -> some View",
+                       "private var readerSetCaption: some View", "private var readerSetScopeSentence: String?",
+                       "private var termScopeSentence: String?", "private var dateRangeScopeSentence: String?",
+                       "private var requestedVolumes: (ids: [String]?, name: String?)", "private var readersPlateScope: SemanticMapPlateScope?"] {
+            let body = try braces(header)
+            #expect(body.contains("model.readersScope") && !body.contains(/model\.scope\b/), "\(header) counts what is in color as the scope")
+        }
+        for header in ["private func exportRegionsCSV()", "private func exportMapFigure(_ format: AnalyticsFigureFormat)",
+                       "private func chronologyProvenance(", "private func graphProvenance("] {
+            let body = try braces(header)
+            #expect(body.contains(/model\.scope\b/) && body.contains("scopeLabel: exportScopeLabel") && !body.contains("readersScope"),
+                    "\(header) doesn't count what is in color, or doesn't name it")
+        }
+        #expect(try braces("private var lensRow: some View").split(separator: "kindMenu").count == 3, "the menu stands in the row at every text size")
+        #expect(code.contains("kindRawValue: model.shownKind?.rawValue"), "another device, or the window opened again, shows every kind")
+        let menu = try braces("struct SemanticMapKindMenu: View")
+        #expect(menu.contains(".accessibilityValue(shown?.name() ?? lens.allKindsName)"), "VoiceOver isn't told which kind is shown")
+    }
+
+    /// VoiceOver has a graph's documents as a list (Q3), which stands in place of the canvas. On an iPhone the card of the document chosen
+    /// floats over the canvas, in one stack with it. With the list in place of the stack, VoiceOver couldn't reach the card's *Recenter*
+    /// and *View Document* (L217).
+    @Test("VoiceOver's list of a graph's documents stands in place of the canvas alone, and not of the card over it")
+    func theGraphsListHidesNoCard() throws {
+        let code = MaskedSwift(try String(contentsOf: Self.sourceRoot.appendingPathComponent("CrossReference/CrossReferenceGraphView.swift"), encoding: .utf8))
+            .compiled(for: .iOS).code
+        let replaced = ["GeometryReader", "ZStack"].map { name in
+            code.wordOffsets(name).compactMap { code.call(named: name, at: $0) }
+                .filter { code.modifierChain(after: $0.end).contains { $0.name == "accessibilityRepresentation" } }.count
+        }
+        #expect(replaced == [1, 0], "the list stands in place of \(replaced[0]) canvases and \(replaced[1]) stacks")
     }
 
     @Test("ToolbarAccessibilityAudit: no toolbar item uses a bare Image(systemName:) as its label")
@@ -5229,6 +5281,10 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
+    /// The captions' gray, as a line takes it, and as one in a row of Research does, which asks what the row is drawn on
+    /// (``ResearchRowColor``, L217).
+    private static let captionsGray = [".foregroundStyle(.secondary)", ".foregroundStyle(ResearchRowColor(caption: .secondary))"]
+
     @Test("#2260: the list names 33 caveats and the Mac's line")
     func namesThirtyFour() {
         #expect(Self.caveats.reduce(0) { $0 + $1.count } == 34)
@@ -5251,7 +5307,8 @@ struct CaveatGrayAuditTests {
             let line = try #require(styled, """
                 \(caveat.path):\(anchor + 1): no .foregroundStyle( within eight lines of \(caveat.anchor)
                 """)
-            #expect(ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line]).hasSuffix(".foregroundStyle(.secondary)"), """
+            let style = ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line])
+            #expect(Self.captionsGray.contains { style.hasSuffix($0) }, """
                 \(caveat.path):\(line + 1): the caveat at \(caveat.anchor) is drawn by \
                 \(ArchiveVisitMacToolbarFitTests.collapse(rawLines[line])), where a caveat takes the captions' gray, \
                 .foregroundStyle(.secondary) (the owner's answer 681)
@@ -6477,6 +6534,75 @@ struct ControlsOwnElementSourceTests {
         } }
         """
         #expect(Self.read(source, for: platform) == [2, 5, 7])
+    }
+}
+
+// MARK: - HitShapeSourceTests
+
+/// The shape that widens what a button takes (`minimumHitTarget()`) is only on the label of a plain button, the one style of
+/// iOS's that heeds it (row L217).
+///
+/// ## The defect it stops
+/// #1918 and the rows after it put the shape on the labels of nine buttons and three menus: Search's *Filter*, *Checklist* and two
+/// page arrows, Facets' *Clear* and *Apply*, the two under a document, and a summary's *Stop*. Nothing came of it, since a button
+/// of iOS's own style, a borderless or a bordered one takes no notice of its label's shape, and a menu takes none. L201 did it once
+/// more, on the ⓘ at the head of the Research rail, and the test of that had read that the line was in the source. Those stand in
+/// front of a hidden twin now (`hitTwin(disabled:action:)`, `SearchView.menuHitTwin`).
+///
+/// ## Where it can fail
+/// A scan of the source, as iOS compiles it. It reads the style on the button's own chain, so a style set on a view that holds the
+/// button isn't seen, and the button has to say it. What a finger meets is `SearchHitAreaTests`' and `RailHeadHitAreaTests`'.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+@Suite("A button's 44 points are given in a way that its style heeds (L217)")
+struct HitShapeSourceTests {
+
+    /// How many shapes `source` has, and the lines of those that no plain button's label holds.
+    private static func read(_ source: String) -> (shapes: Int, unheeded: [Int]) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let shapes = code.wordOffsets("minimumHitTarget").filter { $0 > 0 && code.bytes[$0 - 1] == UInt8(ascii: ".") }
+        let plain = code.wordOffsets("Button").compactMap { code.call(named: "Button", at: $0) }.filter { button in
+            code.modifierChain(after: button.end).contains { $0.name == "buttonStyle" && ($0.arguments.map(code.text) ?? "").contains(".plain") }
+        }
+        return (shapes.count, shapes.filter { shape in !plain.contains { $0.start < shape && shape < $0.end } }.map { code.line(at: $0) })
+    }
+
+    @Test("The shape is on no label whose button takes no notice of it")
+    func everyShapeIsHeeded() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var shapes = 0, unheeded: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let found = Self.read(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
+            shapes += found.shapes
+            unheeded += found.unheeded.map { "\(path):\($0)" }
+        }
+        // Anti-vacuity: six on 2027-01-01.
+        #expect(shapes >= 6, "read only \(shapes) shapes")
+        #expect(unheeded.isEmpty, "Give the button the plain style, or put a twin behind it (hitTwin). \(unheeded)")
+    }
+
+    @Test("The scan tells a plain button from the others, and from a menu")
+    func theScanTellsThemApart() {
+        let found = Self.read("""
+        struct Bar: View { var body: some View {
+            Button { go() } label: { Image(systemName: "a").minimumHitTarget() }
+                .disabled(isOff)
+                .buttonStyle(.plain)
+            Button { go() } label: { Image(systemName: "b").minimumHitTarget() }
+            Button { go() } label: {
+                Text("C")
+                    .minimumHitTarget()
+            }
+            .buttonStyle(.bordered)
+            Menu { items } label: { Image(systemName: "d").minimumHitTarget() }
+            // Button("E") { go() }.minimumHitTarget()
+        } }
+        func minimumHitTarget() {}
+        """)
+        #expect(found.shapes == 4)
+        #expect(found.unheeded == [5, 8, 11])
     }
 }
 

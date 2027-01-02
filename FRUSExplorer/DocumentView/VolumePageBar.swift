@@ -29,6 +29,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — L197 (#2417): initial implementation
+///   1.1 — 2027-01-01 (row L217): each button has 44 points to touch by a twin behind it, which the shape on its label didn't give it
 struct VolumePageBar: View {
 
     /// The page before this one in the volume's reading order, or `nil` on its first page.
@@ -87,7 +88,6 @@ struct VolumePageBar: View {
                 if isNext { Image(systemName: arrow) }
             }
             .font(.subheadline)
-            .minimumHitTarget()
         }
         .buttonStyle(.bordered)
         .fixedSize(horizontal: isDocument, vertical: false)
@@ -100,5 +100,6 @@ struct VolumePageBar: View {
                      defaultValue: "Opens the previous document in this volume"))
         .accessibilityShowsLargeContentViewer { Label(name, systemImage: arrow) }
         .accessibilityIdentifier(isNext ? "document.pageBar.next" : "document.pageBar.previous")
+        .hitTwin { turn(page) }
     }
 }

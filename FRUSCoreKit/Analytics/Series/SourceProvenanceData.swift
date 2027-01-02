@@ -144,6 +144,7 @@ public struct DecadeProvenance: Codable, Sendable {
 ///   1.1 — 2026-10-02 (#1543): `subjectNumericFile`, the eleventh category and the stored form
 ///          `subject_numeric`
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-31 (row L217): ``nameInSentence``, for a map's figure that shows one category alone
 public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
     /// State Department central filing through January 1963: the decimal file from 1910 and,
     /// before it, the Numerical File of 1906–1910. Cited by a decimal file number.
@@ -218,6 +219,34 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
         case .unrecognized:
             return String(localized: "series.provenance.cat.unrecognized",
                           defaultValue: "Other Sources")
+        }
+    }
+
+    /// The name as a sentence has it, after "source notes name": "presidential and other libraries" (row L217).
+    var nameInSentence: String {
+        switch self {
+        case .centralDecimalFile:
+            return String(localized: "series.provenance.sentence.centralDecimalFile", defaultValue: "the Central Decimal File")
+        case .subjectNumericFile:
+            return String(localized: "series.provenance.sentence.subjectNumericFile", defaultValue: "the Subject-Numeric File")
+        case .centralForeignPolicyFile:
+            return String(localized: "series.provenance.sentence.centralForeignPolicyFile", defaultValue: "the Central Foreign Policy File")
+        case .lotFile:
+            return String(localized: "series.provenance.sentence.lotFile", defaultValue: "lot files")
+        case .presidentialLibrary:
+            return String(localized: "series.provenance.sentence.presidentialLibrary", defaultValue: "presidential and other libraries")
+        case .naraCollection:
+            return String(localized: "series.provenance.sentence.naraCollection", defaultValue: "other NARA collections")
+        case .intelligence:
+            return String(localized: "series.provenance.sentence.intelligence", defaultValue: "intelligence records")
+        case .namedFileSeries:
+            return String(localized: "series.provenance.sentence.namedFileSeries", defaultValue: "named file series")
+        case .foreignArchive:
+            return String(localized: "series.provenance.sentence.foreignArchive", defaultValue: "foreign archives")
+        case .previouslyPublished:
+            return String(localized: "series.provenance.sentence.previouslyPublished", defaultValue: "earlier publications")
+        case .unrecognized:
+            return String(localized: "series.provenance.sentence.unrecognized", defaultValue: "other sources")
         }
     }
 

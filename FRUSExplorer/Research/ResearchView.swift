@@ -218,6 +218,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
 ///   1.18 — 2026-12-31 (row L201, #2428): a document's row is a button, with its menu's other items as VoiceOver's actions. It
 ///          was up to a dozen texts with a tap on them
+///   1.19 — 2027-01-01 (row L217, #2428; the owner's answer 1142): on a Mac ↑ and ↓ go from document to document and Return opens
+///          one (`ResearchRowList`), and every line of the row that the keyboard is at can be read on its blue
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -1008,22 +1010,21 @@ struct ResearchView: View {
                     description: Text(emptyDescription)
                 )
             } else {
-                List {
-                    ForEach(docs) { entry in
-                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is
-                        // (L201, #2428). It was up to a dozen texts with a tap on them. A Mac's Tab reaches no row's button (#2137).
-                        Button { openDocument(entry) } label: {
-                            documentRow(entry)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu { contextMenuItems(for: entry) }
-                        // VoiceOver offers no menu of a row's, so it has the items as the row's actions (#2006), but for the
-                        // one that the button is.
-                        .accessibilityActions { otherRowActions(for: entry) }
+                ResearchRowList(items: docs, open: openDocument) { entry in
+                    // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is
+                    // (L201, #2428). It was up to a dozen texts with a tap on them. A Mac's Tab reaches no row's button (#2137):
+                    // the keyboard is the list's there.
+                    Button { openDocument(entry) } label: {
+                        documentRow(entry)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                }.measuresLastRows()
+                    .buttonStyle(.plain)
+                    .contextMenu { contextMenuItems(for: entry) }
+                    // VoiceOver offers no menu of a row's, so it has the items as the row's actions (#2006), but for the
+                    // one that the button is.
+                    .accessibilityActions { otherRowActions(for: entry) }
+                }
                 .listStyle(.plain)
             }
         }
@@ -1055,11 +1056,11 @@ struct ResearchView: View {
             // drawn, so the row keeps its height when `loadHeaders` lands.
             Text(naming.label)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ResearchRowColor(caption: .secondary))
                 .lineLimit(1)
             Text(naming.title)
                 .font(.body)
-                .foregroundStyle(facts == nil ? .secondary : .primary)
+                .foregroundStyle(ResearchRowColor(caption: facts == nil ? .secondary : .primary))
                 .lineLimit(2, reservesSpace: true)
 
             // Volume title + most-recent annotation date
@@ -1067,7 +1068,7 @@ struct ResearchView: View {
                 let volumeTitle = appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                 Text(volumeTitle ?? entry.volumeId)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ResearchRowColor(caption: .secondary))
                     .lineLimit(1)
                 Spacer()
                 // Show the date of whichever annotation is newest
@@ -1078,7 +1079,7 @@ struct ResearchView: View {
                 if let date = annotationDate {
                     Text(date, style: .relative)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
                 }
             }
 
@@ -1091,13 +1092,13 @@ struct ResearchView: View {
                let line = ResearchDocumentAggregation.changeLine(for: revision) {
                 Label(line, systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption)
-                    .foregroundStyle(revision.changeKind == "vanished" ? Color.red : FRUSTheme.warningText)
+                    .foregroundStyle(ResearchRowColor(color: revision.changeKind == "vanished" ? .red : FRUSTheme.warningText))
                     .lineLimit(2)
             } else if entry.isVanished {
                 // Reviewed, but still gone: the fact outlives the review (R-5 P3b-1).
                 Label(ResearchDocumentAggregation.vanishedLine, systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption)
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(ResearchRowColor(color: .red))
                     .lineLimit(2)
             }
             if entry.summaryCount > 0 || entry.isInVisitPlan {
@@ -1111,13 +1112,13 @@ struct ResearchView: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(ResearchRowColor(caption: .tertiary))
             }
 
             if !entry.highlights.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(entry.highlightsAsShown.prefix(3)) { hl in
-                        highlightStrip(hl)
+                        ResearchHighlightStrip(highlight: hl)
                     }
                     if entry.highlights.count > 3 {
                         Text(String(
@@ -1126,7 +1127,7 @@ struct ResearchView: View {
                             Int64(entry.highlights.count - 3)
                         ))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ResearchRowColor(caption: .secondary))
                         .padding(.leading, 10)
                     }
                 }
@@ -1137,7 +1138,7 @@ struct ResearchView: View {
             if let note = entry.latestNote, !note.bodyText.isEmpty {
                 Text(note.bodyText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ResearchRowColor(caption: .secondary))
                     .lineLimit(2)
                     .italic()
             }
@@ -1164,7 +1165,7 @@ struct ResearchView: View {
                     ForEach(tagRows, id: \.id) { row in
                         Text("◆ \(row.name)")
                             .font(.caption2)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(ResearchRowColor(color: .accentColor))
                     }
                     if entry.noteCount > 1 {
                         Text(CountCopy.phrase(entry.noteCount,
@@ -1173,7 +1174,7 @@ struct ResearchView: View {
                                               many: String(localized: "research.row.noteCount.many",
                                                            defaultValue: "%@ notes")))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
                     }
                     ForEach(collectionRows, id: \.id) { row in
                         HStack(spacing: 2) {
@@ -1182,7 +1183,7 @@ struct ResearchView: View {
                             Text(CollectionEditorNaming.listName(savedName: row.name))
                         }
                         .font(.caption2)
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(ResearchRowColor(color: .secondary))
                     }
                 }
             }
@@ -1197,43 +1198,6 @@ struct ResearchView: View {
         Button { colorToName = color } label: {
             Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
         }
-    }
-
-    // MARK: - Highlight Strip
-
-    /// A single highlighted passage displayed in a Research document row.
-    ///
-    /// Shows a narrow color accent bar on the left, the verbatim selected text
-    /// (or a placeholder for pre-Session 131 highlights), and a tinted background.
-    private func highlightStrip(_ highlight: DocumentHighlight) -> some View {
-        let color = highlight.color.swiftUIColor
-        return HStack(spacing: 0) {
-            Rectangle()
-                .fill(color.opacity(0.75))
-                .frame(width: 3)
-                .clipShape(UnevenRoundedRectangle(
-                    topLeadingRadius: 2, bottomLeadingRadius: 2,
-                    bottomTrailingRadius: 0, topTrailingRadius: 0
-                ))
-            Group {
-                if highlight.selectedText.isEmpty {
-                    Text(String(localized: "research.highlight.noText",
-                                defaultValue: "Highlighted passage"))
-                        .italic()
-                        .foregroundStyle(.tertiary)
-                } else {
-                    Text(highlight.selectedText)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .font(.caption)
-            .lineLimit(2)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            Spacer(minLength: 0)
-        }
-        .background(color.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
     // MARK: - A collection's and a tag's menu
@@ -1767,6 +1731,135 @@ private struct ResearchHighlightDot: View {
             .overlay {
                 if isInAChosenRow { Circle().stroke(Color.white, lineWidth: 1.5) }
             }
+    }
+}
+
+// MARK: - ResearchHighlightStrip
+
+/// A highlighted passage in a document's row in Research: a narrow bar in its color, and the passage's words over a little of the
+/// color, or words that stand for a highlight kept before its passage was (Session 131).
+///
+/// In the row that a Mac's keyboard is at, the words stand over a little of their own color, and the bar has a white edge as a
+/// color's dot does in the sidebar (``ResearchHighlightDot``): the row is blue there, and the bar may be too.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation, from the row
+struct ResearchHighlightStrip: View {
+    /// The highlight.
+    let highlight: DocumentHighlight
+
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        let color = highlight.color.swiftUIColor, isInAChosenRow = backgroundProminence == .increased
+        let bar = UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 0, topTrailingRadius: 0)
+        HStack(spacing: 0) {
+            Rectangle()
+                .fill(color.opacity(isInAChosenRow ? 1 : 0.75))
+                .frame(width: 3)
+                .clipShape(bar)
+                .overlay {
+                    if isInAChosenRow { bar.stroke(Color.white, lineWidth: 1) }
+                }
+            Group {
+                if highlight.selectedText.isEmpty {
+                    Text(String(localized: "research.highlight.noText",
+                                defaultValue: "Highlighted passage"))
+                        .italic()
+                        .foregroundStyle(ResearchRowColor(caption: .tertiary))
+                } else {
+                    Text(highlight.selectedText)
+                        .foregroundStyle(ResearchRowColor(caption: .secondary))
+                }
+            }
+            .font(.caption)
+            .lineLimit(2)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            Spacer(minLength: 0)
+        }
+        .background(isInAChosenRow ? AnyShapeStyle(HierarchicalShapeStyle.primary.opacity(0.08)) : AnyShapeStyle(color.opacity(0.08)))
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+// MARK: - ResearchRowList
+
+/// One of Research's two lists whose rows open something: its documents, and *All Notes*. On a Mac the keyboard goes through it
+/// (row L217, the owner's answer 1142): ↑ and ↓ go from row to row, and Return opens the row they're at, as in the Search window.
+///
+/// A Mac's list takes the keyboard as a whole, so Tab reaches no button in a row (#2137), and until L217 no key opened a document
+/// or a note here. A click opens a row without choosing it, as it did, since the row is a button. On iPhone and iPad no row can be
+/// chosen, and the list is the one it was.
+///
+/// ## Whose the chosen row is
+/// This view's own. Research gathers its documents again each time its own view is drawn (#1196), and with the row's id there,
+/// each press of ↓ would gather them.
+///
+/// ## What can be read on the blue
+/// The list draws the row that the keyboard is at on its blue. SwiftUI's two grays were 3.52:1 and 1.94:1 there, and 3.96:1 and
+/// 2.06:1 in the dark (macOS 27.3). So each line of that row has the color of its title, 5.46:1 and 6.32:1, and a line with a color
+/// of its own gives it up there (``ResearchRowColor``). In a window that isn't in front the chosen row is gray, and every line has
+/// its own color again.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+struct ResearchRowList<Item: Identifiable, Row: View>: View {
+    /// What the rows are of.
+    let items: [Item]
+    /// Opens one, as its row's button does.
+    let open: (Item) -> Void
+    /// A row: its button, and its menu.
+    @ViewBuilder let row: (Item) -> Row
+
+    #if os(macOS)
+    /// The row that the keyboard is at.
+    @State private var chosen: Item.ID?
+    #endif
+
+    var body: some View {
+        #if os(macOS)
+        List(selection: $chosen) {
+            ForEach(items) { row($0) }
+        }.measuresLastRows()
+        .onKeyPress(.return) {
+            guard let item = items.first(where: { $0.id == chosen }) else { return .ignored }
+            open(item)
+            return .handled
+        }
+        #else
+        List(items) { row($0) }.measuresLastRows()
+        #endif
+    }
+}
+
+/// The color of a line in a row of Research: the line's own, and the color of the row's title while the list draws the row on its
+/// blue (``ResearchRowList``), where a gray is hard to read and a tag's blue couldn't be seen.
+///
+/// Each line asks for itself, since a row can't hand its lines another gray. On a text, `.secondary` is half of the first color set
+/// around it, and the second and the third that are set with that one never show (macOS 27.3 and iOS 27.0).
+struct ResearchRowColor: ShapeStyle {
+
+    /// What a line has in every other row.
+    private enum Own {
+        case color(Color)
+        case caption(CaptionStyle)
+    }
+
+    private let own: Own
+
+    /// A line with a color of its own, such as a tag's.
+    init(color: Color) { own = .color(color) }
+
+    /// A line in one of the app's grays, or in the color of the words themselves (``CaptionStyle``).
+    init(caption: CaptionStyle) { own = .caption(caption) }
+
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        let isOnBlue = environment.backgroundProminence == .increased, title = AnyShapeStyle(HierarchicalShapeStyle.primary)
+        return switch own {
+        case .color(let color): isOnBlue ? title : AnyShapeStyle(color)
+        case .caption(let caption): isOnBlue ? title : caption.resolve(in: environment)
+        }
     }
 }
 

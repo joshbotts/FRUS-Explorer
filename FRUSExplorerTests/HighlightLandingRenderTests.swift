@@ -20,6 +20,7 @@ import WebKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L216): initial implementation
+///   1.1 — 2027-01-01 (row L217): a page drawn again gives up its place for a link to a footnote too
 @Suite("A highlight's row brings the reader to its passage (L216)")
 @MainActor
 struct HighlightLandingRenderTests {
@@ -212,7 +213,7 @@ struct HighlightLandingRenderTests {
     func footnoteIsLetGo() async throws {
         let (harness, made) = try await Self.page(highlighting: ["Paragraph 20 of the telegram"])
         let held = "String(window.\(FootnoteLanding.revealedGlobal))"
-        harness.coordinator.pendingFootnoteAnchor = "d9fn1"
+        harness.coordinator.pendingFootnote = FootnoteReveal(openedAt: "d9fn1")
         #expect(await harness.coordinator.revealFootnote(on: harness.webView))
         #expect(try await harness.evaluateString(held) == "fnote-x-d9fn1")
         _ = try await Self.rest(harness, reading: made[0], "at the footnote") { $0.scrollY > 0 }
@@ -222,8 +223,9 @@ struct HighlightLandingRenderTests {
 
     /// A page that's drawn again, as for a larger text size, lands where the reader was as its text comes, and once more when its
     /// images are in, which can be seconds later.
-    @Test("A reader who chose a highlight while a page drawn again was still coming isn't taken back to where they were")
-    func placeIsLetGo() async throws {
+    @Test("A reader who chose a highlight, or followed a link to a footnote, while a page drawn again was still coming isn't taken back to where they were",
+          arguments: [false, true])
+    func placeIsLetGo(byALink: Bool) async throws {
         let (harness, made) = try await Self.page(highlighting: ["Paragraph 50 of the telegram"], landingOn: "Paragraph 20 of")
         let landed = try await Self.place(of: made[0], in: harness).scrollY
         /// The page's images come in.
@@ -234,11 +236,18 @@ struct HighlightLandingRenderTests {
         try await Self.scrollToTheTop(harness, reading: made[0])
         try await imagesAreIn()
         _ = try await Self.rest(harness, reading: made[0], "where it landed, once its images are in") { abs($0.scrollY - landed) <= 1 }
-        let chosen = try await Self.goTo(made[0], in: harness)
+        let chosen: Place
+        if byALink {
+            harness.coordinator.pendingFootnote = FootnoteReveal(followedTo: "d9fn1")
+            #expect(await harness.coordinator.revealFootnote(on: harness.webView))
+            chosen = try await Self.rest(harness, reading: made[0], "at the footnote") { $0.scrollY > landed + 1 }
+        } else {
+            chosen = try await Self.goTo(made[0], in: harness)
+        }
         #expect(chosen.scrollY > landed)
         try await imagesAreIn()
         let after = try await Self.rest(harness, reading: made[0], "anywhere") { _ in true }
-        #expect(abs(after.scrollY - chosen.scrollY) <= 1, "the reader is taken back from the highlight they chose: \(after.scrollY) for \(chosen.scrollY)")
+        #expect(abs(after.scrollY - chosen.scrollY) <= 1, "the reader is taken back from where they went: \(after.scrollY) for \(chosen.scrollY)")
     }
 
     /// VoiceOver goes where the keyboard's focus goes. Nothing here hears it: that was tried on an iPhone and an iPad.

@@ -139,6 +139,16 @@ public enum SeriesMapsExport {
                 .month(.wide).year())
     }
 
+    /// A month in words with no year: "October", as the first of two in one year's.
+    /// - Parameters:
+    ///   - month: The month, 1 to 12.
+    ///   - locale: The locale that names it.
+    /// - Returns: The month's name.
+    static func monthName(_ month: Int, locale: Locale) -> String {
+        midnight(SeriesMapArtifacts.day(year: 1970, month: month, day: 1))
+            .formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar, timeZone: dayCalendar.timeZone).month(.wide))
+    }
+
     // MARK: - The chronology's labels
 
     /// The label of a decade's densest month: "Densest month: October 1962, 3,180 documents".
@@ -539,12 +549,16 @@ public enum SeriesMapsExport {
         let drawn = chronology.placed == 1
             ? String(localized: "seriesMaps.chronology.plate.scope.oneDrawn", defaultValue: "one")
             : placed
-        let followsTheFirstDecade = switch scope {
-        case .term: true
-        case .range(let range): range.firstDay >= SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
-        case .set, .volumes: false
+        /// Whether every day of a scope is in the first decade or later; of a kind shown alone, of the scope it's within (L217).
+        func followsTheFirstDecade(_ scope: SemanticMapPlateScope) -> Bool {
+            switch scope {
+            case .term: return true
+            case .range(let range): return range.firstDay >= SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
+            case .kind(_, let within, _): return within.map(followsTheFirstDecade) ?? false
+            case .set, .volumes: return false
+            }
         }
-        if followsTheFirstDecade {
+        if followsTheFirstDecade(scope) {
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "seriesMaps.chronology.plate.scope.term %@ %@",
                 defaultValue: "Of the %1$@, the figure draws the %2$@ dated to a single day."),

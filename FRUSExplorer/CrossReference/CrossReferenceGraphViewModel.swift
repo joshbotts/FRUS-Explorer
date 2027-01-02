@@ -137,6 +137,8 @@ struct NavigationHistoryEntry: Sendable {
 ///          out again once the connection counts are in, since they size its circles. Three columns that would run off the
 ///          canvas give way to the spring layout. A volume the catalog doesn't list has a name
 ///   1.14 — 2026-12-31 (row L209, from L190): a page of the front matter has its numeral on the canvas, "p. IX", where it had no label
+///   1.15 — 2026-12-31 (row L217, the owner's answer 1127): the timeline by days (`timelineDates`, `showTimeline(dated:)`,
+///          `timelineDatesWords`), for *Dates*
 @Observable
 @MainActor
 final class CrossReferenceGraphViewModel {
@@ -433,6 +435,26 @@ final class CrossReferenceGraphViewModel {
     func setTimelineBrush(_ range: ClosedRange<TimeInterval>?) {
         timelineBrushRange = range
         refreshLayout()
+    }
+
+    // MARK: - Dates (row L217)
+
+    /// The first day and the last that *Dates* offers: those the graph's own dates run over.
+    var timelineDays: ClosedRange<Int32>? { CrossReferenceGraphDisplay.days(of: nodeDateValues) }
+
+    /// The days the timeline is held to, or `nil` while it shows every date. After a drag across the strip, which ends at moments, they're the
+    /// days whose documents it shows.
+    var timelineDates: SemanticMapDateRange? { timelineBrushRange.map { CrossReferenceGraphDisplay.days(within: $0) } }
+
+    /// Holds the timeline to the documents dated within some days, the first and the last included.
+    func showTimeline(dated range: SemanticMapDateRange) { setTimelineBrush(CrossReferenceGraphDisplay.window(of: range)) }
+
+    /// What *Dates* says under its two days: what they will do, or, once the timeline is held to some, how many of the graph's documents are
+    /// dated in them. The graph as built is counted, not its circles, some of which can be groups.
+    var timelineDatesWords: String {
+        guard let window = timelineBrushRange, let range = timelineDates else { return CrossReferenceGraphDisplay.datesRule }
+        let counts = CrossReferenceGraphDisplay.documentCounts(nodes: baseDisplayNodes, dateValues: nodeDateValues, in: window)
+        return CrossReferenceGraphDisplay.datesSentence(dated: counts.dated, of: counts.all, in: range)
     }
 
     // MARK: - Degree Expansion

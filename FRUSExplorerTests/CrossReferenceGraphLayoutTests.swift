@@ -158,6 +158,7 @@ struct VolumeConnectionLayoutTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L190): initial implementation
+///   1.1 — 2026-12-31 (row L217): the timeline by days (`theTimelineByDays`), and the strip's height with the calendar in it
 @MainActor
 @Suite("A document's graph is whole where there's room, and in groups where there isn't (#2427)")
 struct CrossReferenceGraphLayoutTests {
@@ -545,6 +546,48 @@ struct CrossReferenceGraphLayoutTests {
     }
 
     // MARK: One hop
+
+    // MARK: The timeline by days (row L217)
+
+    /// Until row L217 a drag across the strip was the only way to a part of the timeline, and it stopped at 2% of the graph's years, which for
+    /// Kennedy's letter of October 27, 1962, is eight months and a half.
+    @Test("Two days in Dates hold the timeline to the documents dated in them, and the saves with it (the owner's answer 1127)")
+    func theTimelineByDays() throws {
+        let graph = Self.datedGraph(), vm = Self.laidOut(graph, on: CGSize(width: 900, height: 568))
+        func day(_ iso: String) throws -> Int32 { try #require(SeriesSelection.dayNumber(fromISO: iso)) }
+        let dates = graph.nodeMetadata.values.compactMap(\.dateISO).sorted(), first = try #require(dates.first), last = try #require(dates.last)
+        let offered = try day(first)...day(last)
+        #expect(vm.timelineDays == offered)
+        #expect(vm.timelineDates == nil && vm.timelineDatesWords == CrossReferenceGraphDisplay.datesRule)
+
+        let spring = SemanticMapDateRange(try day("1950-04-01"), try day("1950-06-30"))
+        vm.showTimeline(dated: spring)
+        let held = dates.count { $0 >= "1950-04-01" && $0 <= "1950-06-30" }
+        try #require(held > 1 && held < dates.count, "precondition: \(held) of \(dates.count)")
+        #expect(vm.timelineDates == spring, "the pickers would move by themselves")
+        #expect(vm.timelineDatesWords == CrossReferenceGraphDisplay.datesSentence(dated: held, of: graph.nodeMetadata.count, in: spring))
+        // What the graph saves is what the timeline shows: those documents, and the ones with no date, which stand in the Undated column.
+        #expect(vm.saveCapture()?.documentCount == held + graph.nodeMetadata.count - dates.count)
+
+        // A week is far less than the drag's 2%, and a day is a range as well.
+        for range in [SemanticMapDateRange(try day("1950-04-10"), try day("1950-04-16")), SemanticMapDateRange(try day("1950-04-14"), try day("1950-04-14"))] {
+            vm.showTimeline(dated: range)
+            #expect(vm.timelineDates == range && vm.nodePositions[Self.central] != nil, "\(range)")
+        }
+        vm.setTimelineBrush(nil)
+        #expect(vm.timelineDates == nil && vm.saveCapture()?.documentCount == graph.nodeMetadata.count)
+    }
+
+    /// The calendar takes 44 points of a touch from top to bottom, and the canvas's room is worked out from a strip of 30.
+    @Test("The strip under a timeline is as tall with its calendar as it was without")
+    func theStripKeepsItsHeight() {
+        let vm = Self.laidOut(Self.datedGraph(), on: CGSize(width: 402, height: 577))
+        for width in [375, 402, 700] as [CGFloat] {
+            let strip = UIHostingController(rootView: TimelineBrushView(vm: vm).environment(\.dynamicTypeSize, .large))
+            let height = strip.sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+            #expect(abs(height - 30) < 1, "\(height) at \(width)")
+        }
+    }
 
     @Test("Ten to twenty references on one side stay on an iPhone's canvas", arguments: [9, 10, 15, 20])
     func aLongColumnStaysOnTheCanvas(count: Int) {

@@ -607,6 +607,7 @@ struct ChronologyRangeZoneTests {
 ///   1.2 — L106 (answer 214): the unit the screen draws its bars at, read from its source (`theChartDrawsAtTheLoadedUnit`),
 ///          the defect first (decision 183)
 ///   1.3 — L106 (answer 214), with the fix: the view model's unit, read by behaviour (`theChartKeepsTheLoadedUnitUntilShow`)
+///   1.4 — 2026-12-31 (row L217): what VoiceOver reads along the chart (`theStopsAreTheSameInEveryZone`)
 @Suite("Chronology's chart across a change of the device's zone (L106)")
 @MainActor
 struct ChronologyChartZoneTests {
@@ -729,6 +730,56 @@ struct ChronologyChartZoneTests {
             .addingTimeInterval(-1)
         #expect(vm.chartDomainStart == start, "the chart begins at \(vm.chartDomainStart), \(context)")
         #expect(vm.chartDomainEnd == end, "the chart ends at \(vm.chartDomainEnd), \(context)")
+    }
+
+    /// VoiceOver's stops go by days (row L217), and the bars by moments: midnight in Tokyo is the day before in New York.
+    @Test("VoiceOver hears the same days of the chart, with the same documents, in every zone",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func theStopsAreTheSameInEveryZone(_ fromID: String, _ toID: String) async throws {
+        let zones = [try #require(TimeZone(identifier: fromID)), try #require(TimeZone(identifier: toID))]
+        let expected = [
+            ["October 1 to 7, 1962: 1 document", "October 15 to 21, 1962: 1 document", "October 29 to 31, 1962: 1 document"],
+            ["January to March 1962: 1 document", "October to December 1962: 3 documents", "October to December 1963: 1 document"],
+            ["1950s: 1 document", "1960s: 5 documents", "1970 to 1975: 1 document"],
+        ]
+        try await withDatedIndex { pipeline in
+            for (range, stops) in zip(Self.ranges, expected) {
+                let vm = try await loaded(range, in: zones[0], pipeline: pipeline)
+                for zone in zones {
+                    vm.rangeTimeZone = zone
+                    vm.deviceTimeZoneChanged()
+                    #expect(vm.chartStops.map { "\($0.name): \($0.value)" } == stops, "\(range), read in \(zone.identifier)")
+                }
+            }
+        }
+    }
+
+    /// Swift Charts gave the chart's audio graph a series for each volume, by its id, and the chart lost that graph with stops of its
+    /// own (row L217; both on an iPhone under iOS 27.0).
+    @Test("VoiceOver's audio graph plays all the documents of each bar, and then each volume's, with the days in their order")
+    func theAudioGraphHasEachVolume() throws {
+        let vm = ChronologyViewModel(startDay: "1961-04-01", endDay: "1961-04-03")
+        func bar(_ day: Int, _ counts: [(String, Int)]) -> ChronologyChartBucket {
+            ChronologyChartBucket(bucketKey: "1961-04-0\(day)", label: "April \(day), 1961", date: Date(timeIntervalSince1970: Double(day) * 86_400),
+                                  segments: counts.map { ChronologyChartSegment(seriesKey: $0.0, count: $0.1) })
+        }
+        vm.chartSeries = [ChronologyChartSeries(key: "v10", total: 9), ChronologyChartSeries(key: "v01", total: 3)]
+        vm.chartBuckets = [bar(1, [("v01", 1)]), bar(2, [("v10", 4), ("v01", 2)]), bar(3, [("v10", 5)])]
+        func played() throws -> (days: [String]?, series: [String]) {
+            let graph = vm.chartGraph(xLabel: "Date", yLabel: "Documents") { "the legend's \($0)" }
+            let descriptor = try #require(AXChartDescriptorBuilder.descriptor(title: "Chronology", graph: graph))
+            return ((descriptor.xAxis as? AXCategoricalDataAxisDescriptor)?.categoryOrder, descriptor.series.map { series in
+                "\(series.name ?? "?"): " + series.dataPoints.map { "\($0.xValue.__category) \(Int($0.yValue?.__number ?? -1))" }.joined(separator: ", ")
+            })
+        }
+        let both = try played()
+        #expect(both.days == ["April 1, 1961", "April 2, 1961", "April 3, 1961"], "the largest volume has nothing on the first day, which comes first all the same")
+        #expect(both.series == ["Documents: April 1, 1961 1, April 2, 1961 6, April 3, 1961 5",
+                                "the legend's v10: April 2, 1961 4, April 3, 1961 5", "the legend's v01: April 1, 1961 1, April 2, 1961 2"])
+        vm.chartSeries = [ChronologyChartSeries(key: "v10", total: 9)]
+        vm.chartBuckets = [bar(2, [("v10", 4)]), bar(3, [("v10", 5)])]
+        let one = try played()
+        #expect(one.series == ["the legend's v10: April 2, 1961 4, April 3, 1961 5"], "a chart of one volume plays it twice")
     }
 
     /// The device's zone changes under a loaded chart. A bucket's first moment differs from zone to zone, so each bar and

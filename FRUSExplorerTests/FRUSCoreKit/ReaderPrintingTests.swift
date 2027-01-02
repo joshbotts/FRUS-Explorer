@@ -144,6 +144,29 @@ struct ReaderPrintingTests {
         }
     }
 
+    /// L217: WebKit shrinks a page for the widest thing on it, to half its size at most, and cuts what is wider still. The script
+    /// measures what a table's width comes to by its type, and these rules set it by the paper's width. What they do on paper is
+    /// `ReaderPrintingRenderTests`'.
+    @Test("On paper a table wider than the text is in the page's own type, or as much smaller as the paper's width asks, and takes the page's side margins where it needs them (L217)")
+    func aTableFitsThePaper() throws {
+        let css = ReaderPrinting.css(linesUnderHighlights: false), script = ReaderPrinting.script()
+        let own = try #require(Page.declarations(of: ".frus-table", in: ReaderPage.documentCSS)["font-size"])
+        #expect(Page.declarations(of: ".frus-paper .frus-fitted > .frus-table", in: css, onPaper: true)
+                == ["font-size": "min(\(own), calc((100cqi - var(--frus-rest) - 1px) * var(--frus-per)))"])
+        let padding = try #require(Page.declarations(of: ".frus-document", in: ReaderPage.documentCSS)["padding"]).split(separator: " ")
+        let side = try #require(padding.count > 1 ? Int(padding[1].dropLast(2)) : nil, "the page's side margin isn't in \(padding)")
+        let box = Page.declarations(of: ".frus-paper .frus-fitted", in: css, onPaper: true)
+        #expect(box == ["container-type": "inline-size",
+                        "margin-inline": "calc(-0.5 * clamp(0px, var(--frus-wants) - 100%, \(side * 2)px))"])
+        for name in ["--frus-wants", "--frus-rest", "--frus-per"] {
+            #expect(script.contains("box.style.setProperty('\(name)'") && css.contains("var(\(name))"), "\(name)")
+        }
+        // A table that the text's column has room for on an ordinary page is left alone, and no other box is a container.
+        #expect(script.contains("if (wide <= \(ReaderPrinting.paperWidth - side * 2)) return;") && script.contains("box.classList.add('frus-fitted');"))
+        let containers = Page.rules(in: css).filter { $0.declarations.keys.contains { $0.hasPrefix("container") } }
+        #expect(containers.map(\.selectors) == [[".frus-paper .frus-fitted"]])
+    }
+
     @Test("The script holds its stylesheet whole: nothing in it can end the string it stands in", arguments: [false, true])
     func theScriptHoldsItsStylesheet(lines: Bool) {
         let css = ReaderPrinting.css(linesUnderHighlights: lines), script = ReaderPrinting.script(linesUnderHighlights: lines)

@@ -1396,3 +1396,158 @@ struct SemanticMapReaderSetTests {
         #expect(SemanticMapMarkers.explainedCount(0, in: Self.frame(halfExtent: 2_000)) == 0)
     }
 }
+
+// MARK: - SemanticMapKindTests
+
+/// One kind of volume shown alone on the maps (row L217, the owner's answer 1126): which kinds a lens offers, the mask of one, and
+/// what the key, the exports and a saved corpus say of it.
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+@Suite("Semantic map — one kind of volume shown alone (L217)")
+struct SemanticMapKindTests {
+
+    private static let english = Locale(identifier: "en_US")
+
+    /// The bundled map colored by archival category, and each volume's category by the kit's rule.
+    private static func byCategory() throws -> (map: SemanticMapFixture.Loaded, colours: [UInt8], category: [String: SourceProvenanceCategory]) {
+        let loaded = try SemanticMapFixture.load()
+        let category = SemanticMapVolumes.dominantProvenance(byVolume: try SemanticMapFixture.provenanceByVolume())
+        let colours = SemanticMapColouring.indices(for: .provenance, map: loaded.map, index: loaded.index, eraForVolume: { _ in nil },
+                                                   isDownloaded: { _ in false }, provenanceForVolume: { category[$0] })
+        return (loaded, colours, category)
+    }
+
+    @Test("The menu offers each kind that a lens's key names, by its own name, and the regions' lens none")
+    func eachLensOffersItsKey() {
+        for lens in SemanticMapLens.allCases {
+            let slots = lens.kinds.map { Int($0.slot) }
+            #expect(lens.kinds.allSatisfy { $0.lens == lens } && Set(slots).count == slots.count, "\(lens.displayName)")
+            for place in LibraryPlace.allCases { #expect(lens.kinds.map { $0.name(for: place) } == slots.map { lens.legend(for: place)[$0] }) }
+            #expect(lens.kinds.map(\.shortName) == slots.map { lens.keyNames[$0] })
+            #expect(lens.kinds.isEmpty == lens.allKindsName.isEmpty && lens.kinds.isEmpty == lens.kindsName.isEmpty)
+        }
+        #expect(SemanticMapLens.cluster.kinds.isEmpty, "a region's name is on the map")
+        #expect(SemanticMapLens.provenance.kinds.map(\.slot) == Array(1...11), "a volume with too few source notes is no kind of source")
+        #expect(SemanticMapLens.allCases.map(\.allKindsName) == ["", "All Eras", "All Volumes", "All Sources"])
+    }
+
+    @Test("A kind goes into a request by a name of its own, and an unknown name is no kind")
+    func namesInARequest() throws {
+        let kinds = SemanticMapLens.allCases.flatMap(\.kinds)
+        #expect(Set(kinds.map(\.rawValue)).count == kinds.count)
+        for kind in kinds { #expect(SemanticMapKind(rawValue: kind.rawValue) == kind) }
+        #expect(SemanticMapKind(rawValue: "source.presidentialLibrary") == .source(.presidentialLibrary))
+        #expect(SemanticMapKind(rawValue: "source.moonBase") == nil && SemanticMapKind(rawValue: "") == nil)
+
+        let request = SemanticMapRequest(volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.provenance.rawValue,
+                                         kindRawValue: "source.lotFile")
+        #expect(SemanticMapRequest.from(userInfo: request.userInfo) == request)
+        #expect(try JSONDecoder().decode(SemanticMapRequest.self, from: JSONEncoder().encode(request)) == request)
+        // What a build before L217 sends has no kind, and the maps then show all of them.
+        let old = SemanticMapRequest(volumeIDs: ["frus1961-63v05"], scopeLabel: "Berlin", lensRawValue: "era")
+        #expect(old.userInfo["kind"] == nil && SemanticMapRequest.from(userInfo: old.userInfo)?.kindRawValue == nil)
+        #expect(!String(decoding: try JSONEncoder().encode(old), as: UTF8.self).contains("kindRawValue"))
+    }
+
+    @Test("A kind alone is the documents of the volumes of that kind, and every document is in one")
+    func aKindOfTheWholeSeries() throws {
+        let (loaded, colours, category) = try Self.byCategory()
+        let counts = SemanticMapColouring.kindCounts(colours: colours, within: nil)
+        #expect(counts.reduce(0, +) == loaded.map.documentCount)
+        for kind in SemanticMapLens.provenance.kinds {
+            guard case .source(let its) = kind else { Issue.record("\(kind)"); continue }
+            // Counted from the volumes, where the mask goes by the colors.
+            let volumes = loaded.index.volumes.filter { category[$0.volumeID] == its }.compactMap { loaded.index.rows(forVolume: $0.volumeID)?.count }
+            let mask = SemanticMapColouring.scopeMask(showing: kind, colours: colours, within: nil, map: loaded.map, index: loaded.index,
+                                                      eraForVolume: { _ in .coldWar })
+            #expect(mask.documentCount == volumes.reduce(0, +) && mask.volumeCount == volumes.count, "\(its)")
+            #expect(mask.documentCount == counts[Int(kind.slot)] && mask.flags.count { $0 == 0 } == mask.documentCount, "\(its)")
+        }
+    }
+
+    @Test("In a scope a kind is what both hold, and one that the scope has nothing of is a scope of none")
+    func aKindOfAScope() throws {
+        let (loaded, colours, category) = try Self.byCategory()
+        let libraries = Set(category.filter { $0.value == .presidentialLibrary }.keys), files = Set(category.filter { $0.value == .centralDecimalFile }.keys)
+        let some = Set(libraries.sorted().prefix(3)).union(files.sorted().prefix(4))
+        let scope = try #require(SemanticMapColouring.scopeMask(volumeIDs: some, map: loaded.map, index: loaded.index, eraForVolume: { _ in .coldWar }))
+        func alone(_ category: SourceProvenanceCategory) -> SemanticMapColouring.ScopeMask {
+            SemanticMapColouring.scopeMask(showing: .source(category), colours: colours, within: scope, map: loaded.map, index: loaded.index,
+                                           eraForVolume: { _ in .coldWar })
+        }
+        let both = alone(.presidentialLibrary)
+        #expect(Set(both.documentsByVolume.keys) == some.intersection(libraries) && both.volumeCount == 3)
+        #expect(both.documentCount + alone(.centralDecimalFile).documentCount == scope.documentCount)
+        #expect(zip(both.flags, scope.flags).allSatisfy { $0 == 1 || $1 == 0 }, "a document outside the scope is lit")
+        #expect(both.regionCounts.values.reduce(0, +) <= both.documentCount && !both.regionCounts.isEmpty)
+        #expect(SemanticMapColouring.kindCounts(colours: colours, within: scope).count { $0 > 0 } == 2, "the menu would offer another kind")
+
+        let none = alone(.lotFile)
+        #expect(none.documentCount == 0 && none.flags.allSatisfy { $0 == 1 }, "an empty kind draws the map as ground, never the whole series")
+        #expect(SemanticMapColouring.kindCount(none, locale: Self.english) == "No mapped documents in this scope.")
+    }
+
+    /// The first sentence is the owner's, as approved (answer 1126), and so is the one for a scope of volumes (answer 1135).
+    @Test("A figure, a table and a saved corpus say which kind is shown, in the scope's own words where there is one")
+    func whatIsSaidOfIt() throws {
+        let index = try SemanticMapFixture.load().mapIndex
+        func plate(_ scope: SemanticMapPlateScope, _ count: Int) throws -> String? {
+            try #require(SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: count, lens: .provenance, indexedVolumeCount: 4,
+                                                      figureTitle: "Semantic map", plateScope: scope, locale: Self.english).plate).scope.first
+        }
+        let libraries = SemanticMapKind.source(.presidentialLibrary)
+        #expect(try plate(.kind(libraries, within: nil), 35_737)
+                == "This figure only colors the 35,737 documents in volumes whose source notes name presidential and other libraries most often.")
+        let crisis = SemanticMapDateRange(SeriesMapArtifacts.day(year: 1962, month: 10, day: 16), SeriesMapArtifacts.day(year: 1962, month: 10, day: 28))
+        #expect(try plate(.kind(.source(.lotFile), within: .range(crisis)), 12)
+                == "This figure only colors the 12 documents dated from October 16 to 28, 1962, in volumes whose source notes name lot files most often.")
+        // The comma goes inside the name's closing mark.
+        #expect(try plate(.kind(.era(.coldWar), within: .set(.collection, name: "Berlin")), 9)
+                == "This figure only colors the 9 documents in the collection “Berlin,” in volumes of the era 1945 to 1990.")
+        // Of a scope of volumes the kind is some of them, and "in volumes" is said once.
+        let subseries = SemanticMapPlateScope.volumes(name: "1961-63", volumeCount: 27)
+        #expect(try plate(.kind(libraries, within: subseries), 3_951)
+                == "This figure only colors the 3,951 documents in those of the 27 volumes of “1961-63” whose source notes name presidential and other "
+                + "libraries most often.")
+        #expect(try plate(.kind(.era(.coldWar), within: .volumes(name: "Vietnam", volumeCount: 12)), 9)
+                == "This figure only colors the 9 documents in those of the 12 volumes of “Vietnam” of the era 1945 to 1990.")
+        #expect(try plate(.kind(.downloaded(true), within: subseries), 9)
+                == "This figure only colors the 9 documents in those of the 27 volumes of “1961-63” downloaded on this device.")
+        #expect(try plate(.kind(.source(.lotFile), within: subseries), 0)
+                == "None of the documents is in those of the 27 volumes of “1961-63” whose source notes name lot files most often, so this figure colors none.")
+        // One volume has no "those of", and a sentence that called it a volume of the kind would be false where it isn't.
+        #expect(try plate(.kind(.source(.lotFile), within: .volumes(name: "1865", volumeCount: 1)), 0)
+                == "None of the documents is in “1865,” in volumes whose source notes name lot files most often, so this figure colors none.")
+        #expect(try plate(.kind(libraries, within: nil), 0)
+                == "None of the documents is in volumes whose source notes name presidential and other libraries most often, so this figure colors none.")
+        // The scope's line over it names the kind too, where it would say *Whole corpus*.
+        let figure = SemanticMapExport.provenance(index: index, scopeLabel: libraries.label(within: nil), scopedDocumentCount: 35_737, lens: .provenance,
+                                                  indexedVolumeCount: 4, plateScope: .kind(libraries, within: nil), locale: Self.english)
+        #expect(figure.scopeDescription == "Presidential and Other Libraries")
+        #expect(libraries.label(within: "1961–1963") == "1961–1963, Presidential and Other Libraries")
+        #expect(SemanticMapCapture.sourceDescription(scope: .kind(.source(.lotFile), within: nil), locale: Self.english)
+                == "Semantic map selection from the documents in volumes whose source notes name lot files most often")
+
+        var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: 35_737, volumeCount: 109, regionEraCounts: [:], unplacedDocumentCount: 0,
+                                                  documentsByVolume: [:])
+        #expect(SemanticMapColouring.kindCount(mask, locale: Self.english) == "35,737 documents in 109 volumes")
+        #expect(SemanticMapColouring.kindSentence(libraries, mask: mask, locale: Self.english)
+                == "Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.")
+        mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: 0, volumeCount: 0, regionEraCounts: [:], unplacedDocumentCount: 0, documentsByVolume: [:])
+        #expect(SemanticMapColouring.kindSentence(.source(.lotFile), mask: mask, locale: Self.english)
+                == "Shown alone: the documents in volumes whose source notes name lot files most often, of which there are none.")
+
+        for place in LibraryPlace.allCases {
+            let phrases = SemanticMapLens.allCases.flatMap(\.kinds).map { $0.phrase(for: place) }
+            #expect(Set(phrases).count == phrases.count && phrases.allSatisfy { $0.hasPrefix("in volumes ") && !$0.hasSuffix(".") }, "\(phrases)")
+            for name in ["1961-63", nil] {
+                let within = SemanticMapLens.allCases.flatMap(\.kinds).map {
+                    SemanticMapPlateScope.kind($0, within: .volumes(name: name, volumeCount: 27), place: place).phrase(locale: Self.english)
+                }
+                let opening = "in those of the 27 volumes " + (name.map { "of “\($0)” " } ?? "")
+                #expect(zip(within, phrases).allSatisfy { $0 == opening + $1.dropFirst("in volumes ".count) }, "\(within)")
+            }
+        }
+    }
+}

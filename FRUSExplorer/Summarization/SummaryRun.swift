@@ -276,6 +276,7 @@ enum SummaryRunCopy {
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
+///   1.1 — 2027-01-01 (row L217): *Stop* has 44 points to touch by a twin behind it, which the shape on its label didn't give it
 struct SummaryRunRow: View {
 
     /// The run it shows.
@@ -335,11 +336,11 @@ struct SummaryRunRow: View {
         } label: {
             Text(SummaryRunCopy.stop)
                 .fixedSize()
-                .minimumHitTarget()
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
         .accessibilityLabel(SummaryRunCopy.stopLabel)
         .accessibilityIdentifier("summary.run.stop")
+        .hitTwin { run.stop() }
     }
 }

@@ -2617,7 +2617,7 @@ struct FigureReaderTests {
             // over when the page and its scroll view agree on it (`rest`, #1568): this test reads
             // the page at the moment the one below was found reading a position its scroll view had
             // not reached. It was not seen to fail for it, in eight runs from a shut-down simulator.
-            harness.coordinator.pendingFootnoteAnchor = "d1fn1"
+            harness.coordinator.pendingFootnote = FootnoteReveal(openedAt: "d1fn1")
             #expect(await harness.coordinator.revealFootnote(on: harness.webView), "the note is not on the page")
             let atTheNote = try await rest(harness) { $0 > 0 }
             try #require(atTheNote.rested, "the reveal never came to rest at the note: \(atTheNote)")
@@ -2726,7 +2726,7 @@ struct FigureReaderTests {
                 """, converter: ASTToRenderNodeConverter(volumeId: "v"))
             let harness = OffsetEngineTestHarness(figureImages: store)
             try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
-            harness.coordinator.pendingFootnoteAnchor = "d1fn1"
+            harness.coordinator.pendingFootnote = FootnoteReveal(openedAt: "d1fn1")
             #expect(await harness.coordinator.revealFootnote(on: harness.webView))
             let atTheNote = try await rest(harness) { $0 > 0 }
             try #require(atTheNote.rested, "the reveal never came to rest at the note: \(atTheNote)")
@@ -3645,3 +3645,172 @@ struct IndexEntryLandingWebKitTests {
     }
 }
 
+// MARK: - VoiceOverLandingTests
+
+/// Where VoiceOver is once a link has led to a footnote or an index entry (row L217), or a row of the Research rail to a highlight
+/// (L216). It isn't where a page is scrolled to, and it goes where the keyboard's focus goes. So with VoiceOver on, the entry, or
+/// the paragraph that the highlight begins in, takes that as well.
+/// Nothing here hears it: that was tried on an iPhone and an iPad.
+///
+/// Version history:
+///   1.0 — 2027-01-01 (row L217): initial implementation
+///   1.1 — 2027-01-02 (row L217): the page has the keyboard first, and VoiceOver that's still on a bar is taken along again
+@Suite("With VoiceOver on, the footnote, index entry or highlight that the page goes to takes the keyboard's focus as well (L217)")
+@MainActor
+struct VoiceOverLandingTests {
+
+    /// What a link leads to, by the id of its element.
+    enum Landing: String, CaseIterable, Sendable {
+        case footnote = "fnote-x-d1fn1"
+        case indexEntry = "ix-in50"
+        case highlight = "ix-in60"
+    }
+
+    /// An index of eighty entries with a footnote after it. What the page is asked to do later, it does once
+    /// ``letTimePass(in:)`` says so.
+    private static func page() async throws -> OffsetEngineTestHarness {
+        let entries = (1...80).map { ListItemEntry(children: [.plainText("Entry \($0), \($0)")], id: "in\($0)") }
+        let note = FRUSRenderNode.footnoteBody(id: "d1fn1", type: .footnote, printedNumber: "1", sequentialNumber: 1, displayLabel: "1",
+                                               children: [.paragraph([.plainText("The note that a link leads to.")])])
+        let model = FRUSDocumentRenderModel(
+            documentId: "d1", bodyNodes: [.listBlock(type: nil, heading: nil, items: entries, trailing: [])], footnotes: [note])
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        _ = try await harness.webView.evaluateJavaScript("""
+            window.later = []; window.setTimeout = act => window.later.push(act);
+            window.taken = []; document.addEventListener("focusin", event => window.taken.push(event.target.id)); true
+            """)
+        return harness
+    }
+
+    /// Follows a link to `landing`, as the reader's view hands it on.
+    private static func follow(_ landing: Landing, in harness: OffsetEngineTestHarness) async throws {
+        let coordinator = harness.coordinator, isThere: Bool
+        switch landing {
+        case .footnote:
+            coordinator.pendingFootnote = FootnoteReveal(followedTo: "d1fn1")
+            isThere = await coordinator.revealFootnote(on: harness.webView)
+        case .indexEntry:
+            coordinator.pendingIndexEntry = IndexEntryReveal(anchor: "in50")
+            isThere = await coordinator.revealIndexEntry(on: harness.webView)
+        case .highlight:
+            let words = try #require(try await harness.evaluateString("window.FRUSOffsets.flatText") as String?) as NSString
+            let passage = words.range(of: "Entry 60"), highlight = DocumentHighlight(
+                volumeId: "v1", documentId: "d1", startOffset: passage.location, endOffset: NSMaxRange(passage), renderingVersion: "now")
+            coordinator.pendingHighlights = [highlight]
+            coordinator.pendingHighlightReveal = HighlightReveal(id: highlight.id)
+            isThere = await coordinator.revealHighlight(on: harness.webView)
+        }
+        try #require(isThere, "the page has no such entry")
+    }
+
+    /// Has the page do what it was asked to do later.
+    private static func letTimePass(in harness: OffsetEngineTestHarness) async throws {
+        _ = try await harness.webView.evaluateJavaScript("window.later.splice(0).forEach(act => act()); true")
+    }
+
+    /// Who has the keyboard's focus.
+    private struct Focus: Decodable, Equatable {
+        /// The id of the element that has it, or nothing.
+        let at: String
+        /// How many elements can take it that the Tab key passes by.
+        let passedBy: Int
+        /// Each element that has taken it, in order.
+        let taken: [String]
+    }
+
+    private static func focus(in harness: OffsetEngineTestHarness) async throws -> Focus {
+        let answer = try #require(try await harness.evaluateString("""
+            JSON.stringify({ at: document.activeElement.id, passedBy: document.querySelectorAll('[tabindex="-1"]').length, taken: window.taken })
+            """), "the page returned nothing")
+        return try JSONDecoder().decode(Focus.self, from: Data(answer.utf8))
+    }
+
+    @Test("The entry takes the focus a moment later, each time its link is followed, and is as it was once that moves on", arguments: Landing.allCases)
+    func entryTakesTheFocus(_ landing: Landing) async throws {
+        let harness = try await Self.page(), entry = landing.rawValue
+        harness.coordinator.isVoiceOverOn = { true }
+        try await Self.follow(landing, in: harness)
+        let atOnce = try await Self.focus(in: harness)
+        #expect(atOnce == Focus(at: "", passedBy: 0, taken: []),
+                "the entry doesn't wait, and a page that has just come up sends VoiceOver to the top of the screen after that")
+        try await Self.letTimePass(in: harness)
+        let once = try await Self.focus(in: harness)
+        #expect(once == Focus(at: entry, passedBy: 1, taken: [entry]), "VoiceOver stays behind")
+        try await Self.follow(landing, in: harness)
+        try await Self.letTimePass(in: harness)
+        let twice = try await Self.focus(in: harness)
+        #expect(twice == Focus(at: entry, passedBy: 1, taken: [entry, entry]), "VoiceOver says nothing when the same link is followed again")
+        _ = try await harness.webView.evaluateJavaScript("document.activeElement.blur(); true")
+        let after = try await Self.focus(in: harness)
+        #expect(after == Focus(at: "", passedBy: 0, taken: [entry, entry]), "the entry isn't as it was")
+    }
+
+    /// A page that a link has just opened doesn't have the keyboard, and an entry that takes the focus in it tells no one: VoiceOver
+    /// stayed on *Back*. Every other test here passed while it did.
+    @Test("The page has the keyboard by the time its entry asks for the focus, and with VoiceOver off it's left without", arguments: Landing.allCases)
+    func pageHasTheKeyboard(_ landing: Landing) async throws {
+        let harness = try await Self.page(), coordinator = harness.coordinator
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene), controller = UIViewController()
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        controller.view.addSubview(harness.webView)
+        func hasTheKeyboard(after seconds: Double) async throws -> Bool {
+            for _ in 0..<Int(seconds * 20) {
+                if try await harness.webView.evaluateJavaScript("document.hasFocus()") as? Bool == true { return true }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            return false
+        }
+        coordinator.isVoiceOverOn = { false }
+        try await Self.follow(landing, in: harness)
+        let without = try await hasTheKeyboard(after: 0.5)
+        #expect(!without, "every reader's keyboard goes to the page, or it had it from the start and this says nothing")
+        coordinator.isVoiceOverOn = { true }
+        try await Self.follow(landing, in: harness)
+        let with = try await hasTheKeyboard(after: 3)
+        #expect(with, "the entry takes the focus in a page without the keyboard, and VoiceOver isn't told")
+    }
+
+    /// The page can lose the keyboard as it slides in, and VoiceOver is then left on a bar. It's asked for again, and no longer once
+    /// VoiceOver is in the page, or for ever.
+    @Test("While VoiceOver stands outside the page it's taken along again, twice at most", arguments: Landing.allCases)
+    func takenAlongAgain(_ landing: Landing) async throws {
+        let harness = try await Self.page(), coordinator = harness.coordinator
+        let page = UIAccessibility.convertToScreenCoordinates(harness.webView.bounds, in: harness.webView)
+        let back = CGRect(x: page.minX + 16, y: page.minY - 54, width: 44, height: 44)
+        coordinator.isVoiceOverOn = { true }
+        coordinator.voiceOverWaits = 10
+        /// How often the entry takes the focus, with VoiceOver at each of these places in turn, and then at the last.
+        func timesTaken(_ places: [CGRect?]) async throws -> Int {
+            var left = places
+            coordinator.voiceOverPlace = { left.count > 1 ? left.removeFirst() : left[0] }
+            let before = try await Self.focus(in: harness).taken.count
+            try await Self.follow(landing, in: harness)
+            await coordinator.voiceOverTrip?.value
+            try await Self.letTimePass(in: harness)
+            return try await Self.focus(in: harness).taken.count - before
+        }
+        let inThePage = try await timesTaken([page]), nowhere = try await timesTaken([nil])
+        #expect(inThePage == 1, "VoiceOver is in the page, and is moved from where a reader may have taken it")
+        #expect(nowhere == 1, "the app isn't told where VoiceOver is")
+        let late = try await timesTaken([back, page]), never = try await timesTaken([back])
+        #expect(late == 2, "VoiceOver stands on the bar, and is left there")
+        #expect(never == 3, "VoiceOver is called to the page again and again")
+    }
+
+    @Test("With VoiceOver off the keyboard's focus stays where it is", arguments: Landing.allCases)
+    func keyboardStays(_ landing: Landing) async throws {
+        let harness = try await Self.page()
+        harness.coordinator.isVoiceOverOn = { false }
+        try await Self.follow(landing, in: harness)
+        try await Self.letTimePass(in: harness)
+        let focus = try await Self.focus(in: harness)
+        #expect(focus == Focus(at: "", passedBy: 0, taken: []), "every reader's keyboard goes to the page")
+    }
+}

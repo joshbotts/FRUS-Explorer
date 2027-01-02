@@ -47,6 +47,8 @@ import SwiftData
 ///   1.5 — L173 (the owner's answer 794): *Delete Note?* points at the note's own row, where it pointed at the page
 ///   1.6 — L170 (the owner's answer 860): on iPhone and iPad each filter keeps its words whole. The two stand one under the
 ///          other where they don't fit side by side, and each has a label of the app's own over its menu
+///   1.7 — 2027-01-01 (row L217, #2428; the owner's answer 1142): on a Mac ↑ and ↓ go from note to note, and Return opens one
+///          (`ResearchRowList`)
 struct AllNotesScreen: View {
 
     /// Where this screen is being shown, which decides only its chrome.
@@ -287,26 +289,21 @@ struct AllNotesScreen: View {
             )
             .frame(maxHeight: .infinity)
         } else {
-            List(filtered) { row in
-                Button {
-                    guard let note = NotesPaneSnapshot.note(id: row.id, in: modelContext) else {
-                        refresh()
-                        return
-                    }
-                    editingNote = note
-                } label: {
+            ResearchRowList(items: filtered, open: edit) { row in
+                Button { edit(row) } label: {
                     SettingsNavRow(label: row.title,
                                    detail: row.detail,
                                    value: row.lastModified.map {
                                        $0.formatted(date: .abbreviated, time: .omitted)
-                                   })
+                                   },
+                                   gray: AnyShapeStyle(ResearchRowColor(caption: .secondary)))
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .modifier(NoteRowDeletion { delete(row) })
-            }.measuresLastRows()
+            }
             .listStyle(.inset)
         }
     }
@@ -319,6 +316,15 @@ struct AllNotesScreen: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    /// Opens a row's note in the editor, or reads the notes again where it's gone.
+    private func edit(_ row: NotesPaneSnapshot.Row) {
+        guard let note = NotesPaneSnapshot.note(id: row.id, in: modelContext) else {
+            refresh()
+            return
+        }
+        editingNote = note
     }
 
     // MARK: - Mutations

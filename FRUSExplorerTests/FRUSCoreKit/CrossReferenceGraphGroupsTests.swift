@@ -13,6 +13,10 @@ import Foundation
 #else
 @testable import FRUSExplorer
 #endif
+// The package builds SemanticVectorsKit as a module of its own; Xcode compiles it into the app.
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
 
 /// The groups a cross-reference graph draws where its canvas has no room for every document (row L190, #2427; the owner's answer
 /// 1014): how far it groups, what each group holds and is called, what opening one shows, and the timeline's groups by date.
@@ -423,5 +427,78 @@ struct CrossReferenceGraphGroupsTests {
             let leads = CrossReferenceGraphDisplay.leads(nodes: display.nodes, edges: display.edges, centralKey: Self.central)
             #expect(leads.count == display.nodes.count - 1, "\(display.nodes.map(\.id).filter { leads[$0] == nil })")
         }
+    }
+}
+
+// MARK: - CrossReferenceGraphDatesTests
+
+/// The timeline of a document's cross-references by days (row L217, the owner's answer 1127): the stretch of it that two days take, the days
+/// a drag's stretch holds, and what *Dates* says.
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+@Suite("Dates holds a document's timeline to the documents of its days (L217)")
+struct CrossReferenceGraphDatesTests {
+
+    private static let english = Locale(identifier: "en_US")
+
+    private static func day(_ year: Int, _ month: Int, _ day: Int) -> Int32 { SeriesMapArtifacts.day(year: year, month: month, day: day) }
+
+    /// The first moment of a day, as the timeline dates a document of it.
+    private static func moment(_ iso: String) throws -> TimeInterval {
+        try #require(CrossReferenceGraphDisplay.date(fromISO: iso, calendar: Calendar(identifier: .gregorian))).timeIntervalSinceReferenceDate
+    }
+
+    @Test("Two days take the timeline from the first one's start to the last one's end, and come back as the same two days",
+          arguments: [("1962-10-16", "1962-11-20"), ("1962-10-27", "1962-10-27"), ("1861-03-10", "1991-11-03")])
+    func daysAndMoments(_ first: String, _ last: String) throws {
+        func number(_ iso: String) throws -> Int32 { try #require(SeriesSelection.dayNumber(fromISO: iso)) }
+        let range = SemanticMapDateRange(try number(first), try number(last)), window = CrossReferenceGraphDisplay.window(of: range)
+        let start = try Self.moment(first), end = try Self.moment(last), before = try Self.moment(SeriesMapArtifacts.isoDay(range.firstDay - 1))
+        let after = try Self.moment(SeriesMapArtifacts.isoDay(range.lastDay + 1))
+        #expect(window.contains(start) && window.contains(end), "the two days are in it")
+        #expect(!window.contains(before) && !window.contains(after), "a day beside them is in it too")
+        #expect(CrossReferenceGraphDisplay.days(within: window) == range, "the pickers would move by themselves")
+    }
+
+    @Test("A drag's stretch is the days whose documents it shows, which stand at each day's start")
+    func aDragInDays() throws {
+        let noon = try Self.moment("1962-10-16") + 43_200, later = try Self.moment("1962-11-20") + 43_200
+        #expect(CrossReferenceGraphDisplay.days(within: noon...later) == SemanticMapDateRange(Self.day(1962, 10, 17), Self.day(1962, 11, 20)))
+        #expect(CrossReferenceGraphDisplay.days(within: noon...(noon + 3_600)) == SemanticMapDateRange(Self.day(1962, 10, 16), Self.day(1962, 10, 16)),
+                "an hour of a day is that day")
+    }
+
+    @Test("Dates offers the graph's own days, and counts its documents, not its pages or what a footnote cites")
+    func whatDatesCounts() throws {
+        func node(_ key: String, _ kind: DisplayNode.Kind, _ date: String?) -> DisplayNode {
+            let parts = key.split(separator: "/").map(String.init)
+            return DisplayNode(id: key, kind: kind, metadata: CrossReferenceNodeMetadata(documentId: parts[1], volumeId: parts[0], documentNumber: nil,
+                                                                                         header: "Head", dateline: nil, dateISO: date),
+                               isDownloaded: true)
+        }
+        let nodes = [node("frus1961-63v11/d95", .central, "1962-10-27"), node("frus1961-63v11/d84", .inbound, "1962-10-26"),
+                     node("frus1961-63v11/pg_257", .outbound, "1962-10-26"), node("frus1961-63v11/d300", .outbound, "1963-02-01"),
+                     node("frus1950v01/d3", .extended, "1950-01-20"), node("frus1950v01/ch1", .extended, nil),
+                     DisplayNode(id: "unit/frus1950v01/d3/lot", kind: .unit(collectionId: "lot", name: "Lot"), metadata: nil, isDownloaded: true)]
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let october = SemanticMapDateRange(Self.day(1962, 10, 1), Self.day(1962, 10, 31))
+        #expect(CrossReferenceGraphDisplay.days(of: values) == Self.day(1950, 1, 20)...Self.day(1963, 2, 1))
+        #expect(CrossReferenceGraphDisplay.days(of: [:]) == nil)
+        let counts = CrossReferenceGraphDisplay.documentCounts(nodes: nodes, dateValues: values, in: CrossReferenceGraphDisplay.window(of: october))
+        #expect(counts.dated == 2 && counts.all == 5, "\(counts)")
+    }
+
+    /// The first two are the owner's, as approved (answer 1127).
+    @Test("What Dates says before a choice, and after one that holds many documents, one or none")
+    func whatDatesSays() {
+        #expect(CrossReferenceGraphDisplay.datesRule == "The timeline will show only the documents dated from the first day to the last.")
+        let crisis = SemanticMapDateRange(Self.day(1962, 10, 16), Self.day(1962, 11, 20)), one = SemanticMapDateRange(Self.day(1962, 10, 22), Self.day(1962, 10, 22))
+        func said(_ dated: Int, of all: Int, in range: SemanticMapDateRange) -> String {
+            CrossReferenceGraphDisplay.datesSentence(dated: dated, of: all, in: range, locale: Self.english)
+        }
+        #expect(said(79, of: 260, in: crisis) == "The timeline shows the 79 of its 260 documents dated from October 16 to November 20, 1962.")
+        #expect(said(1, of: 1_285, in: one) == "The timeline shows the one of its 1,285 documents dated October 22, 1962.")
+        #expect(said(0, of: 260, in: crisis) == "None of the timeline’s 260 documents is dated from October 16 to November 20, 1962.")
     }
 }

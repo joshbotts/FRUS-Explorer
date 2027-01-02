@@ -95,9 +95,8 @@ public enum HighlightLanding {
     /// paragraph, list item or cell in which the passage begins gets the keyboard's focus, and VoiceOver goes where that goes and
     /// reads on from there.
     ///
-    /// The page doesn't scroll for it, and draws no ring. Such an element takes no focus by itself, so it's given the means to
-    /// for as long as it has it. One that has the focus already loses it first, or its second passage, or the same one chosen
-    /// again, would say nothing.
+    /// How it takes the focus is ``ReaderLanding``'s, as for a footnote and an index entry. One that has it already loses it
+    /// first, so a second passage in the same paragraph is heard too.
     ///
     /// - Parameters:
     ///   - start: The place of the passage's first letter.
@@ -106,26 +105,14 @@ public enum HighlightLanding {
     ///     top of the screen by itself once it has gone, and the page has to come after that.
     /// - Returns: An expression whose value is `true` where the page has the passage.
     public static func focusScript(start: Int, end: Int, after milliseconds: Int) -> String {
-        """
-        (() => {
-          let passage = null;
-          try { passage = buildRanges(\(start), \(end))[0]; } catch (_) {}
-          const block = passage && passage.startContainer.parentElement
-            .closest("p, li, td, th, h1, h2, h3, h4, h5, h6, caption, figcaption, div");
-          if (!block) { return false; }
-          setTimeout(() => {
-            if (document.activeElement === block) { block.blur(); }
-            if (!block.hasAttribute("tabindex")) {
-              block.setAttribute("tabindex", "-1");
-              // WebKit sends no `blur` on a page that isn't in front.
-              block.addEventListener("focusout", () => block.removeAttribute("tabindex"), { once: true });
-            }
-            block.style.outline = "none";
-            block.focus({ preventScroll: true });
-          }, \(milliseconds));
-          return true;
-        })()
-        """
+        ReaderLanding.focusScript(element: """
+            (() => {
+              let passage = null;
+              try { passage = buildRanges(\(start), \(end))[0]; } catch (_) {}
+              return passage && passage.startContainer.parentElement
+                .closest("p, li, td, th, h1, h2, h3, h4, h5, h6, caption, figcaption, div");
+            })()
+            """, after: milliseconds)
     }
 
     /// The class of the block that holds the wash, while there is one.

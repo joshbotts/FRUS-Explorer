@@ -321,6 +321,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         with them, as they do upright where they leave a result no room (`SearchRowsRoom`). The list, and each of the other
 ///         readings, goes back to where the reader had it (`ResultsPlace`, `KeepsReadingPlace`). An iPad has the project's
 ///         question in a line over the results, and not under the title
+///   1.57 — 2027-01-01 (row L217): *Filter*, *Checklist* and the two arrows that turn the page have their 44 points to touch
+///         (`hitTwin(disabled:action:)`). #1918's shape gave them none, since a button of iOS's own style takes no notice of it
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -1452,17 +1454,16 @@ struct SearchView: View {
 
     // MARK: - Search Action Controls
 
+    /// Opens the filters, for *Filter* and for its hit twin.
+    private func showFilters() { vm.showFilterPanel = true }
+
     /// Filter toggle — shared by the macOS nav-bar toolbar and the iOS `searchActionsBar`.
     @ViewBuilder
     private var filterButton: some View {
-        Button {
-            vm.showFilterPanel = true
-        } label: {
+        Button(action: showFilters) {
             Image(systemName: vm.hasActiveFilters
                   ? "line.3.horizontal.decrease.circle.fill"
                   : "line.3.horizontal.decrease.circle")
-                // IPH-5: 44 pt each way by declaration; without it a tap 6–8 pt off the glyph was taken too.
-                .minimumHitTarget()
         }
         .controlHelp(
             String(localized: "search.filters.toggle.a11y", defaultValue: "Toggle filters"),
@@ -1580,7 +1581,6 @@ struct SearchView: View {
             examineMenuItems
         } label: {
             Image(systemName: activeReading == .list ? "binoculars" : "binoculars.fill")
-                .minimumHitTarget()
         }
         // #597 Phase 1. Anchored on the menu LABEL: `.popoverTip` cannot attach to a Button inside
         // a Menu's content, because a menu row is not a popover host — which is also why the tip's
@@ -1617,6 +1617,9 @@ struct SearchView: View {
     }
 
     #if os(iOS)
+    /// Turns Checklist Mode on or off, for its button and for the button's hit twin.
+    private func switchChecklist() { vm.setChecklistMode(!vm.checklistMode) }
+
     /// Checklist-review toggle (#189-D), promoted to a first-class, self-labeling control in the
     /// iOS `searchActionsBar` (#218) so it's discoverable without opening the overflow menu.
     /// Tints when active. Disabled until a search returns results, but — like the macOS control —
@@ -1626,11 +1629,7 @@ struct SearchView: View {
     /// overflow-menu toggle.
     @ViewBuilder
     private var checklistButton: some View {
-        Button {
-            vm.setChecklistMode(!vm.checklistMode)
-        } label: {
-            checklistGlyph.minimumHitTarget()
-        }
+        Button(action: switchChecklist) { checklistGlyph }
         .controlHelp(
             String(localized: "search.checklist.toggle", defaultValue: "Checklist Mode"),
             detail: vm.checklistMode
@@ -1774,7 +1773,6 @@ struct SearchView: View {
             moreMenuItems
         } label: {
             Image(systemName: "ellipsis.circle")
-                .minimumHitTarget()
         }
         .controlHelp(
             String(localized: "search.moreActions.a11y", defaultValue: "More search actions"),
@@ -1978,12 +1976,14 @@ struct SearchView: View {
             // a covered element, so `SearchActionsBarFitTests` measures these frames by id.
             // Applied here rather than on the control vars, three of which the macOS toolbar
             // shares (`SearchView.swift`'s `ToolbarItem`s).
+            // IPH-5: each control's hit twin is a background outside its identified element, so its frame, which
+            // `SearchActionsBarFitTests` measures, stays the glyph's (`hitTwin(disabled:action:)`, `menuHitTwin`).
             filterButton.accessibilityIdentifier("search.actions.filter")
-            // IPH-5: each menu's hit twin is a background outside its identified element, so its frame, which
-            // `SearchActionsBarFitTests` measures, stays the glyph's (`menuHitTwin`).
+                .hitTwin(action: showFilters)
             examineMenu.accessibilityIdentifier("search.actions.examine")
                 .background { menuHitTwin(disabled: !examineOffered && !showFacetSheet) { examineMenuItems } }
             checklistButton.accessibilityIdentifier("search.actions.checklist")
+                .hitTwin(disabled: vm.results.isEmpty, action: switchChecklist)
             sortMenu.accessibilityIdentifier("search.actions.sort")
                 .background { menuHitTwin(disabled: !sortOffered) { sortMenuItems } }
             Spacer()
@@ -2004,7 +2004,7 @@ struct SearchView: View {
     ///
     /// A menu's label takes no hit area beyond its frame. Measured on an iPhone 17 under iOS 27.0: a tap 8 pt beside
     /// More's glyph opened nothing with `minimumHitTarget()` on its label; nor did a tap below Examine's with the menu
-    /// drawn as a button; where Filter's and the pager's buttons took them even with no shape. The shape on the menu
+    /// drawn as a button. The shape on the menu
     /// itself, and a twin inside the menu's accessibility element, each grew that element's frame to 44 pt, which
     /// `SearchActionsBarFitTests` measures. Behind the menu and outside its element, the twin takes a tap the glyph
     /// does not, opens the same items from the same place, and leaves the frame and the layout alone. VoiceOver does
@@ -2062,7 +2062,6 @@ struct SearchView: View {
                       ? "arrow.up.arrow.down"
                       : "arrow.up.arrow.down.circle.fill")
                 .labelStyle(.iconOnly)
-                .minimumHitTarget()
         }
         .disabled(!sortOffered)
         // #1307: Sort was the one capped control with no Large Content Viewer HUD, which is what
@@ -2795,16 +2794,11 @@ struct SearchView: View {
     /// - Parameter pages: How many pages there are, or will be once the list is whole (row L178).
     private func pageControls(of pages: Int) -> some View {
         HStack(spacing: 12) {
-            Button {
+            pageButton("chevron.left", named: String(localized: "search.page.previous",
+                                                     defaultValue: "Previous page"),
+                       disabled: vm.currentPage == 0) {
                 if vm.currentPage > 0 { vm.currentPage -= 1 }
-            } label: {
-                // IPH-5: the only way to page, a footnote glyph: 44 pt each way by declaration.
-                Image(systemName: "chevron.left")
-                    .minimumHitTarget()
             }
-            .disabled(vm.currentPage == 0)
-            .accessibilityLabel(String(localized: "search.page.previous",
-                                       defaultValue: "Previous page"))
 
             Text(String(
                 format: String(localized: "search.page.indicator %lld %lld",
@@ -2814,18 +2808,28 @@ struct SearchView: View {
             .font(.footnote.monospacedDigit())
             .foregroundStyle(.secondary)
 
-            Button {
+            pageButton("chevron.right", named: String(localized: "search.page.next",
+                                                      defaultValue: "Next page"),
+                       disabled: vm.currentPage >= pages - 1) {
                 if vm.currentPage < pages - 1 { vm.currentPage += 1 }
-            } label: {
-                Image(systemName: "chevron.right")
-                    .minimumHitTarget()
             }
-            .disabled(vm.currentPage >= pages - 1)
-            .accessibilityLabel(String(localized: "search.page.next",
-                                       defaultValue: "Next page"))
         }
         .font(.footnote)
         .buttonStyle(.borderless)
+    }
+
+    /// One of the two arrows that turn the results' page, a footnote's glyph with 44 points to touch on iPhone and iPad (IPH-5).
+    ///
+    /// - Parameters:
+    ///   - glyph: The arrow's symbol.
+    ///   - name: What VoiceOver calls it.
+    ///   - disabled: Whether there's no page that way.
+    ///   - turn: Turns the page.
+    private func pageButton(_ glyph: String, named name: String, disabled: Bool, turn: @escaping () -> Void) -> some View {
+        Button(action: turn) { Image(systemName: glyph) }
+            .disabled(disabled)
+            .accessibilityLabel(name)
+            .hitTwin(disabled: disabled, action: turn)
     }
 
     /// Opens the chart of the search on screen: its words, in the documents that it looked in

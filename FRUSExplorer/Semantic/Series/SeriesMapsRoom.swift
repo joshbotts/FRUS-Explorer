@@ -28,6 +28,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189, #2380): initial implementation
+///   1.1 — 2027-01-01 (row L217): the menu that shows one kind of source, era or download alone is counted where it has a line of its own
 @MainActor
 enum SeriesMapsRoom {
 
@@ -44,6 +45,9 @@ enum SeriesMapsRoom {
         static let slice = Additions(rawValue: 2)
         /// *Your Research*, among the controls of a reader who has tags, collections, working corpora or saved searches.
         static let sets = Additions(rawValue: 4)
+        /// The menu that shows one kind of source, era or download alone (`SemanticMapKindMenu`), at an accessibility text size, where it
+        /// has a line of its own under *Color by*. At the other sizes it's beside it.
+        static let kinds = Additions(rawValue: 8)
     }
 
     /// Whether the introduction over a map is one line: at the text sizes at which Search's Meaning strip is one
@@ -104,7 +108,10 @@ enum SeriesMapsRoom {
             let more = CGFloat(rows - scopeRows(line: line, with: [], width: page.width))
             return (isScoped ? 14.5 : 12) * line + more * row + slice
         }
-        return (isScoped ? 21 : 16.5) * line - 10 + CGFloat(rows - 2) * row + slice
+        // The kinds' menu is a line of the body's text, which is 1.3 of these at most. A wider page's 12 lines have room for it already: they come
+        // to 468 points at the third accessibility size, where what an iPad has under a map measured 351 at most.
+        let kinds: CGFloat = additions.contains(.kinds) ? 1.3 * line : 0
+        return (isScoped ? 21 : 16.5) * line - 10 + CGFloat(rows - 2) * row + slice + kinds
     }
 
     /// How many rows the scope, *Administration*, *Your Research* and *Dates* take, by the three layouts that the page's own

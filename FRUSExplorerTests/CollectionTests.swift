@@ -15668,6 +15668,21 @@ struct RichTextRestingCapTests {
                 "typing attributes made anew lose the mark, so what's typed on the Mac is stored in another color: \(made)")
     }
 
+    /// The Mac's half of `RichTextOwnColorTests`' tests of a dark color (L217). TextKit asks for the paragraphs it lays out, so the text view is told
+    /// before it has any text.
+    @Test("The Mac too draws a note's dark words lighter in the dark")
+    func theMacDrawsDarkColorsLighter() throws {
+        let code = Self.uncommented(try Self.editorSource())
+        for (header, line) in [("func makeNSView(context: Context) -> NSScrollView", "textView.textContentStorage?.delegate = context.coordinator.darkColors"),
+                               ("func makeUIView(context: Context) -> UITextView",
+                                "(textView.textLayoutManager?.textContentManager as? NSTextContentStorage)?.delegate = context.coordinator.darkColors")] {
+            let made = try Self.body(of: header, in: code)
+            let told = try #require(made.range(of: line), "\(header): nothing draws a dark color lighter")
+            let filled = try #require(made.range(of: "initialAttributed()"), "\(header) loads no text")
+            #expect(told.upperBound <= filled.lowerBound, "\(header): the first text is laid out in the colors it came with")
+        }
+    }
+
     /// The Mac-only resting wiring, which no hosted test reaches: a new width counts the resting lines again (the
     /// harness measured 250 pt → six lines, 420 pt → five, the ellipsis drawn at each), a rest draws the counted lines
     /// and keeps the selection the swap would move, and a recount lays the viewport out again — without which a new
@@ -16231,6 +16246,7 @@ struct RemoteSheetAskTests {
 ///
 /// Version history:
 ///   1.0 — L192: initial implementation
+///   1.1 — L217: a word in a dark color is drawn lighter there, and is kept in the color chosen (``RichTextDarkColors``)
 @MainActor
 @Suite("A note's words with no color can be read in the dark appearance, and are stored as they came (L192)", .serialized)
 struct RichTextOwnColorTests {
@@ -16506,6 +16522,70 @@ struct RichTextOwnColorTests {
         #expect(undone == ["one two three four: \(color)"])
         #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
         #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    // MARK: A dark color (L217, the owner's answer 1128)
+
+    /// Colors of an iPhone's picker as the owner saw them on the row's page: each as chosen, and as it's drawn in the dark.
+    nonisolated static let picked: [(name: String, chosen: Int, drawn: Int)] = [
+        ("Dark blue", 0x011D57, 0x6C93D6), ("Blue", 0x0161FD, 0x5390FE), ("Purple", 0x450D59, 0xB57DCE), ("Dark red", 0x831100, 0xE5705B),
+        ("Brown", 0x7B2900, 0xD57B59), ("Dark green", 0x38571A, 0x7A9D5F), ("Red", 0xFF3A30, 0xFF5A4B), ("Yellow", 0xFFCC02, 0xFFCC02),
+    ]
+
+    private static func ink(_ number: Int) -> DarkPageInk.RGB {
+        DarkPageInk.RGB(Double(number >> 16 & 255), Double(number >> 8 & 255), Double(number & 255)) / 255
+    }
+
+    @Test("In the dark a dark color is drawn lighter in its own hue, by no more than it takes to be read, and one that can be read is left", arguments: picked)
+    func aDarkColorLightened(_ color: (name: String, chosen: Int, drawn: Int)) throws {
+        guard let drawn = DarkPageInk.lightened(Self.ink(color.chosen), on: DarkPageInk.ground) else {
+            #expect(color.chosen == color.drawn && DarkPageInk.contrast(Self.ink(color.chosen), DarkPageInk.ground) >= 4.5, "\(color.name) is left as it is")
+            return
+        }
+        let off = (drawn - Self.ink(color.drawn)) * 255, contrast = DarkPageInk.contrast(drawn, DarkPageInk.ground)
+        #expect(max(abs(off.x), abs(off.y), abs(off.z)) <= 1.5, "\(color.name) is drawn \(drawn * 255), and the owner saw \(String(color.drawn, radix: 16))")
+        #expect(contrast >= 4.5 && contrast < 4.6, "\(color.name): \(contrast) to 1")
+        let strong = try #require(DarkPageInk.lightened(Self.ink(color.chosen), on: DarkPageInk.groundOfIncreasedContrast))
+        #expect(DarkPageInk.contrast(strong, DarkPageInk.groundOfIncreasedContrast) >= 4.5)
+    }
+
+    @Test("No dark ground of a note's is lighter than the one its colors are drawn for")
+    func theLightestGround() {
+        for contrast in [UIAccessibilityContrast.normal, .high] {
+            let limit = contrast == .high ? DarkPageInk.groundOfIncreasedContrast : DarkPageInk.ground
+            for level in [UIUserInterfaceLevel.base, .elevated] {
+                let traits = UITraitCollection { $0.userInterfaceStyle = .dark; $0.accessibilityContrast = contrast; $0.userInterfaceLevel = level }
+                for ground in [UIColor.systemBackground, .secondarySystemGroupedBackground, .systemGroupedBackground] {
+                    var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+                    ground.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                    let over = DarkPageInk.RGB(Double(red), Double(green), Double(blue)) - limit
+                    #expect(max(over.x, over.y, over.z) < 0.002, "\(ground) is lighter than \(limit * 255) by \(over * 255)")
+                }
+            }
+        }
+    }
+
+    @Test("On a dark window the editor draws a word in a dark color lighter, and keeps, types in and offers the color chosen")
+    func aDarkColorInTheEditor() async throws {
+        let editor = try Editor(over: [("Navy words", Self.navy)], dropsPickers: true), textView = editor.textView
+        let lightest = try RestingCapEditorHost.lightest(in: textView)
+        #expect(lightest > 0.4, "navy is drawn no lighter than \(lightest) on a dark window, where white is 1")
+        #expect(Self.colors(of: textView.textStorage) == ["Navy words: 00007F"], "the text itself was changed")
+        editor.type("*", at: 4)
+        let stored = try editor.stored()
+        #expect(stored == ["Navy* words: 00007F"])
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        textView.selectedRange = NSRange(location: 0, length: 4)
+        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+        let offered = try #require(editor.host.droppedPickers.first, "Text Color asked for no picker").selectedColor
+        #expect(CollectionProse.hexColor(offered) == "00007F", "the picker opens on another color than the one chosen: \(offered)")
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+
+        let light = try RestingCapEditorHost(text: "Navy words", rtf: editor.rtf, cap: nil, width: 400, height: 120, style: .light)
+        let shade = try RestingCapEditorHost.lightest(in: try #require(light.textView))
+        #expect(shade < 0.2, "on a light window navy is drawn as light as \(shade)")
+        #expect(await light.close(), "The hosting controller outlived the test")
     }
 
     /// Black is how a reader takes a color off a word again, since the picker has no other way.

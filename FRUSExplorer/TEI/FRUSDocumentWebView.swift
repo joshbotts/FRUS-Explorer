@@ -192,16 +192,19 @@ struct HighlightTap: Equatable {
 ///          change of size, width or appearance among them, keeps the reader's place, where only a corrected type did. A table
 ///          wider than the page slides in a box of its own, on the Mac too
 ///   1.9 — 2026-12-31 (row L216): goes to a highlight by its id (`HighlightReveal`), and takes VoiceOver along on iPhone and iPad
+///   1.10 — 2027-01-01 (row L217): on iPhone and iPad a link to a footnote or an index entry takes VoiceOver there too, where it
+///          only scrolled the page; and a link to a footnote of the document on the page leads there each time it's followed, where
+///          the same one twice running did nothing the second time (`FootnoteReveal`)
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
     public let model: FRUSDocumentRenderModel
 
-    /// A footnote to reveal on arrival (#988) — the note's TEI `xml:id` — or `nil`.
+    /// A footnote to reveal (#988): the one the document was opened at, or the one a link on the page names, or `nil`.
     ///
     /// Applied after a load for a reference that crossed into this document, and without a reload
     /// when it changes for one naming a note already on screen.
-    public var footnoteAnchor: String? = nil
+    var footnote: FootnoteReveal? = nil
 
     /// An index entry to scroll to, the one a "See" reference on the page named (Lane 2 of the
     /// editors' annotations follow-ups plan), or `nil`. Applied without a reload, each tap a new
@@ -299,7 +302,7 @@ public struct FRUSDocumentWebView: View {
         #if os(macOS)
         _FRUSDocumentWebViewMac(
             model:              model,
-            footnoteAnchor:     footnoteAnchor,
+            footnote:           footnote,
             indexEntry:         indexEntry,
             highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
@@ -321,7 +324,7 @@ public struct FRUSDocumentWebView: View {
         #else
         _FRUSDocumentWebViewiOS(
             model:              model,
-            footnoteAnchor:     footnoteAnchor,
+            footnote:           footnote,
             indexEntry:         indexEntry,
             highlightReveal:    highlightReveal,
             colorScheme:        colorScheme,
@@ -411,16 +414,45 @@ extension FRUSDocumentWebView {
 
 // MARK: - Signature
 
+/// A footnote to bring the reader to (#988): the one a document is opened at, or one that a link on the page names.
+///
+/// Each tap on a link is a new value, so that the same link leads there again once the reader has scrolled away (row L217).
+/// The footnote a document is opened at is one value, however often its view names it: on iPhone and iPad a view does each time
+/// the reader comes back to the document. The page goes to that one once (``_FRUSWebViewCoordinator/isFootnoteWaiting``).
+struct FootnoteReveal: Equatable {
+    /// The note's `xml:id` (`d11fn3`), as the link names it.
+    let anchor: String
+    /// Tells this tap from every other, or `nil` for the footnote the document was opened at.
+    private let tap: UUID?
+
+    /// The footnote a document is opened at, which a link in another document named.
+    init(openedAt anchor: String) {
+        self.anchor = anchor
+        tap = nil
+    }
+
+    /// A tap on a link to a footnote of the document on the page.
+    init(followedTo anchor: String) {
+        self.anchor = anchor
+        tap = UUID()
+    }
+
+    /// Whether a link on the page led here.
+    var isFollowed: Bool { tap != nil }
+}
+
 /// An index entry a "See" reference named, to scroll to within the page on screen (Lane 2 of
-/// `Planning/Editors-Annotations-Followups-2026-11-08.md`). Each tap is a new value, `tap` counting
-/// up, so a second tap on the same entry after the reader has scrolled away lands again; a footnote
-/// (`FRUSDocumentWebView.footnoteAnchor`) is revealed once per document and anchor instead, since a
-/// reference to one arrives with its document.
+/// `Planning/Editors-Annotations-Followups-2026-11-08.md`). Each tap is a new value, so a second tap
+/// on the same entry after the reader has scrolled away lands again.
 struct IndexEntryReveal: Equatable {
     /// The `<item>`'s `xml:id` (`in2`), as the reference names it.
     let anchor: String
-    /// Which tap asked for it.
-    let tap: Int
+    /// Tells this tap from every other. Until L217 it was a count, which on iPhone and iPad began again when the reader came back
+    /// to the index from another document: the first tap then could be one that the page had answered, and did nothing.
+    private let tap = UUID()
+
+    /// A tap on a reference to the entry whose `xml:id` is `anchor`.
+    init(anchor: String) { self.anchor = anchor }
 }
 
 /// A highlight to go to on the page (L216). Each choice of its row is a new value, so that a second one, after the reader has
@@ -504,16 +536,19 @@ extension FRUSDocumentRenderModel {
 ///
 /// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
 /// is first drawn, so that the document's top doesn't show on the way, and again once its images are in: unless the reader has
-/// gone to a highlight by its row meanwhile (``left``), where the second landing would take them back.
+/// gone to a highlight by its row meanwhile, or to a footnote or an index entry by a link (``left``), where the second landing
+/// would take them back.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
 ///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again, and through several such changes, by the
 ///         letter that the page landed by
 ///   1.2 — 2026-12-31 (row L216): a reader who has gone to a highlight isn't taken back from it once the images are in
+///   1.3 — 2027-01-01 (row L217): nor is one who has followed a link on the page
 enum ReaderPlace {
 
-    /// What the page keeps, once the reader has gone from the place it landed on to a highlight's passage (L216).
+    /// What the page keeps, once the reader has gone from the place it landed on to a highlight's passage (L216), or to where a
+    /// link on it leads (L217).
     static let left = "window.FRUSPlaceIsLeft"
 
     /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at
@@ -614,24 +649,32 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     // MARK: Footnote reveal state (#988)
 
-    /// The footnote to reveal — a note's TEI `xml:id` — or `nil`.
+    /// The footnote to reveal, or `nil`.
     ///
     /// Applied on the same two occasions as `pendingHighlights`, and for the same reason: after a
-    /// page load, for a reference that crossed into this document (90.8% of the corpus's 16,921
-    /// footnote references), and on a direct update with no reload, for one that named a note in
-    /// the document already on screen (8.5%).
-    var pendingFootnoteAnchor: String?
+    /// page load, for a reference that crossed into this document (15,633 of the 17,067 references to
+    /// a footnote in the 553 catalogue volumes, 2027-01-01), and on a direct update with no reload,
+    /// for one that named a note in the document already on screen (the other 1,434).
+    var pendingFootnote: FootnoteReveal?
 
-    /// The anchor most recently revealed, so a re-render does not scroll the reader back to a
-    /// footnote they have since navigated away from within the page.
-    var lastRevealedFootnoteAnchor: String?
+    /// The footnote most recently revealed on this page, so a re-render does not scroll the reader
+    /// back to a footnote they have since navigated away from within the page.
+    var lastRevealedFootnote: FootnoteReveal?
+
+    /// Whether ``pendingFootnote`` is still to be gone to. A link on the page is, each time it's followed. The footnote the
+    /// document was opened at is until the page has gone to any footnote: on iPhone and iPad its view names it again when the
+    /// reader comes back to the document, and by then they have been to it, and perhaps to others since.
+    var isFootnoteWaiting: Bool {
+        guard let footnote = pendingFootnote, footnote != lastRevealedFootnote else { return false }
+        return footnote.isFollowed || lastRevealedFootnote == nil
+    }
 
     // MARK: Index entry reveal state (Lane 2 of the editors' annotations follow-ups plan)
 
     /// The index entry to scroll to, the one a "See" reference on the page named, or `nil`.
     var pendingIndexEntry: IndexEntryReveal?
 
-    /// The entry most recently scrolled to. A tap is a new value (`IndexEntryReveal.tap`), so a
+    /// The entry most recently scrolled to. A tap is a new value (`IndexEntryReveal`), so a
     /// second tap on the same entry lands again, and a re-render does not.
     var lastRevealedIndexEntry: IndexEntryReveal?
 
@@ -771,26 +814,28 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     ///
     /// Returns `true` when the anchor existed in this document. A `false` means the note is not
     /// here — distinct from the call failing, which returns `false` too but is logged separately.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, and reads on from the note.
     @discardableResult
     func revealFootnote(on webView: WKWebView) async -> Bool {
-        guard let anchor = pendingFootnoteAnchor, anchor != lastRevealedFootnoteAnchor else {
-            return false
-        }
-        guard let script = FootnoteLanding.script(anchor: anchor) else { return false }
+        guard isFootnoteWaiting, let footnote = pendingFootnote,
+              let script = FootnoteLanding.script(anchor: footnote.anchor) else { return false }
         // The script is the kit's (`FootnoteLanding`), which says why its scroll is synchronous and
         // falls back to `auto` when the page is hidden: FRUS Explorer Light's reader runs it too.
-        let isLoading = webView.isLoading
-        let found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        let isLoading = webView.isLoading, found = await land(by: script, on: webView)
         // L173 (the owner's answer 845): SwiftUI updates the view of a document opened at a note before its page has
         // loaded, and a page that's still loading may not have the note yet. `didFinish` asks again.
         guard found || !isLoading else { return false }
-        // Recorded even when the anchor was absent, so a failed reveal is not retried on every
+        // Recorded even when the note was absent, so a failed reveal is not retried on every
         // subsequent update for as long as the reader stays on the document.
-        lastRevealedFootnoteAnchor = anchor
+        lastRevealedFootnote = footnote
         #if DEBUG
         if !found {
-            print("[FRUSDocumentWebView] revealFootnote: \(anchor) not present in this document")
+            print("[FRUSDocumentWebView] revealFootnote: \(footnote.anchor) not present in this document")
         }
+        #endif
+        #if os(iOS)
+        if found { await takeVoiceOver(on: webView, by: FootnoteLanding.focusScript(anchor: footnote.anchor, after: voiceOverWaits)) }
         #endif
         return found
     }
@@ -801,12 +846,13 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     ///
     /// Returns `true` when the entry is on this page. Recorded either way, so a missing entry is
     /// not retried on every update; the next tap is a new value and is tried again.
+    ///
+    /// On iPhone and iPad VoiceOver goes along, and reads on from the entry.
     @discardableResult
     func revealIndexEntry(on webView: WKWebView) async -> Bool {
         guard let entry = pendingIndexEntry, entry != lastRevealedIndexEntry else { return false }
         guard let script = IndexEntryLanding.script(anchor: entry.anchor) else { return false }
-        let isLoading = webView.isLoading
-        let found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        let isLoading = webView.isLoading, found = await land(by: script, on: webView)
         // As for a footnote (L173): a long index can be tapped before all of it has loaded. `didFinish` asks again.
         guard found || !isLoading else { return false }
         lastRevealedIndexEntry = entry
@@ -814,6 +860,9 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         if !found {
             print("[FRUSDocumentWebView] revealIndexEntry: \(entry.anchor) not present in this page")
         }
+        #endif
+        #if os(iOS)
+        if found { await takeVoiceOver(on: webView, by: IndexEntryLanding.focusScript(anchor: entry.anchor, after: voiceOverWaits)) }
         #endif
         return found
     }
@@ -831,9 +880,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         let isLoading = webView.isLoading, highlight = pendingHighlights.first { $0.id == reveal.id }
         var found = false
         if let highlight {
-            let landing = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
-            let script = "(() => { const went = \(landing); if (went) { \(ReaderPlace.left) = true; } return went; })()"
-            found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+            found = await land(by: HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset), on: webView)
         }
         // As for a footnote (L173): the page may not have the passage's text yet. `didFinish` asks again.
         guard found || !isLoading else { return false }
@@ -842,18 +889,73 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         if !found { print("[FRUSDocumentWebView] revealHighlight: \(reveal.id) has no passage on this page") }
         #endif
         #if os(iOS)
-        if found, let highlight, UIAccessibility.isVoiceOverRunning {
-            _ = try? await webView.evaluateJavaScript(HighlightLanding.focusScript(
-                start: highlight.startOffset, end: highlight.endOffset, after: Self.voiceOverWaits))
+        if found, let highlight {
+            await takeVoiceOver(on: webView, by: HighlightLanding.focusScript(
+                start: highlight.startOffset, end: highlight.endOffset, after: voiceOverWaits))
         }
         #endif
         return found
     }
 
+    /// Brings the page to where one of the kit's landings goes, and answers whether the page has that. A page that was drawn again
+    /// then gives up the place it landed on, which it would take the reader back to once its images are in (``ReaderPlace/left``).
+    private func land(by script: String, on webView: WKWebView) async -> Bool {
+        let script = "(() => { const went = \(script); if (went) { \(ReaderPlace.left) = true; } return went; })()"
+        return (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+    }
+
     #if os(iOS)
-    /// How long the page waits before it takes VoiceOver to a highlight's passage, in milliseconds. A rail that covers the page
-    /// closes for it in about half a second, and VoiceOver then goes to the top of the screen by itself.
-    private static let voiceOverWaits = 1_000
+    /// Whether VoiceOver is on. A test answers for itself, since none can turn it on.
+    var isVoiceOverOn: @MainActor () -> Bool = { UIAccessibility.isVoiceOverRunning }
+
+    /// Where on the screen VoiceOver stands, or `nil` where the app isn't told. A test answers for itself here too.
+    var voiceOverPlace: @MainActor () -> CGRect? = {
+        (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject)?.accessibilityFrame
+    }
+
+    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so is what
+    /// VoiceOver does by itself when a page has just come up, or a rail that covered it has closed, which takes about half a
+    /// second: it goes to the top of the screen. A test waits less.
+    var voiceOverWaits = 1_000
+
+    /// What looks after VoiceOver once it has been taken along, until it's in the page. Another landing ends it.
+    private(set) var voiceOverTrip: Task<Void, Never>?
+
+    /// Takes VoiceOver to where the page has just been brought, by the kit's `script`. It isn't where a page is scrolled to, and it
+    /// goes where the keyboard's focus goes. So this is done while VoiceOver is on, and at no other time: everyone else's keyboard
+    /// stays where it is.
+    ///
+    /// Where it stands is asked half a second later. While that's on something outside the page it's taken along again, twice at most.
+    private func takeVoiceOver(on webView: WKWebView, by script: String?) async {
+        guard isVoiceOverOn(), let script else { return }
+        voiceOverTrip?.cancel()
+        await focus(by: script, in: webView)
+        voiceOverTrip = Task { @MainActor [weak self, weak webView] in
+            for _ in 1...2 {
+                guard let waits = self?.voiceOverWaits else { return }
+                try? await Task.sleep(for: .milliseconds(waits * 3 / 2))
+                guard !Task.isCancelled, let self, let webView, isVoiceOverOn(), isVoiceOverOutside(webView) else { return }
+                await focus(by: script, in: webView)
+            }
+        }
+    }
+
+    /// Gives the page the keyboard, and then an element of it the focus, by `script`.
+    ///
+    /// A page that a link has just opened doesn't have the keyboard, and what takes the focus in it then tells no one: with the
+    /// focus on the note, VoiceOver stood on *Back*, and after five seconds too (an iPhone 17 under iOS 27.0, January 2, 2027). A
+    /// page that the reader has touched has it already.
+    private func focus(by script: String, in webView: WKWebView) async {
+        webView.becomeFirstResponder()
+        _ = try? await webView.evaluateJavaScript(script)
+    }
+
+    /// Whether VoiceOver stands on something that isn't in the page, such as a button of the bar over it. The page is one element to
+    /// the app, as large as itself, wherever in it VoiceOver is.
+    private func isVoiceOverOutside(_ page: WKWebView) -> Bool {
+        guard let place = voiceOverPlace() else { return false }
+        return !UIAccessibility.convertToScreenCoordinates(page.bounds, in: page).contains(CGPoint(x: place.midX, y: place.midY))
+    }
     #endif
 
     // MARK: The same document drawn again (L173, L201)
@@ -949,8 +1051,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 struct _FRUSDocumentWebViewMac: NSViewRepresentable {
 
     let model:          FRUSDocumentRenderModel
-    /// The footnote to reveal on arrival (#988), or `nil`. See `FRUSDocumentWebView.footnoteAnchor`.
-    let footnoteAnchor: String?
+    /// The footnote to reveal (#988), or `nil`. See `FRUSDocumentWebView.footnote`.
+    let footnote: FootnoteReveal?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
     /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
@@ -1010,12 +1112,11 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
         context.coordinator.pendingHighlights        = highlights
         context.coordinator.currentRenderingVersion  = renderingVersion
         context.coordinator.lastHighlightSignature   = newHighlightSignature
-        // #988. `anchorChanged` is computed against the coordinator's own record rather than a
-        // separate `last…` property set here, so a reveal is attempted exactly once per (document,
-        // anchor) pair however many times SwiftUI re-runs this update.
-        let anchorChanged = footnoteAnchor != nil
-            && footnoteAnchor != context.coordinator.lastRevealedFootnoteAnchor
-        context.coordinator.pendingFootnoteAnchor    = footnoteAnchor
+        // #988. Whether the note is still to be gone to is the coordinator's to say, by its own
+        // record, so a reveal is attempted exactly once for each tap, and for the note the document
+        // was opened at, however many times SwiftUI re-runs this update.
+        context.coordinator.pendingFootnote          = footnote
+        let footnoteChanged = context.coordinator.isFootnoteWaiting
         // The index entry a "See" reference named, by the same rule; a tap is a new value.
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
@@ -1059,10 +1160,10 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             }
             // A new page: whatever was revealed belonged to the outgoing document, so clear the
             // record and let `didFinish` apply the pending anchor against the incoming one.
-            context.coordinator.lastRevealedFootnoteAnchor = nil
+            context.coordinator.lastRevealedFootnote = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
+        } else if highlightsChanged || footnoteChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -1070,7 +1171,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
                 // No reload happened, so `didFinish` will not fire — this is the only path that
                 // serves a reference to a note in the document already on screen, and the one
                 // every index "See" reference takes.
-                if anchorChanged {
+                if footnoteChanged {
                     await context.coordinator.revealFootnote(on: webView)
                 }
                 if indexEntryChanged {
@@ -1280,8 +1381,8 @@ final class _FRUSEditMenuWebView: WKWebView {
 struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
 
     let model:          FRUSDocumentRenderModel
-    /// The footnote to reveal on arrival (#988), or `nil`. See `FRUSDocumentWebView.footnoteAnchor`.
-    let footnoteAnchor: String?
+    /// The footnote to reveal (#988), or `nil`. See `FRUSDocumentWebView.footnote`.
+    let footnote: FootnoteReveal?
     /// The index entry to scroll to, or `nil`. See `FRUSDocumentWebView.indexEntry`.
     let indexEntry: IndexEntryReveal?
     /// The highlight to go to, or `nil`. See `FRUSDocumentWebView.highlightReveal`.
@@ -1354,12 +1455,11 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
         context.coordinator.pendingHighlights        = highlights
         context.coordinator.currentRenderingVersion  = renderingVersion
         context.coordinator.lastHighlightSignature   = newHighlightSignature
-        // #988. `anchorChanged` is computed against the coordinator's own record rather than a
-        // separate `last…` property set here, so a reveal is attempted exactly once per (document,
-        // anchor) pair however many times SwiftUI re-runs this update.
-        let anchorChanged = footnoteAnchor != nil
-            && footnoteAnchor != context.coordinator.lastRevealedFootnoteAnchor
-        context.coordinator.pendingFootnoteAnchor    = footnoteAnchor
+        // #988. Whether the note is still to be gone to is the coordinator's to say, by its own
+        // record, so a reveal is attempted exactly once for each tap, and for the note the document
+        // was opened at, however many times SwiftUI re-runs this update.
+        context.coordinator.pendingFootnote          = footnote
+        let footnoteChanged = context.coordinator.isFootnoteWaiting
         // The index entry a "See" reference named, by the same rule; a tap is a new value.
         let indexEntryChanged = indexEntry != nil
             && indexEntry != context.coordinator.lastRevealedIndexEntry
@@ -1405,10 +1505,10 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             }
             // A new page: whatever was revealed belonged to the outgoing document, so clear the
             // record and let `didFinish` apply the pending anchor against the incoming one.
-            context.coordinator.lastRevealedFootnoteAnchor = nil
+            context.coordinator.lastRevealedFootnote = nil
             context.coordinator.lastRevealedIndexEntry = nil
             webView.loadHTMLString(html, baseURL: nil)
-        } else if highlightsChanged || anchorChanged || indexEntryChanged || highlightRevealChanged {
+        } else if highlightsChanged || footnoteChanged || indexEntryChanged || highlightRevealChanged {
             Task { @MainActor in
                 if highlightsChanged {
                     await context.coordinator.renderHighlights(on: webView)
@@ -1416,7 +1516,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
                 // No reload happened, so `didFinish` will not fire — this is the only path that
                 // serves a reference to a note in the document already on screen, and the one
                 // every index "See" reference takes.
-                if anchorChanged {
+                if footnoteChanged {
                     await context.coordinator.revealFootnote(on: webView)
                 }
                 if indexEntryChanged {

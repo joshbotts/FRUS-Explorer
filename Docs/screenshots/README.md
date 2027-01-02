@@ -801,6 +801,22 @@ Row L215 names the central files of 1950 to 1963, and counts a number that had t
 - **`archival-analytics`, in both folders, stands:** it ranks named collections.
 - **No capture shows Flows,** the ranking of central files, or a collection's *Sources & Archives*.
 
+### Stale since L217, and in the lists above already (2027-01-02)
+
+Row L217 ends the strip under a graph's timeline in a calendar, which opens *Dates*, and draws the button of the list beside a graph in blue while
+the list is open. It gives Series Maps a second menu beside *Color by*, for *Era*, *Provenance* and *Downloaded*. It looked at every capture of a
+graph, a series map, the Research window and a changed document.
+
+- **`cross-reference-graph`, `graph-save-corpus` and `graph-save-visit`, in both folders:** the list is open in all six, so its button at the top
+  is blue. `macos/cross-reference-graph` is the timeline, whose strip ends in the calendar. They're stale since L190 already, so one retake answers
+  both rows, and the App Store's frame 06 and the tour's `graph.jpg` with them.
+- **The series maps stand:** `semantic-map`, `series-chronology`, `series-cross-references` and `browse-clusters-map` are colored by *Regions*,
+  which has no second menu.
+- **`document-change-banner` stands for this row:** at the standard text size the banner is as it was. So does `macos/research`, where no row is
+  chosen until the keyboard goes to the list.
+- **No capture shows** a footnote's card, a note with colored words, or a printed page.
+- **The alt texts stand.**
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

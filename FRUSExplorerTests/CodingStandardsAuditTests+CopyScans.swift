@@ -3224,6 +3224,8 @@ extension CodingStandardsAuditTests {
 ///   1.14 — 2026-12-31: row L195 — History with no exports, and a set with no indexed volume, have blocks, and the sentence for a
 ///         CSV that couldn't be written as text is gone, because one always can, so `coverageBaseline` loses the three, and its
 ///         ceiling goes 421 → 418
+///   1.15 — 2026-12-31: row L217 — what VoiceOver adds to the name of the strip under a document's timeline has new words and a
+///         block, so `coverageBaseline` loses `graph.brush.a11y.hint`, and its ceiling goes 418 → 417
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3734,7 +3736,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 418
+    static let coverageBaselineCeiling = 417
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3937,7 +3939,6 @@ extension CodingStandardsAuditTests {
         #"graph.a11y.unit %@"#,
         #"graph.banner.undownloaded"#,
         #"graph.breadcrumb.back.help"#,
-        #"graph.brush.a11y.hint"#,
         #"graph.brush.clear.help"#,
         #"graph.degree.1.help"#,
         #"graph.degree.2.help"#,

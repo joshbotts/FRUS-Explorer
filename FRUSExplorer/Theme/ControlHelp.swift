@@ -67,6 +67,8 @@ import Accessibility
 ///          control needs its name in the label closure as well.
 ///   1.2 — 2026-09-30: #1483 — the examples name the graph's reset control "Reset view", the
 ///          text `graph.resetView.a11y` ships with.
+///   1.3 — 2027-01-02 (row L217): `speaksWhetherOn(_:inABarAs:)`, for a button in a bar, where an iPhone and an iPad take a
+///          button's name and nothing else. The hint set here isn't said there either
 private struct ControlHelpModifier: ViewModifier {
 
     /// Short control name ("Reset view") — VoiceOver label and the Large
@@ -332,25 +334,61 @@ struct MinimumHitShape: Shape {
     }
 }
 
+/// The words by which a button that turns something on and off says which it is (L201, L217).
+enum OnOrOff {
+
+    /// "On" or "Off", as Search's *Checklist* and *Select* have said since #1576.
+    static func word(_ isOn: Bool) -> String {
+        isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
+             : String(localized: "search.checklist.state.off", defaultValue: "Off")
+    }
+
+    /// A button's name and its state after it, "Toggle reference list, On", for a place that takes only a name.
+    static func name(_ name: String, isOn: Bool) -> String {
+        String(localized: "control.nameAndState", defaultValue: "\(name), \(word(isOn))")
+    }
+}
+
 extension View {
 
     /// Tells VoiceOver whether a button that turns something on and off is on: "On" or "Off", after its name (L201, #2428). For
-    /// a button that says so on the screen by its color alone. The words are those that Search's *Checklist* and *Select* have
-    /// had since #1576.
+    /// a button that says so on the screen by its color alone. One in an iPhone's or an iPad's bar needs
+    /// ``speaksWhetherOn(_:inABarAs:)``, since a value doesn't arrive there.
     ///
     /// - Parameter isOn: Whether what the button turns on is on.
     /// - Returns: The button, with its state as its accessibility value.
     func speaksWhetherOn(_ isOn: Bool) -> some View {
-        accessibilityValue(isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
-                                : String(localized: "search.checklist.state.off", defaultValue: "Off"))
+        accessibilityValue(OnOrOff.word(isOn))
+    }
+
+    /// The same, for a button in a bar (L217). The bar of an iPhone or an iPad draws a button of UIKit's own for each one it's
+    /// given, and that one takes the name and leaves behind the rest of what VoiceOver would say: the value, the hint, and a trait's
+    /// "Selected". So there the state comes after the name, where VoiceOver says the same words in the same order. A Mac's bar
+    /// passes the value on. Measured on an iPhone 17 under iOS 27.0 and a 13-inch iPad under 27.2, on January 2, 2027, with one
+    /// button told in several ways.
+    ///
+    /// - Parameters:
+    ///   - isOn: Whether what the button turns on is on.
+    ///   - name: The button's name, as ``controlHelp(_:detail:systemImage:)`` has it. This goes after that one, and takes its place.
+    /// - Returns: The button, which says its state wherever it's drawn.
+    @ViewBuilder
+    func speaksWhetherOn(_ isOn: Bool, inABarAs name: String) -> some View {
+        #if os(iOS)
+        accessibilityLabel(OnOrOff.name(name, isOn: isOn))
+        #else
+        speaksWhetherOn(isOn)
+        #endif
     }
 
     /// Grows this control's hit area to at least `side` points each way without moving anything (IPH-5): Apple's
     /// 44 × 44 pt on iPhone and iPad (`MinimumHitShape`). Nothing on the Mac, whose pointer is not a fingertip and
     /// where a click beside a control belongs to whatever is there.
     ///
-    /// Apply it to the label of a button with the plain style, whose content shape is its hit area. A button with the default style
-    /// takes no notice of its label's, which L201 measured on the Research rail's ⓘ, and a menu's label takes none (`menuHitTwin`).
+    /// Apply it to the label of a button with the plain style, whose content shape is its hit area, and which SwiftUI then reports as
+    /// the button's frame. A button of iOS's own style takes no notice of its label's (L201, on the Research rail's ⓘ), nor does a
+    /// borderless or a bordered one (L217: six styles, each with real touches, on an iPhone 17 under iOS 27.0), and a menu's label
+    /// takes none. Those stand in front of a hidden twin of 44 points (``hitTwin(disabled:action:)``, and `SearchView.menuHitTwin`).
+    /// `HitShapeSourceTests` holds the app to it.
     ///
     /// - Parameter side: The least width and height, in points.
     /// - Returns: The view, with its content shape grown on iOS.
@@ -358,6 +396,42 @@ extension View {
     func minimumHitTarget(_ side: CGFloat = 44) -> some View {
         #if os(iOS)
         contentShape(MinimumHitShape(side: side))
+        #else
+        self
+        #endif
+    }
+
+    /// Gives a small button 44 points to touch each way on iPhone and iPad, by a hidden one behind it that does the same (IPH-5; row
+    /// L217). Nothing on the Mac, as ``minimumHitTarget(_:)`` has it.
+    ///
+    /// For a button of iOS's own style, a borderless or a bordered one, none of which takes notice of its label's content shape. iOS
+    /// takes a touch a little off a button by itself, until something else is as near: on an iPhone 17 (iOS 27.0) a touch 14 points
+    /// under the middle of a glyph of 15 opened the tile that began 9 points further down. In Search's bar nothing else is as near.
+    /// There *Filter*, *Checklist* and a page's arrow took a touch 18 points under their middles without a twin too, so no test
+    /// tells that one is gone (2027-01-02). The twin holds the 44 points whatever comes to stand beside the button.
+    ///
+    /// A style of the app's own would heed the shape. But the button's frame would then be the shape's, which UI suites read as the
+    /// glyph's (`SearchActionsBarFitTests`, `SearchWithinResultsTests`).
+    ///
+    /// Apply it last, after the button's accessibility modifiers: a twin inside the button's element makes the element 44 points.
+    ///
+    /// - Parameters:
+    ///   - disabled: Whether the button is off.
+    ///   - action: What the button does.
+    /// - Returns: The button, in front of its twin on iOS.
+    @ViewBuilder
+    func hitTwin(disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        background {
+            Button(action: action) {
+                Color.clear
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityHidden(true)
+        }
         #else
         self
         #endif

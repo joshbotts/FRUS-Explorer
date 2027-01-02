@@ -155,7 +155,7 @@ final class SemanticMapModel {
     /// the model does — so the surface asks. A scope of documents counts even when it names none: it is still a scope,
     /// whose sentence the map cannot give until it has loaded.
     var hasUnappliedScope: Bool {
-        guard let requestedScope, scope == nil else { return false }
+        guard let requestedScope, readersScope == nil else { return false }
         switch requestedScope {
         case .volumes(let ids): return !(ids?.isEmpty ?? true)
         case .documents, .term, .dates: return true
@@ -194,7 +194,28 @@ final class SemanticMapModel {
     /// without the rest of the corpus to sit against. That is the difference between this and the
     /// scope on every other analytics surface, where out-of-scope data is simply excluded from a
     /// sum: here it is the reference frame.
+    ///
+    /// While one kind of volume is shown alone (``shownKind``) it is what of the reader's scope is of that kind. The points, the names,
+    /// the markers, a lasso, what is saved from the map, the two series views and every export read this one mask.
     private(set) var scope: SemanticMapColouring.ScopeMask?
+
+    /// The reader's scope by itself, whichever kind is shown of it: what the line under the scope's row counts (row L217).
+    private(set) var readersScope: SemanticMapColouring.ScopeMask?
+
+    /// The kind of volume asked for (``show(_:)``), which a window that opens again can ask for before the map has its colors. It waits for
+    /// its lens, and the view drops it when the reader picks another.
+    private(set) var chosenKind: SemanticMapKind?
+
+    /// The one kind of volume the maps show alone, or `nil` where they show every kind (row L217, the owner's answer 1126). A kind is of
+    /// one lens, and is shown while the map is colored by it.
+    var shownKind: SemanticMapKind? {
+        guard let chosenKind, chosenKind.lens == appliedLens, !colourIndices.isEmpty else { return nil }
+        return chosenKind
+    }
+
+    /// How many documents each color has in the reader's scope, by palette slot, from which the menu takes its kinds. Empty until the
+    /// map has its colors.
+    private(set) var kindCounts: [Int] = []
 
     /// The regions to label, re-counted against the scope: `SemanticMapLabelLayout.labelledClusters`'s
     /// rule, whose note says why a region with (almost) nothing in scope is dropped and a survivor's
@@ -403,8 +424,27 @@ final class SemanticMapModel {
         case .documents: break
         }
         guard let map = BundledSemanticMap.vectors, let index else { return }
-        scope = Self.mask(for: request, map: map, index: index, eras: volumeEras)
+        readersScope = Self.mask(for: request, map: map, index: index, eras: volumeEras)
         scopeTerm = Self.termByDates(request)
+        applyScope()
+        // L80: a set's documents, arriving, are given the frame its choice owed them: a saved search's when it returns.
+        payOwedScopeFrame()
+    }
+
+    /// Shows one kind of volume alone, of the reader's scope or of the whole series, or every kind again (row L217, the owner's answer
+    /// 1126).
+    ///
+    /// - Parameter kind: The kind, or `nil` for all. One of a lens that the map isn't colored by yet waits for it.
+    func show(_ kind: SemanticMapKind?) {
+        let shown = shownKind
+        chosenKind = kind
+        if shownKind != shown { applyScope() }
+    }
+
+    /// Colors what the reader's scope and the kind shown alone leave, on this map and through ``scopeGeneration`` on the other two.
+    private func applyScope() {
+        scope = narrowedScope()
+        countKinds()
         scopeGeneration += 1
         // A selection or a lasso made before the scope may name documents the scope excludes. Both
         // are dropped rather than filtered: a card that survived a scope change would be showing a
@@ -415,12 +455,23 @@ final class SemanticMapModel {
         renderer?.setScopeFlags(scope?.flags ?? [])
         applyMarkers()
         findGathering()
-        // L80: a set's documents, arriving, are given the frame its choice owed them: a saved search's when it returns.
-        payOwedScopeFrame()
+    }
+
+    /// The reader's scope, or what of it is of the kind shown alone, by the colors the map has.
+    private func narrowedScope() -> SemanticMapColouring.ScopeMask? {
+        guard let shownKind, let map = BundledSemanticMap.vectors, let index else { return readersScope }
+        return SemanticMapColouring.scopeMask(showing: shownKind, colours: colourIndices, within: readersScope, map: map, index: index,
+                                              eraForVolume: { volumeEras[$0] })
+    }
+
+    /// Counts each color's documents in the reader's scope.
+    private func countKinds() {
+        kindCounts = colourIndices.isEmpty ? [] : SemanticMapColouring.kindCounts(colours: colourIndices, within: readersScope)
     }
 
     /// Where most of a scope's documents lie close together on the layout drawn (row L189, the owner's answer 968), or `nil`:
-    /// no scope, one whose documents lie too far apart, or one of the reader's own sets, which the map frames whole by itself.
+    /// no scope, one whose documents lie too far apart, or one of the reader's own sets, which the map frames whole by itself. One kind
+    /// of volume shown alone is a scope of volumes here (row L217).
     /// A range, a term and a scope of volumes leave the camera where it is, so the map offers the move instead
     /// (`SemanticMapZoomButton`). A volume, a subseries, a subject's volumes and a reader's own list of volumes are one kind
     /// of scope here, so one rule serves them.
@@ -429,11 +480,11 @@ final class SemanticMapModel {
     /// Finds ``gathering`` for the scope and the layout as they now stand.
     private func findGathering() {
         switch requestedScope {
-        case .volumes, .term, .dates:
+        case .volumes, .term, .dates, nil:
             gathering = scope.flatMap {
                 SemanticMapFraming.gathering(positions: positions, scopeFlags: $0.flags, wholeExtent: layoutExtent)
             }
-        case .documents, nil:
+        case .documents:
             gathering = nil
         }
     }
@@ -564,7 +615,8 @@ final class SemanticMapModel {
         // Apply whatever the reader asked for while this was loading. The lens does the same thing
         // a few lines later in the view's `.task`, for the same reason and after the same race.
         if let requestedScope {
-            scope = Self.mask(for: requestedScope, map: map, index: vectorIndex, eras: volumeEras)
+            readersScope = Self.mask(for: requestedScope, map: map, index: vectorIndex, eras: volumeEras)
+            scope = readersScope
             scopeTerm = Self.termByDates(requestedScope)
             scopeGeneration += 1
         }
@@ -1245,7 +1297,7 @@ final class SemanticMapModel {
     /// Moves the camera to frame the scope's documents in the layout drawn, the plane or a slice, when
     /// a frame is owed and they have a place there.
     private func payOwedScopeFrame() {
-        guard owesScopeFrame, isLoaded, let flags = scope?.flags,
+        guard owesScopeFrame, isLoaded, let flags = readersScope?.flags,
               let framed = SemanticMapFraming.camera(positions: positions, scopeFlags: flags,
                                                      wholeExtent: layoutExtent) else { return }
         owesScopeFrame = false
@@ -1274,10 +1326,14 @@ final class SemanticMapModel {
             renderer.setPalette(SemanticMapColouring.palette(for: lens))
             renderer.setColourIndices(colours)
         }
+        let shown = shownKind
         appliedLens = lens
         // The views beside the map take the lens at once; only the map's own points dip.
         colourIndices = colours
         colourGeneration += 1
+        // L217: under a kind's own lens its documents can have changed, as when a volume has been downloaded. Where they haven't, what is
+        // selected stays.
+        if shownKind != shown || (shown != nil && narrowedScope() != scope) { applyScope() } else { countKinds() }
         guard let duration = lensDipDuration else { return recolour() }
         dip(over: duration, at: recolour)
     }
@@ -1430,6 +1486,9 @@ final class SemanticMapModel {
 ///         iPhone a slice's way back is under it (`axisLine`), and the bar's picker is a menu with a label of its own
 ///         (`seriesViewMenu`); a button moves in on most of a scope's documents (`SemanticMapZoomButton`); and a slice's
 ///         years are a view that a saved picture draws too (`SemanticMapSliceYears`)
+///   1.23 — 2026-12-31 (row L217, the owner's answer 1126): one kind of volume shown alone, from a menu beside *Color by*
+///         (`SemanticMapKindMenu`), with the kind in the key's place (`kindKey(_:inSheet:)`). It narrows the model's scope, which all that
+///         is drawn, saved and exported goes by; the scope's own lines read `readersScope`
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1890,7 +1949,9 @@ struct SemanticMapSpikeView: View {
                                                   // L97: a term travels as its administration, beside its volumes.
                                                   administrationID: scopeAdministrationID,
                                                   // L179: and a range of dates as its two days.
-                                                  dateRange: scopeDateRange)) { request, activity in
+                                                  dateRange: scopeDateRange,
+                                                  // L217: and one kind of volume shown alone by its name.
+                                                  kindRawValue: model.shownKind?.rawValue)) { request, activity in
             activity.title = request.dateRange?.name() ?? request.scopeLabel ?? Self.windowName
             activity.userInfo = request.userInfo
             activity.isEligibleForHandoff = true
@@ -2121,7 +2182,11 @@ struct SemanticMapSpikeView: View {
             }
         }
         // The lens's and the library's observers, here and not on the controls, which the page can fold away (L189).
-        .onChange(of: lens) { _, _ in applyLens() }
+        .onChange(of: lens) { _, lens in
+            // L217: another way of coloring shows every kind again. A window that opens on a kind sets it with its lens, and keeps it.
+            if let chosen = model.chosenKind, chosen.lens != lens { model.show(nil) }
+            applyLens()
+        }
         // A lens whose data this build does not carry is withheld, and if the reader is already
         // ON it — impossible today, but a stored selection would make it reachable — the picker
         // falls back rather than showing a blank name.
@@ -2434,6 +2499,8 @@ struct SemanticMapSpikeView: View {
         if let restored = SemanticMapLens(rawValue: continued.lensRawValue) {
             lens = restored
         }
+        // L217: the kind shown alone, which waits for its lens; or every kind.
+        model.show(continued.kindRawValue.flatMap(SemanticMapKind.init(rawValue:)))
         // L77: a set is read from this device's own records, named as they name it now; a record that has gone keeps
         // the name it was sent under, and reads as no documents. A kind this build does not have opens the map as
         // a request without a set would. L80: its frame is asked for below, after the axis.
@@ -3872,7 +3939,7 @@ struct SemanticMapSpikeView: View {
             .popover(isPresented: $showsDates, attachmentAnchor: .rect(.rect(datesButtonFrame)),
                      arrowEdge: Self.datesArrowEdge) {
                 SemanticMapDatesPicker(range: scopeDateRange, line: dateRangeScopeSentence,
-                                       leavesSomeOut: (model.scope?.leftOutDocumentCount ?? 0) > 0,
+                                       leavesSomeOut: (model.readersScope?.leftOutDocumentCount ?? 0) > 0,
                                        isSheet: isCompactWidth,
                                        choose: { applyDates($0) }, clear: { applyScope(nil, label: nil) })
             }
@@ -3892,7 +3959,7 @@ struct SemanticMapSpikeView: View {
 
     /// Whether a line under the row says what the scope holds.
     private var showsScopeLine: Bool {
-        scopeRecord != nil || model.isReadingTermDates || model.scope != nil || model.hasUnappliedScope
+        scopeRecord != nil || model.isReadingTermDates || model.readersScope != nil || model.hasUnappliedScope
     }
 
     /// The line under the row, for each kind of scope.
@@ -3908,10 +3975,10 @@ struct SemanticMapSpikeView: View {
             // of dates, which does the same.
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle(StatusLineStyle(isWarning: (model.scope?.documentCount ?? 0) == 0))
+                .foregroundStyle(StatusLineStyle(isWarning: (model.readersScope?.documentCount ?? 0) == 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
-        } else if let scope = model.scope {
+        } else if let scope = model.readersScope {
             // The denominator, always. A reader looking at a scoped map is looking at a subset
             // whose size they cannot see — most of the screen is still the corpus — and "12
             // volumes" alone would let a scope that resolved to almost nothing look the same as
@@ -3952,7 +4019,7 @@ struct SemanticMapSpikeView: View {
         if let sentence = readerSetScopeSentence {
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle(StatusLineStyle(isWarning: (model.scope?.documentCount ?? 0) == 0))
+                .foregroundStyle(StatusLineStyle(isWarning: (model.readersScope?.documentCount ?? 0) == 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if scopeReading == nil {
@@ -3973,7 +4040,7 @@ struct SemanticMapSpikeView: View {
     /// and both exports read this one value. It is told which volumes this device has indexed, so that it says how many
     /// of the set's documents on the map a word cloud of the same set does not count (decision 355).
     private var readerSetScopeSentence: String? {
-        guard scopeRecord != nil, let scopeReading, let scope = model.scope else { return nil }
+        guard scopeRecord != nil, let scopeReading, let scope = model.readersScope else { return nil }
         return SemanticMapColouring.scopeSummary(reading: scopeReading, mask: scope,
                                                  indexedVolumeIDs: appState.indexedVolumeIds)
     }
@@ -3984,7 +4051,7 @@ struct SemanticMapSpikeView: View {
     /// `nil` for any other scope, and for a term whose dates were refused, whose mask is its volumes' and whose line is
     /// theirs.
     private var termScopeSentence: String? {
-        guard scopeRecord == nil, let term = model.scopeTerm, let scope = model.scope else { return nil }
+        guard scopeRecord == nil, let term = model.scopeTerm, let scope = model.readersScope else { return nil }
         return SemanticMapColouring.scopeSummary(term: term, mask: scope)
     }
 
@@ -3992,27 +4059,46 @@ struct SemanticMapSpikeView: View {
     /// (`SemanticMapColouring.scopeSummary(range:mask:locale:)`), which counts the documents dated inside it and says how many
     /// it leaves out. The caption, *Dates* itself and every export read this one value.
     private var dateRangeScopeSentence: String? {
-        guard let scopeDateRange, let scope = model.scope else { return nil }
+        guard let scopeDateRange, let scope = model.readersScope else { return nil }
         return SemanticMapColouring.scopeSummary(range: scopeDateRange, mask: scope)
     }
 
     /// The volumes a request carries, and what it calls them: under a range of dates (row L179), those that hold a document
     /// of it, by a name that says so, for a build that knows no document's date (`SemanticMapRequest.dateRange`).
     private var requestedVolumes: (ids: [String]?, name: String?) {
-        scopeDateRange?.volumesInItsPlace(mask: model.scope) ?? (scopeVolumeIds, scopeLabel)
+        scopeDateRange?.volumesInItsPlace(mask: model.readersScope) ?? (scopeVolumeIds, scopeLabel)
     }
 
     /// The scope's own line in an export (L77, L97, L179): a set's, a term's or a range's, or `nil` for a scope of volumes,
     /// whose count the statement gives itself.
+    ///
+    /// While one kind of volume is shown alone the kind's sentence follows (L217). A scope of volumes then has its line too, since the
+    /// count that the statement would give is the kind's.
     private var scopeExportSentence: String? {
-        readerSetScopeSentence ?? termScopeSentence ?? dateRangeScopeSentence
+        let scope = readerSetScopeSentence ?? termScopeSentence ?? dateRangeScopeSentence
+        guard let kind = model.shownKind, let shown = model.scope else { return scope }
+        let volumes = model.readersScope.map {
+            Self.scopeSummary(documents: $0.documentCount, volumes: $0.volumeCount, ofVolumes: scopableVolumeIds.count)
+        }
+        return [scope ?? volumes, SemanticMapColouring.kindSentence(kind, mask: shown)].compactMap { $0 }.joined(separator: " ")
     }
 
     /// What a figure's short plate calls the scope (row Copy-3, the owner's answer 287): one of the reader's sets by its
     /// kind and name; a president's term, with the successor whose first day ends it; a range of dates by its days (L179);
-    /// or a scope of volumes, by the bar's label and its volumes on the map. `nil` with no scope.
+    /// or a scope of volumes, by the bar's label and its volumes on the map. `nil` with no scope. And the kind of volume shown alone,
+    /// of the scope or of the whole series (L217).
     private var plateScope: SemanticMapPlateScope? {
-        guard let scope = model.scope else { return nil }
+        model.shownKind.map { .kind($0, within: readersPlateScope) } ?? readersPlateScope
+    }
+
+    /// What an export's scope line calls what is in color: the scope by its name in the bar, and the kind of volume shown alone (L217).
+    private var exportScopeLabel: String? {
+        model.shownKind.map { $0.label(within: scopeLabel) } ?? scopeLabel
+    }
+
+    /// What a plate calls the reader's scope by itself.
+    private var readersPlateScope: SemanticMapPlateScope? {
+        guard let scope = model.readersScope else { return nil }
         if let kind = scopeRecord?.kind, let scopeLabel {
             return .set(kind, name: scopeLabel)
         }
@@ -4262,7 +4348,7 @@ struct SemanticMapSpikeView: View {
         let table = SemanticMapExport.regionsTable(clusters: clusters)
         let provenance = SemanticMapExport.provenance(
             index: index,
-            scopeLabel: scopeLabel,
+            scopeLabel: exportScopeLabel,
             scopedDocumentCount: model.scope?.documentCount,
             lens: lens,
             indexedVolumeCount: appState.indexedVolumeIds.count,
@@ -4309,7 +4395,7 @@ struct SemanticMapSpikeView: View {
                                                   positions: model.positions, scopeFlags: model.scope?.flags)
         var provenance = SemanticMapExport.provenance(
             index: index,
-            scopeLabel: scopeLabel,
+            scopeLabel: exportScopeLabel,
             scopedDocumentCount: model.scope?.documentCount,
             lens: lens,
             indexedVolumeCount: appState.indexedVolumeIds.count,
@@ -4345,7 +4431,7 @@ struct SemanticMapSpikeView: View {
     private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,
                                       figureTitle: String? = nil) -> AnalyticsProvenance {
         SeriesMapsExport.chronologyProvenance(
-            index: index, chronology: chronology, scopeLabel: scopeLabel,
+            index: index, chronology: chronology, scopeLabel: exportScopeLabel,
             scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: scopeExportSentence, figureTitle: figureTitle, coloringLens: lens, plateScope: plateScope)
     }
@@ -4357,7 +4443,7 @@ struct SemanticMapSpikeView: View {
         SeriesMapsExport.graphProvenance(
             index: maps.index, mask: seriesModel.linkMask,
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
-            scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
+            scopeLabel: exportScopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: scopeExportSentence, figureTitle: figureTitle,
             labelledRanks: labelledRanks, coloringLens: lens, plateScope: plateScope, frame: frame)
     }
@@ -4686,6 +4772,8 @@ struct SemanticMapSpikeView: View {
     /// vocabularies, where an unlabelled colour is decoration. Drawn from the same
     /// `SemanticMapColouring.palette` the GPU gets, so a swatch cannot drift from its points.
     ///
+    /// While one kind is shown alone the key is that kind, and how much of the scope it is (`kindKey(_:inSheet:)`).
+    ///
     /// - Parameter inSheet: Whether it stands in the sheet that a folded page opens (row L189), which scrolls, so the key
     ///   needs no scroll of its own and shows every name whole.
     @ViewBuilder
@@ -4717,7 +4805,9 @@ struct SemanticMapSpikeView: View {
                     }
                 }
                 .padding(.horizontal, 1)
-                if inSheet {
+                if let kind = model.shownKind {
+                    kindKey(kind, inSheet: inSheet)
+                } else if inSheet {
                     grid
                 } else {
                     // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
@@ -4734,6 +4824,38 @@ struct SemanticMapSpikeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The key while one kind of volume is shown alone (row L217, the owner's answer 1126): the kind, and how many documents it has in the
+    /// scope or in the whole series. It keeps the room of the whole key, so that a choice in the menu doesn't change the map's size.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind.
+    ///   - inSheet: Whether it stands in the sheet that a folded page opens.
+    @ViewBuilder
+    private func kindKey(_ kind: SemanticMapKind, inSheet: Bool) -> some View {
+        if let shown = model.scope {
+            let count = SemanticMapColouring.kindCount(shown)
+            let layout = isCompactWidth || textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                                                                       : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+            layout {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(Self.swatch(lens: kind.lens, slot: Int(kind.slot)))
+                        .frame(width: 8, height: 8)
+                    Text(verbatim: kind.shortName).font(.caption2.weight(.semibold))
+                }
+                Text(verbatim: count)
+                    .font(.caption2)
+                    .foregroundStyle(StatusLineStyle(isWarning: shown.documentCount == 0))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 1)
+            .frame(maxWidth: .infinity, minHeight: inSheet ? nil : keyHeight(names: kind.lens.legend.count), alignment: .topLeading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: kind.name() + ", " + count))
+            .accessibilityIdentifier(SemanticMapKindMenu.keyIdentifier)
         }
     }
 
@@ -4761,25 +4883,47 @@ struct SemanticMapSpikeView: View {
                      opacity: 1.0)
     }
 
-    /// What the map is colored by: the row's name, and the choice beside it.
+    /// What the map is colored by: the row's name, the choice beside it, and the menu that shows one of its kinds alone.
     ///
     /// At an accessibility text size the choice stands under the name where one line doesn't hold both. A share of the row broke
-    /// *Regions* over three lines there, with room beside it.
+    /// *Regions* over three lines there, with room beside it. The menu of the kinds has a line of its own there.
     @ViewBuilder
     private var lensRow: some View {
         if textSize.isAccessibilitySize {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { lensName; lensPicker }.fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 0) { lensName; lensPicker }
+            VStack(alignment: .leading, spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { lensName; lensPicker }.fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 0) { lensName; lensPicker }
+                }
+                kindMenu
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: 8) {
                 lensName
-                lensPicker
+                // Its own width, or the menu beside it takes some, and a UIKit button breaks its name over two lines.
+                lensPicker.fixedSize()
+                kindMenu.layoutPriority(-1)
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    /// The menu that shows one kind of volume alone (row L217, the owner's answer 1126), where the scope has two or more that the lens tells apart.
+    @ViewBuilder
+    private var kindMenu: some View {
+        let kinds = offeredKinds
+        if !kinds.isEmpty {
+            SemanticMapKindMenu(lens: lens, kinds: kinds, shown: model.shownKind) { model.show($0) }
+        }
+    }
+
+    /// The kinds the menu offers, or none where there's no menu: those the scope has documents of, and the one shown, which a change of scope can
+    /// leave with none. No document on the map is in a volume whose source notes name foreign archives most, though the key has that color.
+    private var offeredKinds: [SemanticMapKind] {
+        guard lens == model.appliedLens, !model.kindCounts.isEmpty else { return [] }
+        let kinds = lens.kinds.filter { $0 == model.shownKind || model.kindCounts[Int($0.slot)] > 0 }
+        return kinds.count > 1 || model.shownKind != nil ? kinds : []
     }
 
     /// The row's name.
@@ -4799,7 +4943,11 @@ struct SemanticMapSpikeView: View {
         }
         .pickerStyle(.menu)
         .labelsHidden()
+        .accessibilityIdentifier(Self.lensIdentifier)
     }
+
+    /// The picker of what colors the map, by which the UI tests find it.
+    static let lensIdentifier = "semanticMap.lens.picker"
 
     /// The controls as the page holds them: as tall as they are, and at an accessibility text size at most half the page,
     /// where they scroll. Taller than the page there, they pushed the header up under the bar and the map off the screen,
@@ -4831,7 +4979,7 @@ struct SemanticMapSpikeView: View {
 
     /// What stands under the map shown besides its own line and the controls.
     private var additions: SeriesMapsRoom.Additions {
-        var additions: SeriesMapsRoom.Additions = []
+        var additions: SeriesMapsRoom.Additions = textSize.isAccessibilitySize && !offeredKinds.isEmpty ? .kinds : []
         if showsScopeLine { additions.insert(.scope) }
         if shownView == .map, axisStandsUnderTheMap { additions.insert(.slice) }
         if hasReaderSets { additions.insert(.sets) }
@@ -4850,7 +4998,8 @@ struct SemanticMapSpikeView: View {
     /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.
     private var controlsLine: some View {
         let scope = foldedScopeName
-        let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
+        let kind = model.shownKind.map { ", " + $0.shortName } ?? ""
+        let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName + kind
         return SeriesMapsLine(words: scope, second: colors, spoken: scope + ", " + colors, systemImage: "slider.horizontal.3",
                               more: "chevron.up") { showsControls = true }
             .font(.caption)
@@ -4947,6 +5096,86 @@ struct SemanticMapSpikeView: View {
         }
     }
 
+}
+
+// MARK: - SemanticMapKindMenu (row L217)
+
+/// The menu beside *Color by* that shows one kind of volume alone on the three maps (row L217, the owner's answer 1126): *All Sources*, and
+/// each kind of source by its whole name, with its color. The rest of the map turns gray, as it does under a scope, so that no one
+/// has to tell the kinds apart by their colors.
+///
+/// It's a `Menu` with a label of its own, as ``ChoiceMenu`` is. The label has a kind's short name, which fits beside the lens's on an iPhone,
+/// and the key under it says the rest.
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+struct SemanticMapKindMenu: View {
+
+    /// The lens whose kinds they are.
+    let lens: SemanticMapLens
+    /// The kinds to offer.
+    let kinds: [SemanticMapKind]
+    /// The one shown alone, or `nil` for all of them.
+    let shown: SemanticMapKind?
+    /// Shows a kind alone, or all of them.
+    let show: (SemanticMapKind?) -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// The menu's identifier, which the UI tests find it by.
+    static let identifier = "semanticMap.kinds"
+    /// The key's, while one kind is shown.
+    static let keyIdentifier = "semanticMap.kinds.key"
+
+    var body: some View {
+        Menu {
+            item(nil)
+            Divider()
+            ForEach(kinds, id: \.self) { item($0) }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: shown?.shortName ?? lens.allKindsName)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .contentShape(Rectangle())
+        }
+        // The label has an arrow, and the Mac would add its own.
+        .menuIndicator(.hidden)
+        #if os(macOS)
+        // On the Mac a menu takes all the width it's given.
+        .fixedSize()
+        #endif
+        .accessibilityLabel(lens.kindsName)
+        .accessibilityValue(shown?.name() ?? lens.allKindsName)
+        .accessibilityIdentifier(Self.identifier)
+    }
+
+    /// A kind, or all of them, with a check mark where it's what the maps show.
+    private func item(_ kind: SemanticMapKind?) -> some View {
+        Toggle(isOn: Binding(get: { shown == kind }, set: { _ in show(kind) })) {
+            if let kind {
+                Label { Text(verbatim: kind.name()) } icon: { Self.dot(kind) }
+            } else {
+                Text(verbatim: lens.allKindsName)
+            }
+        }
+    }
+
+    /// A kind's color as a dot. A menu draws a symbol in its own text's color, so this one brings its own, as a highlight's does (L207).
+    private static func dot(_ kind: SemanticMapKind) -> Image {
+        let color = SemanticMapSpikeView.swatch(lens: kind.lens, slot: Int(kind.slot))
+        #if os(macOS)
+        let shape = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [NSColor(color)]))
+        let dot = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(shape) ?? NSImage()
+        dot.isTemplate = false
+        return Image(nsImage: dot)
+        #else
+        return Image(uiImage: UIImage(systemName: "circle.fill")?.withTintColor(UIColor(color), renderingMode: .alwaysOriginal) ?? UIImage())
+        #endif
+    }
 }
 
 // MARK: - The reader's own sets (L77)
@@ -5349,7 +5578,7 @@ extension SemanticMapSpikeView {
 // MARK: - The maps' range of dates (row L179)
 
 /// The two days a reader scopes the three maps to, and what they hold (row L179 of the plan of record from 2026-12-12, the
-/// owner's answer 757): the popover *Dates* opens on a Mac and an iPad, and the sheet it opens on an iPhone.
+/// owner's answer 757): what *Dates* opens on the maps. The panel, its two pickers and its size are ``DateRangePanel``'s.
 ///
 /// **A change applies at once**, as a choice in *Administration* or *Your Research* does, so the map behind answers while the
 /// reader moves a day. The scope's line stands here as well as under the controls, because an iPhone's sheet covers those.
@@ -5357,20 +5586,10 @@ extension SemanticMapSpikeView {
 /// dated to a span with it: Search's date filter finds such a document when any of its days is in the range, and a map leaves
 /// it out unless all of them are (``SemanticMapDateRange``).
 ///
-/// **Neither picker is bounded by the other's day.** Each runs from the series' first day to its last, and a day moved past
-/// the other takes the other along, for as long as it has to (`SemanticMapDateChoice`). On the Mac a picker bounded by its
-/// partner's day draws a day clamped to the partner's old one when both move in one update (L73, `MacDatePickerScanTests`),
-/// and nothing writes that day back.
-///
-/// **It is one size from the moment it opens**, with room for the longest line and *Clear Dates* dimmed until there is a range,
-/// because a popover that changes its size closes the calendar over it (`roomForWords`).
-///
-/// **The days are the corpus's own**, counted from January 1, 1970, and the pickers are drawn in UTC on the Gregorian calendar
-/// the counts are made on, so the day picked is the day applied wherever the reader is, and is the day the line names.
-///
 /// Version history:
 ///   1.0 — 2026-12-25: row L179 — initial implementation
 ///   1.1 — 2026-12-25 (R14): the panel draws its own ground, and its small words take the system's label gray
+///   1.2 — 2026-12-31: row L217 — the panel is a view of its own (``DateRangePanel``), which a document's cross-references open too
 struct SemanticMapDatesPicker: View {
 
     /// The range the maps are scoped to, or `nil` for any other scope.
@@ -5386,27 +5605,10 @@ struct SemanticMapDatesPicker: View {
     /// Leaves the range for the whole series.
     let clear: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    /// The reader's text size: at the largest, a picker's name stands over its day.
-    @Environment(\.dynamicTypeSize) private var textSize
     /// The series' first day and its last, once its dates are read.
     @State private var seriesDays: ClosedRange<Int32>?
     /// Whether the dates were refused, as a build whose files don't belong together refuses them.
     @State private var isUnreadable = false
-    /// The two days shown, with the day the reader chose in each picker.
-    @State private var chosen: SemanticMapDateChoice
-    #if os(iOS)
-    /// The content's height, which the sheet and the popover take: no taller than they need, so the map shows. At the largest
-    /// text sizes the content is taller than there is room for, and scrolls.
-    @State private var contentHeight: CGFloat = 260
-    #endif
-
-    /// The identifiers the UI tests find the two pickers and the button by.
-    static let firstIdentifier = "semanticMap.dates.first"
-    /// The last day's picker.
-    static let lastIdentifier = "semanticMap.dates.last"
-    /// The button that leaves the range.
-    static let clearIdentifier = "semanticMap.dates.clear"
 
     /// Creates the pickers over a range, or over the days a reader starts from.
     init(range: SemanticMapDateRange?, line: String?, leavesSomeOut: Bool, isSheet: Bool,
@@ -5417,114 +5619,31 @@ struct SemanticMapDatesPicker: View {
         self.isSheet = isSheet
         self.choose = choose
         self.clear = clear
-        let days = Self.loadedDays()
-        _seriesDays = State(initialValue: days)
-        _chosen = State(initialValue: SemanticMapDateChoice(range ?? Self.opening(over: days ?? 0...0)))
+        _seriesDays = State(initialValue: Self.loadedDays())
     }
 
     var body: some View {
-        #if os(iOS)
-        let scrolling = ScrollView {
-            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        // On a solid ground that the panel draws itself. Over the map, the system's glass let the documents' colors through,
-        // and in dark appearance on iPadOS 27.2 the panel's small words fell to 3.0:1 on it, where the captions around the
-        // panel have 6.3:1. The presentation's own background can't be relied on for a popover: it wasn't solid in dark
-        // appearance there, and wasn't drawn at all on 26.5 (R14, 2026-12-25). An iPhone's sheet has both, and they are one.
-        .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
-        .presentationBackground(.background)
-        if isSheet {
-            scrolling
-                .presentationDetents([.height(contentHeight)])
-                .presentationDragIndicator(.visible)
-        } else {
-            scrolling
-                .frame(idealWidth: textSize.isAccessibilitySize ? 480 : 340, maxWidth: 480, idealHeight: contentHeight)
-        }
-        #else
-        content.frame(width: 320)
-        #endif
-    }
-
-    /// The gray of the panel's small words. On iPhone and iPad it is the system's label gray, as a caption's is under
-    /// Increase Contrast (``CaptionStyle``): 3.4:1 on the light ground, as the captions under the map, and 5.9:1 on the dark
-    /// one, or 6.0:1 and 7.1:1 with Increase Contrast, on 26.5 and 27.2 alike. SwiftUI's own secondary gray, the level and
-    /// the color alike, is drawn paler in a popover, 2.9:1 on the same light ground (R14, 2026-12-25). The Mac draws a
-    /// caption's gray, which was as dark either way.
-    private static var gray: some ShapeStyle {
-        #if os(iOS)
-        Color(uiColor: .secondaryLabel)
-        #else
-        HierarchicalShapeStyle.secondary
-        #endif
-    }
-
-    /// The title an iPhone's sheet has, the pickers, what the days hold or will do, and the way back to the whole series.
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if isSheet {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(String(localized: "semanticMap.scope.dates", defaultValue: "Dates")).font(.headline)
-                    Spacer(minLength: 12)
-                    Button(String(localized: "semanticAnalytics.done", defaultValue: "Done")) { dismiss() }
-                        .fontWeight(.semibold)
-                }
-            }
-            if let seriesDays {
-                pickers(over: Self.date(seriesDays.lowerBound)...Self.date(seriesDays.upperBound))
-                Button(String(localized: "semanticMap.dates.clear", defaultValue: "Clear Dates")) {
-                    chosen = SemanticMapDateChoice(Self.opening(over: seriesDays))
-                    clear()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(range == nil)
-                .accessibilityIdentifier(Self.clearIdentifier)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                ZStack(alignment: .topLeading) {
-                    ForEach(Self.roomForWords, id: \.self) { Text(verbatim: $0).hidden() }
-                    Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
-                }
-                .font(.footnote)
-                .foregroundStyle(Self.gray)
-                .fixedSize(horizontal: false, vertical: true)
-            } else if isUnreadable {
+        DateRangePanel(days: seriesDays, range: range, opening: Self.opening(over: seriesDays ?? 0...0),
+                       words: Self.words(line: line, leavesSomeOut: leavesSomeOut), longestWords: Self.roomForWords,
+                       isSheet: isSheet, identifiers: "semanticMap.dates", choose: choose, clear: clear) {
+            if isUnreadable {
                 Text(SemanticMapCopy.unreadable)
-                    .font(.footnote)
-                    .foregroundStyle(Self.gray)
-                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text(String(localized: "semanticMap.scope.term.reading", defaultValue: "Reading the documents’ dates…"))
-                        .font(.footnote)
-                        .foregroundStyle(Self.gray)
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             guard seriesDays == nil else { return }
             await BundledSeriesMaps.prepare()
-            guard let days = Self.loadedDays() else {
-                isUnreadable = true
-                return
-            }
-            chosen = SemanticMapDateChoice(range ?? Self.opening(over: days))
-            seriesDays = days
-        }
-        // A range that came from elsewhere while this was open, as from another device; its own comes back as it was sent.
-        .onChange(of: range) { _, range in
-            if let range, range != chosen.range { chosen = SemanticMapDateChoice(range) }
+            seriesDays = Self.loadedDays()
+            isUnreadable = seriesDays == nil
         }
     }
 
-    /// The longest things that can stand under the pickers, which are given room for them from the start, so that the panel
-    /// is one size whatever is chosen: **an iPad closes the calendar over a popover whose size changes** (iPadOS 27.2,
-    /// measured in a test app: moving the popover doesn't). The wheels of the month and the year each set a day as they stop,
-    /// so without this the calendar closed at the month, before a reader reached the year.
+    /// The longest things that can stand under the pickers, which are given room for them from the start (``DateRangePanel``).
     private static let roomForWords: [String] = {
         var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: 888_888, volumeCount: 888, regionEraCounts: [:],
                                                   unplacedDocumentCount: 0, documentsByVolume: [:])
@@ -5556,82 +5675,7 @@ struct SemanticMapDatesPicker: View {
         return leavesSomeOut ? line + " " + notes : line
     }
 
-    /// The two pickers, each over the series' days.
-    ///
-    /// - Parameter seriesDates: The first day a picker offers, and the last.
-    private func pickers(over seriesDates: ClosedRange<Date>) -> some View {
-        let from = picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
-                          identifier: Self.firstIdentifier)
-        let to = picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
-                        identifier: Self.lastIdentifier)
-        return Group {
-            #if os(macOS)
-            // The Mac draws a day right beside its name, so the two days are put on one edge.
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 10) {
-                GridRow { from }
-                GridRow { to }
-            }
-            #else
-            from
-            to
-            #endif
-        }
-        .datePickerStyle(.compact)
-        .environment(\.timeZone, Self.utc.timeZone)
-        .environment(\.calendar, Self.utc)
-    }
-
-    /// One picker: its name beside its day, or, at the accessibility text sizes, over it. Beside it there, a day left so
-    /// little room on an iPhone 17 that *From* broke into three lines and *To* into two. On the Mac, the two cells of a row.
-    @ViewBuilder
-    private func picker(_ name: String, day: Binding<Date>, over seriesDates: ClosedRange<Date>,
-                        identifier: String) -> some View {
-        #if os(macOS)
-        // The picker says its own name to VoiceOver, hidden or not.
-        Text(verbatim: name).accessibilityHidden(true)
-        DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-            .labelsHidden()
-            .accessibilityIdentifier(identifier)
-        #else
-        if textSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                // The picker says its own name to VoiceOver.
-                Text(verbatim: name).accessibilityHidden(true)
-                DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-                    .labelsHidden()
-                    .accessibilityIdentifier(identifier)
-            }
-        } else {
-            DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-                .accessibilityIdentifier(identifier)
-        }
-        #endif
-    }
-
-    /// The first day's picker, which scopes the maps at each day it sets.
-    private var firstDay: Binding<Date> {
-        Binding(get: { Self.date(chosen.range.firstDay) }, set: { day in
-            chosen.setFirst(Self.day(day))
-            choose(chosen.range)
-        })
-    }
-
-    /// The last day's.
-    private var lastDay: Binding<Date> {
-        Binding(get: { Self.date(chosen.range.lastDay) }, set: { day in
-            chosen.setLast(Self.day(day))
-            choose(chosen.range)
-        })
-    }
-
     // MARK: Days
-
-    /// The Gregorian calendar in UTC, on which the series counts its days.
-    private static var utc: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }
 
     /// The series' first day and its last, from its bundled index, or `nil` before the dates are read or where they are refused.
     private static func loadedDays() -> ClosedRange<Int32>? {
@@ -5648,10 +5692,4 @@ struct SemanticMapDatesPicker: View {
         let start = SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
         return SemanticMapDateRange(min(max(start, days.lowerBound), days.upperBound), days.upperBound)
     }
-
-    /// A day as a picker holds it: its first moment in UTC.
-    static func date(_ day: Int32) -> Date { Date(timeIntervalSince1970: TimeInterval(day) * 86_400) }
-
-    /// The day a picker's date falls on in UTC.
-    static func day(_ date: Date) -> Int32 { Int32((date.timeIntervalSince1970 / 86_400).rounded(.down)) }
 }

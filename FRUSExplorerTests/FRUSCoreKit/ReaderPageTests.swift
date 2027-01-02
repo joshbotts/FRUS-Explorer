@@ -673,12 +673,14 @@ struct ReaderPageTests {
 
     @Test("What a host may add is no part of the page's stylesheet, and the reader's boxed tables are the export's")
     func whatAHostMayAddIsNoPartOfThePage() {
-        for added in ["position-try-fallbacks", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type", "overline"] {
+        for added in ["position-try", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type", "overline"] {
             #expect(!ReaderPage.documentCSS.contains(added), "\(added): every host's page has it")
         }
         let cards = Self.rules(in: ReaderPage.cardsInViewCSS)
         #expect(cards.map(\.atRule) == [nil, "@media screen and (max-width: \(ReaderPage.narrowPage)px)"])
-        #expect(cards.first?.declarations == ["position-try-fallbacks": "flip-block"], "a card turns upward at every width")
+        #expect(cards.first?.declarations == ["width": "max-content", "max-width": "min(340px, 50vw)",
+                                              "position-try-fallbacks": "flip-block, --to-the-left, flip-block --to-the-left"],
+                "a card turns upward at every width, and to the left where the right has no room")
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS)["overflow-x"] == "auto")
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS, onPaper: true)["overflow"] == "visible")
         #expect(Self.rules(in: ReaderPage.tableTitleInViewCSS).allSatisfy { $0.atRule == "@media screen" })
@@ -1328,6 +1330,7 @@ struct LinksAloneTargetRenderTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L201): initial implementation
+///   1.1 — 2027-01-01 (row L217): a card whose number stands at the end of its line, with a long note and a short one
 @Suite("The reader's page at iOS's larger text sizes keeps its words, its cards and its tables on the screen (L201)")
 @MainActor
 struct LargeTextRenderTests {
@@ -1425,8 +1428,8 @@ struct LargeTextRenderTests {
         let number: Int, top: Double, bottom: Double, left: Double, right: Double, numberTop: Double, numberBottom: Double
     }
 
-    /// Opens each footnote's card with its number brought to `place` in the view.
-    private func cards(with place: String, in harness: OffsetEngineTestHarness) async throws -> [Card] {
+    /// Opens each footnote's card, `count` of them, with its number brought to `place` in the view.
+    private func cards(with place: String, in harness: OffsetEngineTestHarness, of count: Int = 15) async throws -> [Card] {
         let raw = try #require(try await harness.evaluateString("""
             JSON.stringify([...document.querySelectorAll('.frus-document button.fn-marker')].map((b, i) => {
               b.scrollIntoView({ block: '\(place)', behavior: 'instant' }); b.click();
@@ -1436,7 +1439,7 @@ struct LargeTextRenderTests {
             }))
             """))
         let cards = try JSONDecoder().decode([Card].self, from: Data(raw.utf8))
-        try #require(cards.count == 15 && cards.allSatisfy { $0.bottom > $0.top }, "precondition: every card opens")
+        try #require(cards.count == count && cards.allSatisfy { $0.bottom > $0.top }, "precondition: every card opens")
         return cards
     }
 
@@ -1468,6 +1471,39 @@ struct LargeTextRenderTests {
         #expect(try await cards(with: "center", in: harness).contains { $0.right - $0.left < 160 && $0.bottom - $0.top > 90 })
         let mended = try await cards(with: "center", in: try await open(at: nil, on: .iPhone17))
         #expect(mended.allSatisfy { $0.right - $0.left > 370 }, "a card isn't as wide as the page")
+    }
+
+    /// A document whose first note stands at the end of its title, as many do: a telegram to Saigon of August 4, 1961, with its
+    /// own source note (*1961–1963, Volume I*, Document 113).
+    static let telegram = """
+    <div type="document" subtype="historical-document" n="113" xml:id="d113">
+      <head>113. Telegram From the Department of State to the Embassy in Vietnam<note n="1" xml:id="d113fn1">Source: Department of State, Central Files, 751K.5-MSP/7-3161. Secret; Priority. Drafted by Wood, Silver, and other members of the Viet-Nam Task Force; cleared with various other officers in the Departments of State, Defense, and the Treasury, as well as with the Bureau of the Budget, the International Cooperation Administration, and the President (per Rostow); repeated to CINCPAC for PolAd; and pouched to Phnom Penh, Bangkok, Vientiane, Paris, London, Ottawa, New Delhi, and Tokyo.</note></head>
+      <p>Ambassador Nolting is requested to transmit the letter to President Diem at once.</p>
+    </div>
+    """
+
+    /// The same, with the first words of its source note alone, which a narrow column holds within the view.
+    static let telegramOfAShortNote = telegram.replacing(/(Secret; Priority\.).*?<\/note>/) { "\($0.1)</note>" }
+
+    /// On an iPad with the Research rail open, where the page is 752 points wide (the owner's answer 1143). The whole note as a
+    /// narrow column runs off the view's foot, and that alone would send it to the left. Its first words fit where they are, in a
+    /// column of 107 points by 171, so nothing but the card's own width moves them.
+    @Test("A card whose number stands at the end of its line keeps its width, to the left of the number, where it was a narrow column",
+          arguments: [false, true])
+    func aCardAtTheEndOfItsLine(_ isShort: Bool) async throws {
+        let model = try await ListShapeFixtures.renderModel(isShort ? Self.telegramOfAShortNote : Self.telegram), measure = ReaderMeasure(ch: 87)
+        func first(_ page: String) async throws -> Card {
+            let harness = OffsetEngineTestHarness()
+            harness.webView.frame = CGRect(x: 0, y: 0, width: 752, height: 1000)
+            try await harness.load(page)
+            return try #require(try await cards(with: "center", in: harness, of: 1).first)
+        }
+        let before = try await first(ReaderPage.build(model: model, measure: measure))
+        try #require(before.right - before.left < 200 && before.bottom - before.top > (isShort ? 120 : 400), "precondition: it has room as it was: \(before)")
+        let now = try await first(HTMLTemplate.build(model: model, colorScheme: .light, measure: measure))
+        #expect(now.right - now.left > 330 && now.bottom - now.top < 300, "the card is still a column: \(now)")
+        #expect(now.left < before.left - 200 && now.right < before.right, "it doesn't open to the left: \(now)")
+        #expect(now.top > now.numberBottom + 5, "it covers the line its number is on: \(now)")
     }
 
     @Test("Neither the sizes nor a table's box changes a letter of the page, so no highlight moves")

@@ -27,9 +27,9 @@ graph's figure names, and the reader's choices on screen.
 
 | File | What it holds |
 |---|---|
-| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term, figures of part of the map, and a scope of volumes (row L126) |
-| [series-chronology.md](series-chronology.md) | The series' chronology, figure and table, in the same three situations |
-| [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations, with figures of part of the graph and a scope of volumes (row L126) |
+| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term, figures of part of the map, a scope of volumes (row L126), and one kind of source shown alone (row L217) |
+| [series-chronology.md](series-chronology.md) | The series' chronology, figure and table, in the same three situations, and with one kind of source shown alone (row L217) |
+| [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations, with figures of part of the graph, a scope of volumes (row L126), and one kind of source shown alone (row L217) |
 | [about-the-series.md](about-the-series.md) | About the Series' four dashboards: the whole series, a subseries and its years, a subject |
 | [archival-analytics.md](archival-analytics.md) | Archival Analytics: the ranking's figure, and the library's, the network's, the flows' and a timeline's CSVs |
 | [corpus-analytics.md](corpus-analytics.md) | Corpus Analytics: a term by year, two terms by decade, a working corpus by volume |

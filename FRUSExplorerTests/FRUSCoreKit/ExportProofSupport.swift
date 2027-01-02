@@ -816,6 +816,10 @@ struct ExportProofSituations {
     let volumes: Situation
     /// A range of dates, as *Dates* makes it: the thirteen days of the Cuban missile crisis (row L179).
     let range: Situation
+    /// One kind of source shown alone, as the menu beside *Color by* makes it (row L217): the libraries, of the whole series.
+    let kind: Situation
+    /// The same kind in the scope of volumes.
+    let kindInScope: Situation
 
     /// The situations, from the bundled files.
     init() throws {
@@ -899,6 +903,30 @@ struct ExportProofSituations {
             scopeLabel: crisis.name(locale: ExportProof.locale), mask: crisisMask,
             scopeDescription: SemanticMapColouring.scopeSummary(range: crisis, mask: crisisMask, locale: ExportProof.locale),
             plateScope: .range(crisis), framesTheMap: false)
+        // Row L217 (the owner's answer 1126). In a scope of volumes the scope's own line comes first, as the app's exports have it.
+        let libraries = SemanticMapKind.source(.presidentialLibrary)
+        let category = SemanticMapVolumes.dominantProvenance(byVolume: try SemanticMapFixture.provenanceByVolume())
+        let colours = SemanticMapColouring.indices(for: .provenance, map: map.map, index: map.index, eraForVolume: { _ in nil },
+                                                   isDownloaded: { _ in false }, provenanceForVolume: { category[$0] })
+        let alone = SemanticMapColouring.scopeMask(showing: libraries, colours: colours, within: nil, map: map.map, index: map.index,
+                                                   eraForVolume: { _ in nil })
+        kind = Situation(
+            title: "One kind of source",
+            description: "The map colored by Provenance, by the bundled source-provenance-index.json, with \(libraries.name()) chosen in the menu beside it, and no scope.",
+            scopeLabel: libraries.label(within: nil), mask: alone,
+            scopeDescription: SemanticMapColouring.kindSentence(libraries, mask: alone, locale: ExportProof.locale),
+            plateScope: .kind(libraries, within: nil), framesTheMap: false, chronologyLens: .provenance)
+        let both = SemanticMapColouring.scopeMask(showing: libraries, colours: colours, within: subseriesMask, map: map.map, index: map.index,
+                                                  eraForVolume: { _ in nil })
+        kindInScope = Situation(
+            title: "One kind of source in a scope",
+            description: "The same, with the map scoped By Subseries to 1961-63.",
+            scopeLabel: libraries.label(within: "1961-63"), mask: both,
+            scopeDescription: SemanticMapColouring.scopeSummary(
+                documents: subseriesMask.documentCount, volumes: subseriesMask.volumeCount, ofVolumes: map.index.volumes.count,
+                locale: ExportProof.locale) + " " + SemanticMapColouring.kindSentence(libraries, mask: both, locale: ExportProof.locale),
+            plateScope: .kind(libraries, within: .volumes(name: "1961-63", volumeCount: subseriesMask.volumeCount)), framesTheMap: false,
+            chronologyLens: .provenance)
     }
 
     /// The bundled files the map family's proofs read, with their stamps.

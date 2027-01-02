@@ -25,12 +25,15 @@ import Foundation
 /// and FRUS Explorer Light's reader host runs the same script, so a reference lands on its note
 /// alike in both.
 ///
+/// **A screen reader needs a second script,** ``focusScript(anchor:after:)``: VoiceOver isn't where the page is scrolled to.
+///
 /// Version history:
 ///   1.0 — FRUS Explorer Light: moved out of `_FRUSWebViewCoordinator.revealFootnote(on:)`, with
 ///          `FRUSURLSchemeHandler.revealedFootnoteGlobal`, for the web edition's reader
 ///   1.1 — 2026-11-08: the script's text is ``ReaderLanding``'s template, which `IndexEntryLanding`
 ///          shares (Lane 2 of the editors' annotations follow-ups plan); its bytes are as they were
 ///   1.2 — R6a (F6): the entry is scrolled to its start, not its centre (``ReaderLanding``)
+///   1.3 — 2027-01-01 (row L217): ``focusScript(anchor:after:)``
 public enum FootnoteLanding {
 
     /// The page's global holding the `id` of the footnote entry the reader was last brought to, or
@@ -49,9 +52,7 @@ public enum FootnoteLanding {
     /// - Parameter anchor: The footnote's anchor, as a cross-reference names it.
     /// - Returns: The script, or `nil` when the key cannot be encoded.
     public static func script(anchor: String) -> String? {
-        guard let keyData = try? JSONEncoder().encode("x-" + anchor),
-              let keyLiteral = String(data: keyData, encoding: .utf8) else { return nil }
-        return script(keyExpression: keyLiteral)
+        ReaderLanding.literal("x-" + anchor).map(script(keyExpression:))
     }
 
     /// The script, with `keyExpression` where the note's DOM key goes: a JavaScript expression that
@@ -61,8 +62,25 @@ public enum FootnoteLanding {
     /// - Parameter keyExpression: JavaScript evaluating to the note's DOM key (`"x-" + anchor`).
     /// - Returns: An expression whose value is `true` when the page holds the note's entry.
     public static func script(keyExpression: String) -> String {
-        ReaderLanding.script(elementId: "\"fnote-\" + \(keyExpression)", arrivedClass: "fn-arrived")
+        ReaderLanding.script(elementId: elementId(keyExpression), arrivedClass: "fn-arrived")
     }
+
+    /// The script that takes a screen reader to the note's entry, for a host to run while one is on, after ``script(anchor:)``: the
+    /// entry gets the keyboard's focus, and VoiceOver goes where that goes (``ReaderLanding/focusScript(element:after:)``).
+    ///
+    /// - Parameters:
+    ///   - anchor: The footnote's anchor, as a cross-reference names it.
+    ///   - milliseconds: How long the page waits. Where the document has just come up, the screen reader goes to the top of the
+    ///     screen by itself, and the page has to come after that.
+    /// - Returns: An expression whose value is `true` where the page has the entry, or `nil` when the key cannot be encoded.
+    public static func focusScript(anchor: String, after milliseconds: Int) -> String? {
+        ReaderLanding.literal("x-" + anchor).map {
+            ReaderLanding.focusScript(element: "document.getElementById(\(elementId($0)))", after: milliseconds)
+        }
+    }
+
+    /// The id of the note's entry, as JavaScript, from JavaScript for its DOM key.
+    private static func elementId(_ keyExpression: String) -> String { "\"fnote-\" + \(keyExpression)" }
 }
 
 // MARK: - ReaderLanding
@@ -71,7 +89,14 @@ public enum FootnoteLanding {
 /// (``IndexEntryLanding``): scroll an element into view and wash it for 2.4 seconds, remembering
 /// its id in the page's global for the figure retry. Written once so that what #988 measured about
 /// the scroll holds for both.
+///
+/// Beside it, the one that takes a screen reader along (``focusScript(element:after:)``).
 enum ReaderLanding {
+
+    /// A key as a JavaScript string, encoded and never interpolated, or `nil` when it cannot be.
+    static func literal(_ key: String) -> String? {
+        (try? JSONEncoder().encode(key)).flatMap { String(data: $0, encoding: .utf8) }
+    }
 
     /// The script, with `elementId` where the element's id goes, a JavaScript expression, and
     /// `arrivedClass` the class the stylesheet animates.
@@ -89,7 +114,7 @@ enum ReaderLanding {
         // scroll is ANIMATED and its animation does not progress either — measured, the sync-but-
         // smooth form also left `scrollY` at 0, which is the same failure wearing a different hat.
         //
-        // Both would have been invisible and permanent: `lastRevealedFootnoteAnchor` is recorded
+        // Both would have been invisible and permanent: `lastRevealedFootnote` is recorded
         // whatever happens, so the reveal is never retried.
         //
         // The scroll brings the element's START into view, 30% down the window by the stylesheet's
@@ -132,6 +157,37 @@ enum ReaderLanding {
           void li.offsetWidth;
           li.classList.add("\(arrivedClass)");
           setTimeout(() => li.classList.remove("\(arrivedClass)"), 2400);
+          return true;
+        })()
+        """
+    }
+
+    /// The script that takes a screen reader to an element the page has just been brought to, for a host to run while one is on:
+    /// the element gets the keyboard's focus, and VoiceOver goes where that goes and reads on from there. It follows no scroll, so
+    /// without this it stays on the link, or goes to the top of a page that has just come up.
+    ///
+    /// The page doesn't scroll for it, and draws no ring. An entry of a list takes no focus by itself, so it's given the means to
+    /// for as long as it has it. One that has the focus already loses it first, or the same link followed again would say nothing.
+    ///
+    /// - Parameters:
+    ///   - element: JavaScript whose value is the element, or `null` where the page has none.
+    ///   - milliseconds: How long the page waits, until its own scroll and whatever the screen reader does by itself are over.
+    /// - Returns: An expression whose value is `true` where the page has the element.
+    static func focusScript(element: String, after milliseconds: Int) -> String {
+        """
+        (() => {
+          const block = \(element);
+          if (!block) { return false; }
+          setTimeout(() => {
+            if (document.activeElement === block) { block.blur(); }
+            if (!block.hasAttribute("tabindex")) {
+              block.setAttribute("tabindex", "-1");
+              // WebKit sends no `blur` on a page that isn't in front.
+              block.addEventListener("focusout", () => block.removeAttribute("tabindex"), { once: true });
+            }
+            block.style.outline = "none";
+            block.focus({ preventScroll: true });
+          }, \(milliseconds));
           return true;
         })()
         """

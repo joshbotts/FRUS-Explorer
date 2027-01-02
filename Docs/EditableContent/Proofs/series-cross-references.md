@@ -775,3 +775,106 @@ A line of the figure's method · `seriesMaps.graph.export.labels %@`
 > A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
+## 8. One kind of source
+
+The map colored by Provenance, by the bundled source-provenance-index.json, with Presidential and Other Libraries chosen in the menu beside it, and no scope.
+
+### The figure and the most-cited table
+
+#### The figure's plate
+
+> The series’ cross-references
+
+¶1 · title · `seriesMaps.graph.export.title`
+
+> Presidential and Other Libraries · Colored by archival category · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.lens.provenance.plate` · `analytics.export.credit %@`
+
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
+
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each document takes the color of the archival category its volume’s source notes name most often.
+
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.provenance.plateSentence`
+
+> This figure only colors and labels the 35,737 documents in volumes whose source notes name presidential and other libraries most often. Text labels identify the 10 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
+
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.kind.source %@` · `seriesMaps.graph.plate.labels %@`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: The series’ cross-references
+# Grouped by: Documents and the editorial cross-references between them
+# Scope: Presidential and Other Libraries
+# Counting: Links
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.
+# In scope: 33,571 links between its documents, 31,988 of them in footnotes. The dimmer lines are 1,390 links that leave the scope and 1,103 that enter it.
+# These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+# How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
+# Color lens in effect when this export was taken: Provenance, the semantic map’s. The lens changes only how the documents are colored.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `seriesMaps.graph.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.graph.export.axis` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.counting` · `seriesMaps.graph.export.unit` |
+| 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 9 | `analytics.export.preamble.method` |
+| 10 | `seriesMaps.export.corpus.counted %@ %@` · `seriesMaps.graph.export.scoped.table.described` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@` |
+| 11 | `seriesMaps.graph.summary.scoped.many` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 12 | `seriesMaps.graph.export.footnotes.v2` |
+| 13 | `seriesMaps.graph.export.layout.v2 %@` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
+| 17 | `provenance.method.frusText.amongOthers` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.
+
+A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@`
+
+> Frame: the figure shows the whole graph.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.whole`
+
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
+
+A line of the figure's method · `seriesMaps.graph.export.labels %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`

@@ -230,6 +230,7 @@ enum ProseRichText {
 ///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
 ///   1.13 — L192: words with no color of their own, or a fixed black, can be read in the dark appearance (``RichTextOwnColor``)
 ///   1.14 — L212: words that change elsewhere, on another device or in another window, are loaded (``RichTextShownWords``)
+///   1.15 — L217 (the owner's answer 1128): and words in a dark color are drawn lighter there, and kept as chosen (``RichTextDarkColors``)
 struct RichTextEditor: View {
     /// The entry's current RTF body, or `nil` for an empty/plain prose block. Loaded once, and again where it changes and
     /// isn't what the reader has just typed (``RichTextShownWords``).
@@ -1514,6 +1515,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         textView.font = .systemFont(ofSize: NSFont.systemFontSize)
         textView.textContainerInset = NSSize(width: 4, height: 6)
         textView.drawsBackground = false
+        // L217: words in a dark color are drawn lighter in the dark.
+        textView.textContentStorage?.delegate = context.coordinator.darkColors
         textView.textStorage?.setAttributedString(initialAttributed())
         // A plain-text view draws all its text in one font; the loaded text carries none of its own.
         if plainText { textView.font = .systemFont(ofSize: NSFont.systemFontSize) }
@@ -1603,6 +1606,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
     /// reaches the text view.
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
+        /// Draws words in a dark color lighter in the dark (L217). Kept here, since a text view's storage keeps no hold of its delegate.
+        fileprivate let darkColors = RichTextDarkColors()
         /// Hands the editor's text to `onChange` (``RichTextPlatformEditor/report(_:)``).
         fileprivate var report: (NSAttributedString) -> Void
         /// The toolbar bridge whose published state follows this text view.
@@ -1837,6 +1842,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         textView.font = .preferredFont(forTextStyle: .callout)
         textView.adjustsFontForContentSizeCategory = true
         textView.delegate = context.coordinator
+        // L217: words in a dark color are drawn lighter in the dark.
+        (textView.textLayoutManager?.textContentManager as? NSTextContentStorage)?.delegate = context.coordinator.darkColors
         textView.attributedText = initialAttributed()
         textView.textStorage.delegate = context.coordinator
         context.coordinator.textView = textView
@@ -1872,6 +1879,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
     /// resting cap it also lifts the cap when editing begins and restores it when editing
     /// ends (#1360) — but not while the colour picker or link alert it put up has taken focus.
     final class Coordinator: NSObject, UITextViewDelegate, UIColorPickerViewControllerDelegate, NSTextStorageDelegate {
+        /// Draws words in a dark color lighter in the dark (L217). Kept here, since a text view's storage keeps no hold of its delegate.
+        fileprivate let darkColors = RichTextDarkColors()
         fileprivate var report: (NSAttributedString) -> Void
         /// The live text view the toolbar drives.
         fileprivate weak var textView: UITextView?

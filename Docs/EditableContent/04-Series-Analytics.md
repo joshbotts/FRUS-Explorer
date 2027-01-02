@@ -177,7 +177,7 @@ These charts count only the volumes in your scope, “%@”. An administration�
 Note: `%@` is the scope’s name: a subseries, a subject, or a volume scope of the reader’s own. Keep the placeholder verbatim.
 
 #### Any-overlap attribution footnote — "About these figures"
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 585–588 | keys: series.admin.caveats.body.v2.one, series.admin.caveats.body.v2.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 586–589 | keys: series.admin.caveats.body.v2.one, series.admin.caveats.body.v2.many | shared: iOS+macOS (single edit point) -->
 
 **One:** A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volume. It is also why one volume’s proportions can total over 100%% across administrations. Some documents, most of them editorial notes, carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.
 

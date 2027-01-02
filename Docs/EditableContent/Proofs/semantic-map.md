@@ -924,3 +924,213 @@ A line of the figure's method · `semanticMap.export.frame.whole`
 > Region names shown: the 5 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
+
+## 9. One kind of source
+
+The map colored by Provenance, by the bundled source-provenance-index.json, with Presidential and Other Libraries chosen in the menu beside it, and no scope.
+
+### The figure and the regions CSV
+
+#### The figure's plate
+
+> Semantic map
+
+¶1 · title · `semanticMap.export.figureTitle`
+
+> Presidential and Other Libraries · Colored by archival category · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.lens.provenance.plate` · `analytics.export.credit %@`
+
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
+
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
+
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as named regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
+
+¶4 · caveat · `semanticMap.plate.regions.named %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
+
+> This figure only colors the 35,737 documents in volumes whose source notes name presidential and other libraries most often. It names only their regions.
+
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.kind.source %@` · `semanticMap.plate.scope.regions`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: Semantic map regions
+# Grouped by: Region
+# Scope: Presidential and Other Libraries
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. This table counts only documents inside the current scope. Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.
+# How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
+# The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
+# Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
+# Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
+# Color lens in effect when this export was taken: Provenance. The lens changes only what the points are colored by, never where they sit.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
+# Each volume takes the category its source notes name most often — a plurality, not a majority, for 76 of the 478 volumes it colors. Volumes with fewer than ten notes are left uncolored.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 9 | `analytics.export.preamble.method` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.table.described` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.provenance.caption.v4` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. Shown alone: the 35,737 documents in volumes whose source notes name presidential and other libraries most often.
+
+A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@`
+
+> Frame: the figure shows the whole map.
+
+A line of the figure's method · `semanticMap.export.frame.whole`
+
+> Region names shown: the 13 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
+
+## 10. One kind of source in a scope
+
+The same, with the map scoped By Subseries to 1961-63.
+
+### The figure and the regions CSV
+
+#### The figure's plate
+
+> Semantic map
+
+¶1 · title · `semanticMap.export.figureTitle`
+
+> 1961-63, Presidential and Other Libraries · Colored by archival category · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.lens.provenance.plate` · `analytics.export.credit %@`
+
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
+
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
+
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as named regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
+
+¶4 · caveat · `semanticMap.plate.regions.named %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
+
+> This figure only colors the 3,951 documents in those of the 27 volumes of “1961-63” whose source notes name presidential and other libraries most often. It names only their regions.
+
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.kind.volumes %@ %@ %@` · `semanticMap.plate.scope.kind.volumes.unnamed %@ %@` · `semanticMap.kind.source %@` · `semanticMap.plate.scope.regions`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: Semantic map regions
+# Grouped by: Region
+# Scope: 1961-63, Presidential and Other Libraries
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. This table counts only documents inside the current scope. In scope: all 10,476 documents on the map from 27 of the series’ 553 volumes. Shown alone: the 3,951 documents in volumes whose source notes name presidential and other libraries most often.
+# How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
+# The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
+# Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
+# Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
+# Color lens in effect when this export was taken: Provenance. The lens changes only what the points are colored by, never where they sit.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
+# Each volume takes the category its source notes name most often — a plurality, not a majority, for 76 of the 478 volumes it colors. Volumes with fewer than ten notes are left uncolored.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 9 | `analytics.export.preamble.method` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.table.described` · `semanticMap.scope.summary.many` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.provenance.caption.v4` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. In scope: all 10,476 documents on the map from 27 of the series’ 553 volumes. Shown alone: the 3,951 documents in volumes whose source notes name presidential and other libraries most often.
+
+A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.summary.many` · `semanticMap.kind.alone %@ %@` · `semanticMap.kind.source %@`
+
+> Frame: the figure shows the whole map.
+
+A line of the figure's method · `semanticMap.export.frame.whole`
+
+> Region names shown: the 8 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
