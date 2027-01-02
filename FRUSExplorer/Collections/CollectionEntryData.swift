@@ -561,8 +561,9 @@ enum CollectionEntryOrdering {
     static func renumber(_ outline: [CollectionEntry], in collection: Collection) {
         let held = Set(outline.map(\.id))
         let unfollowed = modelOrder(of: collection, outline: outline).filter { !held.contains($0.id) }
-        for (index, entry) in outline.enumerated() { entry.sortOrder = index }
-        for (offset, entry) in unfollowed.enumerated() { entry.sortOrder = outline.count + offset }
+        // Only where it moves: setting a position to what it is would mark the entry changed, and a save writes and uploads the
+        // whole of each entry that has changed (L212).
+        for (index, entry) in (outline + unfollowed).enumerated() where entry.sortOrder != index { entry.sortOrder = index }
     }
 
     /// Appends an empty section heading or note block (`kind`) to `collection` at ``nextSortOrder(in:outline:count:)``,

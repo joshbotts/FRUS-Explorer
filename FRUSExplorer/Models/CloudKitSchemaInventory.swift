@@ -157,6 +157,14 @@ import SwiftData
 ///   2.6 — L207: the other field of that promotion, `CD_SyncedPreferences.CD_highlightNamesJSON`, a text (what the reader
 ///          calls the highlight colors), added to the inventory **and** to ``identifiersAwaitingDeploy``: 295 identifiers, 24
 ///          record types. The baseline is unchanged again.
+///   2.7 — **The FOURTEENTH promotion ran (2027-01-01), for the version after 1.1.1: the two fields of 2.5 and 2.6, in one
+///          deploy.** No record had written either. They were added to Development with `cktool import-schema`, as the
+///          twelfth promotion's fifteen were, each typed as the mirror types its analogues: the `Bool` INT64, the `String`
+///          STRING. The owner then deployed. Production, read at 13:10 UTC that day, holds both, gained nothing else, and is
+///          Development's schema byte for byte; `Scripts/check_cloudkit_schema.py` passes on that read.
+///          ``identifiersAwaitingDeploy`` cleared; baseline 292 → 294, with its digest; `deployedThroughBuild` 1863 → 1867,
+///          `deployedOn` → 2027-01-01. The number is the project's own on the day, as at every promotion before it: 1867 is
+///          1.1.1's, which has neither field, and no build of the next version had a number yet.
 enum CloudKitSchemaInventory {
 
     // MARK: - The installed model set (pinned by CloudKitSchemaInventoryTests)
@@ -467,7 +475,7 @@ enum CloudKitSchemaInventory {
 
     /// The build at which the Production CloudKit schema was last promoted.
     ///
-    /// Build 1863. Every promotion since #488 is recorded here. Issue #488's closing comment — *"Resolved by
+    /// Build 1867. Every promotion since #488 is recorded here. Issue #488's closing comment — *"Resolved by
     /// deploying the missing CloudKit schema"* (2026-07-26) — brought Production level with the
     /// build-35 additions. The second, the same day, promoted `CD_ExportHistoryEntry` and its six
     /// fields for Wave R-2a. The third (2026-07-31) promoted `CD_WorkingCorpus` and its nine fields
@@ -498,14 +506,17 @@ enum CloudKitSchemaInventory {
     /// has passed since, so from build 49 this marker is checked rather than only attested. The
     /// thirteenth (2026-11-29, build 1863) deployed 1.1's 21 identifiers, L43's, L48's and L47's,
     /// before the second early build was archived, since a TestFlight build talks to Production;
-    /// the live read after it passed.
-    static let deployedThroughBuild = "1863"
+    /// the live read after it passed. The fourteenth (2027-01-01) deployed the two fields of the
+    /// version after 1.1.1, L193's `CD_Collection.CD_numbersDocuments` and L207's
+    /// `CD_SyncedPreferences.CD_highlightNamesJSON`, and the read after it passed too. The project's
+    /// build number was still 1867 that day, 1.1.1's, so a build that can write them has a higher one.
+    static let deployedThroughBuild = "1867"
 
     /// The date of that promotion, for the Settings row and for anyone reading the CloudKit
     /// Console's history alongside this file.
-    static let deployedOn = "2026-11-29"
+    static let deployedOn = "2027-01-01"
 
-    /// ``deployedOn`` as a reader reads a date, "November 29, 2026" (L174), for the Settings row and its screen. The sync
+    /// ``deployedOn`` as a reader reads a date, "January 1, 2027" (L174), for the Settings row and its screen. The sync
     /// log and the copied report keep the marker's own form.
     ///
     /// - Parameter locale: The locale to write it in; the user's own unless a test passes one.
@@ -530,13 +541,13 @@ enum CloudKitSchemaInventory {
     /// equality claim about Production's contents. A future ADDITION still needs the full R-7
     /// checklist; a future removal needs only this number and the digest, and must NOT bump
     /// `deployedThroughBuild`, which would assert a promotion that never happened.
-    static let deployedIdentifierCount = 292
+    static let deployedIdentifierCount = 294
 
     /// SHA-256 (hex) of the newline-joined deployed baseline. The count alone would not catch a
     /// rename, an add-and-remove in the same change, or a paste that dropped one line and gained
     /// another.
     static let deployedIdentifierDigest =
-        "17cdbe9141cdf93d58a40bb421d4050fe4ef42aa01b41059c2252009398e6f60"
+        "b04797ef29b320c71a5f9272fc32467582175f57b3595bc01b8a3f6892f1f9a9"
 
     /// Identifiers present in this build that have **not** been promoted to Production.
     ///
@@ -561,14 +572,9 @@ enum CloudKitSchemaInventory {
     /// remain in Production unmirrored. See `deployedIdentifierCount` for what that does to the
     /// baseline's meaning.
     static let identifiersAwaitingDeploy: [String] = [
-        // L193: whether a collection's exports number its documents, for the FOURTEENTH promotion, the version after 1.1.1's
-        // one (with L207's names for the highlight colors). A Boolean, so the first collection a Development build saves to
-        // iCloud creates it.
-        "CD_Collection.CD_numbersDocuments",
-        // L207: what the reader calls the highlight colors. A text that is never nil, so the first time a Development build
-        // saves the preferences record to iCloud creates it, as giving a color a name in Settings ▸ Highlight Colors does.
-        "CD_SyncedPreferences.CD_highlightNamesJSON",
-        // Empty from the THIRTEENTH promotion (2026-11-29, build 1863), which carried 1.1's twenty-one before the second
+        // Empty since the FOURTEENTH promotion (2027-01-01), which carried the two of the version after 1.1.1: L193's
+        // `CD_Collection.CD_numbersDocuments` and L207's `CD_SyncedPreferences.CD_highlightNamesJSON`.
+        // The THIRTEENTH (2026-11-29, build 1863) carried 1.1's twenty-one before the second
         // early build was archived: L43's seven Collections facts (`CD_Collection`'s citationStyle,
         // defaultIncludeRelatedDocuments, labelsJSON and opening, `CD_CollectionEntry`'s dateLine and headnoteDefault, and
         // `CD_GeneratedSummary.CD_writerName`), L48's two page choices (`CD_Collection`'s documentBreak and

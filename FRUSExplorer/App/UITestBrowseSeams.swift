@@ -106,6 +106,7 @@ import notify
 ///   1.11 — 2026-12-31 (row L200): the FRUS Research Guide doesn't open by itself in a UI test that doesn't ask for it
 ///          (``keepsTheGuideClosed(in:)``); and a seam that reports volumes being indexed for as long as the app runs
 ///          (``keepIndexing(in:)``)
+///   1.12 — L212: two signals for a collection that another device changes (``Signal/changeCollection``)
 enum UITestBrowseSeams {
 
     // MARK: - 0. A signal from the test
@@ -130,6 +131,12 @@ enum UITestBrowseSeams {
         case deleteNote = "bottsywattsy.FRUS-Explorer.uitest.delete-note"
         /// Begin indexing, and go on (``keepIndexingOnSignal(in:)``).
         case startIndexing = "bottsywattsy.FRUS-Explorer.uitest.start-indexing"
+        /// Change the parts collection's heading and note, and add a heading, as another device's import would
+        /// (`UITestProjectSeeder.changeCollectionOnSignalIfRequested`).
+        case changeCollection = "bottsywattsy.FRUS-Explorer.uitest.change-collection"
+        /// Write the note, as it's stored after a save of the screens', over the heading, where the test can read it (the same
+        /// seam).
+        case answerCollection = "bottsywattsy.FRUS-Explorer.uitest.answer-collection"
     }
 
     /// Runs `action` on the main actor the first time `signal` arrives, and not again.

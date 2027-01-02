@@ -2805,6 +2805,10 @@ struct FRUSExplorerApp: App {
         let modelContainer = containerSetup.container
         guard appState.downloadManager == nil else { return }
 
+        // What iCloud or an import saves reaches the models that the screens hold, and no save of theirs undoes it (L212). First,
+        // so that every save of the screens' context carries its name in the store's history.
+        OtherWriters.shared.start(observing: modelContainer.mainContext)
+
         let volumesDir = Self.makeVolumesDirectory()
         // DEBUG-only, and inert unless a UI test names a volume in FRUS_UI_TEST_SEED_VOLUME.
         // Placed before the pipeline is built so the fixture is on disk for the first read.
@@ -2835,6 +2839,9 @@ struct FRUSExplorerApp: App {
         // #1457: a fixed-id project and a collection outside it, for ProjectHomePlanVisitGateTests.
         // Beside the scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_PROJECT.
         UITestProjectSeeder.seedIfRequested(context: modelContainer.mainContext)
+        // L212: that seed's parts collection changed from outside its open editor, on a test's signals. Inert without
+        // FRUS_UI_TEST_COLLECTION_ON_SIGNAL.
+        UITestProjectSeeder.changeCollectionOnSignalIfRequested(container: modelContainer)
         // #1704: a saved search, and on request a collection linked to it, for CollectionEditorTitleTests. Beside the
         // scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_SAVED_SEARCH.
         UITestSavedSearchSeeder.seedIfRequested(context: modelContainer.mainContext)

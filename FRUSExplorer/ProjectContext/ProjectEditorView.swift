@@ -40,6 +40,8 @@ import SwiftData
 ///          ellipsis-menu-only on macOS. The host still presents the merge picker.
 ///   1.3 — L174 (the owner's answers 788, 794 and 813): Delete Project's question names the project, says what goes with
 ///          it and what stays, and hangs on the button, so its arrow points there
+///   1.4 — L212: Save writes only what the reader changed in the form, and the rest follows the project while the form stands
+///          open (``FormText``)
 struct ProjectEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -68,8 +70,8 @@ struct ProjectEditorView: View {
     /// How many projects exist, so Merge can disable itself when there is nothing to merge into.
     let peerProjectCount: Int
 
-    @State private var name: String
-    @State private var researchQuestion: String
+    @State private var name: FormText
+    @State private var researchQuestion: FormText
     /// The question Delete Project asks (`DeleteQuestion`, L174), written as it is asked.
     @State private var deleteQuestion: DeleteQuestion?
     @State private var showDeleteConfirmation = false
@@ -86,8 +88,8 @@ struct ProjectEditorView: View {
         self.onMergeRequested = onMergeRequested
         self.onDeleted = onDeleted
         self.peerProjectCount = peerProjectCount
-        _name = State(initialValue: projectToEdit?.name ?? "")
-        _researchQuestion = State(initialValue: projectToEdit?.researchQuestion ?? "")
+        _name = State(initialValue: FormText(projectToEdit?.name ?? ""))
+        _researchQuestion = State(initialValue: FormText(projectToEdit?.researchQuestion ?? ""))
     }
 
     /// Localized sheet title — "New Project" or "Edit Project".
@@ -99,9 +101,14 @@ struct ProjectEditorView: View {
                      defaultValue: "Edit Project")
     }
 
+    /// The project's two texts as they're stored now, or `nil` for a new project, or for one that's gone.
+    private var stored: [String]? {
+        projectToEdit?.whileReadable.map { [$0.name, $0.researchQuestion ?? ""] }
+    }
+
     /// Whether Save is disabled (empty project name).
     private var saveDisabled: Bool {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        name.trimmed.isEmpty
     }
 
     var body: some View {
@@ -197,7 +204,7 @@ struct ProjectEditorView: View {
                 TextField(
                     String(localized: "project.editor.name.placeholder",
                            defaultValue: "Project name"),
-                    text: $name
+                    text: $name.text
                 )
                 .accessibilityLabel(
                     String(localized: "project.editor.name.a11y",
@@ -207,7 +214,7 @@ struct ProjectEditorView: View {
 
             Section(String(localized: "project.editor.question.header",
                            defaultValue: "Research Question")) {
-                TextEditor(text: $researchQuestion)
+                TextEditor(text: $researchQuestion.text)
                     .frame(minHeight: 100)
                     .accessibilityLabel(
                         String(localized: "project.editor.question.a11y",
@@ -216,6 +223,12 @@ struct ProjectEditorView: View {
             }
 
             manageSection
+        }
+        // L212: what another device changes in the project comes in, where the reader hasn't changed it here.
+        .onChange(of: stored) { _, stored in
+            guard let stored else { return }
+            name.follow(stored[0])
+            researchQuestion.follow(stored[1])
         }
     }
 
@@ -271,12 +284,17 @@ struct ProjectEditorView: View {
 
     // MARK: - Save
 
+    /// Writes onto `project` what the reader changed in the form, and nothing else (L212).
+    static func write(name: FormText, researchQuestion: FormText, to project: Project) {
+        if name.isChanged { project.name = name.trimmed }
+        if researchQuestion.isChanged { project.researchQuestion = researchQuestion.trimmed.isEmpty ? nil : researchQuestion.trimmed }
+    }
+
     private func saveProject() {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedQ = researchQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmed
+        let trimmedQ = researchQuestion.trimmed
         if let project = projectToEdit {
-            project.name = trimmedName
-            project.researchQuestion = trimmedQ.isEmpty ? nil : trimmedQ
+            Self.write(name: name, researchQuestion: researchQuestion, to: project)
         } else {
             let project = Project(
                 name: trimmedName,

@@ -93,8 +93,8 @@ final class SyncedPreferences {
     /// Here for the reason that ``listOrderJSON`` is: what a set of passages is for belongs to the research and not to the
     /// iPad, so it follows the reader to their other devices, whether or not they sync their settings.
     ///
-    /// > Important: A field of the version after 1.1.1's one deploy to Production, with L193's
-    /// > `CD_Collection.CD_numbersDocuments` (`CloudKitSchemaInventory.identifiersAwaitingDeploy`).
+    /// > Important: CloudKit's Production has held this field since the fourteenth promotion (2027-01-01), with L193's
+    /// > `CD_Collection.CD_numbersDocuments`. Production keeps a field for good, so its name and its type are fixed.
     var highlightNamesJSON: String = ""
 
     /// Creates an empty preferences record with default values.

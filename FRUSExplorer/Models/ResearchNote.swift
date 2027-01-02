@@ -35,6 +35,7 @@ import SwiftData
 ///   1.1 — #1275: `richText`, the formatted body, with `bodyText` kept as its plain projection
 ///   1.2 — #1791: `oneCopyEach(_:)`, `copies(of:in:)` and `deleteEveryCopy(of:in:)`, for copies
 ///          stored under one id, and the indexed note text reads one copy of each
+///   1.3 — L212: `isStored(_:in:)`, for an editor whose note was deleted while it stood open
 @Model final class ResearchNote {
 
     // MARK: - Identity
@@ -426,6 +427,12 @@ extension ResearchNote {
             let r = rhs.element.lastModified ?? .distantPast
             return l != r ? l > r : lhs.offset < rhs.offset
         }.map(\.element)
+    }
+
+    /// Whether a note is stored under `id` (L212): one that was deleted on another device is still held by the editor it was
+    /// opened in. Where the store can't be read, it's taken to be there.
+    static func isStored(_ id: UUID, in context: ModelContext) -> Bool {
+        ((try? context.fetchCount(FetchDescriptor<ResearchNote>(predicate: #Predicate { $0.id == id }))) ?? 1) > 0
     }
 
     /// Deletes `note` and every other copy stored under its id, so it does not come back from one

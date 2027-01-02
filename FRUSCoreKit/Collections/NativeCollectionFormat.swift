@@ -97,6 +97,11 @@ import Foundation
 ///          itself, an optional key written only where it does, so that a colleague's export has the same numbers. An older
 ///          app drops the key and prints the collection without them; the two words before a number are among `labels`,
 ///          whose names an older app keeps
+///   2.12 — L212 (still formatVersion 2, floor stays 1): `summaryPromptName`, the name of the summary prompt that the
+///          collection, a document or a section uses where it's one of the app's own, *Standard Summary* and its like, an
+///          optional key. Every device has those by name and none by another's ids, so an import finds its own. A prompt that
+///          the compiler wrote has no name in the file and is left out as before (the owner's answer 935). An older app
+///          drops the key
 public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 
     /// Format discriminator; always `NativeCollectionSerializer.formatIdentifier`. Checked on
@@ -287,7 +292,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
     /// The persisted export-content settings carried with the collection (mirrors the
     /// `Collection` composition fields). Enum-backed values are raw strings, matching the model.
     /// Device-local `summaryPromptId` is intentionally omitted — a `.summaryOnly` collection
-    /// regenerates summaries with the recipient's own prompt.
+    /// regenerates summaries with the recipient's own prompt, or with the app's own prompt that ``summaryPromptName`` names.
     public struct Composition: Codable, Sendable, Equatable {
         /// `CollectionBodyDepth` raw value (`"full"` / `"summaryOnly"` / `"index"`).
         public var defaultBodyDepth: String
@@ -313,11 +318,14 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         /// The collection-level headnote default (Composer redesign; v2 optional key). `nil` (its
         /// default `false`) is omitted so collections without a headnote default stay byte-identical.
         public var defaultIncludeHeadnote: Bool?
+        /// The name of the collection's summary prompt where it's one of the app's own (L212; v2 optional key).
+        public var summaryPromptName: String?
 
-        /// Creates a composition block; the Phase 5 pair and the headnote default default to absent.
+        /// Creates a composition block; the Phase 5 pair, the headnote default and the prompt's name default to absent.
         public init(defaultBodyDepth: String, footnoteStyle: String, includeFootnotes: Bool? = nil,
                     includeSourceNote: Bool? = nil, tocStyle: String, applyHighlights: Bool,
-                    includeNotes: Bool, includeWordCloud: Bool, defaultIncludeHeadnote: Bool? = nil) {
+                    includeNotes: Bool, includeWordCloud: Bool, defaultIncludeHeadnote: Bool? = nil,
+                    summaryPromptName: String? = nil) {
             self.defaultBodyDepth = defaultBodyDepth
             self.footnoteStyle = footnoteStyle
             self.includeFootnotes = includeFootnotes
@@ -327,6 +335,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
             self.includeNotes = includeNotes
             self.includeWordCloud = includeWordCloud
             self.defaultIncludeHeadnote = defaultIncludeHeadnote
+            self.summaryPromptName = summaryPromptName
         }
     }
 
@@ -418,12 +427,16 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         /// Per-entry summary-prompt override (Phase 5 overrides; v2 optional key).
         /// Like `headnoteSummaryId`, prompt ids are meaningful across the author's own
         /// CloudKit-synced devices. Another user's device has no prompt with the id, the
-        /// standard prompts included, since each device makes its own ids, so an import leaves
-        /// the id out there, and the document or the section follows the collection's prompt
-        /// (`NativeCollectionSerializer.importedValues(from:makeId:holdsPrompt:)`; the owner's
+        /// standard prompts included, since each device makes its own ids, so an import finds one
+        /// of the app's own by ``summaryPromptName`` and leaves any other out there, and the document
+        /// or the section follows the collection's prompt
+        /// (`NativeCollectionSerializer.importedValues(from:makeId:holdsPrompt:standardPrompt:)`; the owner's
         /// answer 935, L191). Until then it was kept: the settings read *Prompt not found*,
         /// and an export with a summary to write under it stopped.
         public var summaryPromptIdOverride: UUID?
+        /// The name of the prompt that ``summaryPromptIdOverride`` is, where it's one of the app's own (L212; v2 optional
+        /// key). `nil` for a prompt the compiler wrote.
+        public var summaryPromptName: String?
         /// Per-entry related-documents opt-in (A10; v2 optional key). `nil` = inherit
         /// (ultimately off). NOTE: `selectedHighlightIds` has **no** key here by design
         /// — device-local highlight UUIDs never serialize (see the 2.3 version note).
@@ -454,7 +467,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
                     summaryPromptIdOverride: UUID? = nil, includeRelatedDocuments: Bool? = nil,
                     generatedBlockType: String? = nil, notes: [String]? = nil, headnote: Headnote? = nil,
                     dateLine: String? = nil, headnoteDefault: Bool? = nil,
-                    passages: [CollectionSelectedPassages.Passage]? = nil) {
+                    passages: [CollectionSelectedPassages.Passage]? = nil, summaryPromptName: String? = nil) {
             self.kind = kind
             self.documentId = documentId
             self.volumeId = volumeId
@@ -481,6 +494,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
             self.dateLine = dateLine
             self.headnoteDefault = headnoteDefault
             self.passages = passages
+            self.summaryPromptName = summaryPromptName
         }
     }
 }
@@ -598,6 +612,9 @@ public enum NativeCollectionError: Error, ReadableError {
 ///          the host doesn't hold (`holdsPrompt`), which its caller says. No schema or format change
 ///   1.17 — L193: `makeFile` writes whether the collection numbers its documents, where it does, and `importedValues` reads
 ///          it. Still format version 2 with floor 1
+///   1.18 — L212: `makeFile` writes the name of a summary prompt that is the app's own (`standardPromptName`), the collection's
+///          and each document's and section's, and `importedValues` finds the host's by it (`standardPrompt`). Still format
+///          version 2 with floor 1
 public enum NativeCollectionSerializer {
 
     /// The `FRUSCollectionFile.format` discriminator.
@@ -680,6 +697,8 @@ public enum NativeCollectionSerializer {
     ///     (`CollectionSelectedPassages.candidates(highlights:selectedHighlightIds:imported:)`). Invoked once for each
     ///     document entry whose depth is selected passages, by the cascade the assembly resolves it by, in order. The
     ///     default supplies those an earlier file brought, which the entry keeps, as a host without highlights has no other.
+    ///   - standardPromptName: The name of the summary prompt with an id where it's one of the app's own, or `nil` for one that
+    ///     the compiler wrote (L212). The default names none.
     public static func makeFile(
         from collection: CollectionExport,
         includeNotes: Bool,
@@ -688,7 +707,8 @@ public enum NativeCollectionSerializer {
             -> FRUSCollectionFile.Headnote? = { _, _ in nil },
         resolvePassages: (CollectionEntryExport) -> [CollectionSelectedPassages.Passage] = {
             CollectionSelectedPassages.importedPassages(inEntryText: $0.text) ?? []
-        }
+        },
+        standardPromptName: (UUID) -> String? = { _ in nil }
     ) -> FRUSCollectionFile {
         let composition = FRUSCollectionFile.Composition(
             defaultBodyDepth: collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue,
@@ -702,7 +722,8 @@ public enum NativeCollectionSerializer {
             includeNotes: collection.includeNotes ?? true,
             includeWordCloud: collection.includeWordCloud ?? false,
             // Only a set (true) headnote default serializes; false omits, keeping byte-compat.
-            defaultIncludeHeadnote: collection.defaultIncludeHeadnote == true ? true : nil
+            defaultIncludeHeadnote: collection.defaultIncludeHeadnote == true ? true : nil,
+            summaryPromptName: collection.summaryPromptId.flatMap(standardPromptName)
         )
 
         // The outline's linearization over values: entries in `sortOrder`, each heading at its
@@ -778,7 +799,8 @@ public enum NativeCollectionSerializer {
                         // L58: the compiler's date line, written where it is set, as the title is.
                         dateLine: entry.dateLine.flatMap { $0.isEmpty ? nil : $0 },
                         // L46: the passages the document prints from, as their text, where it prints in them.
-                        passages: passages.isEmpty ? nil : passages
+                        passages: passages.isEmpty ? nil : passages,
+                        summaryPromptName: entry.summaryPromptIdOverride.flatMap(standardPromptName)
                     )
                 case .heading:
                     return FRUSCollectionFile.Entry(
@@ -800,7 +822,8 @@ public enum NativeCollectionSerializer {
                         includeRelatedDocuments: entry.includeRelatedDocuments,
                         notes: nil,
                         // L58: the section's headnote default, On or Off as it is set (J24; decision 193).
-                        headnoteDefault: entry.headnoteDefault
+                        headnoteDefault: entry.headnoteDefault,
+                        summaryPromptName: entry.summaryPromptIdOverride.flatMap(standardPromptName)
                     )
                 case .prose:
                     // The file schema promises RTF; the host healed a pre-RTF (Phase 3b) blob
@@ -885,6 +908,7 @@ public enum NativeCollectionSerializer {
             || composition.includeFootnotes != nil
             || composition.includeSourceNote != nil
             || composition.defaultIncludeHeadnote != nil
+            || composition.summaryPromptName != nil
             || entries.contains { $0.includeHeadnote != nil || $0.headnoteSummaryId != nil || $0.headnote != nil }
             || entries.contains { $0.kind == CollectionEntryKind.excerpt.rawValue }
             || entries.contains { $0.kind == CollectionEntryKind.generated.rawValue }
@@ -960,7 +984,7 @@ public enum NativeCollectionSerializer {
     ///
     /// The imported collection gets fresh identity: new ids from `makeId` (the collection's, then for
     /// each entry its notes', its own and its headnote draft's, in file order), no timestamps (the host
-    /// stamps them), no `projectIds` (device-local), no saved search or summary prompt, and entry order
+    /// stamps them), no `projectIds` (device-local), no saved search, and entry order
     /// normalized to the file's positions. Inline notes are recreated as new research notes and linked via
     /// `selectedNoteIds`.
     ///
@@ -975,11 +999,13 @@ public enum NativeCollectionSerializer {
     /// ``CollectionHeadnoteWriter/unnamed``, so the recipient's own author line never names it (decision 194). A file
     /// before L58 carries an id instead, which is kept, as before, for the host to copy where it resolves.
     ///
-    /// **A summary prompt that a document or a section chose is kept only where the host holds it** (L191; the owner's
-    /// answer 935). Each device makes its prompts' ids, the standard prompts' too, so the recipient of someone else's file
-    /// holds none of them. The id is left out there, and the document or the section follows the collection's own prompt, as
-    /// one that chose none does. Until L191 it was kept, and an export with a summary to write under it stopped and said
-    /// that the prompt can't be found. The maker's own file, opened again on a device that has the prompt, loses nothing.
+    /// **A summary prompt is kept only where the host holds it** (L191; the owner's answer 935). Each device makes its
+    /// prompts' ids, the standard prompts' too, so the recipient of someone else's file holds none of them by its id. One of
+    /// the app's own is found by its name, which the file gives (L212). Any other is left out there, and the document or the
+    /// section follows the collection's own prompt, as one that chose none does. Until L191 its id was kept, and an export with
+    /// a summary to write under it stopped and said that the prompt can't be found. The maker's own file, opened again on a
+    /// device that has the prompt, loses nothing but the collection's own prompt where the compiler wrote it, which no file
+    /// carries.
     ///
     /// Skip-with-warning, never misdecode: an entry kind this build doesn't know (a file from a newer
     /// app version) is omitted rather than imported as a junk document entry (Authoring Phase 1
@@ -991,9 +1017,12 @@ public enum NativeCollectionSerializer {
     ///   - makeId: Makes each new id; a random one by default.
     ///   - holdsPrompt: Whether the host's store holds the summary prompt with an id. A host that says nothing keeps every
     ///     id a file names, as every host did before L191.
+    ///   - standardPrompt: The id that the host's store has the app's own prompt of a name under, or `nil` where it has none
+    ///     (L212). Asked where the host doesn't hold the file's id. The default has none.
     public static func importedValues(from file: FRUSCollectionFile,
                                       makeId: () -> UUID = { UUID() },
-                                      holdsPrompt: (UUID) -> Bool = { _ in true }) -> NativeCollectionImport {
+                                      holdsPrompt: (UUID) -> Bool = { _ in true },
+                                      standardPrompt: (String) -> UUID? = { _ in nil }) -> NativeCollectionImport {
         let collectionId = makeId()
         var entries: [CollectionEntryExport] = []
         var notes: [ResearchNoteExport] = []
@@ -1064,8 +1093,11 @@ public enum NativeCollectionSerializer {
                 includeNotesOverride: takesOverrides ? dto.includeNotesOverride : nil,
                 includeSourceNoteOverride: takesOverrides ? dto.includeSourceNoteOverride : nil,
                 includeFootnotesOverride: takesOverrides ? dto.includeFootnotesOverride : nil,
-                // L191 (the owner's answer 935): a prompt of the sender's that the host doesn't hold is left out.
-                summaryPromptIdOverride: takesOverrides ? dto.summaryPromptIdOverride.flatMap { holdsPrompt($0) ? $0 : nil } : nil,
+                // L191 (the owner's answer 935): a prompt of the sender's that the host doesn't hold is left out, but one of
+                // the app's own, which the host has under its name (L212).
+                summaryPromptIdOverride: takesOverrides
+                    ? dto.summaryPromptIdOverride.flatMap { holdsPrompt($0) ? $0 : nil } ?? dto.summaryPromptName.flatMap(standardPrompt)
+                    : nil,
                 selectedHighlightIds: [],
                 includeRelatedDocuments: takesOverrides ? dto.includeRelatedDocuments : nil,
                 // Phase 5 headnote keys (absent in older files → nil = Default, which resolves to
@@ -1106,6 +1138,8 @@ public enum NativeCollectionSerializer {
             includeWordCloud: file.composition.includeWordCloud,
             // Absent (older files / no headnote default) → false, unchanged behavior.
             defaultIncludeHeadnote: file.composition.defaultIncludeHeadnote ?? false,
+            // L212: the app's own prompt the file names, as this host has it; absent → the host's own choice.
+            summaryPromptId: file.composition.summaryPromptName.flatMap(standardPrompt),
             // L58: the collection's own facts; absent → nil (or See also off), which reads as 1.0 prints.
             citationStyle: file.citationStyle,
             opening: file.opening,

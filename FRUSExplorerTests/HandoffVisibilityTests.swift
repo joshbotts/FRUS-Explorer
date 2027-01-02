@@ -477,6 +477,8 @@ struct HandoffVisibilityTests {
     /// appear-time seeding runs again on Back — and it must not overwrite a rename the reader typed but
     /// never submitted. Review found exactly that: while the open still switched tabs the editor never
     /// disappeared and the draft survived, so reading in place is what exposed the unconditional seed.
+    /// Since L212 the draft is a `FormText`, which follows the plan's name where nobody has typed and keeps
+    /// what was typed otherwise (`FormValuesTests`), so what's read here is that only another plan replaces it.
     @Test("Returning from a seeded document keeps an unsubmitted plan rename")
     func archiveVisitDraftSurvivesTheReader() throws {
         let code = Self.codeLines(try Self.source("TripPacket/ArchiveVisitEditorView.swift")).map(\.text)
@@ -487,9 +489,9 @@ struct HandoffVisibilityTests {
         let seed = try #require(code.firstIndex(of: ".task(id: plan.id) {"),
                                 "the editor no longer seeds its name draft from a plan-keyed task")
         let task = code[seed...].prefix(6)
-        #expect(task.contains { $0.contains("nameDraft == draftSeed?.name") },
-                "re-seed only when the reader has not typed since the last seed")
-        #expect(task.contains { $0.contains("draftSeed?.plan != AnyHashable(plan.id)") },
+        #expect(task.contains { $0.contains("if draftPlan == plan.id { nameDraft.follow(plan.name) }") },
+                "the same plan's name is followed only when the reader has not typed since it was taken")
+        #expect(task.contains { $0.contains("else { nameDraft = FormText(plan.name) }") } && task.contains("draftPlan = plan.id"),
                 "a different plan must still re-seed, or one plan's draft shows under another's name")
     }
 

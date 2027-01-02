@@ -184,6 +184,8 @@ import Foundation
 ///          of its own
 ///   1.35 — 2026-12-31 (row L201): the rules of a table's box are the reader's too, so they stand in `ReaderPage.tableBoxCSS`.
 ///          No exported byte changes
+///   1.36 — L212: printed, no page ends on a document's number, title, citation and address with its text on the next, and the
+///          *Source:* line and *See also* stay with the end of the text (`printCSS`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -1628,16 +1630,12 @@ public struct CollectionItemHTMLRenderer {
     """
 
     /// The collection's own number over a document (L193; the owner's answer 1043), appended by `pageHTML` **only where the
-    /// collection numbers its documents**, so that a page without numbers exports byte-identically: a line of its own over the
+    /// collection numbers its documents**, so that a page without numbers has none of its style: a line of its own over the
     /// title, in the small capitals the other labels of the page are in (`summary-label`, `headnote-label`). #555 is 7.46:1 on
     /// the page.
     ///
-    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it
-    /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
-    /// own, and in WebKit a clear box after its words. The box is 16rem, a section heading's: the citation, the address and most
-    /// of what the volume's heading asks for itself. Of 182 documents set at random heights of a page, WebKit left the number, the
-    /// citation and the address alone at its foot in 22 with no box, in 8 with one of 12rem and in 1 with this. One of 20rem left
-    /// none, and is over a quarter of a page (2026-12-31).
+    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it is
+    /// the document's first line, which ``printCSS`` keeps with what follows.
     private static let numberCSS = """
     /* ── The collection's own numbers (L193) ───────────────────────────────── */
     .doc-number {
@@ -1649,13 +1647,6 @@ public struct CollectionItemHTMLRenderer {
       letter-spacing: 0.08em;
       color: #555;
       margin: 0 0 0.3rem;
-    }
-    @media print {
-      p.doc-number { break-after: avoid; }
-      @supports (font: -apple-system-body) {
-        p.doc-number { break-inside: avoid; }
-        p.doc-number::after { content: ""; display: block; height: 16rem; margin-bottom: -16rem; }
-      }
     }
     """
 
@@ -1739,10 +1730,22 @@ public struct CollectionItemHTMLRenderer {
     /// **What WebKit does keep is `break-inside: avoid`**, so there each heading asks for room under itself: a clear box
     /// after its words (`::after`), whose negative margin gives its height back, so that nothing on the page moves. A
     /// heading whose words and box don't fit what is left of a page goes to the next. The box is 5rem, three lines or so. A
-    /// section's heading has 16rem, since what follows it is a document's title, citation and address and then the volume's
-    /// own heading, and a second and a third heading straight under it add 4rem each. A document that a section's heading or
-    /// a text block leads into may break across pages there, where every other is kept whole when it fits one: kept whole it
-    /// moved to the next page and left the heading behind, however much room the heading had.
+    /// section's heading has 16rem, and a second and a third heading straight under it add 4rem each. A document that a
+    /// section's heading or a text block leads into may break across pages there, where every other is kept whole when it fits
+    /// one: kept whole it moved to the next page and left the heading behind, however much room the heading had.
+    ///
+    /// **No page ends on a document's first lines** (L212): the collection's number, the title, the citation and the address,
+    /// with the volume's own heading and the text on the next. In Chromium each is kept with what follows it. In WebKit the
+    /// first of them asks for 20rem, which hold the others and what the volume's heading asks for itself, and the rest ask for
+    /// nothing. Under a section's heading the heading asks for it all, 24rem, and the document for nothing, or the heading would
+    /// stay where the document's own box didn't fit. A document that prints none of its text asks for 5rem at most, so that a list
+    /// of citations fills its pages.
+    ///
+    /// **The *Source:* line and *See also* stay with the end of the text or the notes** (L212). They had a page to themselves. In
+    /// Chromium `break-before: avoid` keeps them. In WebKit the signature or the last note does, by a box of its own, and so does
+    /// the *Source:* line for *See also*. A last paragraph is left to break where it falls: it's over 400 letters in four of ten of
+    /// these documents (57 volumes of 1861 to 1954), and kept whole it would leave half a page empty. What stood between the text and the
+    /// line was the reader's page's 48 px of padding, which WebKit keeps at a page's foot, and is a margin of half that now.
     ///
     /// **Only WebKit reads those rules.** `-apple-system-body` is a font that no other engine knows, so `@supports` is false
     /// everywhere else. L134 tried a spacer that both engines read and didn't take it, because in Chrome it pulled a
@@ -1751,7 +1754,8 @@ public struct CollectionItemHTMLRenderer {
     /// **A document closes on a margin, not on padding.** Where a page ends WebKit drops a margin and keeps a padding, so a
     /// document whose last line came near its page's foot had a blank page after it. The two spaces that closed a document,
     /// the reader's page's 48 px of padding and the section's 3rem of margin, are one margin of the same 6rem, and the page's
-    /// last element has none.
+    /// last element has none. A document that is the last thing on the page is named by itself there, or the 6rem, which its own
+    /// rule gives it, would be the stronger: with a last page of any height, 4 prints of 41 ended on a blank one until L212.
     ///
     /// Measured on R12's two collections, of 51 and 295 pages in WebKit, printed from each engine before and after, on US
     /// Letter and A4, in WebKit at margins of half an inch, three quarters, one inch and macOS's own (L191): the pages that
@@ -1764,6 +1768,12 @@ public struct CollectionItemHTMLRenderer {
     ///
     /// And with a heading of each kind placed at every tenth pixel of a page, 1,212 places in 12 arrangements, WebKit left
     /// 166 at a page's foot and 72 pages blank, and Chrome 3 at a page's foot. Neither leaves any now.
+    ///
+    /// And L212's, over documents set at random heights of a page, in the three forms their first lines take and at margins of half
+    /// an inch, three quarters and one inch (2026-12-31). In WebKit 49 of 936 left their first lines at a page's foot, and 2 do now,
+    /// both with the citation as the heading and half an inch of margin; and of 168 with a *Source:* line 25 left it on a page by
+    /// itself, and none does. In Chrome none of 156 did the first and 4 of 42 the second, and none does now. In WebKit the pages
+    /// come to 1% more.
     static let printCSS = """
     @media print {
       section[id^="doc-"] + * { page-break-before: always; break-before: page; }
@@ -1774,15 +1784,26 @@ public struct CollectionItemHTMLRenderer {
       section { break-inside: avoid; }
       section.footnotes-section { break-inside: auto; }
       .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+      section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation, .doc-url) { break-after: avoid; }
+      .source-note, .see-also { break-before: avoid; }
       section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
-      body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+      section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) { padding-bottom: 0; margin-bottom: 1.5rem; }
+      body > :last-child, body > :last-child > :last-child, body > section[id^="doc-"]:last-child > :last-child { margin-bottom: 0; }
       @supports (font: -apple-system-body) {
         .section-heading { --heading-room: 16rem; }
         .section-heading:has(+ .section-heading) { --heading-room: 20rem; }
         .section-heading:has(+ .section-heading + .section-heading) { --heading-room: 24rem; }
+        .section-heading:has(+ section > .frus-document) { --heading-room: 24rem; }
+        .section-heading:has(+ .section-heading + section > .frus-document) { --heading-room: 28rem; }
+        .section-heading:has(+ .section-heading + .section-heading + section > .frus-document) { --heading-room: 32rem; }
         .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading { break-inside: avoid; }
         .section-heading::after, .doc-lead::after, .doc-heading::after, .attachment-heading::after, .fn-section-heading::after, .generated-title::after, .list-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
         .section-heading + section, .prose-block + section { break-inside: auto; }
+        section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child { --heading-room: 20rem; break-inside: avoid; }
+        section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation):first-child::after { content: ""; display: block; height: var(--heading-room); margin-bottom: calc(-1 * var(--heading-room)); }
+        .section-heading + section:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child::after { content: none; }
+        section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child, .source-note:has(+ .see-also) { break-inside: avoid; }
+        section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child::after, .source-note:has(+ .see-also)::after { content: ""; display: block; height: 5rem; margin-bottom: -5rem; }
       }
     }
     """

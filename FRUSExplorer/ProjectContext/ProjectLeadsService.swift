@@ -79,6 +79,18 @@ enum ProjectLeadsService {
         return AxisWeights(weights: merged)
     }
 
+    /// Gives `project` one weight, and leaves the others as they stand now, which another device may have changed since the page that
+    /// shows the sliders was opened (L212). That page wrote all of them as it had drawn them.
+    ///
+    /// - Returns: Whether the project had another weight for that axis.
+    static func setWeight(_ weight: Double, for axis: SimilarityAxis, of project: Project) -> Bool {
+        var weights = effectiveWeights(for: project)
+        guard weights[axis] != weight else { return false }
+        weights[axis] = weight
+        project.leadAxisWeights = weights.rawValue
+        return true
+    }
+
     /// The project's seed: the `"volumeId/documentId"` keys of its collection documents,
     /// de-duplicated and sorted. `nonisolated` so `gatherSeed` can run it on a background context
     /// off the main actor (the fetch pulls every collection and faults each one's `documentEntries`

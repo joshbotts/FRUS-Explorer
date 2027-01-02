@@ -473,6 +473,13 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         public let footnotes: FootnotePrinting
         /// Whether the document's highlights are drawn.
         public let appliesHighlights: Bool
+
+        /// The same, with the volume's heading and its attachments' one level lower, for a format in which the collection's own
+        /// number is a heading over them: Word, where the volume's heading leads (L212).
+        var underANumber: TextDrawing {
+            TextDrawing(headingLabel: headingLabel, headingLevel: headingLevel + 1, attachmentHeadingLevel: attachmentHeadingLevel + 1,
+                        notesHeadingLevel: notesHeadingLevel, footnotes: footnotes, appliesHighlights: appliesHighlights)
+        }
     }
 
     /// One line the document prints.

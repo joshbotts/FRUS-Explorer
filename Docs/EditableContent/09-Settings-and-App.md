@@ -1899,7 +1899,7 @@ At your text size, with the iPhone upright, the bar under the text does that ins
 
 #### Custom volume scopes — the coverage-years facet
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 996–997 | key: settings.scopes.facet.coverage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 1048–1049 | key: settings.scopes.facet.coverage.footer -->
 
 Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.
 
@@ -2625,7 +2625,7 @@ Scopes sync to your other devices via iCloud. Deleting a scope does not affect s
 <!-- END SOURCE: settings.scopes.footer -->
 
 #### %lld volumes selected · %lld indexed. Volumes you haven’t…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 316–319 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 333–336 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
 
 **One:** %1$@ volume selected · %2$@ indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed.
 
@@ -2635,7 +2635,7 @@ Scopes sync to your other devices via iCloud. Deleting a scope does not affect s
 
 #### Add Volumes By… — under Person…
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 352–353 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 372–373 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
 
 Looks only in volumes you’ve indexed
 
@@ -2643,7 +2643,7 @@ Looks only in volumes you’ve indexed
 
 #### Add Volumes By… ▸ Person… — what VoiceOver says choosing a person does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 619–620 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 639–640 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
 
 Adds the volumes that mention this person to the scope
 
@@ -2651,7 +2651,7 @@ Adds the volumes that mention this person to the scope
 
 #### Add Volumes By… — the Office’s own tags
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 360–361 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 380–381 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
 
 Office of the Historian Tag…
 
@@ -2659,7 +2659,7 @@ Office of the Historian Tag…
 
 #### Add Volumes By… — what VoiceOver says choosing a subject or a tag does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 811–812 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 863–864 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
 
 Adds these volumes to the scope
 
@@ -2954,7 +2954,7 @@ Nothing to do · no matching documents
 
 #### The prompt editor — under Prompt Text
 
-<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | PromptEditorView.promptTextSection | lines: 258–259 | key: prompt.editor.promptText.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | PromptEditorView.promptTextSection | lines: 362–363 | key: prompt.editor.promptText.hint | shared: iOS+macOS (single edit point) -->
 
 Put {{DOCUMENT}} where the document’s text belongs. Without it, Apple Intelligence never sees the document.
 
@@ -2962,7 +2962,7 @@ Put {{DOCUMENT}} where the document’s text belongs. Without it, Apple Intellig
 
 #### The prompt editor — the button that puts a template in the prompt’s place
 
-<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | PromptEditorView.templateSection | lines: 239–240 | key: prompt.editor.template.reset | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | PromptEditorView.templateSection | lines: 343–344 | key: prompt.editor.template.reset | shared: iOS+macOS (single edit point) -->
 
 Replace with a Template…
 
@@ -2970,7 +2970,7 @@ Replace with a Template…
 
 #### The prompt editor — the fields’ header
 
-<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | SchemaBuilderSection.body | lines: 369–370 | key: prompt.editor.schema.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/PromptEditorView.swift | SchemaBuilderSection.body | lines: 448–449 | key: prompt.editor.schema.header | shared: iOS+macOS (single edit point) -->
 
 Fields
 
@@ -3431,14 +3431,14 @@ Sync Log
 <!-- END SOURCE: settings.syncDiag.title -->
 
 #### Footer — Merging needs a second tag to merge into. Deleting removes…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 202–203 | key: tag.editor.manage.footer.only -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 204–205 | key: tag.editor.manage.footer.only -->
 
 Merging needs a second tag to merge into. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 
 <!-- END SOURCE: tag.editor.manage.footer.only -->
 
 #### Footer — Merging re-tags everything here with the tag you choose…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 204–205 | key: tag.editor.manage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 206–207 | key: tag.editor.manage.footer -->
 
 Merging re-tags everything here with the tag you choose, then removes this one. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 
@@ -3987,13 +3987,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5399–5399| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5406–5406| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4783–4783| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4790–4790| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 
@@ -4329,7 +4329,7 @@ The app couldn’t make the file. Try exporting it again.
 #### A volume scope — it couldn’t be saved
 *The alert over the scope’s editor.*
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 653–654 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 681–682 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.
 

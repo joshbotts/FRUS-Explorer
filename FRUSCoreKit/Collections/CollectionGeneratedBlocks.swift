@@ -370,6 +370,7 @@ extension CollectionGeneratedBlockDataSource {
 ///          after the volume's own. Where it doesn't and the collection spans volumes, the Persons Index, the Thematic Index
 ///          and Sources & Archives name each volume by its short form, "Document 330 (1964–1968, vol. XXIX, pt. 1)", where
 ///          they gave its code on history.state.gov, "(frus1964-68v29p1)"
+///   1.22 — L212: *Archival Files Cited* lists a note once under a file that it names and then says *Ibid.* of
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -1873,7 +1874,8 @@ public enum CollectionGeneratedBlocks {
     ///   printed one (the design's third rule: `ExternalCitation.noteLabel`, which is no position); then the editors'
     ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
     ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
-    ///   row.
+    ///   row, and so are a note's own words for a file and its *Ibid.* for the same one, unless the *Ibid.* has a box or film
+    ///   number that the words don't give (L212). In the series 1,228 rows only named a note again, and 12 give another number.
     /// - **Whatever the collection prints of a document** (decision 256): each row carries the note's number in its volume
     ///   and the editors' words, so it stands without the note printed, and a collection of citations lists its documents'
     ///   files as one of their texts does.
@@ -1900,11 +1902,10 @@ public enum CollectionGeneratedBlocks {
             let short = citedDocument(document, numbers: numbers, dataSource: dataSource)
             for citation in citations {
                 var file = files[CitedFile.id(of: citation)] ?? CitedFile(citation)
-                let text = noteCitation(short, label: citation.noteLabel)
-                let words = editorsWords(of: citation, fileLabel: file.label)
-                if !file.notes.contains(where: { $0.text == text && $0.words == words }) {
-                    file.notes.append((text, words))
-                }
+                let clause = editorsClause(of: citation, fileLabel: file.label)
+                let note = CitedFile.Note(text: noteCitation(short, label: citation.noteLabel),
+                                          words: clause ?? CitedFile.trimmed(citation.fileId), isEditors: clause != nil)
+                if !file.notes.contains(where: { $0.text == note.text && $0.words == note.words }) { file.notes.append(note) }
                 files[file.id] = file
             }
         }
@@ -1918,7 +1919,7 @@ public enum CollectionGeneratedBlocks {
         var rows: [CollectionGeneratedRow] = []
         for file in ordered {
             rows.append(CollectionGeneratedRow(text: file.label))
-            rows.append(contentsOf: file.notes.map {
+            rows.append(contentsOf: file.notes.filter { note in !file.notes.contains { $0.says(all: note) } }.map {
                 CollectionGeneratedRow(text: $0.text, secondaryText: $0.words, indentLevel: 1)
             })
         }
@@ -1957,8 +1958,26 @@ public enum CollectionGeneratedBlocks {
         let sortKey: String
         /// The file's row: "Lot 62 D 430", "Central Files, 861.00".
         let label: String
-        /// The notes that name it: the document and the note, then the editors' words.
-        var notes: [(text: String, words: String?)] = []
+        /// The notes that name it.
+        var notes: [Note] = []
+
+        /// A note that names the file.
+        struct Note {
+            /// The document and the note.
+            let text: String
+            /// The editors' words, or the box or film number of a note that only says *Ibid.*, or `nil` where it has none.
+            let words: String?
+            /// Whether they're the editors' words.
+            let isEditors: Bool
+
+            /// Whether this row, in the editors' words, says all that `other` does (L212), the same note's *Ibid.*: it has the box
+            /// or film number too, or there's none to have. "Box 29" isn't in "Box 293".
+            func says(all other: Note) -> Bool {
+                guard isEditors, !other.isEditors, text == other.text, let words else { return false }
+                guard let number = other.words else { return true }
+                return words.range(of: NSRegularExpression.escapedPattern(for: number) + #"(?!\w)"#, options: .regularExpression) != nil
+            }
+        }
 
         /// The file `citation` names.
         init(_ citation: ExternalCitation) {
@@ -2025,14 +2044,11 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// The editors' words for a pointer: the clause the index read it from, "861.00/2–1246", "S/P Files: Lot 66 D 487";
-    /// `nil` where the clause only says *Ibid.* or repeats the file's label, and then the box or film number the index
-    /// read, where it read one.
-    private static func editorsWords(of citation: ExternalCitation, fileLabel: String) -> String? {
-        if let clause = CitedFile.trimmed(citation.rawText), clause != fileLabel,
-           clause.range(of: #"^ibid[.,]*$"#, options: [.regularExpression, .caseInsensitive]) == nil {
-            return clause
-        }
-        return CitedFile.trimmed(citation.fileId)
+    /// `nil` where the clause only says *Ibid.* or repeats the file's label.
+    private static func editorsClause(of citation: ExternalCitation, fileLabel: String) -> String? {
+        guard let clause = CitedFile.trimmed(citation.rawText), clause != fileLabel,
+              clause.range(of: #"^ibid[.,]*$"#, options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return clause
     }
 
     /// *Archival Files Cited*'s line (L53; decisions 191 and 196): which kinds of file the footnote grammar reads, for

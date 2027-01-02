@@ -113,6 +113,8 @@ import SwiftData
 ///   1.26 — 2026-12-31 (row L200): what runs the derivation again is a view behind the editor (`DerivationWatch`), so a volume
 ///         finishing indexing no longer draws the editor and the sheet over it again. On iPhone and iPad the packet is the next
 ///         page of the sheet the visit is in, and no longer a sheet over it (#2420)
+///   1.27 — L212: the name field on an iPhone and an iPad follows a name that another device gives the plan, where nobody has
+///         typed there. Return in it put the old one back
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -266,9 +268,9 @@ struct ArchiveVisitEditorView: View {
     /// Keyed on what the derivation reads as well as on the editor's own counter (#1456), so a
     /// write made anywhere else — another window, a seed's volume finishing indexing — re-derives
     /// too. Computed in the body so the body observes every seed, state row, the indexed set and the
-    /// finished passes, which is what re-evaluates it when one of them changes (an iCloud merge only
-    /// if SwiftData reports it to this body, which is unchecked). The passes are for a volume indexed
-    /// again: the signature carries index membership, not index content (row L162).
+    /// finished passes, which is what re-evaluates it when one of them changes, on another device too:
+    /// SwiftData doesn't tell a body of that, and `OtherWriters` does (L212). The passes are for a volume
+    /// indexed again: the signature carries index membership, not index content (row L162).
     ///
     /// Those two are every volume's, and change as each one finishes. Read in the editor's own body, they drew it and the sheet
     /// over it again each time. In *Priority Tiers* the rows being edited then slid aside and back, and a row's **Delete** was
@@ -304,11 +306,11 @@ struct ArchiveVisitEditorView: View {
     @State private var showTiers = false
     @State private var showShare = false
     @State private var showDeleteConfirm = false
-    /// iOS inline rename buffer — committed on submit, never written per keystroke.
-    @State private var nameDraft = ""
+    /// iOS inline rename buffer — committed on submit, never written per keystroke. The Mac's alert has it too.
+    @State private var nameDraft = FormText("")
     #if os(iOS)
-    /// The plan and name `nameDraft` was last seeded from — see the `.task(id: plan.id)` that seeds it.
-    @State private var draftSeed: (plan: AnyHashable, name: String)?
+    /// The plan that `nameDraft` was taken from — see the `.task(id: plan.id)` that takes it.
+    @State private var draftPlan: UUID?
     #endif
     #if os(macOS)
     /// macOS renames through an explicit alert (the More menu's Rename…), matching the
@@ -374,14 +376,16 @@ struct ArchiveVisitEditorView: View {
             if !isNil { bump() }
         }
         #if os(iOS)
-        // Seeds the draft when the plan changes, or when the reader has not typed since the last seed —
+        // Takes the draft from another plan whole, and follows the same plan's name where the reader has not typed —
         // never over a rename typed but not yet submitted. Opening a seeded document pushes the reader
         // over this editor, so this task runs again on Back, and it used to discard that draft.
         .task(id: plan.id) {
-            if draftSeed?.plan != AnyHashable(plan.id) || nameDraft == draftSeed?.name {
-                nameDraft = plan.name
-                draftSeed = (AnyHashable(plan.id), plan.name)
-            }
+            if draftPlan == plan.id { nameDraft.follow(plan.name) } else { nameDraft = FormText(plan.name) }
+            draftPlan = plan.id
+        }
+        // A name that another device gives the plan while it stands open here (L212). Return in the field put the old one back.
+        .onChange(of: plan.whileReadable?.name) { _, name in
+            if let name, draftPlan == plan.id { nameDraft.follow(name) }
         }
         .sheet(isPresented: $showInfoSheet) { infoPopover }
         #endif
@@ -390,7 +394,7 @@ struct ArchiveVisitEditorView: View {
                       defaultValue: "Rename Archives Visit"),
                isPresented: $showRenameAlert) {
             TextField(String(localized: "archiveVisit.rename.placeholder", defaultValue: "Name"),
-                      text: $nameDraft)
+                      text: $nameDraft.text)
             Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
             Button(String(localized: "common.save", defaultValue: "Save")) { commitRename() }
         }
@@ -482,7 +486,7 @@ struct ArchiveVisitEditorView: View {
     /// rather than clearing to Untitled (the plan list's own rule).
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(ArchiveVisitPlan.untitledName, text: $nameDraft)
+            TextField(ArchiveVisitPlan.untitledName, text: $nameDraft.text)
                 .textFieldStyle(.plain)
                 .font(.headline)
                 .onSubmit { commitRename() }
@@ -512,10 +516,10 @@ struct ArchiveVisitEditorView: View {
     /// Commits the buffered rename: trimmed non-empty renames through `rename(to:)` (the
     /// stamper moves `lastModified` at save); an empty draft reverts to the current name.
     private func commitRename() {
-        let name = ArchiveVisitPlanWrites.name(fromDraft: nameDraft)
+        let name = ArchiveVisitPlanWrites.name(fromDraft: nameDraft.text)
         if name == nil {
-            nameDraft = plan.name
-        } else if let name, name != plan.name {
+            nameDraft = FormText(plan.name)
+        } else if let name, nameDraft.isChanged, name != plan.name {
             plan.rename(to: name)
             try? modelContext.save()
         }
@@ -683,7 +687,7 @@ struct ArchiveVisitEditorView: View {
         // macOS has no in-body name field — rename is an explicit command here, matching
         // the plan list's alert.
         Button {
-            nameDraft = plan.name
+            nameDraft = FormText(plan.name)
             showRenameAlert = true
         } label: {
             Label(String(localized: "common.rename", defaultValue: "Rename"),

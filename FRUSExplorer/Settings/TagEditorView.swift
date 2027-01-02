@@ -33,6 +33,8 @@ import SwiftData
 ///          tap-to-rename / swipe-to-delete pair
 ///   1.1 — L174 (the owner's answers 788, 794 and 813): Delete Tag's question names the tag, says which saved searches
 ///          will find nothing without it, and hangs on the button, so its arrow points there
+///   1.2 — L212: Save writes the name only where it was changed here, and the field follows the tag's otherwise. It put the old
+///          name back over one that another device had given the tag
 struct TagEditorView: View {
 
     /// The tag being edited.
@@ -53,7 +55,7 @@ struct TagEditorView: View {
     /// next reconcile; the non-optional form traps where the value is missing.
     @Environment(AppState.self) private var appState: AppState?
 
-    @State private var name: String
+    @State private var name: FormText
     /// The question Delete Tag asks (`DeleteQuestion`), written as it is asked.
     @State private var deleteQuestion: DeleteQuestion?
     @State private var showDeleteConfirmation = false
@@ -68,12 +70,12 @@ struct TagEditorView: View {
         self.peerTagCount = peerTagCount
         self.onMergeRequested = onMergeRequested
         self.onDeleted = onDeleted
-        _name = State(initialValue: tag.name)
+        _name = State(initialValue: FormText(tag.name))
     }
 
     /// Whether Save is disabled (an empty name would leave an unidentifiable tag).
     private var saveDisabled: Bool {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        name.trimmed.isEmpty
     }
 
     private var editorTitle: String {
@@ -157,7 +159,7 @@ struct TagEditorView: View {
         Form {
             Section {
                 TextField(String(localized: "tag.editor.name.placeholder", defaultValue: "Tag name"),
-                          text: $name)
+                          text: $name.text)
                     .accessibilityLabel(String(localized: "tag.editor.name.a11y",
                                                defaultValue: "Tag name"))
             } header: {
@@ -206,13 +208,19 @@ struct TagEditorView: View {
                 }
             }
         }
+        // L212: a name that another device gives the tag comes in, where nobody has changed it here.
+        .onChange(of: tag.whileReadable?.name) { _, stored in
+            if let stored { name.follow(stored) }
+        }
     }
 
     // MARK: - Save
 
-    private func commit() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed != tag.name else { return }
-        tag.name = trimmed
+    private func commit() { Self.write(name, to: tag) }
+
+    /// Gives `tag` the name in the form, where the reader has changed it there to one that says something.
+    static func write(_ name: FormText, to tag: UserTag) {
+        guard name.isChanged, !name.trimmed.isEmpty else { return }
+        tag.name = name.trimmed
     }
 }

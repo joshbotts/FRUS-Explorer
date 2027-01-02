@@ -14,6 +14,7 @@
  *   1.3 — L134 (#2219): a section's heading and a block of the reader's own text are kept with what follows them
  *   1.4 — L191 (#2397): every heading is kept with what follows it in Safari too, and no document leaves a blank page
  *         after it
+ *   1.5 — L212: no page ends on a document's first lines, and the Source line and See also stay with the end of the text
  */
 
 @media print {
@@ -46,24 +47,39 @@
      into (L134). Chrome keeps this rule. Safari reads it and doesn't keep it: its own is below. */
   .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
 
+  /* No page ends on a document's number, citation or address with its text on the next, and the Source
+     line and See also stay with the end of the text (L212). Safari's own rules for both are below. */
+  section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation, .doc-url) { break-after: avoid; }
+  .source-note, .see-also { break-before: avoid; }
+
   /* A document closes on a margin, which a page's end drops, and not on padding, which Safari keeps:
      a document that ended near its page's foot left a blank page after it. The margin is the padding
      and the section's margin together, and the page's last element has none. */
   section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
-  body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+  section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) { padding-bottom: 0; margin-bottom: 1.5rem; }
+  body > :last-child, body > :last-child > :last-child, body > section[id^="doc-"]:last-child > :last-child { margin-bottom: 0; }
 
   /* For Safari alone, whose own font this asks for. Safari keeps `break-inside: avoid`, so each heading
      asks for room under itself, a clear box whose negative margin gives its height back, and goes to
-     the next page when its words and its box don't fit. A section's heading asks for more, since a
-     document's title, citation, address and heading follow it, and more again over other headings. A
-     document under a section's heading or a text block may break across pages, so that it doesn't go
-     to the next page whole and leave the heading behind. */
+     the next page when its words and its box don't fit. A document's first line asks for enough to hold
+     its citation, its address and its volume's heading, and under a section's heading the heading asks
+     for all of it, and for more again over other headings. A document under a section's heading or a
+     text block may break across pages, so that it doesn't go to the next page whole and leave the heading
+     behind. The signature or the last note asks for room for the Source line under it. */
   @supports (font: -apple-system-body) {
     .section-heading { --heading-room: 16rem; }
     .section-heading:has(+ .section-heading) { --heading-room: 20rem; }
     .section-heading:has(+ .section-heading + .section-heading) { --heading-room: 24rem; }
+    .section-heading:has(+ section > .frus-document) { --heading-room: 24rem; }
+    .section-heading:has(+ .section-heading + section > .frus-document) { --heading-room: 28rem; }
+    .section-heading:has(+ .section-heading + .section-heading + section > .frus-document) { --heading-room: 32rem; }
     .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading { break-inside: avoid; }
     .section-heading::after, .doc-lead::after, .doc-heading::after, .attachment-heading::after, .fn-section-heading::after, .generated-title::after, .list-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
     .section-heading + section, .prose-block + section { break-inside: auto; }
+    section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child { --heading-room: 20rem; break-inside: avoid; }
+    section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation):first-child::after { content: ""; display: block; height: var(--heading-room); margin-bottom: calc(-1 * var(--heading-room)); }
+    .section-heading + section:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child::after { content: none; }
+    section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child, .source-note:has(+ .see-also) { break-inside: avoid; }
+    section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child::after, .source-note:has(+ .see-also)::after { content: ""; display: block; height: 5rem; margin-bottom: -5rem; }
   }
 }

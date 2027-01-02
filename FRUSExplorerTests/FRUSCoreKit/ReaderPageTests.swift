@@ -355,8 +355,7 @@ struct ReaderPageTests {
                     declarations[parts[0].trimmingCharacters(in: .whitespacesAndNewlines)] =
                         parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
                 }
-                found.append((head.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
-                              declarations, enclosing.isEmpty ? nil : enclosing.joined(separator: "\n")))
+                found.append((selectors(of: head), declarations, enclosing.isEmpty ? nil : enclosing.joined(separator: "\n")))
                 index = close < text.endIndex ? text.index(after: close) : close
             case "}":
                 if !enclosing.isEmpty { enclosing.removeLast() }
@@ -366,6 +365,20 @@ struct ReaderPageTests {
             }
         }
         return found
+    }
+
+    /// The selectors of a rule's list, one at each comma but those inside brackets, as `:is(.a, .b)` has (L212).
+    private static func selectors(of list: String) -> [String] {
+        var selectors = [""], depth = 0
+        for character in list {
+            switch character {
+            case "(": depth += 1
+            case ")": depth -= 1
+            default: break
+            }
+            if character == ",", depth == 0 { selectors.append("") } else { selectors[selectors.count - 1].append(character) }
+        }
+        return selectors.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
     /// Whether `atRule` is `@media print`, or stands inside it: a block whose rules apply on paper and not on screen.

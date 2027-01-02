@@ -25,6 +25,7 @@ import WebKit
 ///   1.1 — L107: the query log's page reads from its top down (#2078)
 ///   1.2 — L191: `CollectionWebPageRenderTests`, the web page printed and measured in WebKit; no gap over a heading in the
 ///          PDF (`noGapOverAHeading`)
+///   1.3 — L212: what the PDF's pages end on and begin with
 @MainActor
 @Suite("The page: the PDF's paper and breaks read back, and the device's paper (L48)")
 struct CollectionPagePDFTests {
@@ -179,6 +180,93 @@ struct CollectionPagePDFTests {
             let text = Self.page(of: "Text of document \(number) begins here.", in: pdf, from: body)
             #expect(heading != nil && heading == text, "document \(number)'s heading is on page \(String(describing: heading)), its text on \(String(describing: text))")
         }
+    }
+
+    // MARK: What a page ends on (L212)
+
+    /// The lines of each page of `pdf` from the first that holds `words`, from the top down, its number left out.
+    private static func lines(of pdf: PDFDocument, from words: String) throws -> [[String]] {
+        let first = try #require((1..<pdf.pageCount).first { pdf.page(at: $0)?.string?.contains(words) == true }, "the PDF prints no \(words)")
+        return (first..<pdf.pageCount).map { index in
+            guard let page = pdf.page(at: index) else { return [] }
+            return (page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine() ?? [])
+                .map { (words: ($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), top: $0.bounds(for: page).maxY) }
+                .filter { !$0.words.isEmpty && Int($0.words) == nil }
+                .sorted { $0.top > $1.top }.map(\.words)
+        }
+    }
+
+    /// A document of `lines` lines, `content` after them, under `head`, with the source that `source` names.
+    private static func document(_ number: Int, head: String, lines: Int, content: String = "", source: String? = nil) async throws -> CollectionExportItem {
+        let text = (1...lines).map { "Line \($0) of document \(number)." }.joined(separator: "<lb/>")
+        let model = try await ListShapeFixtures.renderModel(
+            "<div type=\"document\" n=\"\(number)\" xml:id=\"d\(number)\"><head>\(head)</head><p>\(text)</p>\(content)</div>")
+        return .document(CollectionExportDocument(
+            documentId: "d\(number)", volumeId: "frus1952-54v07p2", sortOrder: number, title: "No. \(number)",
+            bodyText: buildFlatText(from: model), citation: "Foreign Relations of the United States, 1952–1954, Volume VII, Document \(number).",
+            historyStateGovURL: "https://history.state.gov/historicaldocuments/frus1952-54v07p2/d\(number)",
+            renderModel: model, sourceNoteText: source))
+    }
+
+    /// L212: a section's heading asked whether it fit with 20 points under it, and the document that ran on under it whether its own
+    /// lines and three of its text did, so a page could end on the heading, *Lines and a table*. Three lines were too few for a
+    /// document that opens with a heading of two, *No. 636* and *Editorial Note*, whose text began the next page. A block's title had
+    /// the same trouble with its first row.
+    @Test("Run on, no page ends on a section's heading, a block's title or a document's first lines, wherever they fall (L212)")
+    func runOnEndsNoPageOnAHeading() async throws {
+        let (metadata, _, base) = try await F.plain()
+        var options = base
+        options.documentBreak = .runOn
+        options.volumeHeadingLeads = true
+        var items: [CollectionExportItem] = []
+        for number in 1...70 {
+            items.append(.prose([[F.span((1...(1 + number * 5 % 23)).map { "Line \($0) of block \(number)." }.joined(separator: "\n"))]]))
+            items.append(.heading("Section \(number)", level: 1))
+            if number % 3 == 0 { items.append(.heading("Part \(number)", level: 2)) }
+            if number % 5 == 0 {
+                // A row of several lines, each of which begins with the word that the other texts' lines do.
+                items.append(.generated(CollectionGeneratedBlock(type: .bibliography, title: "Reading \(number)", rows: [
+                    CollectionGeneratedRow(text: Array(repeating: "Line", count: 90).joined(separator: " "))])))
+            } else {
+                items.append(try await Self.document(number, head: "No. \(number)<lb/><hi rend=\"italic\">Editorial Note</hi>", lines: 3 + number * 7 % 19))
+            }
+        }
+        let pages = try Self.lines(of: try await Self.pdf(metadata, items, options), from: "Line 1 of block 1.")
+        // What the test rests on: the headings stand at many heights of a page, and each is a line this reads.
+        #expect(pages.count > 30 && pages.joined().filter { $0.hasPrefix("Section ") }.count == 70, "\(pages.count) pages")
+        let stranded = pages.compactMap(\.last).filter { !$0.hasPrefix("Line") }
+        #expect(stranded.isEmpty, "\(stranded.count) pages end on \(stranded.prefix(5))")
+        #expect(pages.allSatisfy { !$0.isEmpty }, "a page has nothing on it")
+    }
+
+    /// L212: inside a document too, where each begins a page of its own.
+    @Test("No page of a long document ends on an attachment's label or heading, or on its notes' heading (L212)")
+    func aLongDocumentEndsNoPageOnAHeading() async throws {
+        let (metadata, _, options) = try await F.plain()
+        let attachments = (1...60).map { number in
+            "<frus:attachment><note rend=\"inline\"><hi rend=\"strong\">Tab \(number)</hi></note><head>Paper Prepared in the Department<lb/>for the Council</head><p>"
+                + (1...(2 + number * 5 % 17)).map { "Line \($0) of paper \(number)." }.joined(separator: "<lb/>") + "</p></frus:attachment>"
+        }.joined()
+        let items = [try await Self.document(1, head: "Memorandum", lines: 3, content: attachments)]
+        let pages = try Self.lines(of: try await Self.pdf(metadata, items, options), from: "Line 1 of document 1.")
+        #expect(pages.count > 12 && pages.joined().filter { $0.hasPrefix("Tab ") }.count == 60, "\(pages.count) pages")
+        let stranded = pages.compactMap(\.last).filter { !$0.hasPrefix("Line ") }
+        #expect(stranded.isEmpty, "\(stranded.count) pages end on \(stranded.prefix(5))")
+    }
+
+    /// L212: as on the web page, a document whose text ended at a page's foot left its *Source:* line on a page of its own.
+    @Test("No page of the PDF begins with a Source line, wherever on the page its document ends (L212)")
+    func theSourceLineStaysWithItsDocument() async throws {
+        let (metadata, _, options) = try await F.plain()
+        var items: [CollectionExportItem] = []
+        for number in 1...50 {
+            items.append(try await Self.document(number, head: "Telegram", lines: number + 15, content: number % 2 == 0 ? "<closer><signed>Polk</signed></closer>" : "",
+                                                 source: "861.77/684: Telegram"))
+        }
+        let pages = try Self.lines(of: try await Self.pdf(metadata, items, options), from: "Line 1 of document 1.")
+        #expect(pages.count > 55 && pages.joined().filter { $0.hasPrefix("Source: 861.77/684") }.count == 50, "\(pages.count) pages")
+        let apart = pages.filter { $0.first?.hasPrefix("Source:") == true }
+        #expect(apart.isEmpty, "\(apart.count) pages begin with a Source line")
     }
 
     // MARK: The query log's page
@@ -389,6 +477,7 @@ struct CollectionHighlightPDFTests {
 ///
 /// Version history:
 ///   1.0 — L191 (#2395, #2397): initial implementation
+///   1.1 — L212: a document's first lines stay with its text, and its *Source:* line with the end of it
 @MainActor
 @Suite("A collection's web page in WebKit: printed, no page ends on a heading; in a narrow window, its text has the page's width")
 struct CollectionWebPageRenderTests {
@@ -468,6 +557,86 @@ struct CollectionWebPageRenderTests {
         #expect(stranded.isEmpty, "\(stranded.count) pages end on a heading: \(stranded)")
         let blank = body.filter(\.isEmpty).count
         #expect(blank == 0, "\(blank) pages have nothing on them")
+    }
+
+    /// How a document opens on the page (L212).
+    enum Opening: String, CaseIterable, CustomTestStringConvertible {
+        case citationOverTheHeading = "the citation and address over the volume's heading"
+        case numberOverThem = "the collection's number over them"
+        case citationAsTheHeading = "the citation as the document's heading"
+
+        /// The export's options for it.
+        var options: CollectionExportOptions {
+            var options = CollectionExportOptions(volumeHeadingLeads: self != .citationAsTheHeading)
+            options.numbersDocuments = self == .numberOverThem
+            return options
+        }
+        var testDescription: String { rawValue }
+    }
+
+    /// How a document ends, over its *Source:* line (L212).
+    enum Ending: String, CaseIterable, CustomTestStringConvertible {
+        case signature = "a signature", note = "a note"
+        var testDescription: String { rawValue }
+    }
+
+    /// A document of `lines` lines under a heading of about three, as the volumes have them, and one that ends in `ending` with
+    /// the line that says where the original is under it.
+    private static func memorandum(_ number: Int, lines: Int, ending: Ending? = nil) async throws -> CollectionExportItem {
+        let head = "Memorandum \(number) From the Assistant Secretary of State for European Affairs (Perkins) to the Under "
+            + "Secretary of State for Political Affairs (Merchant) and the Counselor of the Department (MacArthur)"
+        let text = (1...lines).map { "Line \($0) of document \(number)." }.joined(separator: "<lb/>")
+        let note = ending == .note ? "<note n=\"1\" xml:id=\"d\(number)fn1\">Not printed.</note>" : ""
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="\(number)" xml:id="d\(number)"><head>\(head)</head><opener><dateline>Washington, March 4, 1946.</dateline></opener><p>\(text)\(note)</p>\(ending == .signature ? "<closer><signed>Polk</signed></closer>" : "")</div>
+            """)
+        return .document(CollectionExportDocument(
+            documentId: "d\(number)", volumeId: "frus1946v06", sortOrder: number, title: head,
+            bodyText: buildFlatText(from: model), citation: "_Foreign Relations of the United States_, 1946, Volume VI, Document \(number).",
+            historyStateGovURL: "https://history.state.gov/historicaldocuments/frus1946v06/d\(number)",
+            renderModel: model, sourceNoteText: ending == nil ? nil : "861.77/684: Telegram"))
+    }
+
+    /// The pages of `items`' own text, after the contents list, which names them all.
+    private static func body(of items: [CollectionExportItem], options: CollectionExportOptions, from line: String) async throws -> [[String]] {
+        let html = CollectionItemHTMLRenderer(options: options)
+            .pageHTML(metadata: CollectionExportMetadata(name: "Pages", note: nil, exportDate: F.exportDate), items: items)
+        let pages = try await printedPages(html)
+        let first = try #require(pages.firstIndex { $0.contains(line) }, "the page prints no body")
+        return Array(pages[first...])
+    }
+
+    /// L212: printed from Safari, a page could end on a document's citation and address, with its heading and its text on the
+    /// next: 49 of 936 documents that began at random heights of a page. Here each begins one line lower than the one before,
+    /// under a block of text, and is longer than a page, since a shorter one is kept whole and is never at a page's foot.
+    @Test("Printed from WebKit, no page ends on a document's number, citation, address or heading, wherever on the page it begins (L212)",
+          arguments: Opening.allCases)
+    func noPrintedPageEndsOnADocumentsFirstLines(opening: Opening) async throws {
+        var items = [try await Self.memorandum(100, lines: 1)]
+        for lines in 1...36 {
+            items.append(.prose([[F.span((1...lines).map { "Line \($0) of block \(lines)." }.joined(separator: "\n"))]]))
+            items.append(try await Self.memorandum(lines, lines: 40))
+        }
+        let body = try await Self.body(of: items, options: opening.options, from: "Line 1 of document 100.")
+        // What the test rests on: each document after the first takes more than a page, and its address is a line this reads.
+        let addresses = body.flatMap { $0 }.filter { $0.hasPrefix("https://history.state.gov/") }
+        #expect(body.count > 73 && addresses.count == 37, "\(body.count) pages, \(addresses.count) addresses")
+        let stranded = body.compactMap(\.last).filter { !$0.hasPrefix("Line ") }
+        #expect(stranded.isEmpty, "\(stranded.count) pages end on a document's first lines: \(stranded.prefix(4))")
+        #expect(body.allSatisfy { !$0.isEmpty }, "a page has nothing on it")
+    }
+
+    /// L212: printed from Safari, the *Source:* line of a document whose text ended near a page's foot had the next page to
+    /// itself: 25 of 168, and 4 of 42 in Chrome. Here each document is one line longer than the one before.
+    @Test("Printed from WebKit, no Source line is cut off from its document, wherever on the page that ends (L212)", arguments: Ending.allCases)
+    func theSourceLineStaysWithItsDocument(ending: Ending) async throws {
+        var items: [CollectionExportItem] = []
+        for number in 1...40 { items.append(try await Self.memorandum(number, lines: number + 4, ending: ending)) }
+        let body = try await Self.body(of: items, options: CollectionExportOptions(volumeHeadingLeads: true), from: "Line 1 of document 1.")
+        let sources = body.flatMap { $0 }.filter { $0.hasPrefix("Source: 861.77/684") }
+        #expect(sources.count == 40 && body.count > 48, "\(sources.count) Source lines on \(body.count) pages: few documents reach a page's foot")
+        let apart = body.filter { $0.first?.hasPrefix("Source:") == true }
+        #expect(apart.isEmpty, "\(apart.count) pages begin with a Source line")
     }
 
     /// #2395 (L191): in the Mac's preview at its narrowest, 263 points, a document's text was 119 px wide inside a page of

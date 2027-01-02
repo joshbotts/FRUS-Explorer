@@ -424,7 +424,7 @@ struct CollectionPageRuleTests {
     func webKitsHeadingsAskForRoom() throws {
         let rules = ReaderPageTests.rules(in: CollectionItemHTMLRenderer.printCSS)
         let webKits = rules.filter { $0.atRule == "@media print\n@supports (font: -apple-system-body)" }
-        #expect(webKits.count == 6, "WebKit's rules: \(webKits.map(\.selectors))")
+        #expect(webKits.count == 14, "WebKit's rules: \(webKits.map(\.selectors))")
         func rule(_ selectors: [String]) throws -> [String: String] {
             try #require(webKits.first { $0.selectors == selectors }, "no rule of WebKit's for \(selectors)").declarations
         }
@@ -434,15 +434,64 @@ struct CollectionPageRuleTests {
                     "margin-bottom": "calc(-1 * var(--heading-room, 5rem))"],
                 "the box has a height that its margin doesn't give back, or a heading has none")
         // More room under a section's heading, and more again over one or two headings straight under it.
-        let room = try [".section-heading", ".section-heading:has(+ .section-heading)",
-                        ".section-heading:has(+ .section-heading + .section-heading)"].map { selector in
+        func room(_ selector: String) throws -> Double {
             try #require(rule([selector])["--heading-room"].flatMap { Double($0.replacingOccurrences(of: "rem", with: "")) })
         }
-        #expect(room == room.sorted() && Set(room).count == 3 && room[0] > 5, "\(room)")
+        let rooms = try [".section-heading", ".section-heading:has(+ .section-heading)",
+                         ".section-heading:has(+ .section-heading + .section-heading)"].map(room)
+        #expect(rooms == rooms.sorted() && Set(rooms).count == 3 && rooms[0] > 5, "\(rooms)")
         #expect(try rule([".section-heading + section", ".prose-block + section"]) == ["break-inside": "auto"])
+        // L212: over a document that prints its text, a section's heading asks for what the document's first line would have, and
+        // more, since that line asks for nothing there. If both asked, the heading would stay on a page the document had left.
+        let first = "section[id^=\"doc-\"]:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child"
+        let over = try ["section > .frus-document", ".section-heading + section > .frus-document",
+                        ".section-heading + .section-heading + section > .frus-document"].map { try room(".section-heading:has(+ \($0))") }
+        #expect(try over == over.sorted() && Set(over).count == 3 && over[0] > room(first), "\(over)")
+        #expect(try rule([".section-heading + section:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child::after"])
+                == ["content": "none"])
         // No other engine reads one of them, and none is on the screen.
-        #expect(rules.filter { $0.declarations.keys.contains("--heading-room") }.count == 3)
+        #expect(rules.filter { $0.declarations.keys.contains("--heading-room") }.count == 7)
         #expect(rules.allSatisfy { ReaderPageTests.isPrintOnly($0.atRule) })
+    }
+
+    /// L212: printed, a page could end on a document's citation and address with its heading and text on the next, 49 of 936 in
+    /// WebKit, and a *Source:* line could have a page to itself, 25 of 168, and 4 of 42 in Chrome. These are the rules that both
+    /// engines read, and WebKit's boxes beside them; what they do is `CollectionWebPageRenderTests`'.
+    @Test("Printed, a document's first lines stay with its text, and its Source line and See also with the end of it (L212)")
+    func webPageKeepsADocumentTogether() async throws {
+        let rules = ReaderPageTests.rules(in: CollectionItemHTMLRenderer.printCSS)
+        func rule(_ selectors: [String], inWebKit: Bool = false) throws -> [String: String] {
+            let atRule = inWebKit ? "@media print\n@supports (font: -apple-system-body)" : "@media print"
+            return try #require(rules.first { $0.selectors == selectors && $0.atRule == atRule }, "no rule for \(selectors)").declarations
+        }
+        let withText = "section[id^=\"doc-\"]:has(> .frus-document) > "
+        #expect(try rule([withText + ":is(.doc-number, .doc-citation, .doc-url)"]) == ["break-after": "avoid"])
+        #expect(try rule([".source-note", ".see-also"]) == ["break-before": "avoid"])
+        let closing = "section[id^=\"doc-\"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also))"
+        #expect(try rule([closing]) == ["padding-bottom": "0", "margin-bottom": "1.5rem"])
+        // Each of WebKit's boxes gives its height back, so that nothing on the page moves.
+        let boxes = [[withText + ":is(.doc-number, .doc-citation):first-child::after"],
+                     [closing + " :is(.letter-closer, .fn-list-item):last-child::after", ".source-note:has(+ .see-also)::after"]]
+        for selectors in boxes {
+            let box = try rule(selectors, inWebKit: true), height = try #require(box["height"])
+            #expect(box["content"] == "\"\"" && box["display"] == "block")
+            #expect(box["margin-bottom"] == (height.hasPrefix("var") ? "calc(-1 * \(height))" : "-\(height)"), "\(box)")
+        }
+        // And the line that holds one is kept whole with it.
+        #expect(try rule([withText + ":is(.doc-number, .doc-lead, .doc-citation):first-child"], inWebKit: true)["break-inside"] == "avoid")
+        #expect(try rule([closing + " :is(.letter-closer, .fn-list-item):last-child", ".source-note:has(+ .see-also)"], inWebKit: true)
+                == ["break-inside": "avoid"])
+        // The page writes each of these classes, or its rule keeps nothing. The collection of everything has its source note among the
+        // footnotes, as the volumes have had it since 1955, so a second document has the line.
+        let fixture = try await F.everything()
+        let withTheLine = CollectionExportItem.document(CollectionExportDocument(
+            documentId: "d12", volumeId: "frus1946v08", sortOrder: 9, title: "d12", bodyText: "The harvest was good.",
+            citation: "The citation.", sourceNoteText: "851A.00/50a: Telegram"))
+        let html = CollectionItemHTMLRenderer(options: fixture.options)
+            .pageHTML(metadata: fixture.metadata, items: fixture.items + [withTheLine])
+        for written in ["class=\"doc-citation\"", "class=\"doc-url\"", "class=\"source-note\"", "class=\"see-also\"", "class=\"fn-list-item\""] {
+            #expect(html.contains(written), "the page writes no \(written)")
+        }
     }
 
     /// #2397 (L191): where a page ends WebKit drops a margin and keeps a padding, so a document that ended near its page's
@@ -459,8 +508,15 @@ struct CollectionPageRuleTests {
             #expect(ReaderPageTests.declarations(of: selector, in: ReaderPage.documentCSS)["padding"] == padding, "\(selector)")
         }
         #expect(ReaderPageTests.declarations(of: "section", in: CollectionItemHTMLRenderer.ownLayersCSS)["margin-bottom"] == "3rem")
-        let end = try #require(paper.first { $0.selectors == ["body > :last-child", "body > :last-child > :last-child"] })
+        let ofADocument = "body > section[id^=\"doc-\"]:last-child > :last-child"
+        let end = try #require(paper.first { $0.selectors == ["body > :last-child", "body > :last-child > :last-child", ofADocument] })
         #expect(end.declarations == ["margin-bottom": "0"])
+        // Where a document ends the page, its own rule gives it the 6rem, so the one that takes them away has to be the stronger. It
+        // wasn't until L212, and a page printed from Safari could end on a blank one (`CollectionWebPageRenderTests`).
+        func strength(_ selector: String) -> Int {
+            selector.matches(of: /\.|\[|:/).count * 100 + selector.matches(of: /(?:^|\s)[a-z]/).count
+        }
+        #expect(last.allSatisfy { strength($0) < strength(ofADocument) }, "\(last.map(strength)), \(strength(ofADocument))")
     }
 
     // MARK: The page in a narrow window

@@ -1918,7 +1918,7 @@ struct CollectionTests {
         #expect(html.contains("class=\"see-also\""))                 // related-documents line
         #expect(html.contains("See also:"))
         #expect(html.contains("Related Contract Citation"))
-        #expect(html.contains(".see-also {"))                        // relatedCSS emitted when used
+        #expect(html.contains(".see-also strong {"))                 // relatedCSS emitted when used
         #expect(html.contains("generated-block generated-archivalSources"))  // .generated section
         #expect(html.contains("class=\"generated-title\" id=\"block-1\">Contract Apparatus Block"))
         #expect(html.contains("Record Group 59"))                    // plain row
@@ -2080,7 +2080,8 @@ struct CollectionTests {
         #expect(!page.contains("colophon"))
         #expect(!page.contains("headnote"))   // Phase 5 layer stays dormant too
         #expect(!page.contains("excerpt"))    // Phase 5 excerpt layer stays dormant too
-        #expect(!page.contains("see-also"))   // Phase 5 related-documents layer too
+        // Phase 5 related-documents layer too. The print rules name its class on every page (L212), and nothing here has it.
+        #expect(!page.contains("class=\"see-also\"") && !page.contains(".see-also strong {"))
         #expect(!page.contains("See also"))
         #expect(!page.contains("generated-block"))   // Phase 6 apparatus layer stays dormant too
         #expect(!page.contains("ai-attribution"))    // AI-attribution layer stays dormant too
@@ -4392,6 +4393,46 @@ struct CollectionTests {
         }
         #expect(CollectionMissingPrompts(needing: documents, collectionPromptId: opened.summaryPromptId,
                                          holds: held.contains).isEmpty)
+    }
+
+    /// L212: two people's libraries, each with the app's prompts under ids of its own, as each device makes them.
+    @Test("A colleague's collection keeps the app's own summary prompts, as this device has them, and none that they wrote (L212)")
+    @MainActor
+    func theAppsOwnPromptsReachAColleague() throws {
+        let theirs = try ModelContainer.makeTestContainer(), ours = try ModelContainer.makeTestContainer()
+        for container in [theirs, ours] { SummarizationPromptSeeder.seed(in: container) }
+        let sender = ModelContext(theirs), reader = ModelContext(ours)
+        func prompt(_ template: PromptTemplate, in context: ModelContext) throws -> SummarizationPrompt {
+            try #require(try context.fetch(FetchDescriptor<SummarizationPrompt>()).first { $0.name == template.name && $0.isStandard })
+        }
+        let general = SummarizationPromptSeeder.standardTemplates[0], another = SummarizationPromptSeeder.standardTemplates[1]
+        #expect(try prompt(general, in: sender).id != prompt(general, in: reader).id)
+        // The sender wrote a prompt of the same name too, which isn't the app's.
+        let written = SummarizationPrompt(name: another.name, promptText: "Summarize in one line.")
+        sender.insert(written)
+
+        let collection = Collection(name: "Vienna")
+        collection.summaryPromptId = try prompt(general, in: sender).id
+        sender.insert(collection)
+        for (order, id) in [try prompt(another, in: sender).id, written.id].enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: "d\(order)", volumeId: "frus1961-63v06", sortOrder: order)
+            entry.summaryPromptIdOverride = id
+            sender.insert(entry)
+            entry.collection = collection
+        }
+        try sender.save()
+
+        // Until the app has made them one, this device can hold two of a name: the import takes the one it keeps.
+        let later = SummarizationPrompt(name: general.name, promptText: general.promptText, isStandard: true)
+        later.createdAt = .now.addingTimeInterval(60)
+        reader.insert(later)
+        let file = NativeCollectionSerializer.makeFile(from: collection, includeNotes: false, resolveNoteTexts: { _ in [] })
+        let kept = try #require(try reader.fetch(FetchDescriptor<SummarizationPrompt>()).first { $0.name == general.name && $0.id != later.id }).id
+        let opened = NativeCollectionSerializer.apply(
+            try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file)), into: reader)
+        #expect(opened.summaryPromptId == kept)
+        let entries = (opened.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        #expect(try entries.map(\.summaryPromptIdOverride) == [prompt(another, in: reader).id, nil])
     }
 
     // MARK: - Excerpt entries (Authoring Phase 5)
@@ -15581,8 +15622,12 @@ struct RichTextRestingCapTests {
                 "report(_:) puts the breaks back inside its iOS branch, so the Mac never does")
         #expect(!report[restore.upperBound...].contains("storage"),
                 "report(_:) serialises the storage itself somewhere after putting the breaks back on a copy")
-        #expect(Self.calls(of: "onChange", in: code) == 1 && report.contains("onChange("),
+        // Two calls. Each platform's text view is given the editor's own report(_:_:), which notes what the text view shows and hands
+        // it on (L212).
+        let handedOn = try Self.body(of: "private func report(_ rich: Data?, _ plain: String)", in: code)
+        #expect(Self.calls(of: "onChange", in: code) == 2 && report.contains("onChange(") && handedOn.contains("onChange(rich, plain)"),
                 "Something other than report(_:) hands the editor's text to onChange")
+        #expect(code.components(separatedBy: "onChange: report,").count == 3, "a text view reports past the editor")
         // Since #1447 the Mac's textDidChange reports through textChanged(_:), which an undo or a redo reaches too.
         let macChange = try Self.body(of: "private func textChanged(_ textView: NSTextView)", in: code)
         #expect(Self.calls(of: "report", in: macChange) == 1 && macChange.contains("report(storage)"),

@@ -675,9 +675,14 @@ struct BrowseSeamSignalTests {
         let editing = try String(
             contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/ArchivesVisitPlanTests.swift"),
             encoding: .utf8)
+        // L212: the collection signals are those of the suite on another device's changes, in the collection editor's file.
+        let collections = try String(
+            contentsOf: repoRoot.appendingPathComponent("FRUSExplorerUITests/CollectionEditorTitleTests.swift"),
+            encoding: .utf8)
 
-        #expect(UITestBrowseSeams.Signal.allCases.count == 7)
-        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote, .startIndexing]
+        #expect(UITestBrowseSeams.Signal.allCases.count == 9)
+        let elsewhere: Set<UITestBrowseSeams.Signal> = [.search, .startDownload, .addNote, .deleteNote, .startIndexing, .changeCollection,
+                                                        .answerCollection]
         for signal in UITestBrowseSeams.Signal.allCases where !elsewhere.contains(signal) {
             #expect(suite.contains("case \(signal) = \"\(signal.rawValue)\""),
                     "the UI suite has no `\(signal)` signal named \(signal.rawValue)")
@@ -688,6 +693,13 @@ struct BrowseSeamSignalTests {
                 "All Notes' suite does not send the delete-note signal by its name")
         #expect(notes.contains("\"\(UITestResearchSeeder.notesOnSignalKey)\""),
                 "All Notes' suite no longer arms \(UITestResearchSeeder.notesOnSignalKey)")
+        for line in ["changeSignal = \"\(UITestBrowseSeams.Signal.changeCollection.rawValue)\"",
+                     "answerSignal = \"\(UITestBrowseSeams.Signal.answerCollection.rawValue)\"",
+                     "\"\(UITestProjectSeeder.collectionOnSignalKey)\"", "collectionName = \"\(UITestProjectSeeder.partsCollectionName)\"",
+                     "otherHeading = \"\(UITestProjectSeeder.otherDeviceHeading)\"", "otherNote = \"\(UITestProjectSeeder.otherDeviceNote)\"",
+                     "otherRow = \"\(UITestProjectSeeder.otherDeviceRow)\""] {
+            #expect(collections.contains(line), "the collection's suite on another device's changes does not have \(line)")
+        }
         #expect(spoken.contains("searchSignal = \"\(UITestBrowseSeams.Signal.search.rawValue)\""),
                 "the VoiceOver suite does not send the search signal by its name")
         #expect(spoken.contains("\"\(UITestBrowseSeams.searchOnSignalKey)\""),
@@ -713,7 +725,7 @@ struct BrowseSeamSignalTests {
         #expect(dated.contains("\"\(UITestBrowseSeams.searchOnSignalDatesKey)\""),
                 "the date filter's hand-off suite no longer arms \(UITestBrowseSeams.searchOnSignalDatesKey)")
         // And no other name the app would never hear.
-        let named = (suite + spoken + failing + notes + editing)
+        let named = (suite + spoken + failing + notes + editing + collections)
             .components(separatedBy: " = \"bottsywattsy.FRUS-Explorer.uitest.").count - 1
         #expect(named == UITestBrowseSeams.Signal.allCases.count)
 
