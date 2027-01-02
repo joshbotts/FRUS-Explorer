@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 506 blocks · no ⚑ wording issues
+**In this file:** 512 blocks · no ⚑ wording issues
 
 ---
 
@@ -18,7 +18,7 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 
 *Shown under the Mode control on both platforms.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 434–435 | key: archival.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 433–434 | key: archival.mode.help.v2 -->
 
 Choose what to see: collections ranked by era, the network of collections that the same volumes cite, references between collections, or where your own volumes’ documents come from.
 
@@ -28,7 +28,7 @@ Choose what to see: collections ranked by era, the network of collections that t
 
 #### Network mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 506–507 | key: archival.network.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 505–506 | key: archival.network.unavailable -->
 
 The app couldn’t read its data on archival collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -38,7 +38,7 @@ The app couldn’t read its data on archival collections. Quit the app and open 
 
 #### Flows mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 531–532 | key: archival.flows.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 530–531 | key: archival.flows.unavailable -->
 
 The app couldn’t read its data on references between collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -48,7 +48,7 @@ The app couldn’t read its data on references between collections. Quit the app
 
 #### Document counts are unavailable, so only the volume weight is offered
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1354–1355 | key: archival.caveats.noUsageIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1363–1364 | key: archival.caveats.noUsageIndex -->
 
 The app couldn’t read its document counts, so you can’t count by documents.
 
@@ -75,7 +75,7 @@ Most central-file citations name the file the citing document itself came from �
 
 #### While the archival authority loads
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 565–566 | key: archival.collections.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 564–565 | key: archival.collections.loading -->
 
 Loading collections…
 
@@ -87,15 +87,15 @@ Loading collections…
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 201–201 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 202–202 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
 
-The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,643 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
+The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,696 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
 
 <!-- END SOURCE: archival.ranking.caption.v2.many %@ %@ %@ -->
 
 #### Ranking caption, for one volume
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 199–199 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 200–200 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The %1$@ for %2$@ draws on %3$@.
 
@@ -105,7 +105,7 @@ The %1$@ for %2$@ draws on %3$@.
 
 *The caption’s second sentence. 74 of the 553 volumes have documents from more than one of these eras.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 207–208 | key: archival.ranking.caption.era.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 208–209 | key: archival.ranking.caption.era.many | shared: iOS+macOS (single edit point) -->
 
 Each volume counts in one era, by the middle year it covers.
 
@@ -113,7 +113,7 @@ Each volume counts in one era, by the middle year it covers.
 
 #### The same, for one volume
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 205–206 | key: archival.ranking.caption.era.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 206–207 | key: archival.ranking.caption.era.one | shared: iOS+macOS (single edit point) -->
 
 It counts in this era by the middle year it covers.
 
@@ -123,7 +123,7 @@ It counts in this era by the middle year it covers.
 
 *The last sentence, and only when the chart ranks collections: a class’s bars are all one color.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 210–211 | key: archival.ranking.caption.colors | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 211–212 | key: archival.ranking.caption.colors | shared: iOS+macOS (single edit point) -->
 
 Bars are colored by who holds the records.
 
@@ -133,7 +133,7 @@ Bars are colored by who holds the records.
 
 *“The volumes for 1948–1960 have 59,736 source notes.” The sentence on the bars follows it when the chart counts documents.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 119–122 | keys: archival.ranking.notes.one %@ %@ %@, archival.ranking.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 120–123 | keys: archival.ranking.notes.one %@ %@ %@, archival.ranking.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** The %1$@ volume for %2$@ has %3$@.
 
@@ -143,7 +143,7 @@ Bars are colored by who holds the records.
 
 #### The same, in a scope
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 111–115 | keys: archival.ranking.notes.scoped.one %@ %@ %@ %@, archival.ranking.notes.scoped.many %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 112–116 | keys: archival.ranking.notes.scoped.one %@ %@ %@ %@, archival.ranking.notes.scoped.many %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** In “%1$@”, the %2$@ volume for %3$@ has %4$@.
 
@@ -153,7 +153,7 @@ Bars are colored by who holds the records.
 
 #### What the bars account for
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 127–130 | keys: archival.ranking.notes.bars.one, archival.ranking.notes.bars.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 128–131 | keys: archival.ranking.notes.bars.one, archival.ranking.notes.bars.many | shared: iOS+macOS (single edit point) -->
 
 **One:** The %1$@ bar below accounts for %2$@ of them.
 
@@ -167,19 +167,19 @@ Bars are colored by who holds the records.
 
 *Wherever the chart has a bar. The button opens every unit as a list, each row opening what its bar opens. Until row L169 (your answer 738) the line sent a reader to a “list below” that this screen doesn’t have, and the button appeared only when the chart was cut at twelve bars.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 920–921 | key: archival.ranking.drillIn.collections -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 929–930 | key: archival.ranking.drillIn.collections -->
 
 Select a bar, or a row in the full list, to open that collection’s record.
 
 <!-- END SOURCE: archival.ranking.drillIn.collections -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 922–923 | key: archival.ranking.drillIn.classes -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 931–932 | key: archival.ranking.drillIn.classes -->
 
 Select a bar, or a row in the full list, to see that file number’s documents. *(When the chart ranks file numbers.)*
 
 <!-- END SOURCE: archival.ranking.drillIn.classes -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 307–308 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 308–309 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
 
 **One:** Show the %@ in this era *(“Show the 1 collection in this era”.)*
 
@@ -191,7 +191,7 @@ Select a bar, or a row in the full list, to see that file number’s documents. 
 
 #### Nothing to rank in this era
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1102–1103 | key: archival.ranking.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1111–1112 | key: archival.ranking.empty -->
 
 *In place of a chart with no bar. It names two of the page’s menus.*
 
@@ -203,7 +203,7 @@ There’s nothing to rank for these choices. Try another era, or change **Show**
 
 #### Under Flows’ diagrams — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1044–1044, 1072–1072, 1095–1095 | key: archival.caveats.measured -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1012–1012, 1040–1040, 1063–1063 | key: archival.caveats.measured -->
 
 Measured here
 
@@ -233,7 +233,7 @@ Archival locations are parsed from the source note on each published document, n
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 262–265 | keys: archival.ranking.umbrella.counted.one %@, archival.ranking.umbrella.counted.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 263–266 | keys: archival.ranking.umbrella.counted.one %@, archival.ranking.umbrella.counted.many %@ -->
 
 **One:** The ranking leaves out the Central Files cited without years, which %@ names.
 
@@ -243,7 +243,7 @@ Archival locations are parsed from the source note on each published document, n
 
 #### The same, when the chart counts volumes
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 255–258 | keys: archival.ranking.umbrella.volumes.one, archival.ranking.umbrella.volumes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 256–259 | keys: archival.ranking.umbrella.volumes.one, archival.ranking.umbrella.volumes.many | shared: iOS+macOS (single edit point) -->
 
 **One:** The ranking leaves out the Central Files cited without years, which %@ of these volumes names.
 
@@ -255,7 +255,7 @@ Archival locations are parsed from the source note on each published document, n
 
 *The screen’s second sentence. The figure doesn’t have it.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 274–275 | key: archival.ranking.umbrella.include | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 275–276 | key: archival.ranking.umbrella.include | shared: iOS+macOS (single edit point) -->
 
 To include them, set **Central Files** to **Shown**.
 
@@ -267,7 +267,7 @@ To include them, set **Central Files** to **Shown**.
 
 #### Before a collection is chosen — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 909–910 | key: archival.network.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 911–912 | key: archival.network.empty.title -->
 
 Choose a Collection
 
@@ -277,7 +277,7 @@ Choose a Collection
 
 #### Before a collection is chosen — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 912–913 | key: archival.network.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 914–915 | key: archival.network.empty.detail -->
 
 Pick a collection to see which other bodies of records the same volumes drew on.
 
@@ -287,7 +287,7 @@ Pick a collection to see which other bodies of records the same volumes drew on.
 
 *The last line, where the list was cut: at 200 collections, out of 1,559.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.focusPicker | lines: 964–965 | key: archival.network.picker.stops | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.focusPicker | lines: 966–967 | key: archival.network.picker.stops | shared: iOS+macOS (single edit point) -->
 
 The list stops at 200 collections, the ones that the most volumes cite. To find another, search for its name.
 
@@ -297,7 +297,7 @@ The list stops at 200 collections, the ones that the most volumes cite. To find 
 
 #### Nothing to draw — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.emptyState | lines: 917–918 | key: archival.network.none.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.emptyState | lines: 919–920 | key: archival.network.none.title -->
 
 No Links to Show
 
@@ -311,7 +311,7 @@ No Links to Show
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 438–441 | keys: archival.network.none.unmatched.one, archival.network.none.unmatched.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 439–442 | keys: archival.network.none.unmatched.one, archival.network.none.unmatched.many -->
 
 **One:** The app matched no document to %2$@, so it has no shared documents to count. To see the %1$@ collection cited in two or more of the same volumes, set **Link strength** to **Shared volumes**.
 
@@ -327,7 +327,7 @@ No Links to Show
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 432–435 | keys: archival.network.none.shared.one, archival.network.none.shared.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 433–436 | keys: archival.network.none.shared.one, archival.network.none.shared.many -->
 
 **One:** The app counts no shared documents between %2$@ and the %1$@ collection cited in two or more of the same volumes. To see it, set **Link strength** to **Shared volumes**.
 
@@ -343,7 +343,7 @@ No Links to Show
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 425–426 | key: archival.network.none.partners %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 426–427 | key: archival.network.none.partners %@ -->
 
 No other collection is cited in two or more of the same volumes as %@. *(“…as Lot 66 D 199.”)*
 
@@ -353,7 +353,7 @@ No other collection is cited in two or more of the same volumes as %@. *(“…a
 
 #### The info dock, with nothing selected
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 876–877 | key: archival.network.dock.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 878–879 | key: archival.network.dock.title -->
 
 Select a circle or a square to see its link
 
@@ -367,7 +367,7 @@ Select a circle or a square to see its link
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 357–358 | key: archival.network.dock.draws.some %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 358–359 | key: archival.network.dock.draws.some %@ %@ -->
 
 The graph draws %1$@ of the %2$@ partners whose link is strong enough to show, six circles at most for each custodian. *(“The graph draws 18 of the 38 partners whose link is strong enough to show, six circles at most for each custodian.”)*
 
@@ -379,7 +379,7 @@ The graph draws %1$@ of the %2$@ partners whose link is strong enough to show, s
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 361–364 | keys: archival.network.dock.draws.all.one, archival.network.dock.draws.all.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 362–365 | keys: archival.network.dock.draws.all.one, archival.network.dock.draws.all.many -->
 
 **One:** The graph draws the %@ partner whose link is strong enough to show.
 
@@ -391,7 +391,7 @@ The graph draws %1$@ of the %2$@ partners whose link is strong enough to show, s
 
 #### The info dock — what distance shows, with shared volumes
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 370–371 | key: archival.network.dock.distance.volumes -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 371–372 | key: archival.network.dock.distance.volumes -->
 
 Distance from the center shows link strength: of all the volumes that cite either collection, the share that cite both.
 
@@ -401,7 +401,7 @@ Distance from the center shows link strength: of all the volumes that cite eithe
 
 #### The info dock — what distance shows, with shared documents
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 374–375 | key: archival.network.dock.distance.documents -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 375–376 | key: archival.network.dock.distance.documents -->
 
 Distance from the center shows link strength: for each volume that cites both collections, the app takes the smaller of their two document counts, and adds these up.
 
@@ -413,7 +413,7 @@ Distance from the center shows link strength: for each volume that cites both co
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 377–378 | key: archival.network.dock.rings %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 378–379 | key: archival.network.dock.rings %@ -->
 
 The dashed rings mark three quarters, one half, and one quarter of the strongest link here (%@). *(%@ is the strongest link: “69%” with shared volumes, “1,326” with shared documents.)*
 
@@ -425,7 +425,7 @@ The dashed rings mark three quarters, one half, and one quarter of the strongest
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 381–384 | keys: archival.network.dock.partners.one, archival.network.dock.partners.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 382–385 | keys: archival.network.dock.partners.one, archival.network.dock.partners.many -->
 
 **One:** In all, %@ collection shares two or more volumes with this one.
 
@@ -437,7 +437,7 @@ The dashed rings mark three quarters, one half, and one quarter of the strongest
 
 #### The info dock — what a link means
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 386–387 | key: archival.network.dock.link -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 387–388 | key: archival.network.dock.link -->
 
 A link means that the same volumes cite both, not that the same documents do.
 
@@ -451,7 +451,7 @@ A link means that the same volumes cite both, not that the same documents do.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 390–393 | keys: archival.network.dock.squares.one, archival.network.dock.squares.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 391–394 | keys: archival.network.dock.squares.one, archival.network.dock.squares.many -->
 
 **One:** The %@ square is a class of the Central Files, drawn in place of their circle.
 
@@ -465,7 +465,7 @@ A link means that the same volumes cite both, not that the same documents do.
 
 *Where **Central Files** is set to **Decimal classes** and every one of them has too weak a link.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 400–401 | key: archival.network.dock.noClass.decimal -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 401–402 | key: archival.network.dock.noClass.decimal -->
 
 No decimal class has a link strong enough to show.
 
@@ -475,7 +475,7 @@ No decimal class has a link strong enough to show.
 
 #### The info dock — no subject-numeric class to draw
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 403–404 | key: archival.network.dock.noClass.subjectNumeric -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 404–405 | key: archival.network.dock.noClass.subjectNumeric -->
 
 No subject-numeric class has a link strong enough to show.
 
@@ -569,7 +569,7 @@ The app couldn’t read its document counts, so it can’t count their shared do
 
 #### A selected group’s card — what else to select
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 825–826 | key: archival.network.group.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 827–828 | key: archival.network.group.caption -->
 
 Select another group to see its partners, or a circle for one collection.
 
@@ -579,7 +579,7 @@ Select another group to see its partners, or a circle for one collection.
 
 #### A selected class's card — what it is
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 866–867 | key: archival.network.class.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 868–869 | key: archival.network.class.caption.v2 -->
 
 Central-file class — a subject heading inside one of the State Department’s central filing systems, not a collection
 
@@ -589,7 +589,7 @@ Central-file class — a subject heading inside one of the State Department’s 
 
 #### Node accessibility hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 732–733 | key: archival.network.node.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 734–735 | key: archival.network.node.hint -->
 
 Select to see this link’s detail; right-click or long-press for actions
 
@@ -599,7 +599,7 @@ Select to see this link’s detail; right-click or long-press for actions
 
 #### Threshold slider — accessibility label
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 339–340 | key: archival.network.threshold.a11y -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 341–342 | key: archival.network.threshold.a11y -->
 
 Minimum link strength, as a share of the strongest link
 
@@ -611,7 +611,7 @@ Minimum link strength, as a share of the strongest link
 
 #### What this mode is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 284–285 | key: archival.flows.intro -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 289–290 | key: archival.flows.intro -->
 
 When a FRUS editor annotated one published document by pointing to another, the two documents sometimes came from different archives. Added up across the series, those pointers map the research paths the editors walked between bodies of records.
 
@@ -619,7 +619,7 @@ When a FRUS editor annotated one published document by pointing to another, the 
 
 #### What Between central files is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.introText | lines: 287–288 | key: archival.flows.intro.files | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.introText | lines: 292–293 | key: archival.flows.intro.files | shared: iOS+macOS (single edit point) -->
 
 The State Department kept its central files by number, such as 793.94 for China and Japan. When a FRUS editor annotated a document from one file by pointing to a document from another, that counts here as a reference between the two files.
 
@@ -627,7 +627,7 @@ The State Department kept its central files by number, such as 793.94 for China 
 
 #### What Between collections and central files is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.introText | lines: 290–291 | key: archival.flows.intro.crossing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.introText | lines: 295–296 | key: archival.flows.intro.crossing | shared: iOS+macOS (single edit point) -->
 
 The State Department kept its central files by number, such as 793.94 for China and Japan. When a FRUS editor annotated a document from a collection by pointing to a document from one of those files, or the other way around, that counts here as a reference between the two.
 
@@ -637,7 +637,7 @@ The State Department kept its central files by number, such as 793.94 for China 
 
 #### The unfocused view — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 597–598 | key: archival.flows.top.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 513–514 | key: archival.flows.top.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 The pairs with the most references
 
@@ -647,7 +647,7 @@ The pairs with the most references
 
 *It is the saved table’s title too.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 508–509 | key: archival.flows.top.title.files | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 523–524 | key: archival.flows.top.title.files | shared: iOS+macOS (single edit point) -->
 
 The pairs of central files with the most references
 
@@ -657,7 +657,7 @@ The pairs of central files with the most references
 
 #### The unfocused view — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 604–605 | key: archival.flows.top.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 515–516 | key: archival.flows.top.caption -->
 
 Choose a focus collection above to see everywhere its documents point.
 
@@ -665,7 +665,7 @@ Choose a focus collection above to see everywhere its documents point.
 
 #### Between central files — the unfocused view, caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 510–511 | key: archival.flows.top.caption.files | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 525–526 | key: archival.flows.top.caption.files | shared: iOS+macOS (single edit point) -->
 
 Choose a focus file above to see everywhere its documents point.
 
@@ -675,7 +675,7 @@ Choose a focus file above to see everywhere its documents point.
 
 *Under “The pairs with the most references,” as between collections.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 515–516 | key: archival.flows.top.caption.crossing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.corpusWideCard | lines: 530–531 | key: archival.flows.top.caption.crossing | shared: iOS+macOS (single edit point) -->
 
 Choose a collection above to see the files its documents point to, or a file to see the collections.
 
@@ -685,7 +685,7 @@ Choose a collection above to see the files its documents point to, or a file to 
 
 *The last line, where the list was cut: at 200 collections, out of more than 1,000.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.focusPicker | lines: 1150–1151 | key: archival.flows.picker.stops | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.focusPicker | lines: 1118–1119 | key: archival.flows.picker.stops | shared: iOS+macOS (single edit point) -->
 
 The list stops at 200 collections, the ones with the most references. To find another, search for its name.
 
@@ -693,7 +693,7 @@ The list stops at 200 collections, the ones with the most references. To find an
 
 #### The list of files to choose a focus from — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1236–1236 | key: archival.flows.picker.files.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1204–1204 | key: archival.flows.picker.files.title | shared: iOS+macOS (single edit point) -->
 
 Focus File
 
@@ -701,7 +701,7 @@ Focus File
 
 #### The same — in its search field
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1232–1233 | key: archival.flows.picker.files.prompt | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1200–1201 | key: archival.flows.picker.files.prompt | shared: iOS+macOS (single edit point) -->
 
 A file’s number or name
 
@@ -711,15 +711,25 @@ A file’s number or name
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choiceCaption | lines: 1283–1283 | key: archival.flows.picker.files.alsoNamed %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowChoice.listedName | lines: 1530–1530 | key: archival.flows.picker.files.alsoNamed %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ (also %2$@) *(The file’s name, then the name the search found it by.)*
 
 <!-- END SOURCE: archival.flows.picker.files.alsoNamed %@ %@ -->
 
+#### The same — where the file has its years
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowChoice.listedName | lines: 1532–1532 | key: archival.flows.picker.files.alsoNamed.dated %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+
+%1$@ (%2$@; also %3$@) *(The file’s name, its years, then the name the search found it by: “Union of Soviet Socialist Republics — Political affairs (1910–1949; also Russia)”.)*
+
+<!-- END SOURCE: archival.flows.picker.files.alsoNamed.dated %@ %@ %@ -->
+
 #### The same — where it stops
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1214–1215 | key: archival.flows.picker.files.stops | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1182–1183 | key: archival.flows.picker.files.stops | shared: iOS+macOS (single edit point) -->
 
 The list stops at 200 files, the ones with the most references. To find another, search for its number or its name.
 
@@ -727,7 +737,7 @@ The list stops at 200 files, the ones with the most references. To find another,
 
 #### The one list of collections and files to choose a focus from — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1235–1235 | key: archival.flows.picker.crossing.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1203–1203 | key: archival.flows.picker.crossing.title | shared: iOS+macOS (single edit point) -->
 
 Focus Collection or File
 
@@ -735,7 +745,7 @@ Focus Collection or File
 
 #### The same — in its search field
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1230–1231 | key: archival.flows.picker.crossing.prompt | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1198–1199 | key: archival.flows.picker.crossing.prompt | shared: iOS+macOS (single edit point) -->
 
 A name or a file’s number
 
@@ -743,7 +753,7 @@ A name or a file’s number
 
 #### The same — where it stops
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1212–1213 | key: archival.flows.picker.crossing.stops | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.choicePicker | lines: 1180–1181 | key: archival.flows.picker.crossing.stops | shared: iOS+macOS (single edit point) -->
 
 The list stops at 200 collections and files, the ones with the most references. To find another, search for its name or its number.
 
@@ -753,7 +763,7 @@ The list stops at 200 collections and files, the ones with the most references. 
 
 #### Focused, outgoing — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 682–683 | key: archival.flows.title.outgoing -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 650–651 | key: archival.flows.title.outgoing -->
 
 Where these documents point
 
@@ -763,7 +773,7 @@ Where these documents point
 
 #### Focused, incoming — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 684–685 | key: archival.flows.title.incoming -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 652–653 | key: archival.flows.title.incoming -->
 
 What points at these documents
 
@@ -775,7 +785,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1139–1142 | keys: archival.flows.caption.outgoing.one, archival.flows.caption.outgoing.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1174–1177 | keys: archival.flows.caption.outgoing.one, archival.flows.caption.outgoing.many -->
 
 **One:** %@ reference runs from this collection to others.
 
@@ -789,7 +799,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1146–1149 | keys: archival.flows.caption.incoming.one, archival.flows.caption.incoming.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1181–1184 | keys: archival.flows.caption.incoming.one, archival.flows.caption.incoming.many -->
 
 **One:** %@ reference runs from other collections to this one.
 
@@ -801,7 +811,7 @@ What points at these documents
 
 *The caption’s second sentence, only where the diagram leaves something out.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1213–1216 | keys: archival.flows.caption.sameUnit.one, archival.flows.caption.sameUnit.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1248–1251 | keys: archival.flows.caption.sameUnit.one, archival.flows.caption.sameUnit.many | shared: iOS+macOS (single edit point) -->
 
 **One:** A further %@ stays inside the collection itself and is excluded.
 
@@ -813,7 +823,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1153–1156 | keys: archival.flows.caption.files.outgoing.one, archival.flows.caption.files.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1188–1191 | keys: archival.flows.caption.files.outgoing.one, archival.flows.caption.files.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** This file has %@ reference to another.
 
@@ -825,7 +835,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1160–1163 | keys: archival.flows.caption.files.incoming.one, archival.flows.caption.files.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1195–1198 | keys: archival.flows.caption.files.incoming.one, archival.flows.caption.files.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Another file has %@ reference to this one.
 
@@ -837,7 +847,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers. The caption’s second sentence, only where the file has such references.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1220–1223 | keys: archival.flows.caption.files.sameUnit.one, archival.flows.caption.files.sameUnit.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1255–1258 | keys: archival.flows.caption.files.sameUnit.one, archival.flows.caption.files.sameUnit.many | shared: iOS+macOS (single edit point) -->
 
 **One:** A further %@ stays inside the file itself and is excluded.
 
@@ -849,7 +859,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1167–1170 | keys: archival.flows.caption.crossing.collection.outgoing.one, archival.flows.caption.crossing.collection.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1202–1205 | keys: archival.flows.caption.crossing.collection.outgoing.one, archival.flows.caption.crossing.collection.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** This collection has %@ reference to a central file.
 
@@ -861,7 +871,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1174–1177 | keys: archival.flows.caption.crossing.collection.incoming.one, archival.flows.caption.crossing.collection.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1209–1212 | keys: archival.flows.caption.crossing.collection.incoming.one, archival.flows.caption.crossing.collection.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** A central file has %@ reference to this collection.
 
@@ -873,7 +883,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1181–1184 | keys: archival.flows.caption.crossing.file.outgoing.one, archival.flows.caption.crossing.file.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1216–1219 | keys: archival.flows.caption.crossing.file.outgoing.one, archival.flows.caption.crossing.file.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** This file has %@ reference to a collection.
 
@@ -885,7 +895,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1188–1191 | keys: archival.flows.caption.crossing.file.incoming.one, archival.flows.caption.crossing.file.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1223–1226 | keys: archival.flows.caption.crossing.file.incoming.one, archival.flows.caption.crossing.file.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** A collection has %@ reference to this file.
 
@@ -899,7 +909,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1366–1369 | keys: archival.flows.card.v2.outgoing.one, archival.flows.card.v2.outgoing.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1401–1404 | keys: archival.flows.card.v2.outgoing.one, archival.flows.card.v2.outgoing.many -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from this collection to others.
 
@@ -913,7 +923,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1373–1376 | keys: archival.flows.card.v2.incoming.one, archival.flows.card.v2.incoming.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1408–1411 | keys: archival.flows.card.v2.incoming.one, archival.flows.card.v2.incoming.many -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from other collections to this one.
 
@@ -923,7 +933,7 @@ What points at these documents
 
 #### Unprinted material — a flow’s card, outgoing
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1422–1425 | keys: archival.flows.card.v2.unprinted.outgoing.one, archival.flows.card.v2.unprinted.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1457–1460 | keys: archival.flows.card.v2.unprinted.outgoing.one, archival.flows.card.v2.unprinted.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ citation, %2$@ of the %3$@ that footnotes on this collection’s documents make to others.
 
@@ -933,7 +943,7 @@ What points at these documents
 
 #### Unprinted material — a flow’s card, incoming
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1429–1432 | keys: archival.flows.card.v2.unprinted.incoming.one, archival.flows.card.v2.unprinted.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1464–1467 | keys: archival.flows.card.v2.unprinted.incoming.one, archival.flows.card.v2.unprinted.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ citation, %2$@ of the %3$@ that footnotes on other collections’ documents make to this one.
 
@@ -943,7 +953,7 @@ What points at these documents
 
 #### A flow’s card, for the diagram’s only reference — outgoing
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1330–1331 | key: archival.flows.card.only.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1365–1366 | key: archival.flows.card.only.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from this collection to others. *(%@ is always 1.)*
 
@@ -951,7 +961,7 @@ What points at these documents
 
 #### The same — incoming
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1333–1334 | key: archival.flows.card.only.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1368–1369 | key: archival.flows.card.only.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from other collections to this one.
 
@@ -959,7 +969,7 @@ What points at these documents
 
 #### The same, for its only citation — outgoing
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1354–1355 | key: archival.flows.card.only.unprinted.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1389–1390 | key: archival.flows.card.only.unprinted.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 %@ citation, the only one that footnotes on this collection’s documents make to others.
 
@@ -967,7 +977,7 @@ What points at these documents
 
 #### The same, for its only citation — incoming
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1357–1358 | key: archival.flows.card.only.unprinted.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1392–1393 | key: archival.flows.card.only.unprinted.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 %@ citation, the only one that footnotes on other collections’ documents make to this one.
 
@@ -977,7 +987,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1380–1383 | keys: archival.flows.card.files.outgoing.one, archival.flows.card.files.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1415–1418 | keys: archival.flows.card.files.outgoing.one, archival.flows.card.files.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from this file to others.
 
@@ -989,7 +999,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1387–1390 | keys: archival.flows.card.files.incoming.one, archival.flows.card.files.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1422–1425 | keys: archival.flows.card.files.incoming.one, archival.flows.card.files.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from other files to this one.
 
@@ -1001,7 +1011,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1336–1337 | key: archival.flows.card.only.files.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1371–1372 | key: archival.flows.card.only.files.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from this file to others.
 
@@ -1011,7 +1021,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1339–1340 | key: archival.flows.card.only.files.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1374–1375 | key: archival.flows.card.only.files.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from other files to this one.
 
@@ -1021,7 +1031,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1394–1397 | keys: archival.flows.card.crossing.collection.outgoing.one, archival.flows.card.crossing.collection.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1429–1432 | keys: archival.flows.card.crossing.collection.outgoing.one, archival.flows.card.crossing.collection.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from this collection to central files.
 
@@ -1033,7 +1043,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1401–1404 | keys: archival.flows.card.crossing.collection.incoming.one, archival.flows.card.crossing.collection.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1436–1439 | keys: archival.flows.card.crossing.collection.incoming.one, archival.flows.card.crossing.collection.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from central files to this collection.
 
@@ -1045,7 +1055,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1408–1411 | keys: archival.flows.card.crossing.file.outgoing.one, archival.flows.card.crossing.file.outgoing.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1443–1446 | keys: archival.flows.card.crossing.file.outgoing.one, archival.flows.card.crossing.file.outgoing.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from this file to collections.
 
@@ -1057,7 +1067,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1415–1418 | keys: archival.flows.card.crossing.file.incoming.one, archival.flows.card.crossing.file.incoming.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1450–1453 | keys: archival.flows.card.crossing.file.incoming.one, archival.flows.card.crossing.file.incoming.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ reference, %2$@ of the %3$@ that run from collections to this file.
 
@@ -1069,7 +1079,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1342–1343 | key: archival.flows.card.only.crossing.collection.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1377–1378 | key: archival.flows.card.only.crossing.collection.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from this collection to a central file.
 
@@ -1079,7 +1089,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1345–1346 | key: archival.flows.card.only.crossing.collection.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1380–1381 | key: archival.flows.card.only.crossing.collection.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from a central file to this collection.
 
@@ -1089,7 +1099,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1348–1349 | key: archival.flows.card.only.crossing.file.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1383–1384 | key: archival.flows.card.only.crossing.file.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from this file to a collection.
 
@@ -1099,7 +1109,7 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1351–1352 | key: archival.flows.card.only.crossing.file.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 1386–1387 | key: archival.flows.card.only.crossing.file.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 %@ reference, the only one that runs from a collection to this file.
 
@@ -1109,7 +1119,7 @@ What points at these documents
 
 *A file cited in more than one filing period has a page for each, so the button is a menu of the periods.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileActions | lines: 933–933 | key: archival.flows.card.browse | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileActions | lines: 901–901 | key: archival.flows.card.browse | shared: iOS+macOS (single edit point) -->
 
 Show Volumes in Browse
 
@@ -1119,7 +1129,7 @@ Show Volumes in Browse
 
 #### Nothing to show — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 957–957 | key: archival.flows.none.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 925–925 | key: archival.flows.none.title -->
 
 No References to Show
 
@@ -1133,7 +1143,7 @@ No References to Show
 
 **Between collections, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 981–982 | key: archival.flows.none.printed.outgoing %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 949–950 | key: archival.flows.none.printed.outgoing %@ -->
 
 No reference runs from %@ to another collection.
 
@@ -1141,7 +1151,7 @@ No reference runs from %@ to another collection.
 
 **Between collections, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 984–985 | key: archival.flows.none.printed.incoming %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 952–953 | key: archival.flows.none.printed.incoming %@ -->
 
 No reference runs from another collection to %@.
 
@@ -1149,7 +1159,7 @@ No reference runs from another collection to %@.
 
 **Between central files, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 987–988 | key: archival.flows.none.files.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 955–956 | key: archival.flows.none.files.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from %@ to another central file.
 
@@ -1157,7 +1167,7 @@ No reference runs from %@ to another central file.
 
 **Between central files, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 990–991 | key: archival.flows.none.files.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 958–959 | key: archival.flows.none.files.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from another central file to %@.
 
@@ -1165,7 +1175,7 @@ No reference runs from another central file to %@.
 
 **Between collections and central files, from a collection, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 999–1000 | key: archival.flows.none.crossing.collection.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 967–968 | key: archival.flows.none.crossing.collection.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from %@ to a central file.
 
@@ -1173,7 +1183,7 @@ No reference runs from %@ to a central file.
 
 **Between collections and central files, to a collection, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 1002–1003 | key: archival.flows.none.crossing.collection.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 970–971 | key: archival.flows.none.crossing.collection.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from a central file to %@.
 
@@ -1181,7 +1191,7 @@ No reference runs from a central file to %@.
 
 **Between collections and central files, from a file, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 993–994 | key: archival.flows.none.crossing.file.outgoing %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 961–962 | key: archival.flows.none.crossing.file.outgoing %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from %@ to a collection.
 
@@ -1189,7 +1199,7 @@ No reference runs from %@ to a collection.
 
 **Between collections and central files, to a file, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 996–997 | key: archival.flows.none.crossing.file.incoming %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.noFlowsSentence | lines: 964–965 | key: archival.flows.none.crossing.file.incoming %@ | shared: iOS+macOS (single edit point) -->
 
 No reference runs from a collection to %@.
 
@@ -1197,7 +1207,7 @@ No reference runs from a collection to %@.
 
 **To unprinted material, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1005–1006 | key: archival.flows.none.unprinted.outgoing %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 973–974 | key: archival.flows.none.unprinted.outgoing %@ -->
 
 No footnote on a document from %@ names unprinted material in another collection.
 
@@ -1205,7 +1215,7 @@ No footnote on a document from %@ names unprinted material in another collection
 
 **To unprinted material, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1008–1009 | key: archival.flows.none.unprinted.incoming %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 976–977 | key: archival.flows.none.unprinted.incoming %@ -->
 
 No footnote on a document from another collection names unprinted material in %@.
 
@@ -1213,7 +1223,7 @@ No footnote on a document from another collection names unprinted material in %@
 
 #### Between central files — what VoiceOver says of the block that folds the rest
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.block | lines: 826–827 | key: archival.flows.block.hint.remainder.files | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.block | lines: 794–795 | key: archival.flows.block.hint.remainder.files | shared: iOS+macOS (single edit point) -->
 
 Shows the rest of the files
 
@@ -1225,7 +1235,7 @@ Shows the rest of the files
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1099–1100 | key: archival.flows.caveats.footnotes %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1067–1068 | key: archival.flows.caveats.footnotes %@ -->
 
 Of these references, %@ are footnotes. While annotating material from one collection, the editors pointed the reader to material from another. It is not necessarily a relationship between the archives themselves.
 
@@ -1237,7 +1247,7 @@ Of these references, %@ are footnotes. While annotating material from one collec
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.printedCaveats | lines: 1108–1111 | keys: archival.flows.caveats.body.v5.one, archival.flows.caveats.body.v5.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.printedCaveats | lines: 1076–1079 | keys: archival.flows.caveats.body.v5.one, archival.flows.caveats.body.v5.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Across the series, %1$@ of %2$@ has a reference from one collection to another. These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
 
@@ -1249,7 +1259,7 @@ Of these references, %@ are footnotes. While annotating material from one collec
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileCaveats | lines: 1021–1022 | key: archival.flows.caveats.files.footnotes %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileCaveats | lines: 989–990 | key: archival.flows.caveats.files.footnotes %@ | shared: iOS+macOS (single edit point) -->
 
 Of all the references between printed documents, %@ are footnotes. While annotating a document from one file, the editors pointed the reader to a document from another. It is not necessarily a relationship between the files themselves.
 
@@ -1259,7 +1269,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers. This sentence and the next two are drawn as one line.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1242–1245 | keys: archival.flows.files.measured.volumes.one, archival.flows.files.measured.volumes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1277–1280 | keys: archival.flows.files.measured.volumes.one, archival.flows.files.measured.volumes.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Of the series’ %2$@ volumes, %1$@ has a reference from one central file to another.
 
@@ -1271,7 +1281,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1249–1252 | keys: archival.flows.files.measured.references.one, archival.flows.files.measured.references.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1284–1287 | keys: archival.flows.files.measured.references.one, archival.flows.files.measured.references.many | shared: iOS+macOS (single edit point) -->
 
 **One:** There is %1$@ of those references, over %2$@.
 
@@ -1279,7 +1289,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 <!-- END SOURCE: archival.flows.files.measured.references.one/.many -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1254–1257 | keys: archival.flows.files.measured.pairs.one, archival.flows.files.measured.pairs.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1289–1292 | keys: archival.flows.files.measured.pairs.one, archival.flows.files.measured.pairs.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ pair of files
 
@@ -1291,7 +1301,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1261–1264 | keys: archival.flows.files.measured.inside.one, archival.flows.files.measured.inside.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.filesMeasured | lines: 1296–1299 | keys: archival.flows.files.measured.inside.one, archival.flows.files.measured.inside.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Another %@ stays inside one file, and the diagrams leave it out.
 
@@ -1301,7 +1311,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 #### The same — what they cover, and the files with no name
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileCaveats | lines: 1049–1050 | key: archival.flows.caveats.files.reach | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.fileCaveats | lines: 1017–1018 | key: archival.flows.caveats.files.reach | shared: iOS+macOS (single edit point) -->
 
 These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period. The ⓘ says why some files have a number and no name.
 
@@ -1311,7 +1321,7 @@ These figures cover the whole series regardless of what you have downloaded, and
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.caveats | lines: 1026–1027 | key: archival.flows.caveats.crossing.footnotes %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.caveats | lines: 994–995 | key: archival.flows.caveats.crossing.footnotes %@ | shared: iOS+macOS (single edit point) -->
 
 Of all the references between printed documents, %@ are footnotes. While annotating a document from a collection, the editors pointed the reader to one from a central file, or the other way around. It is not necessarily a relationship between the records themselves.
 
@@ -1321,7 +1331,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers. After it comes the sentence that begins “There are,” as between central files, and then the last one below. The three are drawn as one line.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1282–1285 | keys: archival.flows.crossing.measured.volumes.one, archival.flows.crossing.measured.volumes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1317–1320 | keys: archival.flows.crossing.measured.volumes.one, archival.flows.crossing.measured.volumes.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Of the series’ %2$@ volumes, %1$@ has a reference between a collection and a central file.
 
@@ -1333,7 +1343,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1294–1295 | keys: archival.flows.crossing.measured.pairs.one, archival.flows.crossing.measured.pairs.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1329–1330 | keys: archival.flows.crossing.measured.pairs.one, archival.flows.crossing.measured.pairs.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ pair
 
@@ -1345,7 +1355,7 @@ Of all the references between printed documents, %@ are footnotes. While annotat
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1300–1303 | keys: archival.flows.crossing.measured.twice.one, archival.flows.crossing.measured.twice.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.crossingMeasured | lines: 1335–1338 | keys: archival.flows.crossing.measured.twice.one, archival.flows.crossing.measured.twice.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Of them, %@ also counts in **Between collections**, but under the State Department’s Central Files and not under its file.
 
@@ -1411,7 +1421,7 @@ To unprinted material
 
 #### The References menu — its label
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 309–309 | key: archival.flows.layer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 314–314 | key: archival.flows.layer -->
 
 References
 
@@ -1421,7 +1431,7 @@ References
 
 #### Unprinted material — what this layer is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 293–294 | key: archival.flows.intro.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 298–299 | key: archival.flows.intro.unprinted -->
 
 FRUS editors often include references to documents they did not print, and say where they are filed. Added up across the series, those pointers show where in the archives the editors sent readers for records they left out.
 
@@ -1431,7 +1441,7 @@ FRUS editors often include references to documents they did not print, and say w
 
 #### Unprinted material — unfocused title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 595–596 | key: archival.flows.top.title.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 518–519 | key: archival.flows.top.title.unprinted -->
 
 The pairs with the most citations to unprinted material
 
@@ -1441,7 +1451,7 @@ The pairs with the most citations to unprinted material
 
 #### Unprinted material — unfocused caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 602–603 | key: archival.flows.top.caption.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 520–521 | key: archival.flows.top.caption.unprinted -->
 
 Choose a focus collection above to see everywhere its footnotes send you.
 
@@ -1451,7 +1461,7 @@ Choose a focus collection above to see everywhere its footnotes send you.
 
 *The hint for the block that holds every collection after the first ten.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.block | lines: 828–829 | key: archival.flows.block.hint.remainder | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.block | lines: 796–797 | key: archival.flows.block.hint.remainder | shared: iOS+macOS (single edit point) -->
 
 Shows the rest of the collections
 
@@ -1461,7 +1471,7 @@ Shows the rest of the collections
 
 #### Unprinted material — focused, outgoing title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 676–677 | key: archival.flows.title.unprinted.outgoing -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 644–645 | key: archival.flows.title.unprinted.outgoing -->
 
 Where the footnotes send you
 
@@ -1471,7 +1481,7 @@ Where the footnotes send you
 
 #### Unprinted material — focused, incoming title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 678–679 | key: archival.flows.title.unprinted.incoming -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 646–647 | key: archival.flows.title.unprinted.incoming -->
 
 Which collections’ footnotes send you here
 
@@ -1483,7 +1493,7 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1125–1128 | keys: archival.flows.caption.unprinted.outgoing.v2.one, archival.flows.caption.unprinted.outgoing.v2.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1160–1163 | keys: archival.flows.caption.unprinted.outgoing.v2.one, archival.flows.caption.unprinted.outgoing.v2.many -->
 
 **One:** Footnotes on documents from this collection cite unprinted material in other collections once.
 
@@ -1495,7 +1505,7 @@ Which collections’ footnotes send you here
 
 *The caption’s second sentence, only where the diagram leaves something out.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1199–1202 | keys: archival.flows.caption.unprinted.outgoing.sameUnit.v2.one, archival.flows.caption.unprinted.outgoing.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1234–1237 | keys: archival.flows.caption.unprinted.outgoing.sameUnit.v2.one, archival.flows.caption.unprinted.outgoing.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Another citation is to unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS editors sent you *away* to.
 
@@ -1509,7 +1519,7 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1132–1135 | keys: archival.flows.caption.unprinted.incoming.v2.one, archival.flows.caption.unprinted.incoming.v2.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1167–1170 | keys: archival.flows.caption.unprinted.incoming.v2.one, archival.flows.caption.unprinted.incoming.v2.many -->
 
 **One:** Footnotes on documents from other collections cite unprinted material in this one once.
 
@@ -1521,7 +1531,7 @@ Which collections’ footnotes send you here
 
 *The caption’s second sentence, only where the diagram leaves something out.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1206–1209 | keys: archival.flows.caption.unprinted.incoming.sameUnit.v2.one, archival.flows.caption.unprinted.incoming.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 1241–1244 | keys: archival.flows.caption.unprinted.incoming.sameUnit.v2.one, archival.flows.caption.unprinted.incoming.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Another citation comes from a document already in this collection, and is left out.
 
@@ -1535,7 +1545,7 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1450–1458 | keys: archival.flows.scope.matched, archival.flows.scope.unmatched, archival.flows.scope.found.one, archival.flows.scope.found.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1485–1493 | keys: archival.flows.scope.matched, archival.flows.scope.unmatched, archival.flows.scope.found.one, archival.flows.scope.found.many -->
 
 **One:** The app found %1$@ citation to lot files and to collections in the presidential libraries, and %2$@.
 
@@ -1551,7 +1561,7 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1463–1466 | keys: archival.flows.scope.volumes.one, archival.flows.scope.volumes.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1498–1501 | keys: archival.flows.scope.volumes.one, archival.flows.scope.volumes.many -->
 
 **One:** Of the series’ %2$@ volumes, %1$@ has a match, and it covers %3$@ to %4$@.
 
@@ -1561,7 +1571,7 @@ Which collections’ footnotes send you here
 
 #### The same, when the app can’t tell the years
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1471–1472 | keys: archival.flows.scope.volumes.undated.one, archival.flows.scope.volumes.undated.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1506–1507 | keys: archival.flows.scope.volumes.undated.one, archival.flows.scope.volumes.undated.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Of the series’ %2$@ volumes, %1$@ has a match.
 
@@ -1571,7 +1581,7 @@ Which collections’ footnotes send you here
 
 #### Unprinted material — where to read why
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1475–1476 | key: archival.flows.scope.why | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 1510–1511 | key: archival.flows.scope.why | shared: iOS+macOS (single edit point) -->
 
 The ⓘ says why there’s so little from before 1945.
 
@@ -1583,7 +1593,7 @@ The ⓘ says why there’s so little from before 1945.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1080–1081 | key: archival.flows.caveats.unprinted.ibid.v2 %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 1048–1049 | key: archival.flows.caveats.unprinted.ibid.v2 %@ -->
 
 Of these citations, %@ come from an “Ibid.” that the app follows back. That’s a reading, not a quotation, as the ⓘ explains.
 
@@ -1619,7 +1629,7 @@ Most central-file citations point at the citing document’s immediate archival 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 564–567 | keys: archival.library.counts.all.one, archival.library.counts.all.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 565–568 | keys: archival.library.counts.all.one, archival.library.counts.all.many -->
 
 **One:** These charts count **your** library: %2$@, in the %1$@ volume you’ve indexed.
 
@@ -1633,7 +1643,7 @@ Most central-file citations point at the citing document’s immediate archival 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 560–561 | key: archival.library.counts.some %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 561–562 | key: archival.library.counts.some %@ %@ %@ -->
 
 These charts count **your** library: %1$@, in %2$@ of the %3$@ volumes you’ve indexed. *(“…794 source notes, in 3 of the 5 volumes you’ve indexed.”)*
 
@@ -1647,7 +1657,7 @@ These charts count **your** library: %1$@, in %2$@ of the %3$@ volumes you’ve 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 573–574 | keys: archival.library.others.one, archival.library.others.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 574–575 | keys: archival.library.others.one, archival.library.others.many -->
 
 **One:** The series has %@ more volume.
 
@@ -1659,7 +1669,7 @@ These charts count **your** library: %1$@, in %2$@ of the %3$@ volumes you’ve 
 
 #### The rest of the series, when you’ve indexed all of it
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 571–571 | key: archival.library.others.none -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 572–572 | key: archival.library.others.none -->
 
 The series has no other volumes.
 
@@ -1669,7 +1679,7 @@ The series has no other volumes.
 
 #### While your source notes are counted
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1410–1411 | key: archival.library.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1419–1420 | key: archival.library.loading -->
 
 Counting your indexed source notes…
 
@@ -1679,7 +1689,7 @@ Counting your indexed source notes…
 
 #### Composition card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1563–1564 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1572–1573 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Where your documents come from
 
@@ -1689,7 +1699,7 @@ Where your documents come from
 
 #### Composition card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1435–1436 | key: archival.library.composition.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1444–1445 | key: archival.library.composition.caption -->
 
 Every source note in your index, by the kind of source it cites.
 
@@ -1699,7 +1709,7 @@ Every source note in your index, by the kind of source it cites.
 
 #### Citation-forms card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1583–1584 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1592–1593 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Citation forms across your volumes
 
@@ -1709,7 +1719,7 @@ Citation forms across your volumes
 
 #### Citation-forms card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1509–1510 | key: archival.library.bands.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1518–1519 | key: archival.library.bands.caption -->
 
 The same source notes, by era. Each volume counts in one era, by the middle year it covers.
 
@@ -1719,7 +1729,7 @@ The same source notes, by era. Each volume counts in one era, by the middle year
 
 #### Your collections card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1664–1665 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1673–1674 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Your most-cited collections
 
@@ -1731,7 +1741,7 @@ Your most-cited collections
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 595–596 | key: archival.library.collections.first %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 596–597 | key: archival.library.collections.first %@ %@ -->
 
 These are the %1$@ collections your source notes name most, of %2$@. *(“These are the 12 collections your source notes name most, of 32.”)*
 
@@ -1741,7 +1751,7 @@ These are the %1$@ collections your source notes name most, of %2$@. *(“These 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollectionsListed | lines: 593–594 | key: archival.library.collections.first.server %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollectionsListed | lines: 594–595 | key: archival.library.collections.first.server %@ %@ | shared: iOS+macOS (single edit point) -->
 
 These are the %1$@ collections this server’s source notes name most, of %2$@.
 
@@ -1753,7 +1763,7 @@ These are the %1$@ collections this server’s source notes name most, of %2$@.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 604–610 | keys: archival.library.collections.all.one, archival.library.collections.all.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 605–611 | keys: archival.library.collections.all.one, archival.library.collections.all.many -->
 
 **One:** This is the %@ collection your source notes name.
 
@@ -1765,7 +1775,7 @@ These are the %1$@ collections this server’s source notes name most, of %2$@.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollectionsListed | lines: 602–608 | keys: archival.library.collections.all.one.server, archival.library.collections.all.many.server | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollectionsListed | lines: 603–609 | keys: archival.library.collections.all.one.server, archival.library.collections.all.many.server | shared: iOS+macOS (single edit point) -->
 
 **One:** This is the %@ collection this server’s source notes name.
 
@@ -1777,7 +1787,7 @@ These are the %1$@ collections this server’s source notes name most, of %2$@.
 
 #### Your collections card — caption, with no collection to list
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 623–624 | key: archival.library.collections.empty -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 624–625 | key: archival.library.collections.empty -->
 
 None of your volumes’ source notes names a collection the app recognizes.
 
@@ -1791,7 +1801,7 @@ None of your volumes’ source notes names a collection the app recognizes.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 655–655 | key: archival.library.collections.apart %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 656–656 | key: archival.library.collections.apart %@ -->
 
 Not counted among them: %@. *(%@ is one of the three below.)*
 
@@ -1803,7 +1813,7 @@ Not counted among them: %@. *(%@ is one of the three below.)*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 654–654 | key: archival.library.collections.apart.alone %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 655–655 | key: archival.library.collections.apart.alone %@ -->
 
 Not counted: %@.
 
@@ -1815,7 +1825,7 @@ Not counted: %@.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 629–632 | keys: archival.library.collections.apart.central.one, archival.library.collections.apart.central.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 630–633 | keys: archival.library.collections.apart.central.one, archival.library.collections.apart.central.many -->
 
 **One:** %@ note that cites the central files, which are filing systems, not collections
 
@@ -1829,7 +1839,7 @@ Not counted: %@.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 637–640 | keys: archival.library.collections.apart.both.one, archival.library.collections.apart.both.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 638–641 | keys: archival.library.collections.apart.both.one, archival.library.collections.apart.both.many -->
 
 **One:** %2$@, and %1$@ that names something the app doesn’t recognize
 
@@ -1843,7 +1853,7 @@ Not counted: %@.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 646–649 | keys: archival.library.collections.apart.unknown.one, archival.library.collections.apart.unknown.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 647–650 | keys: archival.library.collections.apart.unknown.one, archival.library.collections.apart.unknown.many -->
 
 **One:** %@ note that names something the app doesn’t recognize
 
@@ -1855,7 +1865,7 @@ Not counted: %@.
 
 #### Your collections card — row hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1651–1652 | key: archival.library.collections.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1660–1661 | key: archival.library.collections.hint -->
 
 Shows the documents in your index drawn from this collection
 
@@ -1865,7 +1875,7 @@ Shows the documents in your index drawn from this collection
 
 #### Nothing indexed yet — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1691–1691 | key: archival.library.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1700–1700 | key: archival.library.empty.title -->
 
 No Source Notes Yet
 
@@ -1875,7 +1885,7 @@ No Source Notes Yet
 
 #### Nothing indexed yet — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1693–1694 | key: archival.library.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1702–1703 | key: archival.library.empty.detail -->
 
 Download and index a volume and this page will show where its documents came from. The Collections mode works without any downloads.
 
@@ -1883,7 +1893,7 @@ Download and index a volume and this page will show where its documents came fro
 
 #### The index could not be read — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1703–1703 | key: archival.library.failed.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1712–1712 | key: archival.library.failed.title | shared: iOS+macOS (single edit point) -->
 
 Your Library Didn’t Load
 
@@ -1891,7 +1901,7 @@ Your Library Didn’t Load
 
 #### The same — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1706–1707 | key: archival.library.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1715–1716 | key: archival.library.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read the source notes in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
 
@@ -1899,7 +1909,7 @@ The app couldn’t read the source notes in this device’s index. Try again in 
 
 #### The same — button
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1709–1709 | key: archival.library.failed.retry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.libraryFailedState | lines: 1718–1718 | key: archival.library.failed.retry | shared: iOS+macOS (single edit point) -->
 
 Retry
 
@@ -2005,7 +2015,7 @@ A central file’s name comes from its number
 
 <!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | lines: 417–418 | key: archival.info.flows.files.detail -->
 
-A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files that show a number and no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree, or don’t list the file.
+A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A number with two meanings counts as two files here, each with its own years and name. The app names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. From 1950 on, it names those of conferences, organizations, embassies, official visits, and the Department itself, too. Most files that show a number and no name are from before 1950, on conferences, embassies, and the U.S. government’s own offices. For some, the manuals don’t list the file.
 
 <!-- END SOURCE: archival.info.flows.files.detail -->
 
@@ -2066,7 +2076,7 @@ A named collection is a body of records with a custodian. A central-file class i
 
 *Shown while the pre-1906 check runs, when it found no roll, and when it resolved. When the check did not run, or does not apply, the left column shows one of the two blocks below instead.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1902–1903 | key: source.explorer.noNote.body -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1907–1908 | key: source.explorer.noNote.body -->
 
 This document has no archival source note. The app looks for its likely filing from the dateline and the FRUS chapter, and shows what it finds on the right.
 
@@ -2074,7 +2084,7 @@ This document has no archival source note. The app looks for its likely filing f
 
 #### The Mac’s Export button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 311–312 | key: source.explorer.toolbar.export.tooltip | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 316–317 | key: source.explorer.toolbar.export.tooltip | shared: macOS only -->
 
 Save the first catalog record as a text file
 
@@ -2082,7 +2092,7 @@ Save the first catalog record as a text file
 
 #### The Mac’s Add to Archives Visit button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 370–371 | key: source.explorer.addVisit.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 375–376 | key: source.explorer.addVisit.help | shared: macOS only -->
 
 Add this document’s archival source, its unprinted references, or both, to an Archives Visit
 
@@ -2090,7 +2100,7 @@ Add this document’s archival source, its unprinted references, or both, to an 
 
 #### The Mac’s Refresh button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 287–288 | key: source.explorer.toolbar.refresh.tooltip | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 292–293 | key: source.explorer.toolbar.refresh.tooltip | shared: macOS only -->
 
 Look this document up again, and clear your own search
 
@@ -2102,7 +2112,7 @@ Look this document up again, and clear your own search
 
 *Shown only in that one state. While the check runs, when it could not run, and for a document from 1906 on, the section shows the sentences in the blocks that follow instead — each of which would make this one false.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1871–1872 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1876–1877 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
 
 This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
 
@@ -2112,7 +2122,7 @@ This document has no archival source note, and its exact filing couldn’t be pr
 
 #### No source note — the left column, when the check did not run (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1896–1897 | key: source.explorer.noNote.body.notChecked -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1901–1902 | key: source.explorer.noNote.body.notChecked -->
 
 This document has no archival source note, and its likely filing has not been checked — the right column says why.
 
@@ -2122,7 +2132,7 @@ This document has no archival source note, and its likely filing has not been ch
 
 #### No source note — the left column, for a document from 1906 on (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1899–1900 | key: source.explorer.noNote.body.notApplicable -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1904–1905 | key: source.explorer.noNote.body.notApplicable -->
 
 This document has no archival source note. Without one, the app can suggest digitized rolls only for older documents.
 
@@ -2132,7 +2142,7 @@ This document has no archival source note. Without one, the app can suggest digi
 
 #### Pre-1906 check — while it runs
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1405–1406 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1439–1440 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
 
 Checking the digitized records for this document…
 
@@ -2142,7 +2152,7 @@ Checking the digitized records for this document…
 
 #### Pre-1906 check — a document from 1906 on, where it does not apply
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1411–1412 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1445–1446 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
 
 This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from before August 15, 1906, when the Department of State changed how it filed its correspondence.
 
@@ -2152,7 +2162,7 @@ This document has no archival source note. Without one, the app can suggest digi
 
 #### Pre-1906 check not run — the search index is still starting
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1353–1354 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1387–1388 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
 
 Not checked yet — the search index is still starting. This section fills in when it is ready.
 
@@ -2162,7 +2172,7 @@ Not checked yet — the search index is still starting. This section fills in wh
 
 #### Pre-1906 check not run — the search index wouldn’t open
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1356–1357 | key: source.explorer.countrySeries.state.notChecked.indexFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1390–1391 | key: source.explorer.countrySeries.state.notChecked.indexFailed | shared: iOS+macOS (single edit point) -->
 
 Not checked — the app couldn’t open its search index. Quit the app and open it again. If that doesn’t help, choose Rebuild From Scratch in Settings → Volumes & Storage.
 
@@ -2172,7 +2182,7 @@ Not checked — the app couldn’t open its search index. Quit the app and open 
 
 #### Pre-1906 check not run — no document to look up
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1359–1360 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1393–1394 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
 
 Not checked — Source Explorer was opened without a document to look up, so there is no dateline or FRUS chapter to read.
 
@@ -2182,7 +2192,7 @@ Not checked — Source Explorer was opened without a document to look up, so the
 
 #### Pre-1906 check not run — the search index could not be read
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1362–1363 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1396–1397 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
 
 Not checked — the search index could not be read. Close Source Explorer and open it again.
 
@@ -2192,7 +2202,7 @@ Not checked — the search index could not be read. Close Source Explorer and op
 
 #### Pre-1906 check not run — the document is not indexed
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1365–1366 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1399–1400 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document is not in the search index on this device, so its dateline and FRUS chapter could not be read.
 
@@ -2202,7 +2212,7 @@ Not checked — this document is not in the search index on this device, so its 
 
 #### Pre-1906 check not run — no dateline
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1368–1369 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1402–1403 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document prints no dateline, and the app needs one to place the document in a series.
 
@@ -2212,7 +2222,7 @@ Not checked — this document prints no dateline, and the app needs one to place
 
 #### Pre-1906 check not run — no year
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1371–1372 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1405–1406 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document’s dateline gives no year, so no roll’s dates can be compared.
 
@@ -2222,7 +2232,7 @@ Not checked — this document’s dateline gives no year, so no roll’s dates c
 
 #### Pre-1906 check not run — the roll list did not load
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1374–1375 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1408–1409 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
 
 Not checked — the app’s list of digitized rolls could not be loaded.
 
@@ -2232,7 +2242,7 @@ Not checked — the app’s list of digitized rolls could not be loaded.
 
 #### Pre-1906 check not run — no chapter structure
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1377–1378 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1411–1412 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this volume’s chapters are not in the search index on this device, and the chapter is what names the country.
 
@@ -2242,7 +2252,7 @@ Not checked — this volume’s chapters are not in the search index on this dev
 
 #### Pre-1906 check not run — the document is not in its volume's chapters
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1380–1381 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1414–1415 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document was not found among its volume’s chapters, so no chapter names its country.
 
@@ -2252,7 +2262,7 @@ Not checked — this document was not found among its volume’s chapters, so no
 
 #### No source note — the diplomatic series
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 236–237 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 237–238 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (single edit point) -->
 
 Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.
 
@@ -2262,7 +2272,7 @@ Until August 1906, the Department of State filed its diplomatic correspondence b
 
 #### No source note — the numerical file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 239–240 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 240–241 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
 
 Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.
 
@@ -2272,7 +2282,7 @@ Until August 1906, the Department of State filed its diplomatic correspondence b
 
 #### The iPhone and iPad text (`SourceExplorerView.swift`, key `source.explorer.noKey.explanation`)
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.keyNeeded | lines: 328–329 | key: source.explorer.noKey.explanation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.keyNeeded | lines: 350–351 | key: source.explorer.noKey.explanation | shared: iOS+macOS (single edit point) -->
 
 A free API key is required to search the NARA Catalog. Add your key in Settings → Connections.
 
@@ -2282,7 +2292,7 @@ A free API key is required to search the NARA Catalog. Add your key in Settings 
 
 #### The citation form was not recognized
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1274–1275 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1279–1280 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
 
 The source note format was not recognized. Its raw text is shown under Source Note. Automated NARA Catalog resolution is unavailable for this entry.
 
@@ -2306,7 +2316,7 @@ Open a document with a source note, then click Sources in its Research rail. Or 
 
 #### Requesting a decimal-file record from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 108–109 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 109–110 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, give them the file number above. Add any telegram serial number, the from/to information, and the document’s date. Archivists use these details to find the record within the file.
 
@@ -2314,7 +2324,7 @@ To request the original record from NARA, give them the file number above. Add a
 
 #### A central file — what to give NARA, where the app found no number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 105–106 | key: source.explorer.centralFiles.cite.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 106–107 | key: source.explorer.centralFiles.cite.noNumber | shared: iOS+macOS (single edit point) -->
 
 The app found no file number in this source note. To request the original record from NARA, give them the whole note, the from/to information, and the document’s date.
 
@@ -2324,7 +2334,7 @@ The app found no file number in this source note. To request the original record
 
 #### Which filing period a decimal number belongs to
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 217–218 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 218–219 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (single edit point) -->
 
 The filing manual for this period is available on the linked NARA page, which also describes the purport indexes. Box lists are available on-site at the National Archives at College Park.
 
@@ -2332,7 +2342,7 @@ The filing manual for this period is available on the linked NARA page, which al
 
 #### NARA Finding Aids by Period — under the link, for 1789–1906 and 1906–1910
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 214–215 | key: source.explorer.decimalPeriod.hint.early | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 215–216 | key: source.explorer.decimalPeriod.hint.early | shared: iOS+macOS (single edit point) -->
 
 The linked NARA page describes the finding aids for this period.
 
@@ -2340,7 +2350,7 @@ The linked NARA page describes the finding aids for this period.
 
 #### NARA Finding Aids by Period — under the link, for 1963–1973
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 220–221 | key: source.explorer.decimalPeriod.hint.subjectNumeric | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 221–222 | key: source.explorer.decimalPeriod.hint.subjectNumeric | shared: iOS+macOS (single edit point) -->
 
 The filing manuals for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park.
 
@@ -2348,14 +2358,14 @@ The filing manuals for this period are available on the linked NARA page. Box li
 
 #### NARA Finding Aids by Period — under the link, for 1973–1979
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 223–224 | key: source.explorer.decimalPeriod.hint.foreignPolicy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 224–225 | key: source.explorer.decimalPeriod.hint.foreignPolicy | shared: iOS+macOS (single edit point) -->
 
 The linked NARA page covers the central files of 1973 to 1979, and says that the Department of State still holds later ones.
 
 <!-- END SOURCE: source.explorer.decimalPeriod.hint.foreignPolicy -->
 
 #### A collection — the volumes that cite it
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 523–526 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 528–531 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
 
 **One:** Cited in %@ volume across the series
 
@@ -2369,7 +2379,7 @@ The linked NARA page covers the central files of 1973 to 1979, and says that the
 
 *#1543: a Subject-Numeric citation (February 1963–1973) has its own panel in every wording, through the Department or through the National Archives. Its rows are short labels with no block: “State Dept. Subject-Numeric File (February 1963–1973)”, “File Designation”, “File Years” and, for the Filing Period row, “February 1963–1973 (Subject-Numeric File)”.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.subjectNumericRequest | lines: 118–119 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.subjectNumericRequest | lines: 119–120 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date. NARA asks that a central-file citation name the file designation, not a folder or a box.
 
@@ -2381,7 +2391,7 @@ To request the original record from NARA, you will need the file designation abo
 
 *The second sentence is yours, from the decimal-file hint above.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 747–748 | key: source.explorer.subjectNumeric.hint | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 752–753 | key: source.explorer.subjectNumeric.hint | shared: iOS+macOS (the same key in both views — edit both) -->
 
 The filing handbooks are on the linked NARA page: the 1963 handbook for 1963 and the 1965 handbook for 1964–1973. Box lists are available on-site at the National Archives at College Park.
 
@@ -2391,7 +2401,7 @@ The filing handbooks are on the linked NARA page: the 1963 handbook for 1963 and
 
 #### The Central Foreign Policy File
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 156–157 | key: source.explorer.cfpf.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 157–158 | key: source.explorer.cfpf.note | shared: iOS+macOS (single edit point) -->
 
 CFPF records are available as printouts from microfilm (P-Reels and N-Reels) at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource.
 
@@ -2399,7 +2409,7 @@ CFPF records are available as printouts from microfilm (P-Reels and N-Reels) at 
 
 #### The Central Foreign Policy File — under its resources, for a document from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 168–169 | key: source.explorer.cfpf.note.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 169–170 | key: source.explorer.cfpf.note.from1980 | shared: iOS+macOS (single edit point) -->
 
 NARA’s frequently asked questions say which parts of this file it holds, and where to send a request for the rest.
 
@@ -2407,7 +2417,7 @@ NARA’s frequently asked questions say which parts of this file it holds, and w
 
 #### The Central Foreign Policy File — under its resources, for an earlier document filmed from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 180–181 | key: source.explorer.cfpf.note.filmed1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 181–182 | key: source.explorer.cfpf.note.filmed1980 | shared: iOS+macOS (single edit point) -->
 
 The AAD database has index entries for documents dated through 1979, so it may list this one. No API key is required for either resource.
 
@@ -2417,7 +2427,7 @@ The AAD database has index entries for documents dated through 1979, so it may l
 
 #### Requesting a CFPF record from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 152–153 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 153–154 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date.
 
@@ -2425,7 +2435,7 @@ To request the original record from NARA, give them the file identifier above. A
 
 #### The Central Foreign Policy File — what to give NARA, where the app found no film number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 154–155 | key: source.explorer.cfpf.cite.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 155–156 | key: source.explorer.cfpf.cite.noNumber | shared: iOS+macOS (single edit point) -->
 
 The app found no film number in this source note. To request the original record from NARA, give them the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -2433,7 +2443,7 @@ The app found no film number in this source note. To request the original record
 
 #### The Central Foreign Policy File — the type
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 145–146 | key: source.explorer.cfpf.typeValue | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 146–147 | key: source.explorer.cfpf.typeValue | shared: iOS+macOS (single edit point) -->
 
 State Dept. Central Foreign Policy File (1973–1979)
 
@@ -2441,7 +2451,7 @@ State Dept. Central Foreign Policy File (1973–1979)
 
 #### The Central Foreign Policy File — the type, for a document from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 161–162 | key: source.explorer.cfpf.typeValue.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 162–163 | key: source.explorer.cfpf.typeValue.from1980 | shared: iOS+macOS (single edit point) -->
 
 State Dept. Central Foreign Policy File (from 1980 on)
 
@@ -2449,7 +2459,7 @@ State Dept. Central Foreign Policy File (from 1980 on)
 
 #### The Central Foreign Policy File — a document from 1980 on, which the Department of State still holds
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 164–165 | key: source.explorer.cfpf.cite.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 165–166 | key: source.explorer.cfpf.cite.from1980 | shared: iOS+macOS (single edit point) -->
 
 NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
 
@@ -2457,7 +2467,7 @@ NARA says that the Department of State still holds its central files from 1980 o
 
 #### The Central Foreign Policy File — the same, where the app found no film number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 166–167 | key: source.explorer.cfpf.cite.from1980.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 167–168 | key: source.explorer.cfpf.cite.from1980.noNumber | shared: iOS+macOS (single edit point) -->
 
 NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -2465,7 +2475,7 @@ NARA says that the Department of State still holds its central files from 1980 o
 
 #### The Central Foreign Policy File — an earlier document, filmed from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 175–176 | key: source.explorer.cfpf.cite.filmed1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 176–177 | key: source.explorer.cfpf.cite.filmed1980 | shared: iOS+macOS (single edit point) -->
 
 NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
 
@@ -2473,7 +2483,7 @@ NARA sends requests for film numbers from P80 on to the Department of State. To 
 
 #### The Central Foreign Policy File — the same, where the film number is misprinted
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 178–179 | key: source.explorer.cfpf.cite.filmed1980.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 179–180 | key: source.explorer.cfpf.cite.filmed1980.noNumber | shared: iOS+macOS (single edit point) -->
 
 NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -2483,7 +2493,7 @@ NARA sends requests for film numbers from P80 on to the Department of State. To 
 
 #### The Numerical File — over the one roll that holds the file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 290–291 | key: source.explorer.numericalFile.found.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 312–313 | key: source.explorer.numericalFile.found.one | shared: iOS+macOS (single edit point) -->
 
 This digitized roll holds File No. \(fileIdentifier). Its documents are filed in numeric order by case, so page through the images to find it.
 
@@ -2491,7 +2501,7 @@ This digitized roll holds File No. \(fileIdentifier). Its documents are filed in
 
 #### The Numerical File — over several rolls
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 292–293 | key: source.explorer.numericalFile.found.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 314–315 | key: source.explorer.numericalFile.found.many | shared: iOS+macOS (single edit point) -->
 
 File No. \(fileIdentifier) is on one of these digitized rolls. Their documents are filed in numeric order by case, so page through the images to find it.
 
@@ -2501,7 +2511,7 @@ File No. \(fileIdentifier) is on one of these digitized rolls. Their documents a
 
 #### The 1906–1910 Numerical File — no roll covers it
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2106–2107 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2111–2112 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
 
 No digitized roll directly covers this file number. Use the Card Index to confirm the case number, then browse the Numerical File series.
 
@@ -2513,7 +2523,7 @@ No digitized roll directly covers this file number. Use the Card Index to confir
 
 #### Requesting a lot file from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.entryNumberNote | lines: 433–434 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.entryNumberNote | lines: 455–456 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (single edit point) -->
 
 When you ask NARA for the original records, give the HMS/MLR entry number with the lot number. NARA’s staff use it to find the series.
 
@@ -2523,7 +2533,7 @@ When you ask NARA for the original records, give the HMS/MLR entry number with t
 
 #### Resolved from the bundled lot index
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.lotSeriesNote | lines: 439–440 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.lotSeriesNote | lines: 461–462 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (single edit point) -->
 
 The app found this series by its lot number. NARA’s record describes the series as a whole, and may have no scans of its pages.
 
@@ -2531,7 +2541,7 @@ The app found this series by its lot number. NARA’s record describes the serie
 
 #### Archival Collection — under the match
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.archivalCollectionSection | lines: 400–401 | key: source.explorer.collection.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.archivalCollectionSection | lines: 405–406 | key: source.explorer.collection.footer | shared: iOS only (iPhone and iPad) -->
 
 The app matched this source note to its own list of the collections FRUS cites.
 
@@ -2541,7 +2551,7 @@ The app matched this source note to its own list of the collections FRUS cites.
 
 #### HMS / MLR entry numbers
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1474–1475 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1479–1480 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 These entry numbers identify the enclosing file series, not this specific file unit.
 
@@ -2551,7 +2561,7 @@ These entry numbers identify the enclosing file series, not this specific file u
 
 #### A possible match, not a confirmed one
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.possibleSeriesNote | lines: 425–426 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.possibleSeriesNote | lines: 447–448 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (single edit point) -->
 
 Confirm the lot number with NARA before you cite this series.
 
@@ -2561,7 +2571,7 @@ Confirm the lot number with NARA before you cite this series.
 
 #### Several candidate lots
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1620–1621 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1625–1626 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 NARA did not accession this lot as a single series, so no one record is the answer. Review the candidates against the document’s date and type and consult with NARA archivist staff.
 
@@ -2641,7 +2651,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 889–896 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 894–901 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
 
 \(library) is not a National Archives repository, so the NARA Catalog has no record of this collection. A search on the collection name alone can return results that look authoritative but are not. None are shown here.
 
@@ -2661,7 +2671,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 #### A foreign archive
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1216–1217 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1221–1222 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Foreign government archives are not indexed in the NARA Catalog. Consult the archive directly for access.
 
@@ -2739,7 +2749,7 @@ Public Papers of the Presidents
 
 #### Intelligence records
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.ciaNote | lines: 196–197 | key: source.explorer.cia.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.ciaNote | lines: 197–198 | key: source.explorer.cia.note | shared: iOS+macOS (single edit point) -->
 
 The app doesn’t search the NARA Catalog for CIA records. The CREST database (cia.gov/readingroom) holds declassified CIA documents, including released operational files and historical collections.
 
@@ -2797,7 +2807,7 @@ A file series the citation attributes generally to the \(holder), cited without 
 
 #### A country series
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.countrySeriesIntro | lines: 248–249 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.countrySeriesIntro | lines: 249–250 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (single edit point) -->
 
 This document is older than the Department’s Numerical File, which began in August 1906. The app matched its dateline and FRUS chapter to the digitized series below, and says how likely each one is. Open a roll and look for the document’s date.
 
@@ -2805,7 +2815,7 @@ This document is older than the Department’s Numerical File, which began in Au
 
 #### The heading over the rolls
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1210–1211 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1215–1216 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
 
 Digitized Department of State Records (to August 1906)
 
@@ -2815,17 +2825,33 @@ Digitized Department of State Records (to August 1906)
 
 *Added for L187 (your answer 957). The app shows a roll by its title in the NARA Catalog, and 165 of those titles misprint a year: General Read’s letter from Athens of August 3, 1876, is on a roll titled “Feb. 26-Aug. 19, 1878.” %@ is the days it covers: “February 26 to August 19, 1876,” or, across two years, “April 15, 1890, to March 31, 1891.”*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.misprintedRollTitle | lines: 269–270 | key: source.explorer.countrySeries.misprintedTitle %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.misprintedRollTitle | lines: 270–271 | key: source.explorer.countrySeries.misprintedTitle %@ | shared: iOS+macOS (single edit point) -->
 
 The NARA Catalog’s title for this roll misprints a year. The roll covers %@.
 
 <!-- END SOURCE: source.explorer.countrySeries.misprintedTitle %@ -->
 
+#### A country series — a roll that has no title
+
+*Added for L214 (your answer 1106). The NARA Catalog calls 12 of the 93 rolls of our ministers’ letters from Central America “No Title,” so for 114 letters the app could say only that their filing couldn’t be predicted. Each goes by the first of these now, with the second under it. The first %@ is the days the roll covers, “January 4 to October 26, 1896,” and the second is whose list says so, “University of Colorado.”*
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.rollName | lines: 278–278 | key: source.explorer.countrySeries.untitled.name | shared: iOS+macOS (single edit point) -->
+
+Untitled roll
+
+<!-- END SOURCE: source.explorer.countrySeries.untitled.name -->
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.untitledRoll | lines: 291–292 | key: source.explorer.countrySeries.untitled %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The NARA Catalog gives this roll no title. It covers %1$@, by the %2$@’s list of the film.
+
+<!-- END SOURCE: source.explorer.countrySeries.untitled %@ %@ -->
+
 ---
 
 #### A country series — the serial, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1293–1294 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1327–1328 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
 
 Despatch No. %@
 
@@ -2837,7 +2863,7 @@ Despatch No. %@
 
 #### A country series — the serial's caption, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1308–1309 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1342–1343 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the post’s own number for its despatch, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2847,7 +2873,7 @@ FRUS prints this number above the document. It’s the post’s own number for i
 
 #### A country series — the serial, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1290–1291 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1324–1325 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
 
 Instruction No. %@
 
@@ -2857,7 +2883,7 @@ Instruction No. %@
 
 #### A country series — the serial's caption, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1305–1306 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1339–1340 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the Department’s own number for its instruction, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2867,7 +2893,7 @@ FRUS prints this number above the document. It’s the Department’s own number
 
 #### A country series — the serial, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1296–1297 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1330–1331 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
 
 No. %@
 
@@ -2877,7 +2903,7 @@ No. %@
 
 #### A country series — the serial's caption, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1311–1312 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1345–1346 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the sender’s own number, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2887,7 +2913,7 @@ FRUS prints this number above the document. It’s the sender’s own number, no
 
 #### A country series — why an instruction is Likely
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1815–1816 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1930–1931 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
@@ -2899,7 +2925,7 @@ From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
 #### A country series — why a minister’s letter is a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1753–1754 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1801–1802 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
@@ -2911,7 +2937,7 @@ From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
 #### A country series — the U.S. legation to Mexico, writing from the United States
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1760–1761 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1808–1809 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
 
 The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.
 
@@ -2945,7 +2971,7 @@ Microfilm publication M820 reproduces the series. Most of its 538 file units are
 
 #### Digitized Scans — part of the class is scanned, and not this file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 318–319 | key: source.explorer.scans.classOnly.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 340–341 | key: source.explorer.scans.classOnly.many | shared: iOS+macOS (single edit point) -->
 
 NARA has scanned %1$@ file ranges in decimal class %2$@, but none covers %3$@. This class is only partly scanned.
 
@@ -2953,7 +2979,7 @@ NARA has scanned %1$@ file ranges in decimal class %2$@, but none covers %3$@. T
 
 #### Digitized Scans — the same, where one range of the class is scanned
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 316–317 | key: source.explorer.scans.classOnly.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 338–339 | key: source.explorer.scans.classOnly.one | shared: iOS+macOS (single edit point) -->
 
 NARA has scanned %1$@ file range in decimal class %2$@, but it doesn’t cover %3$@. This class is only partly scanned.
 
@@ -2967,7 +2993,7 @@ NARA has scanned %1$@ file range in decimal class %2$@, but it doesn’t cover %
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.overlappingScans | lines: 303–304 | key: source.explorer.scans.multiple | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.overlappingScans | lines: 325–326 | key: source.explorer.scans.multiple | shared: iOS+macOS (single edit point) -->
 
 NARA’s scans overlap here, and \(ranges) of its scanned file ranges cover \(fileIdentifier). The narrowest comes first, because it’s the most specific.
 
@@ -3009,7 +3035,7 @@ The app searched by the names of the library and the collection alone, so these 
 
 #### An unverified manual search
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1362–1363 | key: source.explorer.manualSearch.unverified.detail -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1367–1368 | key: source.explorer.manualSearch.unverified.detail -->
 
 From a manual search. Not checked against the cited lot number or record group.
 
@@ -3049,7 +3075,7 @@ No collection’s name, other spellings, or lot number matches your search.
 
 #### No related collections
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 357–358 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 379–380 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (single edit point) -->
 
 No other document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
@@ -3059,7 +3085,7 @@ No other document in your indexed volumes cites this archival source. You can in
 
 #### This citation matched no collection
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 346–347 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 368–369 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (single edit point) -->
 
 The app can’t match this source note to other documents. It matches a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
 
@@ -3067,7 +3093,7 @@ The app can’t match this source note to other documents. It matches a lot numb
 
 #### Archival Neighbors in Source Explorer — a document with no source note
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 349–350 | key: source.explorer.related.empty.noSourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 371–372 | key: source.explorer.related.empty.noSourceNote | shared: iOS+macOS (single edit point) -->
 
 This document has no source note, so the app can’t match it to other documents.
 
@@ -3075,7 +3101,7 @@ This document has no source note, so the app can’t match it to other documents
 
 #### Archival Neighbors in Source Explorer — the search index didn’t answer
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsUnavailable | lines: 364–365 | key: source.explorer.related.empty.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsUnavailable | lines: 386–387 | key: source.explorer.related.empty.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t look for archival neighbors, because the search index didn’t answer. Close Source Explorer and open it again.
 
@@ -3083,7 +3109,7 @@ The app couldn’t look for archival neighbors, because the search index didn’
 
 #### Archival Neighbors — under a list that leaves out one
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 415–416 | key: source.explorer.related.overflow.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 437–438 | key: source.explorer.related.overflow.one | shared: iOS+macOS (single edit point) -->
 
 Not shown: %@ more document that shares this source.
 
@@ -3091,7 +3117,7 @@ Not shown: %@ more document that shares this source.
 
 #### Archival Neighbors — under a list that leaves out several
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 417–418 | key: source.explorer.related.overflow.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 439–440 | key: source.explorer.related.overflow.many | shared: iOS+macOS (single edit point) -->
 
 Not shown: %@ more documents that share this source.
 
@@ -3103,7 +3129,7 @@ Not shown: %@ more documents that share this source.
 
 *Shown under the Subject-Numeric File panel when the Archival Neighbors list is empty and the citation's file (`POL 27 VIET S`) was searched for: a note worded through the Department whose designation the app stored, or one worded through the National Archives whose designation the app reads as a class.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 340–341 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 362–363 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (single edit point) -->
 
 This source note cites the Subject-Numeric File, and no other document in your indexed volumes cites the same file. You can index more volumes and look again.
 
@@ -3115,7 +3141,7 @@ This source note cites the Subject-Numeric File, and no other document in your i
 
 *Shown under the same panel when there was nothing to search for: a designation the app does not read as a class (`POL FR-US`, `ORG 4–COMM`, `AID (US) S VIET`), a citation that gives only its block of years, or a note whose first sentence the app reads another way. Indexing more volumes does not change it.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 343–344 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 365–366 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (single edit point) -->
 
 This source note cites the Subject-Numeric File, but not in a form the app can match to other documents.
 
@@ -3425,7 +3451,7 @@ The editors of FRUS found these records at the CIA, not at the National Archives
 
 *What the one target for them is called, before “, Central Intelligence Agency”. The others are called by their files and their number: “DDO Files, Job 79–01228A, Central Intelligence Agency”.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketBuilder.swift | TripPacketBuilder.entryLabel | lines: 595–595 | key: archiveVisit.target.noJob | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketBuilder.swift | TripPacketBuilder.entryLabel | lines: 596–596 | key: archiveVisit.target.noJob | shared: iOS+macOS (single edit point) -->
 
 No job number
 
@@ -3947,7 +3973,7 @@ is the one keyed string the packet prints, and its block is in `08-Reading-Resea
 *Captions, pointers and the Network mode's grouping sentences, plus the gloss popover's explanation of why one filing code can name several places. §9 carries the rest of this dashboard.*
 
 #### Footer — This list leaves out the Central Files cited without…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 329–330 | key: archival.allUnits.footer.umbrella -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 330–331 | key: archival.allUnits.footer.umbrella -->
 
 This list leaves out the Central Files cited without years, as the chart does.
 
@@ -3955,35 +3981,35 @@ This list leaves out the Central Files cited without years, as the chart does.
 
 #### Footer — the full list’s first sentence
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 326–327 | key: archival.allUnits.footer.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 327–328 | key: archival.allUnits.footer.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 Ranked by %@, as in the chart. *(“Ranked by documents, as in the chart.”)*
 
 <!-- END SOURCE: archival.allUnits.footer.v2 %@ -->
 
 #### Far more of these source notes name a central-file number…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 163–164 | key: archival.denominator.tryClasses -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 164–165 | key: archival.denominator.tryClasses -->
 
 Far more of these source notes name a central-file number than a collection. To rank those, set **Show** to **Central-file classes**.
 
 <!-- END SOURCE: archival.denominator.tryClasses -->
 
 #### Far more of these source notes name a collection than a…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 166–167 | key: archival.denominator.tryCollections -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 167–168 | key: archival.denominator.tryCollections -->
 
 Far more of these source notes name a collection than a central-file number. To rank those, set **Show** to **Named collections**.
 
 <!-- END SOURCE: archival.denominator.tryCollections -->
 
 #### The chart ranks related files together… Their counts add up…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 290–291 | key: archival.families.caption.documents -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 291–292 | key: archival.families.caption.documents -->
 
 The chart ranks related files together, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. Open a group for each file’s full number, which a pull slip needs. Their counts add up to the group’s bar. *(Under **Files in These Groups**, when the chart counts documents or unprinted pointers.)*
 
 <!-- END SOURCE: archival.families.caption.documents -->
 
 #### The chart ranks related files together… Their counts don’t…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 288–289 | key: archival.families.caption.volumes -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 289–290 | key: archival.families.caption.volumes -->
 
 The chart ranks related files together, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. Open a group for each file’s full number, which a pull slip needs. Their counts don’t add up to the group’s bar, because a volume that cites two of its files counts once for the group. *(The same, when it counts volumes.)*
 
@@ -4001,31 +4027,31 @@ Files with no subject number
 #### A file on a country’s export trade
 *Added for L187 (your answers 934 and 957). From 1950 to 1963 the State Department filed a country’s export trade under 400, with the country after the point. The country’s name comes first, as in “United States — Export controls” for `400.119`. Three of the five are the exporter’s own measures, by the filing manuals’ headings, and the last two can stand alone, for a file on every country’s trade.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.gloss | lines: 272–272 | key: archival.classLabel.exportTrade -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileReading.swift | DecimalClassLabelTable.reading(of:by:) | lines: 395–395 | key: archival.classLabel.exportTrade -->
 
 Export trade
 
 <!-- END SOURCE: archival.classLabel.exportTrade -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 418–418 | key: archival.classLabel.exportDuties -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 245–245 | key: archival.classLabel.exportDuties -->
 
 Export duties and subsidies
 
 <!-- END SOURCE: archival.classLabel.exportDuties -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 419–419 | key: archival.classLabel.armsTraffic -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 246–246 | key: archival.classLabel.armsTraffic -->
 
 Arms traffic
 
 <!-- END SOURCE: archival.classLabel.armsTraffic -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 420–420 | key: archival.classLabel.exportControls -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 247–247 | key: archival.classLabel.exportControls -->
 
 Export controls
 
 <!-- END SOURCE: archival.classLabel.exportControls -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 422–422 | key: archival.classLabel.tradeRelations -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 249–249 | key: archival.classLabel.tradeRelations -->
 
 Trade relations
 
@@ -4034,61 +4060,61 @@ Trade relations
 #### A file on two countries
 *Added for L209 (your answers 971, 1051 and 1053 to 1055). A number such as `724.3415` gives two countries, Bolivia and Paraguay, and a subject. The app read the second country only where nothing followed it, and read no claim, extradition or protection of citizens at all. Where the two countries stand alike, the name has both. Where one is the place and the other is whose case it is, the name says which is which. The word for the second is an adjective for 39 countries, and a country without one is named. Code 00 is The World, wherever it stands.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.both | lines: 81–81 | key: archival.classLabel.relations %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.both | lines: 83–83 | key: archival.classLabel.relations %@ %@ -->
 
 %1$@ and %2$@ *(“China and Japan,” for `793.94`. Until L209 this had no block.)*
 
 <!-- END SOURCE: archival.classLabel.relations %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.named | lines: 87–87 | key: archival.classLabel.subject %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.named | lines: 89–89 | key: archival.classLabel.subject %@ %@ -->
 
 %1$@ — %2$@ *(“Bolivia and Paraguay — Boundary questions. Composition of differences,” for `724.3415`. The words after the dash are the State Department’s, from its filing manuals, but for the headings you shortened. Until L209 this had no block.)*
 
 <!-- END SOURCE: archival.classLabel.subject %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 203–204 | key: archival.classLabel.protection %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 222–223 | key: archival.classLabel.protection %@ %@ -->
 
 Protection of %1$@ interests in %2$@ *(“Protection of American interests in Mexico,” for `312.11`.)*
 
 <!-- END SOURCE: archival.classLabel.protection %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 205–206 | key: archival.classLabel.protection.named %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 224–225 | key: archival.classLabel.protection.named %@ %@ -->
 
 Protection of interests of %1$@ in %2$@ *(The same for a country with no adjective: “Protection of interests of the Ryukyu Islands in Japan — Welfare and whereabouts,” for `294.94C22`.)*
 
 <!-- END SOURCE: archival.classLabel.protection.named %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 211–211 | key: archival.classLabel.claims -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 231–231 | key: archival.classLabel.claims -->
 
 Claims *(After the dash, where a file is on the claims of both: “United States and Mexico — Claims,” for `411.12`.)*
 
 <!-- END SOURCE: archival.classLabel.claims -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 214–215 | key: archival.classLabel.claims %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 233–234 | key: archival.classLabel.claims %@ %@ -->
 
 %1$@ claims against %2$@ *(“American claims against Mexico,” for `412.11`.)*
 
 <!-- END SOURCE: archival.classLabel.claims %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 216–217 | key: archival.classLabel.claims.named %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 235–236 | key: archival.classLabel.claims.named %@ %@ -->
 
 Claims against %1$@ by %2$@ *(The same for a country with no adjective: “Claims against Nicaragua by The World,” for `417.00`.)*
 
 <!-- END SOURCE: archival.classLabel.claims.named %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 219–219 | key: archival.classLabel.reparations -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 239–239 | key: archival.classLabel.reparations -->
 
 Reparations *(After the dash, for the files the Department marked with an R: “Claims against Germany by The World — Reparations,” for `462.00R296`.)*
 
 <!-- END SOURCE: archival.classLabel.reparations -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 223–223 | key: archival.classLabel.extradition -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 243–243 | key: archival.classLabel.extradition -->
 
 Extradition *(After the dash, where a file is on both countries’ extraditions, or a treaty: “United States and Greece — Extradition,” for `211.68`.)*
 
 <!-- END SOURCE: archival.classLabel.extradition -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 225–226 | key: archival.classLabel.extradition %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 244–245 | key: archival.classLabel.extradition %@ %@ -->
 
 Extradition from %1$@ to %2$@ *(“Extradition from Egypt to the United States,” for `283.11`.)*
 
@@ -4097,67 +4123,67 @@ Extradition from %1$@ to %2$@ *(“Extradition from Egypt to the United States,�
 #### A file on a World War
 *Added for L209 (your answers 976 and 1054). The Department filed World War I under `763.72`, which is Austria and Serbia, and World War II under `740.0011`, which is Europe and The World. The app calls those files by the war. `EW` and `PW` are the Department’s marks for the war in Europe and in the Pacific, and the other initials are bodies, which stand after a dash: “World War II — European Advisory Commission.” The plain `740.0011` is not the war’s, since it holds Locarno and the Four Power Pact, and it keeps the manual’s heading.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 265–265 | key: archival.classLabel.war.first -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 285–285 | key: archival.classLabel.war.first -->
 
 World War I *(`763.72`, and with a subject “World War I — Neutrality,” for `763.72111`.)*
 
 <!-- END SOURCE: archival.classLabel.war.first -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 279–279 | key: archival.classLabel.war.second -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 299–299 | key: archival.classLabel.war.second -->
 
 World War II *(“World War II — Termination of war,” for `740.00119`.)*
 
 <!-- END SOURCE: archival.classLabel.war.second -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 281–281 | key: archival.classLabel.war.europe -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 301–301 | key: archival.classLabel.war.europe -->
 
 World War II in Europe *(`740.0011-EW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.europe -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 282–282 | key: archival.classLabel.war.pacific -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 302–302 | key: archival.classLabel.war.pacific -->
 
 World War II in the Pacific *(`740.0011-PW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.pacific -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 283–283 | key: archival.classLabel.war.eac -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 303–303 | key: archival.classLabel.war.eac -->
 
 European Advisory Commission *(`EAC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.eac -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 284–284 | key: archival.classLabel.war.feac -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 304–304 | key: archival.classLabel.war.feac -->
 
 Far Eastern Advisory Commission *(`FEAC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.feac -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 285–285 | key: archival.classLabel.war.aci -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 305–305 | key: archival.classLabel.war.aci -->
 
 Advisory Council for Italy *(`ACI`.)*
 
 <!-- END SOURCE: archival.classLabel.war.aci -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 286–286 | key: archival.classLabel.war.mpc -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 306–306 | key: archival.classLabel.war.mpc -->
 
 Military-Political Commission *(`MPC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.mpc -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 287–288 | key: archival.classLabel.war.lcc -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 306–307 | key: archival.classLabel.war.lcc -->
 
 London Political Warfare Coordinating Committee *(`LCC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.lcc -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 289–289 | key: archival.classLabel.war.arnc -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 309–309 | key: archival.classLabel.war.arnc -->
 
 Inter-American Neutrality Committee *(`ARNC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.arnc -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 290–290 | key: archival.classLabel.war.ar -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 310–310 | key: archival.classLabel.war.ar -->
 
 Neutrality: American republics *(`AR`.)*
 
@@ -4166,59 +4192,59 @@ Neutrality: American republics *(`AR`.)*
 #### Other names that find a World War’s file
 *Added for L209. The list you choose a file from in Flows finds one by these too, and says which it matched. They are what the volumes print for the file, or a body’s other name.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 314–314 | key: archival.classLabel.war.first.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 335–335 | key: archival.classLabel.war.first.printed -->
 
 European War *(for `763.72` and what begins with it.)*
 
 <!-- END SOURCE: archival.classLabel.war.first.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 310–310 | key: archival.classLabel.war.europe.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 331–331 | key: archival.classLabel.war.europe.printed -->
 
 European War 1939 *(for a number marked `EW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.europe.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 311–311 | key: archival.classLabel.war.pacific.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 332–332 | key: archival.classLabel.war.pacific.printed -->
 
 Pacific War *(for a number marked `PW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.pacific.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 312–312 | key: archival.classLabel.war.feac.later -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 333–333 | key: archival.classLabel.war.feac.later -->
 
 Far Eastern Commission *(for `FEAC`, by the commission’s later name.)*
 
 <!-- END SOURCE: archival.classLabel.war.feac.later -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 313–313 | key: archival.classLabel.war.mpc.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 334–334 | key: archival.classLabel.war.mpc.printed -->
 
 Political-Military Commission *(for `MPC`, as some volumes have it.)*
 
 <!-- END SOURCE: archival.classLabel.war.mpc.printed -->
 
 #### Footnotes in the %1$@ for %2$@ cite unprinted material in…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 196–197 | key: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 197–198 | key: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
 
 Footnotes in the %1$@ for %2$@ cite unprinted material in %3$@. *(In place of the caption’s first sentence when the chart counts unprinted pointers.)*
 
 <!-- END SOURCE: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
 
 #### When one collection entered the published record, and how…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1326–1327 | key: archival.collections.timingPointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1335–1336 | key: archival.collections.timingPointer -->
 
 When one collection entered the published record, and how long the editors kept returning to it, is on that collection’s own record, under Cited Over Time.
 
 <!-- END SOURCE: archival.collections.timingPointer -->
 
 #### The app couldn’t read its data on unprinted material, so you…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1372–1373 | key: archival.caveats.noExternalIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1381–1382 | key: archival.caveats.noExternalIndex -->
 
 The app couldn’t read its data on unprinted material, so you can’t count unprinted pointers.
 
 <!-- END SOURCE: archival.caveats.noExternalIndex -->
 
 #### Where these figures come from, what each count measures…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1384–1385 | key: archival.caveats.pointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1393–1394 | key: archival.caveats.pointer -->
 
 Where these figures come from, what each count measures, and how coverage changes by era — in About These Figures, above.
 
@@ -4228,89 +4254,104 @@ Where these figures come from, what each count measures, and how coverage change
 
 *On the Network, when you select a group’s wedge: its heading names who holds the records, and one of these sentences follows, one for each state a group can be in (row L169, your answer 738). Until then one sentence served every group with a partner, “5 of this focus’s 23 partners are held by department of state. Strongest: …”, which picked out a partner where every one shares the same number and gave a group’s strongest as though it were the whole graph’s. A name longer than 80 characters is cut and ends in “…”, and a name loses the period, colon or comma its volume’s list printed after it, but for an abbreviation’s period: “Rusk Files:” is Rusk Files here, and “Washington, D.C.” is as it was.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 529–530 | key: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 530–531 | key: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ shares the most volumes: %4$@. *(Some of the graph’s partners, one of which shares the most volumes. The second sentence speaks of the group alone, since a partner outside it may share more.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 534–535 | key: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 535–536 | key: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ is one of %4$@ that share the most volumes: %5$@ each. *(The same, where some tie for the most.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 524–525 | key: archival.network.group.sentence.several.same %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 525–526 | key: archival.network.group.sentence.several.same %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group, with %3$@ each. *(The same, where all share one number. The last is that number with its noun: 14 shared volumes.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.same %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 519–520 | key: archival.network.group.sentence.one %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 520–521 | key: archival.network.group.sentence.one %@ %@ %@ -->
 
 The full graph shows %1$@ partners, 1 of them in this group: %2$@, with %3$@. *(One of the graph’s partners.)*
 
 <!-- END SOURCE: archival.network.group.sentence.one %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 486–487 | key: archival.network.group.sentence.only %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 487–488 | key: archival.network.group.sentence.only %@ %@ -->
 
 The full graph shows 1 partner, and it’s in this group: %1$@, with %2$@. *(The graph’s only partner.)*
 
 <!-- END SOURCE: archival.network.group.sentence.only %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 495–496 | key: archival.network.group.sentence.both.leader %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 496–497 | key: archival.network.group.sentence.both.leader %@ %@ -->
 
 The full graph shows 2 partners, both in this group. %1$@ shares the most volumes: %2$@. *(Both of a graph’s two partners.)*
 
 <!-- END SOURCE: archival.network.group.sentence.both.leader %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 491–492 | key: archival.network.group.sentence.both.same %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 492–493 | key: archival.network.group.sentence.both.same %@ -->
 
 The full graph shows 2 partners, both in this group, with %@ each. *(Both, sharing one number.)*
 
 <!-- END SOURCE: archival.network.group.sentence.both.same %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 505–506 | key: archival.network.group.sentence.all.leader %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 506–507 | key: archival.network.group.sentence.all.leader %@ %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group. %2$@ shares the most volumes: %3$@. *(Every one of the graph’s partners, three or more.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.leader %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 510–511 | key: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 511–512 | key: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group. %2$@ is one of %3$@ that share the most volumes: %4$@ each. *(The same, where some tie for the most.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 500–501 | key: archival.network.group.sentence.all.same %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 501–502 | key: archival.network.group.sentence.all.same %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group, with %2$@ each. *(The same, where all share one number.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.same %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 467–468 | key: archival.network.group.sentence.none.lower -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 468–469 | key: archival.network.group.sentence.none.lower -->
 
 No partner in this group has a link strong enough to show. Lower “Show links above” to look for weaker ones. *(No partner in the group.)*
 
 <!-- END SOURCE: archival.network.group.sentence.none.lower -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 469–470 | key: archival.network.group.sentence.none -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 470–471 | key: archival.network.group.sentence.none -->
 
 No partner in this group has a link strong enough to show. *(The same, with the slider already at its lowest.)*
 
 <!-- END SOURCE: archival.network.group.sentence.none -->
 
 #### Only this group is drawn, and the rings now mark shares…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 835–836 | key: archival.network.group.rescaled -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 837–838 | key: archival.network.group.rescaled -->
 
 Only this group is drawn, and the rings now mark shares of its own strongest link. So don’t compare these distances with the full graph’s.
 
 <!-- END SOURCE: archival.network.group.rescaled -->
 
-#### The Department filed a territory under the number of the…
-<!-- SOURCE: FRUSExplorer/Analytics/GlossAlternatesLink.swift | GlossAlternatesLink.alternatesList | lines: 80–84 | key: archival.gloss.alsoNames.why -->
+#### A central file whose number names other places too
+*Amended for L214 (your answer 1102). Several places can share a number, so a line under a file’s name says what else it names, in All Classes, in Browse’s Archives, and on a file’s card in Flows. Until L214 it stood after the name and said “and 1 other,” which read as one more subject: “Cuba — Financial conditions and 1 other.” That had no block. The first of these is for one other place, “61 also names Russia,” and the second for more, “11F also names 4 other places,” which opens their list. A saved table has the same words in parentheses.*
 
-The Department filed a colonial territory under the number of the imperial power holding it, so one code can carry one or more geographical entities.
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.alsoNames(number:places:) | lines: 673–673 | key: archival.gloss.alsoNames.one %@ %@ -->
+
+%1$@ also names %2$@
+
+<!-- END SOURCE: archival.gloss.alsoNames.one %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.alsoNames(number:places:) | lines: 676–676 | key: archival.gloss.alsoNames.many %@ %@ -->
+
+%1$@ also names %2$@ other places
+
+<!-- END SOURCE: archival.gloss.alsoNames.many %@ %@ -->
+
+#### Under that list — One number can stand for several places…
+<!-- SOURCE: FRUSExplorer/Analytics/GlossAlternatesLink.swift | GlossAlternatesLink.alternatesList | lines: 83–84 | key: archival.gloss.alsoNames.why -->
+
+One number can stand for several places. The Department filed a territory under the number of the power that held it, and its manuals list a country’s other names there too.
 
 <!-- END SOURCE: archival.gloss.alsoNames.why -->
 
@@ -4328,14 +4369,14 @@ shared documents not known
 *Central-file routing rationales (the sentence that says why a document went to the series it did), the NARA lookup's strategy hints and key warnings, and the collection record's timeline narratives and footers. §11 carries the panel prose already mirrored.*
 
 #### No document in your indexed volumes cites this archival…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 404–405 | key: archivalNeighbors.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 426–427 | key: archivalNeighbors.empty.detail | shared: iOS+macOS (single edit point) -->
 
 No document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
 <!-- END SOURCE: archivalNeighbors.empty.detail -->
 
 #### No document in this scope cites this archival source.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 401–402 | key: archivalNeighbors.empty.detail.scoped | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 423–424 | key: archivalNeighbors.empty.detail.scoped | shared: iOS+macOS (single edit point) -->
 
 No document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
 
@@ -4343,7 +4384,7 @@ No document in this scope cites this archival source. Choose All volumes to sear
 
 #### An empty Archival Neighbors list — opened from a document, in one volume or subseries
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 396–397 | key: archivalNeighbors.empty.scoped.document | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 418–419 | key: archivalNeighbors.empty.scoped.document | shared: iOS+macOS (single edit point) -->
 
 No other document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
 
@@ -4351,7 +4392,7 @@ No other document in this scope cites this archival source. Choose All volumes t
 
 #### An empty Archival Neighbors list — the document gives nothing to match on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 390–391 | key: archivalNeighbors.empty.unmatched | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 412–413 | key: archivalNeighbors.empty.unmatched | shared: iOS+macOS (single edit point) -->
 
 The app can’t match this document to others. For that, it needs a source note with a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
 
@@ -4359,7 +4400,7 @@ The app can’t match this document to others. For that, it needs a source note 
 
 #### An empty Archival Neighbors list — the search index didn’t answer
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 393–394 | key: archivalNeighbors.empty.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 415–416 | key: archivalNeighbors.empty.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t look for archival neighbors, because the search index didn’t answer. Close this list and open it again.
 
@@ -4367,7 +4408,7 @@ The app couldn’t look for archival neighbors, because the search index didn’
 
 #### Archival Neighbors — the last button
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 438–439 | key: archivalNeighbors.addToVisit.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 449–450 | key: archivalNeighbors.addToVisit.many | shared: iOS+macOS (single edit point) -->
 
 Add the %@ documents shown to an Archives Visit…
 
@@ -4375,7 +4416,7 @@ Add the %@ documents shown to an Archives Visit…
 
 #### Archival Neighbors — the last button, with one document
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 436–437 | key: archivalNeighbors.addToVisit.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 447–448 | key: archivalNeighbors.addToVisit.one | shared: iOS+macOS (single edit point) -->
 
 Add the %@ document shown to an Archives Visit…
 
@@ -4389,42 +4430,42 @@ An enclosure was often filmed in its own series rather than with the document th
 <!-- END SOURCE: centralFiles.part.enclosureNote.v2 -->
 
 #### This document’s dateline prints no date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1502–1503 | key: centralFiles.rolls.indexedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1536–1537 | key: centralFiles.rolls.indexedNote -->
 
 This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.indexedNote -->
 
 #### This document’s dateline misprints its date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1509–1510 | key: centralFiles.rolls.correctedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1543–1544 | key: centralFiles.rolls.correctedNote -->
 
 This document’s dateline misprints its date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.correctedNote -->
 
 #### From the Department of State to a special agent: an…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 292–293 | key: centralFiles.rationale.specialAgentInstruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 291–292 | key: centralFiles.rationale.specialAgentInstruction -->
 
 From the Department of State to a special agent: an instruction, in the Special Missions volumes. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentInstruction -->
 
 #### From a special agent to the Department of State: a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 297–298 | key: centralFiles.rationale.specialAgentDespatch -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 296–297 | key: centralFiles.rationale.specialAgentDespatch -->
 
 From a special agent to the Department of State: a despatch, filed with the agent’s mission in Despatches from Special Agents. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentDespatch -->
 
 #### The dateline names another executive department, so this…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 310–311 | key: centralFiles.rationale.letterReceived -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 309–310 | key: centralFiles.rationale.letterReceived -->
 
 The dateline names another executive department, so this is a letter to the Department of State. Letters Received is filed by date, and the app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.letterReceived -->
 
 #### The dateline names a foreign consulate in the United…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 321–322 | key: centralFiles.rationale.noteFromConsul -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 320–321 | key: centralFiles.rationale.noteFromConsul -->
 
 The dateline names a foreign consulate in the United States, so this is a note from its consul to the Department of State. That series is filed by date, and the app chose the roll by the document’s date.
 
@@ -4432,7 +4473,7 @@ The dateline names a foreign consulate in the United States, so this is a note f
 
 #### Why this series — a consular despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 332–333 | key: centralFiles.rationale.consular | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 331–332 | key: centralFiles.rationale.consular | shared: iOS+macOS (single edit point) -->
 
 The dateline names a U.S. consulate abroad, so this is a consular despatch to the Department of State.
 
@@ -4440,7 +4481,7 @@ The dateline names a U.S. consulate abroad, so this is a consular despatch to th
 
 #### Why this series — a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 367–368 | key: centralFiles.rationale.despatch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 364–365 | key: centralFiles.rationale.despatch | shared: iOS+macOS (single edit point) -->
 
 The dateline names a U.S. mission abroad, so this is a despatch to the Department of State.
 
@@ -4482,7 +4523,7 @@ From the Department of State to a consul. If that’s a foreign consul in the Un
 <!-- END SOURCE: centralFiles.rationale.noteToConsul -->
 
 #### From the Department of State to a U.S. official at home: a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 411–412 | key: centralFiles.rationale.domesticLetter -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 1938–1939 | key: centralFiles.rationale.domesticLetter -->
 
 From the Department of State to a U.S. official at home: a letter in Domestic Letters, which is filed by date. The app chose the roll by the document’s date.
 
@@ -4490,21 +4531,21 @@ From the Department of State to a U.S. official at home: a letter in Domestic Le
 
 #### Why this series — a note from a foreign mission
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 423–424 | key: centralFiles.rationale.noteFrom | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 420–421 | key: centralFiles.rationale.noteFrom | shared: iOS+macOS (single edit point) -->
 
 The dateline names a foreign legation in Washington, so this is a note from that mission.
 
 <!-- END SOURCE: centralFiles.rationale.noteFrom -->
 
 #### FRUS prints this in its correspondence with the foreign…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 451–452 | key: centralFiles.rationale.legationNoteFrom -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 448–449 | key: centralFiles.rationale.legationNoteFrom -->
 
 FRUS prints this in its correspondence with the foreign legation in Washington, and the Department of State didn’t write it, so it’s a note from the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteFrom -->
 
 #### The dateline names a foreign legation or embassy, so this…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 434–435 | key: centralFiles.rationale.noteFromNamedLegation -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 431–432 | key: centralFiles.rationale.noteFromNamedLegation -->
 
 The dateline names a foreign legation or embassy, so this is a note from that mission.
 
@@ -4513,14 +4554,23 @@ The dateline names a foreign legation or embassy, so this is a note from that mi
 #### The writer represented a country in Washington at the time, so this…
 *Added for L187 (your answer 957), for a letter whose dateline says only “Washington,” or no place. The app knows the writer for an envoy by the letter’s own heading, or by the volumes’ other notes. %@ is the country, as in “Great Britain,” “the Netherlands” or “Sweden and Norway.”*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.homeByEnvoy | lines: 1788–1789 | key: centralFiles.rationale.noteFromEnvoy %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.homeByEnvoy | lines: 1833–1834 | key: centralFiles.rationale.noteFromEnvoy %@ | shared: iOS+macOS (single edit point) -->
 
 The writer represented %@ in Washington at the time, so this is a note from that mission.
 
 <!-- END SOURCE: centralFiles.rationale.noteFromEnvoy %@ -->
 
+#### This went to someone who represented a country in Washington at the time, so…
+*Added for L214 (your answer 1101), for a letter from the Department. 1,148 of them were offered as an instruction to our own minister too, or had no roll. The app knows an envoy as it does for the sentence above, and %@ is the country.*
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.homesByAddressee | lines: 1894–1895 | key: centralFiles.rationale.noteToEnvoy %@ | shared: iOS+macOS (single edit point) -->
+
+This went to someone who represented %@ in Washington at the time, so it’s a note to that mission.
+
+<!-- END SOURCE: centralFiles.rationale.noteToEnvoy %@ -->
+
 #### The dateline is abroad, so this is likely a despatch from…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 463–464 | key: centralFiles.rationale.despatchAbroad -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 465–466 | key: centralFiles.rationale.despatchAbroad -->
 
 The dateline is abroad, so this is likely a despatch from the U.S. mission, or an enclosure filed with one.
 
@@ -4664,7 +4714,7 @@ The first bar is %1$@, and the last is %3$@. The tallest are %2$@.
 <!-- END SOURCE: collection.detail.timeline.narrative.fade.several %@ %@ %@ -->
 
 #### These are records that this document’s footnotes cite and…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 646–647 | key: source.explorer.unprinted.footer.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 659–660 | key: source.explorer.unprinted.footer.v3 | shared: iOS+macOS (single edit point) -->
 
 These are records that this document’s footnotes cite and FRUS doesn’t print. The source note says where the document itself came from, which is a separate claim even when both name the same records.
 
@@ -4672,14 +4722,14 @@ These are records that this document’s footnotes cite and FRUS doesn’t print
 
 #### Unprinted Material — under the list, for a document with no source note
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 648–649 | key: source.explorer.unprinted.footer.noSourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 661–662 | key: source.explorer.unprinted.footer.noSourceNote | shared: iOS+macOS (single edit point) -->
 
 These are records that this document’s footnotes cite and FRUS doesn’t print.
 
 <!-- END SOURCE: source.explorer.unprinted.footer.noSourceNote -->
 
 #### fn %1$@ · %2$@
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 568–569 | key: source.explorer.unprinted.row.title %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 581–582 | key: source.explorer.unprinted.row.title %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 fn %1$@ · %2$@
 
@@ -4688,7 +4738,7 @@ fn %1$@ · %2$@
 <!-- END SOURCE: source.explorer.unprinted.row.title %@ %@ -->
 
 #### Footnote %1$@, %2$@
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 571–572 | key: source.explorer.unprinted.row.spokenTitle %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 584–585 | key: source.explorer.unprinted.row.spokenTitle %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 Footnote %1$@, %2$@
 
@@ -4697,7 +4747,7 @@ Footnote %1$@, %2$@
 <!-- END SOURCE: source.explorer.unprinted.row.spokenTitle %@ %@ -->
 
 #### Same lot as the source note
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 581–582 | key: source.explorer.unprinted.row.sameLot | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 594–595 | key: source.explorer.unprinted.row.sameLot | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 Same lot as the source note
 
@@ -4706,7 +4756,7 @@ Same lot as the source note
 <!-- END SOURCE: source.explorer.unprinted.row.sameLot -->
 
 #### %1$lld of %2$lld citations worded alike
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 588–591 | keys: source.explorer.unprinted.row.repeat.one, source.explorer.unprinted.row.repeat.many | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 601–604 | keys: source.explorer.unprinted.row.repeat.one, source.explorer.unprinted.row.repeat.many | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 **One:** %2$@ of %1$@ citation worded alike
 

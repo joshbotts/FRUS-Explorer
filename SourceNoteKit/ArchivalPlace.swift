@@ -21,6 +21,7 @@ import Foundation
 //         number (``IntelligenceJob``)
 //   1.4 — 2026-12-28 (row L182, the owner's answer 965, "By number"): the shipment an agency's own files are cited in, where the note
 //         names the records center and no record group (`SourceNoteParser.shipment(of:parsed:)`)
+//   1.5 — 2026-12-31 (row L214, the owner's answer 1100): a series that a visit's notes name two ways (``ArchivalPlace/namedTwoWays(_:)``)
 
 // MARK: - RecordsCenterAccession
 
@@ -307,6 +308,81 @@ public struct ArchivalPlace: Equatable, Sendable {
         guard a.group.isEmpty || b.group.isEmpty || a.group == b.group else { return false }
         return a.accession == b.accession && a.series == b.series && (a.accession != nil || !a.series.isEmpty)
     }
+
+    // MARK: One series under two names
+
+    /// The series that a visit's notes name in two ways or more, each one's ``identity`` to the one they all go by (row L214). A series
+    /// with one name isn't here.
+    ///
+    /// Two names are one series' where their notes give one number for it, a lot's or the National Archives' own entry number in one
+    /// record group, and the names say the same: `Records of Deputy Secretary of State Charles W. Robinson` and `Records of the
+    /// Deputy Secretary …`, both Entry 5176 (`frus1969-76v38p2`). The number alone doesn't tell, since a note can give an office for the series,
+    /// and an office has many: lot 83 D 66 is `Muskie Papers` and `Office of the Secretariat Staff` in `frus1977-80v22`, which stay two.
+    ///
+    /// Over a visit of each whole volume of a full index at version 81, a number has two names or more 37 times, in 24 volumes. In 29 the names say
+    /// the same, by this rule, and each pair was read.
+    ///
+    /// - Parameter notes: Each note's place, and the lot it cites or `nil`.
+    public static func namedTwoWays(_ notes: [(place: ArchivalPlace, lot: String?)]) -> [String: String] {
+        var words: [String: Set<String>] = [:], named: [String: Set<String>] = [:]
+        for note in notes {
+            guard case .series(let name) = note.place.unit else { continue }
+            let lot = note.lot.map(SourceNoteParser.lotFileNorm) ?? "", identity = note.place.identity
+            words[identity] = telling(name, lot: lot)
+            for number in [lot.isEmpty ? nil : "lot \(lot)", note.place.entryNumber.map { "entry \($0)" }].compactMap(\.self) {
+                named["\(note.place.recordGroup)|\(number)", default: []].insert(identity)
+            }
+        }
+        // Each series to the first of those it's one with.
+        var first: [String: String] = [:]
+        func root(_ identity: String) -> String { first[identity].map(root) ?? identity }
+        func join(_ one: String, _ other: String) {
+            let (a, b) = (root(one), root(other))
+            if a != b { first[max(a, b)] = min(a, b) }
+        }
+        let shared = named.values.filter { $0.count > 1 }.map { $0.sorted() }.sorted { $0.lexicographicallyPrecedes($1) }
+        for series in shared {
+            for (at, one) in series.enumerated() {
+                for other in series[(at + 1)...] {
+                    guard let a = words[one], let b = words[other], !a.isEmpty, !b.isEmpty, isWithin(a, b) || isWithin(b, a) else { continue }
+                    join(one, other)
+                }
+            }
+        }
+        // A name that is only the number, `Lot 81F1`, is the one series that has it, where one has.
+        for series in shared {
+            let told = Set(series.filter { words[$0]?.isEmpty == false }.map(root))
+            guard told.count == 1, let only = told.first else { continue }
+            for bare in series where words[bare]?.isEmpty == true { join(bare, only) }
+        }
+        return Dictionary(uniqueKeysWithValues: first.keys.map { ($0, root($0)) })
+    }
+
+    /// The words of a series' name that tell it from another: not its years, nor the lot in it, nor the words two notes put in and
+    /// leave out (`the`, `Files`, `Records of`); each without the ending of a plural or a possessive.
+    private static func telling(_ name: String, lot: String) -> Set<String> {
+        var name = name.lowercased().replacingOccurrences(of: #"['’]s?\b"#, with: "", options: .regularExpression)
+        if !lot.isEmpty {
+            let number = lot.lowercased().map(String.init).joined(separator: #"[\s–—-]*"#)
+            name = name.replacingOccurrences(of: #"\blots?\b(?:\s+files?)?(?:\s+nos?\.?)?\s*"# + number, with: " ", options: .regularExpression)
+        }
+        let said = name.split { !$0.isLetter && !$0.isNumber }.map(String.init).filter {
+            !untelling.contains($0) && $0.range(of: #"^(?:1[89]|20)?\d?\d$"#, options: .regularExpression) == nil
+        }
+        return Set(said.map { $0.count > 3 && $0.hasSuffix("s") && !$0.hasSuffix("ss") ? String($0.dropLast()) : $0 })
+    }
+
+    /// Whether each word of `one` is one of `other`'s, or a shortening of one: `Sub` and `Subj` (`frus1917-72PubDipv06`).
+    private static func isWithin(_ one: Set<String>, _ other: Set<String>) -> Bool {
+        one.allSatisfy { word in
+            other.contains(word) || other.contains { min(word.count, $0.count) > 2 && (word.hasPrefix($0) || $0.hasPrefix(word)) }
+        }
+    }
+
+    private static let untelling: Set = [
+        "the", "of", "a", "an", "and", "for", "in", "on", "to", "file", "files", "record", "records",
+        "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+    ]
 
     /// `words` with the last year of each span in full: "1973–77" as "1973–1977".
     private static func yearsWrittenOut(_ words: String) -> String {

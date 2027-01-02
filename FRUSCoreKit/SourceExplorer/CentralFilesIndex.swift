@@ -49,6 +49,7 @@ import SourceNoteKit
 ///   1.7 — 2026-11-26 (#1974, L31, decision 176): `caseNumber(fromFileNumber:)` and `isDecimalFileForm(_:)`
 ///          forward to SourceNoteKit's `NumericalFileCitation`, the one rule the generators' reading forwards to too
 ///   1.8 — 2026-12-28 (row L187): `CountryRoll.titleMisprintsYear`, the mark on a roll whose title misprints a year
+///   1.9 — 2026-12-31 (row L214): `CountryRoll.datesFrom`, whose list gives the days of a roll that the Catalog gives no title
 public struct CentralFilesIndex: Codable, Sendable, Equatable {
 
     /// Index schema version. Phase 1 emits `1`.
@@ -368,8 +369,14 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
     /// are the roll's own, so a page can give them under a title that contradicts them
     /// (``SourceExplorerCopy/misprintedRollTitle(_:locale:)``). The generator marks it, since it reads the title.
     public var titleMisprintsYear: Bool?
+    /// Whose list of the film gives the roll's dates, for one that the Catalog gives no title, and `nil` for every other roll (row
+    /// L214). There are twelve, all of our despatches from Central America, by the University of Colorado's list of them.
+    public var datesFrom: String?
 
     public var id: String { naId }
+
+    /// Whether the NARA Catalog gives the roll no title: it says `No Title`.
+    var isUntitled: Bool { title == "No Title" }
 
     /// Returns `true` when `geoKey` is served and `dateISO` falls within the roll's range.
     /// A dateless roll is excluded from date-filtered queries; a nil query date matches any.

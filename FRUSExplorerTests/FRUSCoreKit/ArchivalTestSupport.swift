@@ -48,11 +48,12 @@ extension ArchivalCollectionsData {
                      coverage: [String: ArchivalVolumeCoverage],
                      external: ExternalCitationIndex? = ExternalCitationIndexStore.shared,
                      labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared,
-                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)
+                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount,
+                     renumbered: [String: [ClosedRange<Int>]] = ProvenanceFlowIndexStore.shared?.renumbered ?? [:])
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
              labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared },
-             authorityCount: authorityCount)
+             authorityCount: authorityCount, renumbered: renumbered)
     }
 }
 

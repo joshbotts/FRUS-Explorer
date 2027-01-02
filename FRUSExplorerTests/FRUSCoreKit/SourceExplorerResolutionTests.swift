@@ -145,10 +145,11 @@ struct SourceExplorerResolutionTests {
         #expect(resolved.relatedDocuments.totalCount == neighbours.totalCount)
     }
 
-    /// The bundled catalogue answers a library citation with neither a key nor the network (#681), after
-    /// the related documents, and only for a library citation is it read at all.
-    @Test("A library citation is answered last, from the catalogue and the curated table read for it alone")
-    func aLibraryCitationIsAnsweredLast() async throws {
+    /// The bundled catalogue answers a library citation with neither a key nor the network (#681), and only for a library citation is it
+    /// read at all. It answers before anything else is read, since a view can't say whether such a document needs a key until it has. It
+    /// was the last step until row L214, and *NARA Catalog API Key Required* stood over the document until the rest had run.
+    @Test("A library citation is answered first, from the catalogue and the curated table read for it alone (L214)")
+    func aLibraryCitationIsAnsweredFirst() async throws {
         let fixture = try await ResolutionFixtures.index(ResolutionFixtures.d41XML, volumeId: "frus1952-54v02p1")
         defer { try? FileManager.default.removeItem(at: fixture.dir) }
         let reads = ResolutionFixtures.Reads()
@@ -166,10 +167,15 @@ struct SourceExplorerResolutionTests {
             return
         }
         #expect(updates.values.count == 8, "the library is a step of its own: \(updates.values.count) values")
-        #expect(updates.values.dropLast().allSatisfy { $0.presidentialLibrary == .none },
-                "the library was answered before the related documents")
-        #expect(Array(reads.names.suffix(2)) == ["presidentialLibraries", "curatedLibraries"], "\(reads.names)")
+        #expect(updates.values.allSatisfy { $0.presidentialLibrary == resolved.presidentialLibrary },
+                "something was handed over before the library was answered")
+        #expect(Array(reads.names.prefix(2)) == ["presidentialLibraries", "curatedLibraries"], "\(reads.names)")
         #expect(reads.names.filter { $0 == "presidentialLibraries" }.count == 1)
+        // What a view waits for before it speaks of a key.
+        #expect(SourceExplorerResolution(rawSourceNote: note).isLibraryAnswerPending)
+        #expect(updates.values.allSatisfy { !$0.isLibraryAnswerPending })
+        let lot = SourceExplorerResolution(rawSourceNote: "Source: Department of State, S/S–NSC Files: Lot 63 D 351, NSC 5429 Series. Top Secret.")
+        #expect(!lot.isLibraryAnswerPending, "a lot's document asks no library")
         #expect(resolved.presidentialLibrary.isHit, "fixture guard: the catalogue answers the Johnson Library's NSF")
         #expect(resolved.presidentialLibrary == PresidentialLibraryOutcome.resolve(
             repository: library, collection: collection, note: note,

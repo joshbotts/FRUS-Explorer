@@ -7404,8 +7404,15 @@ struct PersonRollupConsolidationTests {
             try await pipeline.consolidatePersonRollup()
             let rows = try rollupRows(dbURL: dbURL)
             #expect(rows.partition == [["volS/p_FH1"], ["volR/p_FH1"]])
-            #expect(rows.candidateReasons == [PersonClusterer.heldApartReason])
+            #expect(rows.candidateReasons.isEmpty, "and a person's page doesn't offer to join them (row L218)")
         }
+    }
+
+    /// Row L218 changed which pairs a person's page offers to merge, which are written as the people are grouped: v17 takes the
+    /// 13 pairs the bundled index had answered out of a library that an earlier version grouped.
+    @Test("The person-rollup version is at least 17 (row L218)")
+    func rollupVersionCoversThePairsHeldApart() {
+        #expect(IndexingPipeline.currentPersonRollupVersion >= 17)
     }
 
     // MARK: Active years come from the volumes (#1370)

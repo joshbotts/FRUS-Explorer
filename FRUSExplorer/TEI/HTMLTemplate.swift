@@ -59,6 +59,8 @@ import UIKit
 ///   1.5 — 2026-12-31 (row L201; the owner's answers 1090, 1091, 1094 and 1111): `build` takes iOS's text size, as a scale on top
 ///          of the reader's own choice (`ReaderTextScale`), and can put each table in a box that scrolls by itself. A footnote's
 ///          card stays on the screen on every page (`ReaderPage.cardsInViewCSS`)
+///   1.6 — 2026-12-31 (row L216; the owner's answer 1109): on every page a passage that needs review has a line over its words
+///          (`ReaderPage.reviewLineCSS(appearance:)`)
 enum HTMLTemplate {
 
     // MARK: - Public API
@@ -88,8 +90,9 @@ enum HTMLTemplate {
         boxesTables: Bool = false
     ) -> String {
         // What this page has besides the stylesheet that every host's has, each in a style of its own at the head's end. A
-        // footnote's card that stays on the screen is every page's (L201).
-        var styles = [ReaderPage.cardsInViewCSS]
+        // footnote's card that stays on the screen is every page's (L201), and so is the line over a passage that needs review.
+        let appearance = ReaderAppearance(colorScheme)
+        var styles = [ReaderPage.cardsInViewCSS, ReaderPage.reviewLineCSS(appearance: appearance)]
         if linesUnderHighlights { styles.append(ReaderPage.highlightLinesCSS) }
         if boxesTables { styles += [ReaderPage.tableBoxCSS, ReaderPage.tableTitleInViewCSS] }
         if let textScale { styles.append(ReaderPage.largeTextCSS(for: textSize, at: textScale)) }
@@ -97,7 +100,7 @@ enum HTMLTemplate {
         // source footnotes (Source Explorer Phase 5), which exports leave off, and figure images
         // named by `frusexplorer://figure/` URLs (#1516), which `FRUSURLSchemeHandler` answers from
         // the device's figure store.
-        return ReaderPage.build(model: model, appearance: ReaderAppearance(colorScheme), textSize: textSize,
+        return ReaderPage.build(model: model, appearance: appearance, textSize: textSize,
                                 measure: measure, serializer: boxesTables ? .readerBoxingTables : .reader,
                                 head: styles.map { "<style>\n\($0)\n</style>\n" }.joined())
     }

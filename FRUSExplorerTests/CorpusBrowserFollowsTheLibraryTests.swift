@@ -2648,7 +2648,7 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
             : String(localized: "document.notDownloaded.detail",
             """))
         #expect(onMac.contains("""
-            } actions: { if let download { Button(String(localized: "document.notDownloaded.download",
+            if let download { ReaderVolumeDownload( volumeId: entry.volumeId, title: String(localized: "document.notDownloaded.download",
             """), "the Mac offers a download that can't start")
     }
 

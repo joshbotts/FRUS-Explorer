@@ -30,6 +30,7 @@ import Foundation
 ///   1.1 — 2026-12-17 (L138, #2258): the read takes each roll's places from the build too, where it kept them as
 ///         stored, so Argentina's 40 despatch rolls are keyed `argentina` by the parser's widened lead
 ///   1.2 — 2026-12-28 (L187): the read takes each roll's mark for a misprinted year from the build, and counts them
+///   1.3 — 2026-12-31 (L214): and whose list gives its days, for a roll that the Catalog gives no title
 public enum CountryRollReparse {
 
     /// One roll whose dates or places the new read moved.
@@ -146,6 +147,7 @@ public enum CountryRollReparse {
                 roll.endISO = read.endISO
                 roll.geoKeys = read.geoKeys
                 roll.titleMisprintsYear = read.titleMisprintsYear
+                roll.datesFrom = read.datesFrom
                 if (roll.startISO, roll.endISO) != (stored.startISO, stored.endISO) || roll.geoKeys != stored.geoKeys {
                     changes.append(Change(category: series.category, naId: stored.naId, title: stored.title,
                                           oldStart: stored.startISO, oldEnd: stored.endISO,

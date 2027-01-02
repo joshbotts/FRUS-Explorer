@@ -1084,6 +1084,18 @@ struct AddresseeRuleTests {
         #expect(ChiefsOfMissionRoster.geoKeys(forTerritoryId: "united-kingdom") == ["great britain"])
         #expect(ChiefsOfMissionRoster.geoKeys(forTerritoryId: "germany") == ["germany"],
                 "a Prussia chapter must not borrow the German Empire's chiefs")
+        // The register has every minister at Berlin under Germany, and those of before the Empire were ministers to Prussia. So a chapter
+        // on Prussia has them, and none of the Empire's: a letter in one that names an Empire's minister isn't to him (row L214).
+        let berlin = ChiefsOfMissionRoster(chiefsByTerritory: ["germany": [
+            Self.chief("fixture-prussia", surname: "Before", forename: "A", display: "A Before", territory: "germany",
+                       first: "1867-05-14", last: "1871-07-13"),
+            Self.chief("fixture-empire", surname: "After", forename: "B", display: "B After", territory: "germany",
+                       first: "1871-05-31", last: "1874-06-30")]])
+        func minister(_ surname: String, _ key: String) -> String? {
+            berlin.decide(header: "Mr. Fish to Mr. \(surname).", dateline: "Department of State, Washington, June 1, 1871.", geoKeys: [key])?.slug
+        }
+        #expect(minister("Before", "prussia") == "fixture-prussia" && minister("Before", "germany") == "fixture-prussia")
+        #expect(minister("After", "prussia") == nil && minister("After", "germany") == "fixture-empire")
         // Through `init(chiefsByTerritory:)`, the keying `init(index:)` — and so `.bundled` — ends in: a chief
         // keyed at Guatemala answers a letter printed in a "Central America." chapter. (A synthetic chief;
         // the keying is under test. The decoder's path is `POCOMIndexTests.rosterFromDecodedIndexDecidesD573`.)
@@ -2245,15 +2257,15 @@ struct SourceExplorerEvaluationTests {
 
     /// An undecided Department letter lists both reels at Possible and may be a note, so its serial must not be
     /// called an instruction's. frus1895p1/d458, "Mr. Olney to Baron Thielmann." (No. 42), went to the German
-    /// ambassador; d573 with no roster is the ordinary undecided pair, and the same letter decided is the control.
+    /// ambassador, and is his note since row L214; d573 with no roster is the ordinary undecided pair, and the same letter decided is the
+    /// control.
     @Test("An undecided Instructions / Notes-to pair reads plain No.; the rule's decision makes it Instruction No.")
     func serialLabelUndecidedPairIsNeutral() throws {
         let index = try #require(CentralFilesIndexStore.shared)
         let thielmann = CentralFilesClassifier.documentHomes(
             header: "Mr. Olney to Baron Thielmann.", dateline: "Department of State, Washington, September 26, 1895.",
             sectionPath: ["Germany"], index: index, roster: .bundled)
-        #expect(thielmann.map(\.classification.category) == [.instructions, .notesTo],
-                "fixture guard: \(thielmann.map(\.classification.category))")
+        #expect(thielmann.map(\.classification.category) == [.notesTo], "fixture guard: \(thielmann.map(\.classification.category))")
         #expect(CentralFilesSerialLabel(homes: thielmann) == .neutral)
         let undecided = CentralFilesClassifier.documentHomes(
             header: AddresseeRuleTests.d573Header, dateline: AddresseeRuleTests.d573Dateline,

@@ -35,6 +35,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L209, the owner's answers 971, 976, 1051 and 1053 to 1055)
+///   1.1 — 2026-12-31 (row L214, the owner's answer 1103): the other spellings that a search takes, ``inOtherSpellings(_:)``
+///   1.2 — 2026-12-31 (row L215, the owner's answer 1119): the Soviet Union by its short name inside a longer one, and Libya
 extension DecimalClassLabelTable {
 
     /// What a number's two countries are to each other, in a class that a schedule arranges by two that don't stand alike
@@ -91,23 +93,41 @@ extension DecimalClassLabelTable {
     /// form of the volumes' own chapters, "Protection of Chinese interests in Mexico" (1916). A country that isn't here is named: "interests
     /// of British Africa" (the owner's answer 1053).
     static let adjectives = [
-        "Argentine Republic/ Argentina": "Argentine", "Austria": "Austrian", "Belgium": "Belgian", "Bolivia": "Bolivian",
+        "Argentina": "Argentine", "Austria": "Austrian", "Belgium": "Belgian", "Bolivia": "Bolivian",
         "Bulgaria": "Bulgarian", "Canada": "Canadian", "China": "Chinese", "Colombia": "Colombian", "Costa Rica": "Costa Rican",
         "Cuba": "Cuban", "Denmark": "Danish", "Dominican Republic": "Dominican", "Ecuador": "Ecuadoran", "El Salvador": "Salvadoran",
         "Europe": "European", "France": "French", "Germany": "German", "Great Britain": "British", "Honduras": "Honduran",
         "Israel": "Israeli", "Italy": "Italian", "Japan": "Japanese", "Latvia": "Latvian", "Mexico": "Mexican", "Morocco": "Moroccan",
         "Netherlands": "Dutch", "Nicaragua": "Nicaraguan", "Norway": "Norwegian", "Panama": "Panamanian", "Peru": "Peruvian",
-        "Philippines": "Philippine", "Roumania/ Rumania": "Rumanian", "Spain": "Spanish", "Sweden": "Swedish",
+        "Philippines": "Philippine", "Rumania": "Rumanian", "Spain": "Spanish", "Sweden": "Swedish",
         "Switzerland": "Swiss", "Turkey": "Turkish", "Union of Soviet Socialist Republics": "Soviet", "United States": "American",
         "Uruguay": "Uruguayan",
     ]
 
-    /// A country's name inside a phrase, with the article it takes: "the United States", "the Ryukyu Islands", "Mexico".
+    /// The other spellings of the countries that a file's name has, each with the name so spelled, which a search finds the file by too:
+    /// "Roumania", and "Roumania — Petroleum" (row L214, the owner's answer 1103).
+    ///
+    /// The filing manuals print both spellings of these countries, and a name has the one that the volumes' headings do. *Romania* is
+    /// today's, which 52 of those headings have. Libya is *Tripoli (Libya or Libia)* in the manuals from 1950 on, and the Soviet Union has its
+    /// long name in them, which a file's name has where the country stands alone (row L215, the owner's answer 1119).
+    static func inOtherSpellings(_ name: String) -> [(spelling: String, name: String)] {
+        [("Argentina", ["Argentine Republic"]), ("Rumania", ["Roumania", "Romania"]), ("Tunisia", ["Tunis"]), ("Macao", ["Macau"]),
+         ("Baltic Provinces", ["Baltic States"]), ("Baltic States", ["Baltic Provinces"]), ("Kwantung", ["Kwan-tung"]),
+         ("Tuamotu", ["Tumotu"]), ("Libya", ["Libia", "Tripoli"]),
+         ("the Soviet Union", ["Union of Soviet Socialist Republics"])].flatMap { country, others in
+            name.contains(country) ? others.map { ($0, name.replacingOccurrences(of: country, with: $0)) } : []
+        }
+    }
+
+    /// A country's name inside a phrase, with the article it takes: "the United States", "the Ryukyu Islands", "Mexico". The Soviet Union
+    /// has its short name there, as the volumes do: "Bases of the Soviet Union" (row L215, the owner's answer 1119). Alone, or beside
+    /// another country, it keeps the manuals'.
     static func inPhrase(_ name: String) -> String {
-        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Dominican Rep", "Argentine Rep",
+        guard name != "Union of Soviet Socialist Republics" else { return "the Soviet Union" }
+        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Kingdom of ", "Islamic Republic", "Dominican Rep",
                         "Free ", "Netherlands", "Philippines", "Panama Canal", "Belgian Congo", "Gold Coast", "Bahamas", "Straits Settlements",
                         "Near East", "Baltic Provinces", "Virgin Islands", "Pacific Islands", "West Indian Republics", "Western Hemisphere",
-                        "British West Indies", "Danish West Indies"]
+                        "British West Indies", "Danish West Indies", "Antarctic", "Azores", "French Zone", "Spanish Zone"]
         let endings = [" Islands", " States", " Republic"]
         let takesThe = openings.contains { name.hasPrefix($0) } || endings.contains { name.hasSuffix($0) }
         return takesThe ? "the \(name)" : name
@@ -301,9 +321,10 @@ extension DecimalClassLabelTable.Schedule {
     /// - Returns: The names, the closest first.
     func searchNames(of key: String) -> [String] {
         guard war(of: key) != nil else {
-            // "Spanish interests" doesn't have the word Spain.
+            // "Spanish interests" doesn't have the word Spain, nor "the Soviet Union" its long name.
             guard let pair = pair(of: key), pair.roles != nil, pair.roles != .trade, !pair.isOneCountry,
-                  let both = countriesInWords(pair), name(of: pair)?.contains(both.second) == false else { return [] }
+                  let both = countriesInWords(pair), let said = name(of: pair),
+                  !said.contains(both.first) || !said.contains(both.second) else { return [] }
             return [DecimalClassLabelTable.both(both.first, both.second)]
         }
         let printed: String? = switch key.split(separator: "-").last {

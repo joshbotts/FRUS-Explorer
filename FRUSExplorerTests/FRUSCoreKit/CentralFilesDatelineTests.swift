@@ -577,9 +577,10 @@ struct CentralFilesDatelineTests {
     // MARK: Central America's rolls (#2358)
 
     /// The Archives files the despatches from the five states under Central America, a roll to a mission, and a title says whose. Each of
-    /// these had every mission's roll for its day, but for Baker's and Merry's of 1896 and 1898, which had Guatemala's alone: their own
-    /// is one of twelve whose title is `No Title`, so nothing says which. Merry's of 1902 had with Guatemala's the roll of his one despatch
-    /// of December 8, 1900, which had no last day, and is offered to no later letter now.
+    /// these had every mission's roll for its day, but for Baker's and Merry's of 1896 and 1898, which had Guatemala's alone. Their own is
+    /// one of twelve that the Catalog calls `No Title`. They had none from row L187, until another library's list gave the twelve their
+    /// days (row L214). Merry's of 1902 had with Guatemala's the roll of his one despatch of December 8, 1900, which had no last day, and is
+    /// offered to no later letter now.
     @Test("A despatch from a Central American state is on its own mission's roll, and on no other's (#2358)", arguments: [
         // A minister to each state: `1/Costa Rica/C. N. Riotte/June 13, 1861/…`, and `2/Costa Rica/…`.
         (Letter("frus1862 d704", "Mr. Riotte to Mr. Seward.",
@@ -601,26 +602,47 @@ struct CentralFilesDatelineTests {
                 ["III. Mosquito Territory, affairs at Bluefields"]), ["188494087"]),
         (Letter("frus1896 d357", "Mr. Baker, chargé, to Mr. Olney.",
                 "Legation of the United States, Managua, Nicaragua, September 7, 1896. (Received Sept. 22.)",
-                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), []),
+                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), ["188496204"]),
         (Letter("frus1896 d359", "Mr. Baker, chargé, to Mr. Olney.",
                 "Managua, October 15, 1896.",
-                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), []),
+                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), ["188496204"]),
         (Letter("frus1898 d725", "Mr. Merry to Mr. Moore.",
                 "Legation of the United States (Central America), San Jose, Costa Rica, May 14, 1898.",
-                ["Spain", "Proclamations and decrees of neutrality"]), []),
+                ["Spain", "Proclamations and decrees of neutrality"]), ["188497271"]),
         (Letter("frus1902 d797", "Mr. Merry to Mr. Hay.",
                 "Legation of the United States, San Jose, February 20, 1902.",
-                ["Nicaragua, Costa Rica, and Salvador", "Protection of Danish interests in Salvador by United States officials."]), []),
+                ["Nicaragua, Costa Rica, and Salvador", "Protection of Danish interests in Salvador by United States officials."]), ["188501478"]),
         (Letter("frus1902 d816", "President Regalado to President Roosevelt.",
                 "San Salvador, September 10, 1902.",
                 ["Nicaragua, Costa Rica, and Salvador", "Accident to President Roosevelt."]), ["188501932"]),
-        // A letter of the day itself would have it.
+        // The minister's letters from San Salvador are printed in the chapter on Guatemala and Honduras, whose rolls aren't his.
+        (Letter("frus1906p1 d676", "Minister Merry to the Secretary of State.",
+                "San Salvador, July 6, 1906.",
+                ["Guatemala and Honduras", "War in Central America and mediation of United States and Mexico"]), ["188503534"]),
+        // A letter of the day itself would have it, with the untitled rolls of that day and of its months.
         (Letter("not a letter of the volumes", "Mr. Merry to Mr. Hay.",
                 "Legation of the United States, San José, Costa Rica, December 8, 1900.",
-                ["Nicaragua, Costa Rica, and Salvador"]), ["188501086"]),
+                ["Nicaragua, Costa Rica, and Salvador"]), ["188499873", "188500518", "188501086"]),
     ] as [(Letter, [String])])
     func aStatesOwnMission(_ letter: Letter, _ rolls: [String]) throws {
-        #expect(try homes(of: letter).flatMap { $0.rolls.map(\.naId) } == rolls)
+        #expect(try homes(of: letter).flatMap { $0.rolls.map(\.naId) }.sorted() == rolls)
+    }
+
+    /// The untitled rolls run by day like any other, so a chapter's letters from elsewhere met them. The one from Augusta is an arbitrator's
+    /// award, and an exile's from Panama had El Salvador's roll until then.
+    @Test("In a Central American chapter, a letter from another country, or from the United States, is on no mission's roll (L214)", arguments: [
+        Letter("frus1906p1 d680", "Minister Thompson to the Secretary of State.",
+               "Mexico, July 12, 1906.",
+               ["Guatemala and Honduras", "War in Central America and mediation of United States and Mexico"]),
+        Letter("frus1900 d962", "[Untitled]",
+               "Augusta, Ga., June 16, 1900.",
+               ["Nicaragua, Salvador, and Costa Rica", "Award of Arbitrator."]),
+        Letter("frus1894 d563", "Mr. Carlos Ezeta to Mr. Gresham.",
+               "Panama, June 15, 1894.",
+               ["Salvador", "Extradition of General Ezeta"]),
+    ])
+    func aLetterFromElsewhereInAStatesChapter(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [])
     }
 
     /// A chapter on one of the five states found no roll, since none is filed under a state but five of notes. What the Department
@@ -710,5 +732,111 @@ struct CentralFilesDatelineTests {
     func noEnvoysLetter(_ letter: Letter) throws {
         #expect(try !answers(for: letter).contains { $0.hasPrefix("\(CentralFilesSeriesCategory.notesFrom)") })
         #expect(CentralFilesClassifier.envoy(writing: letter.header, dateline: letter.dateline, rollDates: nil) == nil)
+    }
+
+    // MARK: Whom the Department wrote to (row L214)
+
+    /// The Department's letters are in two series, and the app offered both for each of these but the third, which had none, and by the
+    /// chapter's country: Mr. Day's to the British ambassador had Spain's two rolls, and Mr. Seward's to Mexico's minister France's.
+    @Test("The Department's letter to a foreign envoy in Washington is a note to his mission, and says why (L214)", arguments: [
+        (Letter("frus1861 d101", "Mr. Seward to Lord Lyons.",
+                "Department of State, Washington, October 18, 1861.",
+                ["Instructions and despatches", "Great Britain"], "great britain", "216910011"), "Great Britain"),
+        (Letter("frus1898 d921", "Mr. Day to Sir Julian Pauncefote.",
+                "Department of State, Washington, July 26, 1898.",
+                ["Spain", "Protection by British consul at Habana of American missionary property"], "great britain", "216915172"), "Great Britain"),
+        (Letter("frus1872p2v2 d258", "No. 123. Mr. Fish to Sir E. Thornton.",
+                "Washington, October 22, 1872.",
+                ["Correspondence respecting the Geneva arbitration and the proposed supplemental Article to the Treaty.",
+                 "Correspondence respecting the Geneva arbitration."], "great britain", "216912058"), "Great Britain"),
+        (Letter("frus1905 d908", "The Secretary of State to the Japanese Minister.",
+                "Department of State, Washington, October 16, 1905.",
+                ["Russia", "Negotiations for peace between Japan and Russia"], "japan", "216918894"), "Japan"),
+        (Letter("frus1865p3 d460", "Mr. Seward to Mr. Romero",
+                "Department of State, Washington, December 10, 1865.",
+                ["Correspondence.", "Mexico.", "Correspondence with French legation."], "mexico", "216919370"), "Mexico"),
+    ] as [(Letter, String)])
+    func aLetterToAnEnvoy(_ letter: Letter, _ country: String) throws {
+        #expect(try answers(for: letter) == [line(.notesTo, .medium, letter.geoKey, letter.roll)])
+        #expect(try homes(of: letter).first?.classification.rationale
+                == "This went to someone who represented \(country) in Washington at the time, so it’s a note to that mission.")
+    }
+
+    /// Reginald Tower had charge of the British embassy at times from 1897 to 1899, when Charlemagne Tower was our minister to Austria and
+    /// then to Russia. The header has the surname alone.
+    @Test("A letter to an envoy whose name one of our own ministers has that day keeps both readings (L214)")
+    func anEnvoyAndAMinisterOfOneName() throws {
+        let tower = Letter("frus1899 d292", "Mr. Hay to Mr. Tower.", "Department of State, Washington, September 6, 1899.",
+                           ["Great Britain", "Modus vivendi fixing a provisional boundary line between the Territory of Alaska and the Dominion of Canada about the head of Lynn Canal"])
+        #expect(CentralFilesClassifier.envoy(addressedIn: tower.header, dateline: tower.dateline, rollDates: nil)?.country == "Great Britain")
+        #expect(try homes(of: tower).map(\.classification.category) == [.instructions, .notesTo])
+        #expect(try homes(of: tower).allSatisfy { $0.classification.confidence == .medium })
+    }
+
+    /// 1,157 letters in these chapters were offered as instructions as well, since the country's own chapter stands above and was read
+    /// first. The volumes print other letters there too: to our minister in Paris, to the Attorney General, and to a lawyer in New York.
+    @Test("In a legation's chapter, the Department's letter is a note to it, but for those that went to someone else (L214)", arguments: [
+        (Letter("frus1887 d218", "No. 218. Mr. Bayard to Mr. Perez.",
+                "Department of State, Washington, D. C., July 30, 1887.",
+                ["Costa Rica", "Correspondence with the legation of Costa Rica at Washington."], "costa rica", "216902456"),
+         CentralFilesSeriesCategory.notesTo, CentralFilesConfidence.medium),
+        (Letter("frus1865p3 d738", "Mr. Seward to Mr. Bigelow",
+                "Department of State, Washington, March 23, 1866.",
+                ["Correspondence.", "Mexico.", "Correspondence with French legation."], "france", "149305317"), .instructions, .high),
+        (Letter("frus1865p3 d468", "Mr. Seward to Mr. Speed",
+                "Department of State, Washington, October 2, 1865.",
+                ["Correspondence.", "Mexico.", "Correspondence with French legation."], "", "29753641"), .domesticLetters, .medium),
+    ] as [(Letter, CentralFilesSeriesCategory, CentralFilesConfidence)])
+    func theDepartmentInALegationsChapter(_ letter: Letter, _ category: CentralFilesSeriesCategory, _ confidence: CentralFilesConfidence) throws {
+        #expect(try answers(for: letter) == [line(category, confidence, letter.geoKey, letter.roll)])
+    }
+
+    /// A lawyer of New York: neither a note nor an instruction, nor one of the letters to officials that Domestic Letters holds.
+    @Test("A letter to a private citizen in a legation's chapter has no roll (L214)")
+    func aLetterToACitizen() throws {
+        let citizen = Letter("frus1865p3 d543", "The Secretary of State to Clarence A. Seward", "Department of State, Washington, November 1, 1865.",
+                             ["Correspondence.", "Mexico.", "Correspondence with French legation."])
+        #expect(try answers(for: citizen) == [])
+    }
+
+    // MARK: Berlin before the Empire (row L214)
+
+    /// The Archives files the instructions to our ministers at Berlin under the German States until July 1869, and the notes to Prussia's
+    /// envoy under Prussia. So in a chapter on Prussia an instruction was taken for a note, and in the one on North Germany had no roll.
+    @Test("An instruction to our minister at Berlin is one, whatever its chapter calls the country (L214)", arguments: [
+        (Letter("frus1862 d442", "Mr. Seward to Mr. Judd.",
+                "Department of State, Washington, January 8, 1862.",
+                ["Correspondence.", "Prussia."], "prussia", "149308193"), "Norman B. Judd", "Prussia (1861–1865)"),
+        // On either of two volumes: the German States' ends on July 23, 1869, and Germany's begins on August 7, 1868.
+        (Letter("frus1868p2 d58", "Mr. Seward to Mr. Bancroft.",
+                "Department of State, Washington, September 14, 1868.",
+                ["Correspondence.", "North German Union.", "Prussia."], "prussia", "149308501"), "George Bancroft", "Prussia (1867–1871)"),
+        (Letter("frus1870 d132", "Mr. Davis to Mr. Bancroft.",
+                "Department of State, Washington, August 9, 1870.",
+                ["I. Papers relating to the Franco-German War.", "North Germany."], "germany", "149308501"),
+         "George Bancroft", "North Germany (1867–1871)"),
+    ] as [(Letter, String, String)])
+    func anInstructionToBerlin(_ letter: Letter, _ minister: String, _ post: String) throws {
+        #expect(try answers(for: letter) == [line(.instructions, .high, letter.geoKey, letter.roll)])
+        #expect(try homes(of: letter).first?.classification.rationale
+                == "From the Department of State to \(minister), U.S. Envoy Extraordinary and Minister Plenipotentiary to \(post): an instruction.")
+    }
+
+    /// Kreismann had charge of the legation while its minister was away, so the register of ministers hasn't his name.
+    @Test("Berlin's other letters are on its own rolls too (L214)")
+    func berlinsOtherLetters() throws {
+        let kreismann = Letter("frus1864p4 d143", "Mr. Seward to Mr. Kreismann.", "Department of State, Washington, September 21, 1863.",
+                               ["Correspondence.", "Prussia."])
+        #expect(try answers(for: kreismann) == [line(.instructions, .medium, "prussia", "149308193"), line(.notesTo, .medium, "prussia", "216907003")])
+        let gerolt = Letter("frus1861 d11", "Mr. Seward to Baron Gerolt.", "Department of State, Washington, July 16, 1861.",
+                            ["Instructions and despatches", "Prussia"])
+        #expect(try answers(for: gerolt) == [line(.notesTo, .medium, "germany", "216907003")])
+        #expect(try homes(of: gerolt).first?.classification.rationale.contains("represented Prussia in Washington") == true)
+        let wright = Letter("frus1866p2 d3", "Mr. Wright to Mr. Seward.", "Legation of the United States, January 20, 1866.",
+                            ["Correspondence.", "Prussia."])
+        #expect(try answers(for: wright) == [line(.despatches, .high, "prussia", "188815981")])
+        let schlözer = Letter("frus1872p1 d145", "No. 145. Mr. Fish to Mr. Schlözer.", "Department of State, Washington, November 2, 1872.",
+                              ["Correspondence", "German Legation in Washington."])
+        #expect(try answers(for: schlözer) == [line(.notesTo, .medium, "germany", "216907271")])
     }
 }

@@ -1787,10 +1787,10 @@ public enum CollectionKeying {
 /// shipped subject vocabulary covers classes 6 and 8 only and demanding one would reject every
 /// well-formed key in the other seven classes.
 ///
-/// **It is also not `DecimalClassLabelStore.gloss(for:coveringYears:) != nil`**, which is a
-/// narrower test: `gloss` additionally requires the class to be country-ARRANGED (6, 7, 8), so
-/// using it here would silently refuse classes 0-5 and 9 — a mistake this comment exists to stop
-/// the next reader making.
+/// **It is also not "`DecimalClassLabelTable.file(_:citedIn:)` has a name"**, which is a
+/// narrower test: a name additionally needs years that a manual covers and a class the table can
+/// name, so asking for one here would silently refuse classes 0, 1 and 5 of the 1910–49 schedule —
+/// a mistake this comment exists to stop the next reader making.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-20: #834 commit 3

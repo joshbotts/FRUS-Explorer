@@ -937,6 +937,109 @@ struct DownloadCancelAllUnitTests {
     }
 }
 
+// MARK: - The saved queue (row L218)
+
+/// What the next launch has in line, from what the app had saved when it closed (row L218).
+///
+/// A volume whose attempt failed waits 5 or 10 seconds to be tried again, and meanwhile it was in memory alone. It had left the
+/// queue that is saved, and no transfer of it was with the system, so an app that closed then forgot it without a word.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L218): initial implementation
+@Suite("The saved download queue holds a volume that waits to be tried again")
+@MainActor
+struct SavedDownloadQueueTests {
+
+    /// Whether `manager` comes to list `volumeId` as waiting out a failed attempt.
+    private func waitsForItsRetry(_ volumeId: String, in manager: DownloadManager) async throws -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while ContinuousClock.now < deadline {
+            if await manager.currentState.retryingVolumeIds == [volumeId] { return true }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        return false
+    }
+
+    /// The volumes that the next launch's manager has in line. It isn't told to start, so it downloads nothing.
+    private func nextLaunch(in directory: URL, _ defaults: UserDefaults) async -> [String] {
+        await DownloadManager(volumesDirectory: directory, downloadTask: ScriptedTransfer().task, onStateChanged: { _ in },
+                              preferences: defaults).currentState.pendingVolumeIds
+    }
+
+    @Test("It is there while the volume waits, with the device online or not, and a cancel takes it out", arguments: [true, false])
+    func aWaitingRetryIsSaved(online: Bool) async throws {
+        try await withScratchVolumes { dir in
+            let defaults = scratchDefaults()
+            // The device goes offline while the attempt runs, so there it runs for a moment before it fails.
+            let transfer = ScriptedTransfer(failures: .max, delay: .milliseconds(online ? 1 : 300))
+            let manager = DownloadManager(volumesDirectory: dir, downloadTask: transfer.task, onStateChanged: { _ in },
+                                          preferences: defaults, retryBackoff: .seconds(600))
+            await manager.resumeQueuedDownloads()
+            await manager.enqueueDownload(catalogueEntry("frus1900"))
+            if !online { await manager.suspend() }
+            try #require(await waitsForItsRetry("frus1900", in: manager))
+            #expect(await nextLaunch(in: dir, defaults) == ["frus1900"], "an app that closed now would forget it")
+
+            await manager.cancelDownload(volumeId: "frus1900")
+            #expect(await nextLaunch(in: dir, defaults).isEmpty, "a cancelled volume would be downloaded at the next launch")
+        }
+    }
+
+    @Test("It is there once, after the volumes in line")
+    func aWaitingRetryComesAfterTheLine() async throws {
+        try await withScratchVolumes { dir in
+            let defaults = scratchDefaults()
+            let manager = DownloadManager(volumesDirectory: dir, downloadTask: ScriptedTransfer(failures: .max, delay: .milliseconds(1)).task,
+                                          onStateChanged: { _ in }, preferences: defaults, retryBackoff: .seconds(600))
+            await manager.resumeQueuedDownloads()
+            await manager.enqueueDownload(catalogueEntry("frus1900"))
+            try #require(await waitsForItsRetry("frus1900", in: manager))
+            await manager.suspend()
+            await manager.enqueueDownload(catalogueEntry("frus1901"))
+            #expect(await nextLaunch(in: dir, defaults) == ["frus1901", "frus1900"])
+            // Asked for again, it takes its place in the line and stops waiting.
+            await manager.enqueueDownload(catalogueEntry("frus1900"))
+            #expect(await nextLaunch(in: dir, defaults) == ["frus1901", "frus1900"], "one entry, though it was in both lists")
+        }
+    }
+
+    /// The app saves the volume now, so it has to take it out again where the retry is declined.
+    @Test("A volume that has arrived another way leaves it, so that the next launch doesn't download over that copy")
+    func aVolumeThatHasArrivedLeaves() async throws {
+        try await withScratchVolumes { dir in
+            let defaults = scratchDefaults()
+            let manager = DownloadManager(volumesDirectory: dir, downloadTask: ScriptedTransfer(failures: .max, delay: .milliseconds(1)).task,
+                                          onStateChanged: { _ in }, preferences: defaults, retryBackoff: .milliseconds(600))
+            await manager.resumeQueuedDownloads()
+            await manager.enqueueDownload(catalogueEntry("frus1900"))
+            try #require(await waitsForItsRetry("frus1900", in: manager))
+            try "<mine/>".write(to: manager.volumeURL(for: "frus1900"), atomically: true, encoding: .utf8)
+            let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+            while await !manager.currentState.allQueuedVolumeIds.isEmpty, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(await nextLaunch(in: dir, defaults).isEmpty)
+            #expect(try String(contentsOf: manager.volumeURL(for: "frus1900"), encoding: .utf8) == "<mine/>")
+        }
+    }
+
+    @Test("A volume whose last attempt has failed isn't in it")
+    func aVolumeGivenUpIsNotSaved() async throws {
+        try await withScratchVolumes { dir in
+            let defaults = scratchDefaults()
+            let reports = TransferReports()
+            let manager = DownloadManager(volumesDirectory: dir, downloadTask: ScriptedTransfer(failures: .max, delay: .milliseconds(1)).task,
+                                          onStateChanged: { _ in }, preferences: defaults,
+                                          onTransferFinished: { @MainActor id, outcome in reports.record(id, outcome) },
+                                          retryBackoff: .milliseconds(1))
+            await manager.resumeQueuedDownloads()
+            await manager.enqueueDownload(catalogueEntry("frus1900"))
+            #expect(await eventually(timeout: .seconds(60)) { reports.reports.count == 1 })
+            #expect(await nextLaunch(in: dir, defaults).isEmpty, "the next launch would try again what the page says has failed")
+        }
+    }
+}
+
 // MARK: - A failed download on its volume's page (L20, #1920, HCD-3)
 
 /// A download that failed with its retries spent is kept for its volume's page, in memory, and the

@@ -306,6 +306,47 @@ struct SourceExplorerCopyTests {
         }
     }
 
+    /// The Catalog calls twelve rolls `No Title`, so a letter on one was said to have none. Their days are the University of Colorado's
+    /// (the owner's answer 1106), and the sentence says so, since the reader who opens the roll finds no dates there.
+    @Test("A roll that the Catalog gives no title has a name and its days, and whose list says so (L214)")
+    func untitledRolls() throws {
+        func roll(_ title: String, _ start: String?, _ end: String?, from list: String? = "University of Colorado") -> CountryRoll {
+            CountryRoll(naId: "1", title: title, geoKeys: ["central america"], startISO: start, endISO: end, catalogURL: "u",
+                        fileUnitNaId: nil, fileUnitTitle: nil, datesFrom: list)
+        }
+        let american = Locale(identifier: "en_US")
+        // Mr. Baker's letters from Managua of September 1896 are on the first, and Mr. Merry's from there of 1897 on the second.
+        let baker = roll("No Title", "1896-01-04", "1896-10-26"), merry = roll("No Title", "1896-11-02", "1897-09-30")
+        #expect(SourceExplorerCopy.rollName(baker) == "Untitled roll")
+        #expect(SourceExplorerCopy.untitledRoll(baker, locale: american)
+                == "The NARA Catalog gives this roll no title. It covers January 4 to October 26, 1896, by the University of Colorado’s list of the film.")
+        #expect(SourceExplorerCopy.untitledRoll(baker, locale: Locale(identifier: "en_GB"))?.contains("4 January to 26 October 1896") == true)
+        #expect(SourceExplorerCopy.untitledRoll(merry, locale: american)
+                == "The NARA Catalog gives this roll no title. It covers November 2, 1896, to September 30, 1897, by the University of Colorado’s list of the film.")
+        // Its own title is what a roll goes by wherever it has one.
+        let titled = roll("38/Central America/Guatemala/and/Honduras", "1896-01-01", "1897-02-28", from: nil)
+        #expect(SourceExplorerCopy.rollName(titled) == titled.title && SourceExplorerCopy.untitledRoll(titled) == nil)
+        #expect(SourceExplorerCopy.untitledRoll(roll("No Title", nil, nil, from: nil)) == nil, "it has no days to give")
+
+        // The file the app ships: each of the twelve lies between the titled rolls on either side of it on the film.
+        let despatches = try #require(CentralFilesIndexStore.shared?.series(category: .despatches)).rolls
+        let film = despatches.filter { $0.geoKeys.contains("central america") }.sorted { (Int($0.naId) ?? 0) < (Int($1.naId) ?? 0) }
+        #expect(film.count == 93)
+        let untitled = film.indices.filter { film[$0].isUntitled }
+        #expect(untitled.count == 12 && despatches.filter { $0.datesFrom != nil }.count == 12)
+        for place in untitled {
+            let roll = film[place], first = try #require(roll.startISO), last = try #require(roll.endISO)
+            #expect(first <= last && SourceExplorerCopy.untitledRoll(roll, locale: american) != nil, "\(roll.naId)")
+            // `69/Part 2`, one claim's papers of December 8, 1900, stands inside its neighbors' days.
+            let before = try #require(film[..<place].last { !$0.isUntitled && $0.naId != "188501086" }?.endISO)
+            #expect(before < first, "\(roll.naId) begins on \(first), and the roll before ends on \(before)")
+            let after = film[place...].first { !$0.isUntitled && $0.naId != "188501086" }
+            if let after = after?.startISO, after > last { continue }
+            // Guatemala's three end where the files by country do, and the other mission's rolls of 1891 follow them.
+            #expect(last <= "1906-08-14" && after?.startISO?.hasPrefix("1891") == true, "\(roll.naId) ends on \(last)")
+        }
+    }
+
     // MARK: Archival Neighbors
 
     private let states: [SourceExplorerPanels.RelatedEmptyState] = [.noNeighbors, .subjectNumericNoNeighbors, .subjectNumericUnkeyed,
@@ -407,7 +448,23 @@ struct SourceExplorerCopyTests {
             }
         }
         let shared = try String(contentsOf: root.appending(path: "ConfidenceChip.swift"), encoding: .utf8)
-        #expect(shared.contains("SourceExplorerCopy.misprintedRollTitle(roll)"))
+        #expect(shared.contains("SourceExplorerCopy.misprintedRollTitle(roll) ?? SourceExplorerCopy.untitledRoll(roll)"))
+        #expect(shared.contains("Label(SourceExplorerCopy.rollName(roll), systemImage: \"film\")"), "a roll with no title would be a link called No Title")
+    }
+
+    /// The app's own list of the libraries' collections needs no key, and until it had answered the page said *NARA Catalog API Key Required*
+    /// over a library's document (row L214). `knownKey` is `nil` until then, which `CatalogSearchState.content(hasKey:)` shows as a spinner.
+    @Test("Both views wait for the libraries' own list before they say that a key is required (L214)")
+    func bothViewsWaitForTheLibraries() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "FRUSExplorer/SourceExplorer")
+        for name in ["SourceExplorerView.swift", "MacSourceExplorerView.swift"] {
+            let text = try String(contentsOf: root.appending(path: name), encoding: .utf8)
+            #expect(text.contains("private var knownKey: Bool? { resolution?.isLibraryAnswerPending ?? true ? nil : hasAPIKey }"), "\(name)")
+            let asked = text.components(separatedBy: "catalog.content(hasKey:").dropFirst()
+            #expect(asked.count == 1 && asked.allSatisfy { $0.prefix(36).contains("knownKey") }, "\(name) shows what the catalog has in \(asked.count) places")
+        }
     }
     #endif
 }

@@ -152,7 +152,8 @@ struct TopCollectionsCard: View {
             ArchivalCollectionsData.make(
                 authority: CollectionAuthorityStore.shared?.collections ?? [],
                 usage: CollectionUsageIndexStore.shared,
-                coverage: coverage)
+                coverage: coverage,
+                renumbered: [:])   // for central files, which this card doesn't rank
         }.value
         // `Task.isCancelled`, NOT `requested == scopeSignature`. `scope` is a plain `let` on a
         // value-type view, so a superseded run's `scopeSignature` re-reads its OWN captured

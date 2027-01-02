@@ -966,7 +966,7 @@ public enum CollectionGeneratedBlocks {
     ///   internal affairs after it; 141 classes are cited on both sides of it. The year is the file's own where its number
     ///   carries one, else the document's (`DecimalFileSegment.filingYear`, Source Explorer's *Filing Period*).
     /// - **The class in words** follows its label, from the label table of its system over the group's years
-    ///   (``classReading(_:coveringYears:indexes:)``), with the classification it was read in; where the table cannot say,
+    ///   (``classReading(_:filedIn:indexes:)``), with the classification it was read in; where the table cannot say,
     ///   the classification alone.
     /// - **The Central Foreign Policy File is one file**, as *Archival Files Cited* lists it (L53).
     /// - **Each document's row names its own file number** under a class or the Foreign Policy File, since the group no
@@ -1037,9 +1037,9 @@ public enum CollectionGeneratedBlocks {
         for group in sortedGroups {
             if let file = group.centralFile {
                 let years = group.members.compactMap(\.filingYear)
-                let span = years.min().flatMap { low in years.max().map { low...$0 } }
+                    .reduce(into: FileYears()) { $0.add(1, in: $1...$1) }
                 rows.append(CollectionGeneratedRow(text: label(for: group),
-                                                   secondaryText: file.description(coveringYears: span, indexes: indexes)))
+                                                   secondaryText: file.description(filedIn: years, indexes: indexes)))
             } else {
                 let link = dataSource.archivalResolution(recordGroup: group.record.recordGroup,
                                                          lotFile: group.record.lotFile)
@@ -1219,12 +1219,12 @@ public enum CollectionGeneratedBlocks {
             }
         }
 
-        /// The class in words over `span`, the years the group's documents were filed in, with the classification it was
+        /// The class in words over `years`, those the group's documents were filed in, with the classification it was
         /// read in: "Union of Soviet Socialist Republics — Political affairs (classification of 1910–1949)"; the
         /// classification alone where the table cannot say; `nil` for the Foreign Policy File, and a class neither names.
-        func description(coveringYears span: ClosedRange<Int>?, indexes: ArchivalIndexes) -> String? {
+        func description(filedIn years: FileYears, indexes: ArchivalIndexes) -> String? {
             guard case .classed(let cls) = kind else { return nil }
-            let reading = span.flatMap { CollectionGeneratedBlocks.classReading(cls, coveringYears: $0, indexes: indexes) }
+            let reading = CollectionGeneratedBlocks.classReading(cls, filedIn: years, indexes: indexes)
             switch (reading, classification?.phrase) {
             case (let reading?, let phrase?):
                 return String(localized: "collection.generated.sources.classReading",
@@ -1239,15 +1239,15 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
-    /// A central file's class in words (L54), over `span`, the years its documents were filed in: the decimal table's
-    /// reading for a decimal class (`DecimalClassLabelTable.gloss`), the subject-numeric table's for a subject class
-    /// (`SubjectNumericLabelTable.leafGloss`), each by the schedule its own rules choose for the years, and silent where
+    /// A central file's class in words (L54), over `years`, those its documents were filed in: the decimal table's
+    /// reading for a decimal class (`DecimalClassLabelTable.file(_:citedIn:)`), the subject-numeric table's for a subject class
+    /// (`SubjectNumericLabelTable.leafGloss`), each by the manuals its own rules choose for the years, and silent where
     /// they cannot say, as on every other surface that reads them (Archival Analytics, Browse's Archives axis).
-    static func classReading(_ key: String, coveringYears span: ClosedRange<Int>, indexes: ArchivalIndexes) -> String? {
+    static func classReading(_ key: String, filedIn years: FileYears, indexes: ArchivalIndexes) -> String? {
         if CollectionKeying.isSubjectNumericClass(key) {
-            return indexes.subjectNumericLabels?.leafGloss(for: key, coveringYears: span)
+            return years.span.flatMap { indexes.subjectNumericLabels?.leafGloss(for: key, coveringYears: $0) }
         }
-        return indexes.decimalClassLabels?.gloss(for: key, coveringYears: span)
+        return indexes.decimalClassLabels?.file(key, citedIn: years).name
     }
 
     /// The scan of what `record`'s document was printed from (L54; the third review's J47), or `nil`. The two routes

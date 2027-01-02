@@ -47,6 +47,7 @@ import Foundation
 ///   1.3 — L117 (answer 226): the fingerprint names the index's files as well as its count
 ///          (``fingerprint(of:)``, ``fingerprint(documentCount:files:)``), and a key takes it as text
 ///   1.4 — L117 (answer 242): docs only — a count is kept under the fingerprint its caller read before the documents
+///   1.5 — 2026-12-31 (row L213): ``fingerprint(of:)`` reads the count and the files at one moment, beside the pipeline
 enum WordCloudDiskCache {
 
     /// Directory holding cached word-cloud JSON files.
@@ -88,8 +89,9 @@ enum WordCloudDiskCache {
     /// - Parameter pipeline: The index the count reads.
     /// - Returns: The fingerprint, as text.
     static func fingerprint(of pipeline: IndexingPipeline) async throws -> String {
-        let documentCount = try await pipeline.documentCacheCount()
-        return fingerprint(documentCount: documentCount, files: try pipeline.indexedVolumeFiles())
+        // One question, so that the count and the files are of one moment, and beside whatever the pipeline is doing (row L213).
+        let index = try await pipeline.beside { (documents: try $0.documentCacheCount(), files: try $0.indexedVolumeFiles()) }
+        return fingerprint(documentCount: index.documents, files: index.files)
     }
 
     /// The fingerprint of an index of `documentCount` documents whose volumes were indexed from `files` (L117): the

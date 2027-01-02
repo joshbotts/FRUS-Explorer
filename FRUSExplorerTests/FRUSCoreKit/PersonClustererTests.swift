@@ -300,9 +300,9 @@ struct PersonClustererTests {
     // MARK: Standing apart (rollup v13, #1767)
 
     /// An uncovered record the bundled index lists as belonging to no reconciled person.
-    private func apart(_ vol: String, _ ref: String, _ name: String,
+    private func apart(_ vol: String, _ ref: String, _ name: String, role: String? = nil,
                        listStart: Int? = nil, listEnd: Int? = nil) -> PersonClusterInput {
-        PersonClusterInput(volumeId: vol, ref: ref, name: name, listStartYear: listStart,
+        PersonClusterInput(volumeId: vol, ref: ref, name: name, role: role, listStartYear: listStart,
                            listEndYear: listEnd, standsApart: true)
     }
 
@@ -321,8 +321,7 @@ struct PersonClustererTests {
         let flagged = apart("v2", "p_FH_3", "Fish, Hamilton", listStart: 1933, listEnd: 1945)
         let out = PersonClusterer.cluster([secretary, flagged])
         #expect(out.clusters.count == 2)
-        #expect(out.candidates == [PersonClusterCandidate(clusterA: 0, clusterB: 1,
-                                                          reason: PersonClusterer.heldApartReason)])
+        #expect(out.candidates.isEmpty, "the index says that they're two people, so a page doesn't ask (rollup v17)")
         // The other half: without the flag the same two records merge by name and era, as in v12.
         let unflagged = input("v2", "p_FH_3", "Fish, Hamilton", listStart: 1933, listEnd: 1945)
         #expect(PersonClusterer.cluster([secretary, unflagged]).clusters.count == 1)
@@ -353,7 +352,41 @@ struct PersonClustererTests {
         let out = PersonClusterer.cluster(people)
         #expect(cluster(of: "v1", "p_WC_1", in: out, inputs: people) == ["v1/p_WC_1", "v2/p_WC_2"])
         #expect(cluster(of: "v3", "p_WCE1", in: out, inputs: people) == ["v3/p_WCE1"])
-        #expect(out.candidates.allSatisfy { $0.reason == PersonClusterer.heldApartReason })
+        #expect(out.candidates.isEmpty, "\(out.candidates)")
+    }
+
+    /// Row L218: a person's page offered to merge back people whom the bundled index holds apart on purpose. Over the whole
+    /// series that was 13 of its 169 pairs: eight whose names fit, as Adlai Stevenson II's and III's do, and five left undecided
+    /// for another reason, which never asked whether one of the two was held apart.
+    @Test("Someone the index holds apart isn't offered with a reconciled person, whatever left the two undecided",
+          arguments: [
+            (person: "Stevenson, Adlai E.", namesake: "Stevenson, Adlai E.", offered: false),
+            (person: "Fish, Hamilton", namesake: "Fish, Hamilton, Jr.", offered: true),
+            (person: "Wheeler, Earle", namesake: "Wheeler, E. Romney", offered: true),
+          ])
+    func nobodyHeldApartIsOfferedWithAReconciledPerson(person: String, namesake: String, offered: Bool) {
+        let reconciled = input("v1", "p_1", person, role: "Chairman of the Joint Chiefs of Staff",
+                               listStart: 1962, listEnd: 1970, authorityId: 114476)
+        let held = apart("v2", "p_2", namesake, role: "Assistant Director of the Information Agency", listStart: 1964, listEnd: 1968)
+        for people in [[reconciled, held], [held, reconciled]] {
+            let out = PersonClusterer.cluster(people)
+            #expect(out.clusters.count == 2 && out.candidates.isEmpty, "\(person) and \(namesake): \(out.candidates)")
+        }
+        // The other half: with no word of it in the index, their names alone join the two, or have them offered.
+        let unlisted = input("v2", "p_2", namesake, role: held.role, listStart: 1964, listEnd: 1968)
+        let out = PersonClusterer.cluster([reconciled, unlisted])
+        #expect(out.clusters.count == (offered ? 2 : 1) && out.candidates.count == (offered ? 1 : 0), "\(out.candidates)")
+    }
+
+    @Test("Someone the index holds apart is still offered with a person it has no record of")
+    func heldApartMemberIsOfferedWithAnUnrecordedPerson() {
+        // Billy Carter, whom the index holds apart, and a General William A. Carter it doesn't have: it says nothing of the two.
+        let people = [
+            apart("v1", "p_CWA_1", "Carter, William A. (Billy)", role: "Brother of the President", listStart: 1977, listEnd: 1980),
+            input("v2", "p_CWA_1", "Carter, William A.", role: "Governor of the Canal Zone", listStart: 1960, listEnd: 1962),
+        ]
+        let out = PersonClusterer.cluster(people)
+        #expect(out.clusters.count == 2 && out.candidates.count == 1, "\(out.candidates)")
     }
 
     @Test("A user's must-link over a member standing apart has the final say")
