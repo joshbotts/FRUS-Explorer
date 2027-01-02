@@ -11619,3 +11619,38 @@ Row L218 of the plan of record from 2026-12-26, on `claude/l218-people-downloads
 **Records.** The plan: L218's record, its decisions, and #2479's Merged line. Both manuals. EditableContent: four blocks added, and 67 ranges moved. The UI suites' index and runbook: `YearRangeFieldWidthTests`, which had stood without a row since September.
 
 **Not done:** a device.
+
+## Session 2027-01-02 — L212: a collection that another device changed while it stood open, and what prints (the owner's answers 1100, 1112, 1145 and 1146)
+
+Row L212 of the plan of record from 2026-12-26, on `claude/l212-a-collection-elsewhere-and-in-print`, from L207's head at `a81612f1e` with L193's `9741b0564`, in L193's session and worktree. Shared code: six files of `FRUSCoreKit`. No index version, no stored property and no new iCloud field.
+
+**Why.** L192 had found that a collection that stands open doesn't show what another device changes, and that the next change here puts the old words back. The owner put it first among the small finds of answer 1100, with six about what prints and what a shared file carries.
+
+**What it did:** the plan's record has it in full. In short, what others save is brought into what the screens hold before a save here can undo it, for every kind of record. The forms save only what was changed in them. And printed, a collection keeps each heading, and a document's first lines, with what they head.
+
+**What went wrong on the way:**
+
+- **The first way to keep a reader's words was a mark at each control.** I had marked six texts and no switch, so a setting chosen here was turned back by another device's older one. Now the store's copy of a record tells what changed here, and no control has to.
+- **The tests passed on this Mac and failed under iOS 26.5,** where the orchestrator had asked for them. Older systems write a changed collection's whole list of rows back, and a row that another device had added was then in no collection. This Mac is on the newest system and says nothing of it.
+- **A small program's answer isn't the app's.** By the small programs, 1.1.1 loses such a row. The orchestrator had the app asked before the owner was told, and there it doesn't happen: the list of collections stays behind the open one and reads it again. The store was asked too, since a row that's only missing from the screen isn't a lost one.
+- **Typed words gave way on an iPad,** the one thing this row may never do. The service noted what was typed when the main run loop was about to wait, and a loop that's busy doesn't wait. In a small program it made 15,000 passes in a fiftieth of a second and waited in none. I had written the case down as a moment too short to matter. It notes after every pass now, and where it can't tell, everything stays as it is here.
+- **Its second form could hear of another's save too late,** under iOS 26.5 on a busy Mac. A comment of mine said that the store's notice comes on the saver's own thread, and it doesn't. In my small program the store gives no notice, so I had posted one by hand, at once, and so the program agreed with the comment. It posts one late now. Core Data's own notice comes before the save returns, and the service hears both.
+- **There had been a sign of that.** With the service's parts taken out one by one, two parts that have nothing to do with two tests failed them as well, and I hadn't asked why.
+- **A deleted note seemed to stay on the screen, on all three systems.** It was my test. A list keeps a cell that it's done with, hidden, and the test had found that one.
+- **An empty last page, printed from Safari,** looked like this row's. The same print with `v2`'s rules has it too, 4 times in 41: it came with L191, and it took one selector.
+- **I told the orchestrator that a page of a PDF ended partway through a row.** The rows are whole. A row's last line begins in the middle of a sentence, and my test had taken it for a heading.
+- **A job's list of failures was cut at 120 lines, and two stood below the cut.** I found them 45 minutes later. Each run's failures are read from its whole log now.
+- **One of those two I then mended wrongly.** The text that the test looks for also ends one of this row's own print rules. The next run said so, and with it came its twin, which would have passed without the styles it asks for.
+- **The first walk of the Mac's app showed nothing.** Its steps named no window, so the other writer never wrote, with the mend off and with it on.
+- **I had counted six repeated rows too many** in *Archival Files Cited*, 1,234 for 1,228, and L204 found it with the kit's own code. My script left a bare *Ibid.* out, as the block does, and not a clause that only repeats the file's name. So eight notes counted as listed twice that never were (*Eisenhower Library, CFEP Records*, then *Ibid.*), and two that were had not been counted. The rule is right for all ten.
+- **A type-check of the merge with L218 missed three tests that didn't compile,** as L218's own had. Both had compiled the app and its tests, and neither the package's own suites, which Xcode never does. `l218/tools/silpkg.py` does, with no build.
+- **I wrote what a test guards before it had run.** The runbook's entry said that the iPhone's run of `CollectionFollowsOtherDevicesTests` holds the row that another device adds. With the mend off the row stayed, and the test stopped at the heading, so it had never asked about the row. `3-app`'s log said so on January 1. I read it there a day later, looking for the suite's figures.
+- **My note for the web edition named two of its tests that this row breaks, and there are seven.** I had written it before this row rebuilt the forms. It's checked again over the whole change, and it was short of something no script finds as well: their PDFs are printed from the page whose print rules changed.
+
+**How it was checked.** The plan's record has it in full.
+
+**Found.** **A save is told of twice.** Core Data's `didSaveObjectIDsNotification` comes on the saver's thread before the save returns. The store's `NSPersistentStoreRemoteChange` comes from another thread, at no set time, and it alone tells of a batch write. **A run loop that's busy never waits,** so its `beforeWaiting` is no place for what has to happen after each pass. **And an older iOS can be asked without a simulator:** a small program on that system's own frameworks, in seconds (`~/Library/Caches/FRUS-Explorer/l212/small/under.zsh`).
+
+**Records.** The plan: L212's record, its decisions (1944 to 1955), L218's *Merged* line, and the two places that listed the iCloud deploy as owed. Both manuals and the kit's runbook. EditableContent: no block's words changed, and 203 ranges moved. The UI suites' index and runbook: `CollectionFollowsOtherDevicesTests`.
+
+**Not done:** two real devices over iCloud, and Microsoft Word.
