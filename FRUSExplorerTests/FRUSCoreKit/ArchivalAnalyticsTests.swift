@@ -1627,26 +1627,26 @@ struct ArchivalCollectionsDataTests {
     /// files. With the list, both together are two.
     @Test("A class on both sides of 1950 is named by the years most of its documents are from, in one era and in several (L215)")
     func mostOfItsDocumentsNameARow() throws {
-        let index = try Self.usage(
-            volumes: ["v1936", "v1939", "v1948", "v1950", "v1952"], noteCounts: [40, 40, 40, 40, 40],
-            classKeys: ["740.00"], rows: [(key: 0, volumes: [0, 1, 2, 3, 4], counts: [20, 30, 2, 9, 12])])
         func years(_ first: Int, _ last: Int) -> ArchivalVolumeCoverage { ArchivalVolumeCoverage(firstYear: first, lastYear: last) }
-        func names(_ bands: [Int], renumbered: [String: [ClosedRange<Int>]]) -> [String?] {
+        func names(_ bands: [Int], counts: [Int] = [20, 30, 2, 9, 12], renumbered: [String: [ClosedRange<Int>]]) throws -> [String?] {
             ArchivalCollectionsData.make(
-                authority: [], usage: index,
+                authority: [], usage: try Self.usage(
+                    volumes: ["v1936", "v1939", "v1948", "v1950", "v1952"], noteCounts: [40, 40, 40, 40, 40],
+                    classKeys: ["740.00"], rows: [(key: 0, volumes: [0, 1, 2, 3, 4], counts: counts)]),
                 coverage: ["v1936": years(1936, 1936), "v1939": years(1939, 1939), "v1948": years(1948, 1948), "v1950": years(1950, 1950),
                            "v1952": years(1952, 1954)], renumbered: renumbered)
                 .ranking(bands: bands.map { ArchivalEraBand.all[$0] }, lens: .centralFileClasses, weight: .documents, hidingUmbrella: false)
                 .rows.map(\.gloss)
         }
-        #expect(names([0], renumbered: [:]) == ["Europe and The World"])
-        #expect(names([1], renumbered: [:]) == ["Europe — Political affairs"], "21 of the era's 23 documents")
-        #expect(names([0, 1], renumbered: [:]) == ["Europe and The World"], "52 of the 73")
+        #expect(try names([0], renumbered: [:]) == ["Europe and The World"])
+        #expect(try names([1], renumbered: [:]) == ["Europe — Political affairs"], "21 of the era's 23 documents")
+        #expect(try names([0, 1], renumbered: [:]) == ["Europe and The World"], "52 of the 73")
+        #expect(try names([0, 1], counts: [2, 3, 2, 9, 12], renumbered: [:]) == ["Europe — Political affairs"], "21 of the 28: both eras decide, not the first")
 
         let two = ["740.00": [1910...1949, 1950...1963]]
-        #expect(names([0], renumbered: two) == ["Europe and The World"])
-        #expect(names([1], renumbered: two) == ["Europe — Political affairs (1950–1963)", "Europe and The World (1910–1949)"], "21 and 2")
-        #expect(names([0, 1], renumbered: two) == ["Europe and The World (1910–1949)", "Europe — Political affairs (1950–1963)"], "52 and 21")
+        #expect(try names([0], renumbered: two) == ["Europe and The World"])
+        #expect(try names([1], renumbered: two) == ["Europe — Political affairs (1950–1963)", "Europe and The World (1910–1949)"], "21 and 2")
+        #expect(try names([0, 1], renumbered: two) == ["Europe and The World (1910–1949)", "Europe — Political affairs (1950–1963)"], "52 and 21")
     }
 
     @Test("A merged-band selection labels what its keys support, not nothing at all")
