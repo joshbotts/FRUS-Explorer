@@ -4113,23 +4113,26 @@ struct ThreeBlocksTests {
     }
 
     /// The files of 1950 to 1963 had their country alone here, or no words at all, until row L215 (the owner's answer 1113).
-    @Test("A file of 1950 to 1963 is named in words: a conference, a base abroad, one country's file, and one that the manual of 1955 alone reads (L215)")
+    @Test("A file of 1950 to 1963 is named in words: a conference, a base abroad, one country's file, and two that only the manual of their own years reads so (L215)")
     func filesOfTheFiftiesInWords() async throws {
         var source = ThreeBlocksBlockSource()
         source.indexes = try Self.bundledIndexes()
         source.sources = [Self.central("d1", "974.7301/7–2756", class: "974.7301"), Self.central("d2", "795.00/6–2550", class: "795.00"),
                           Self.central("d3", "396.1–GE/5–854", class: "396.1-GE"), Self.central("d4", "711.56396/3–1556", class: "711.56396"),
-                          Self.central("d5", "795.00/11–1052", class: "795.00")]
+                          Self.central("d5", "795.00/11–1052", class: "795.00"),
+                          // `frus1952-54v01p1/d42`. From 1955 the number is the free entry of officials' goods.
+                          Self.central("d6", "411.0031/2–2553", class: "411.0031")]
         source.dates = ["v1/d1": Self.day("1956-07-27"), "v1/d2": Self.day("1950-06-25"), "v1/d3": Self.day("1954-05-08"),
-                        "v1/d4": Self.day("1956-03-15"), "v1/d5": Self.day("1952-11-10")]
+                        "v1/d4": Self.day("1956-03-15"), "v1/d5": Self.day("1952-11-10"), "v1/d6": Self.day("1953-02-25")]
         let block = await CollectionGeneratedBlocks.resolve(
-            type: .archivalSources, documents: (1...5).map { ("v1", "d\($0)") }, dataSource: source)
+            type: .archivalSources, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: source)
         let files = block.rows.filter { $0.indentLevel == 0 }
-        #expect(files.map(\.text) == ["Central Files, 396.1-GE, RG 59", "Central Files, 711.56396, RG 59", "Central Files, 795.00, RG 59",
-                                      "Central Files, 974.7301, RG 59"])
+        #expect(files.map(\.text) == ["Central Files, 396.1-GE, RG 59", "Central Files, 411.0031, RG 59", "Central Files, 711.56396, RG 59",
+                                      "Central Files, 795.00, RG 59", "Central Files, 974.7301, RG 59"])
         #expect(files.map(\.secondaryText) == [
-            "International conferences at Geneva (classification of 1950–1963)", "United States — Bases in the Philippines (classification of 1950–1963)",
-            "Korea — Political affairs (classification of 1950–1963)", "Egypt — Rivers and canals (classification of 1950–1963)",
+            "International conferences at Geneva (classification of 1950–1963)", "United States and The World — Trade relations (classification of 1950–1963)",
+            "United States — Bases in the Philippines (classification of 1950–1963)", "Korea — Political affairs (classification of 1950–1963)",
+            "Egypt — Rivers and canals (classification of 1950–1963)",
         ])
     }
 
