@@ -274,7 +274,8 @@ struct PagesBesideWritesTests {
 
     /// What `question` reads that a reader of the app can change, or that is made again now and then, by the columns and the tables
     /// its statements name. By every statement that its connection begins: a trace keeps the text of those alone that `auxPrepare`
-    /// made, and a read can prepare one by itself, as `archivalNeighborsEmptyState(forVolumeId:documentId:)` does.
+    /// made, and a read can prepare one by itself, as `archivalNeighborsEmptyState(forVolumeId:documentId:)` does. One of them,
+    /// `indexPageStatistics()`, asks SQLite about the file itself, and names no table.
     private func whatItReads(_ question: PageQuestion) async throws -> AwaitedWrites.Change {
         // As a search does, whatever its filters are.
         if question.testDescription.hasPrefix("documentKeysMatching(") { return .all }
@@ -284,7 +285,7 @@ struct PagesBesideWritesTests {
         await library.pipeline.setStatementTraceForTesting(StatementTraceForTesting { begun.add($0) })
         _ = try await question.ask(library.pipeline)
         let statements = begun.all
-        try #require(statements.contains("SELECT"), "it ran nothing that reads: \(statements)")
+        try #require(statements.contains("SELECT") || statements.contains("PRAGMA"), "it ran nothing that reads: \(statements)")
         let named: [(String, AwaitedWrites.Change)] = [
             ("is_editorial_note", .types), ("note_text", .notes), ("summary_text", .summaries), ("user_tag_ids", .tags),
             ("frus_documents", .text), ("user_content", .text), ("document_subject", .subjects),
