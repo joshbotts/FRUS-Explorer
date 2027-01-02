@@ -492,6 +492,54 @@ struct CountedSetLineTests {
     }
 }
 
+// MARK: - YearsNoteTests
+
+/// The line in the years' box that says that the chart takes the years too (row L218). The box took its height from the line and got it a
+/// hair short, so on an iPhone 17 the line wasn't drawn at three of six text sizes, and its room stood empty.
+@Suite("L218: the line in the years' box is there where it has room, to a hair, and gives way whole where it hasn't")
+@MainActor
+struct YearsNoteTests {
+
+    /// The size that a view takes at a text size, in the room it's offered.
+    private static func size(_ view: some View, at text: DynamicTypeSize, width: CGFloat = 228, height: CGFloat = 10_000) -> CGSize {
+        UIHostingController(rootView: view.environment(\.dynamicTypeSize, text)).sizeThatFits(in: CGSize(width: width, height: height))
+    }
+
+    @Test("It is there when the box comes back a hair short, and where it doesn't fit it takes no room", arguments: DynamicTypeSize.allCases)
+    func theLineIsThereOrGone(_ text: DynamicTypeSize) {
+        // Under something, as in the box, since it's the column that shares out the height.
+        let box = VStack(spacing: 12) { Color.blue.frame(width: 228, height: 100); YearsNote(note: CorpusAnalyticsCopy.yearsOnTheChart) }
+        let asked = Self.size(box, at: text).height
+        #expect(asked > 100 + 12 + 24, "two lines at least, or this test says nothing: \(asked)")
+        for short in [asked.ulp, 0.01, 0.5] {
+            #expect(Self.size(box, at: text, height: asked - short).height > asked - 1, "\(text): \(short) short, and the line is gone")
+        }
+        #expect(Self.size(box, at: text, height: asked - 3).height < 100 + 12 + 2, "\(text): it doesn't fit, and it still takes room")
+    }
+
+    @Test("It asks for the height that it needs in the narrowest box, and takes all the width of a wider one", arguments: DynamicTypeSize.allCases)
+    func aWiderBoxNeedsLess(_ text: DynamicTypeSize) {
+        let line = YearsNote(note: CorpusAnalyticsCopy.yearsOnTheChart)
+        let asked = Self.size(line.fixedSize(), at: text)
+        #expect(asked.width == 228 && asked.height == Self.size(line, at: text).height, "\(text): \(asked)")
+        // An iPhone SE's box at the largest size has 323 points inside, and 10 points too few for the line at 228.
+        let wide = Self.size(line, at: text, width: 323).height
+        #expect(text.isAccessibilitySize ? wide < asked.height - 20 : wide <= asked.height, "\(text): \(wide) in 323 points, \(asked.height) in 228")
+        #expect(Self.size(line, at: text).height <= Self.size(line, at: .accessibility1).height, "\(text): it grows past the first accessibility size")
+    }
+
+    /// A Mac's popover takes the least height that its content allows, so a line that may give way is never drawn there. Nothing here
+    /// runs the Mac's view, so this reads it.
+    @Test("On the Mac the line is by itself, with nothing to give way to")
+    func onTheMacItStandsAlone() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Analytics/AnalyticsChartChrome.swift")
+        let view = try #require(try String(contentsOf: file, encoding: .utf8).components(separatedBy: "struct YearsNote: View {").dropFirst().first)
+        let mac = try #require(view.components(separatedBy: "#if os(macOS)").dropFirst().first?.components(separatedBy: "#else").first)
+        #expect(mac.trimmingCharacters(in: .whitespacesAndNewlines) == "line", "\(mac)")
+    }
+}
+
 // MARK: - ReaderSetObserverTests
 
 /// An open chart follows its set (the owner's answer 1018). The observer is hosted behind nothing, over a store of its own.

@@ -655,6 +655,48 @@ Scripts/heavy.sh xcodebuild test \
   -only-testing FRUSExplorerUITests/KeyboardDismissBarReachTests/testDismissBarRendersInTheYearRangePopover
 ```
 
+**`YearRangeFieldWidthTests` (the years' box of Corpus Analytics, `AnalyticsYearRangeBar`; extended by row L218) runs on two iPhones and an iPad, and nothing skips.**
+It opens Corpus Analytics from Browse's Analysis Tools, charts *Berlin*, and opens *Year range* at six text sizes, one a test: the smallest,
+the standard, the largest before the accessibility sizes, and the first, the third and the largest of those. It needs no volume and no index.
+At each size:
+
+- **Both fields show their whole year.** Vision reads a picture of each field, since a field that draws *18…* still tells VoiceOver *1861*.
+- **The fields and their steppers stand inside the box and the window,** by 8 points or more. On an iPhone the two fields are one over the
+  other, and on an iPad side by side.
+- **The line that says the chart takes the years too is there, whole** (L218), under both fields and inside the box. Vision reads it as well:
+  on an iPhone SE the accessibility tree has held a line that the screen didn't show.
+- **With the years narrowed, both fields and *Reset* are whole,** and *Reset* can be tapped. The line is there whole or not at all, and never
+  cut. It gives way on an iPhone SE at the largest size, and on an iPad mini under 27.0 at the smallest, where iOS opens the box over the chip
+  and the window's top is near.
+- **While the first field is edited, its four digits still show,** with the caret after the last.
+
+**What it found (L218, 2027-01-02).** On an iPhone 17 the line wasn't drawn at the standard size, at the third accessibility size and at the
+largest, and its room stood empty. The box gets its height a rounding error short of what it asked for, and `ViewThatFits` compares exactly. On an
+iPhone SE at the largest size the line was 10 points too tall. So it's a view of its own now, `YearsNote`, with a point to spare, and it takes
+all the width that a wide box has. Before the fields had their own width they were about 44 points wide on an iPhone 17 and drew *18…* and
+*19…* (iOS 26.3 and 27.0, 2026-09-19).
+
+**The Mac's box is outside it.** A Mac's popover takes the least height that its content allows, where an iPhone's takes the ideal, so there a view
+that may give way is never drawn. A hidden copy of the app showed that, and `YearsNoteTests`, in the unit target, reads that the Mac's line has
+nothing to give way to.
+
+It launches with view animations off (`FRUS_UI_TEST_DISABLE_ANIMATIONS`), since with them it was the best reproducer of the idle stall that
+the general rules below describe.
+
+Measured on 2027-01-02 at `faba57681`: 6 of 6 on an iPhone 17 and an iPhone SE (3rd generation) under 27.0, on an iPad Pro 13-inch (M5) under
+27.2, and on an iPad mini (A17 Pro) under 27.0 and 26.5. About 40 seconds a test, four minutes in all, and up to 58 seconds on the mini. On the
+iPhone 17 the line is 30 points tall at the standard size, 107 at the first accessibility size, where it stops growing, and 53 at the largest,
+where the box is wide.
+
+```bash
+Scripts/heavy.sh xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
+  -only-testing FRUSExplorerUITests/YearRangeFieldWidthTests
+```
+
 **`SearchActionsBarFitTests` (#1307) is iPhone-only and wants two widths.** It measures the Search
 actions bar's frames at five text sizes; at iPad width the row fits either way, so it self-skips
 there. Run it on an iPhone 17 (402 pt) and on an **iPhone SE 3rd generation (375 pt, iOS 27)**,
@@ -2528,6 +2570,9 @@ that prints each element's frame shows it.
 fails with *Could not reach the 'Settings' tab*. Run it last in its group (row L194, 2026-12-31, on the iPad Pro 13-inch).
 
 Measured on 2026-12-29: **iPhone 17, iOS 27.0, 4 tests, 4 passed; iPad Pro 13-inch (M5), iOS 27.2, 4 tests, 4 passed.**
+`ArchivalFlowsFilesTests` by itself on 2027-01-02, with L214 and L215: **5 tests, 5 passed on each,** in 238 seconds on the iPhone 17
+(iOS 27.0) and 231 on the iPad Pro 13-inch (M5, iOS 27.2). With the list for *Focus* kept on the last search,
+`testACollectionAndAFileAreChosenFromOneList` fails with *the list opened on the last search*.
 ```bash
 # one build, then the iPhone under 27.0 and the iPad under 27.2
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \

@@ -1875,7 +1875,7 @@ public enum CollectionGeneratedBlocks {
     ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
     ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
     ///   row, and so are a note's own words for a file and its *Ibid.* for the same one, unless the *Ibid.* has a box or film
-    ///   number that the words don't give (L212). In the series 1,234 rows only named a note again, and 12 give another number.
+    ///   number that the words don't give (L212). In the series 1,228 rows only named a note again, and 12 give another number.
     /// - **Whatever the collection prints of a document** (decision 256): each row carries the note's number in its volume
     ///   and the editors' words, so it stands without the note printed, and a collection of citations lists its documents'
     ///   files as one of their texts does.
