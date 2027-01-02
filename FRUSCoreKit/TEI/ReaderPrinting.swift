@@ -45,6 +45,12 @@ public enum ReaderPrinting {
     /// an inch at each side, at the four fifths of its size that WebKit prints a page. A wider one has narrower cells.
     static let paperWidth = 564
 
+    /// The page's own two side margins together (`.frus-document`'s). A table takes them before its type is made smaller.
+    static let sideMargins = 96
+
+    /// The class of the box of a table that is fitted to the paper: one wider than the text is on an ordinary page.
+    static let fittedClass = "frus-fitted"
+
     /// The script that adds the copy, with the highlights the page has on the screen (`window.FRUSHighlights`). Run again, it
     /// makes the copy anew.
     ///
@@ -121,7 +127,8 @@ public enum ReaderPrinting {
             }
           }
 
-          // What each table's width comes to, by its type (tablesCSS): measured out of sight, since the paper's width isn't known here.
+          // What the width of each table comes to, by its type, where it's wider than the text on an ordinary page (tablesCSS): measured
+          // out of sight, since the paper's width isn't known here.
           const probe = document.createElement('div');
           probe.style.cssText = 'position: absolute; top: 0; left: 0; width: 1px; visibility: hidden';
           document.body.append(probe);
@@ -137,7 +144,9 @@ public enum ReaderPrinting {
               other.remove();
               return is;
             };
-            if (width(size) > \(paperWidth)) {
+            const wide = width(size);
+            if (wide <= \(paperWidth - sideMargins)) return;
+            if (wide > \(paperWidth)) {
               table.querySelectorAll('td').forEach(cell => { cell.style.paddingInline = '0.3em'; });
             }
             // Small letters stand wider apart, so a table's width isn't quite in proportion to its type: it's measured near the type
@@ -157,6 +166,7 @@ public enum ReaderPrinting {
               table.replaceWith(box);
               box.append(table);
             }
+            box.classList.add('\(fittedClass)');
             box.style.setProperty('--frus-wants', width(size) + 'px');
             box.style.setProperty('--frus-rest', rest + 'px');
             box.style.setProperty('--frus-per', per);
@@ -251,17 +261,21 @@ public enum ReaderPrinting {
           }
         """
 
-    /// The type of a table on paper (L217): its own, or as much smaller as the paper's width asks, by what ``script(linesUnderHighlights:)``
-    /// measured. The paper's width decides here and not in the script, since a reader can turn the paper, or take another, in the
-    /// panel.
+    /// The type of a table that is wider than the text on paper (L217): its own, or as much smaller as the paper's width asks, by what
+    /// ``script(linesUnderHighlights:)`` measured. The paper's width decides here and not in the script, since a reader can turn the
+    /// paper, or take another, in the panel.
     ///
     /// WebKit shrinks a page for the widest thing on it, to half its size at most, and cuts what is wider still. One wide table set the
     /// whole document in type of 7 points, in at least 186 documents, and 51 tables, in 36 documents, lost words. A table takes the page's
     /// side margins too, where it needs them. Of the 269 tables wider than US Letter, 258 are in type of 6 points or more,
     /// and five in type under 5 (WebKit, margins of an inch, 2026-12-31).
+    ///
+    /// **The box of such a table is the only container.** Only a container can go by the paper's width: in print, a media query has the
+    /// window's. But a table in one can be broken wrongly. WebKit leaves room between two rows where a page ends, and an attachment that
+    /// fits on a page then goes to the next one whole (``breaksCSS``). In a container the room stayed, up to a line of it, and the
+    /// attachment's last line could go to another page for want of it. So a table that fits is left alone.
     private static let tablesCSS = """
-          .\(copyClass) > * { container-type: inline-size; }
-          .\(copyClass) .table-scroll { container-type: inline-size; margin-inline: calc(-0.5 * clamp(0px, var(--frus-wants, 0px) - 100cqi, 96px)); }
-          .\(copyClass) .table-scroll > .frus-table { font-size: min(0.92em, calc((100cqi - var(--frus-rest, 0px) - 1px) * var(--frus-per, 1))); }
+          .\(copyClass) .\(fittedClass) { container-type: inline-size; margin-inline: calc(-0.5 * clamp(0px, var(--frus-wants) - 100%, \(sideMargins)px)); }
+          .\(copyClass) .\(fittedClass) > .frus-table { font-size: min(0.92em, calc((100cqi - var(--frus-rest) - 1px) * var(--frus-per))); }
         """
 }

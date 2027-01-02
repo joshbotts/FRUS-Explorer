@@ -28,7 +28,7 @@ import WebKit
 ///   1.0 — 2026-12-31 (row L207): initial implementation
 ///   1.1 — 2026-12-31 (row L216; the owner's answer 1109): the line over a passage that needs review
 ///   1.2 — L212: a chart stays with its heading on paper, and no page ends on an attachment's label or heading
-///   1.3 — L217: a table wider than the paper is whole, under text of its own size
+///   1.3 — L217: a table wider than the paper is whole, under text of its own size, and an attachment's rows keep their places
 @Suite("The reader's page prints each highlight in its color, and stays as it was (L207)")
 @MainActor
 struct ReaderPrintingRenderTests {
@@ -399,6 +399,49 @@ struct ReaderPrintingRenderTests {
         let without = try await printed(""), with = try await printed("<table>\(row)\(row)\(row)</table>")
         for column in columns { #expect(with.letters.ranges(of: column).count == 3, "\(column) is on the paper \(with.letters.ranges(of: column).count) times of 3") }
         #expect(abs(with.line - without.line) < 0.5, "the line over the table is \(with.line) points wide, and \(without.line) with no table")
+    }
+
+    /// L217, where it meets L212's rule that an attachment which fits on a page is whole. WebKit leaves room between two rows of a table
+    /// where a page ends, and the attachment then goes to the next page. What fits a wide table to the paper is a size container, and in
+    /// one the room stayed. This row had put every table in one: on this paper three of these twelve, in hidden WebKit, had two rows up to
+    /// 16 points further apart than the rest. The wide table here is in one still, and the twelve aren't. Each text before them is
+    /// three lines longer than the last, so they stand at every height.
+    @Test("On paper the rows of an attachment's table are as close together as anywhere, wherever the text before it ends (L217)")
+    func anAttachmentsRowsKeepTheirPlaces() async throws {
+        let wide = "<row>" + (0..<24).map { "<cell>Column" + String(UnicodeScalar(UInt8(65 + $0))) + "</cell>" }.joined() + "</row>"
+        let parts = (1...12).map { number in
+            (number == 6 ? "<table>\(wide)\(wide)</table>" : "")
+                + "<p>" + (1...number * 3).map { "Line \($0) of text \(number)." }.joined(separator: "<lb/>") + "</p>"
+                + "<frus:attachment><head>Table \(number)</head><table>"
+                + (1...20).map { "<row><cell>Row \($0) of \(number)</cell></row>" }.joined() + "</table></frus:attachment>"
+        }.joined()
+        let model = try await ListShapeFixtures.renderModel(
+            "<div type=\"document\" n=\"1\" xml:id=\"d1\"><head>1. Memorandum</head>\(parts)</div>")
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        try await Self.addCopy(to: harness)
+        let pdf = try Self.pdf(harness)
+
+        var rows: [Int: [(page: Int, top: CGFloat)]] = [:], moved = 0
+        for index in 0..<pdf.pageCount {
+            let page = try #require(pdf.page(at: index))
+            let lines = (page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine() ?? [])
+                .map { (words: ($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), top: $0.bounds(for: page).maxY) }
+                .filter { !$0.words.isEmpty }.sorted { $0.top > $1.top }
+            if lines.first?.words.hasPrefix("Table ") == true { moved += 1 }
+            for line in lines {
+                guard let found = line.words.wholeMatch(of: /Row \d+ of (\d+)/), let number = Int(found.1) else { continue }
+                rows[number, default: []].append((index + 1, line.top))
+            }
+        }
+        // A table that stays where it first stands says nothing.
+        try #require(rows.count == 12 && moved >= 4, "\(rows.count) tables, and \(moved) of them went to the next page")
+        for (number, places) in rows.sorted(by: { $0.key < $1.key }) {
+            let steps = zip(places, places.dropFirst()).map { $0.top - $1.top }, pages = Set(places.map(\.page))
+            let most = try #require(steps.max()), least = try #require(steps.min())
+            #expect(places.count == 20 && pages.count == 1 && most - least < 0.6,
+                    "table \(number): \(places.count) rows of 20, on pages \(pages.sorted()), from \(least) to \(most) points apart")
+        }
     }
 
     /// L212: the charts of `frus1977-80v04` d95 are attachments of their own, each with its label, its heading and a date over it,
