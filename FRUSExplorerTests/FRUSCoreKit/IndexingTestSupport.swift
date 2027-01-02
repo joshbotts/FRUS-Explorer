@@ -96,21 +96,24 @@ func removeIsolatedStamps(_ suite: String) {
 
 // MARK: - Holding the pipeline half way (row L199)
 
+/// How long these tests wait for what has to come, in seconds. Long, since it counts only where a test is about to fail. What
+/// waits for nothing can still take a while: in a run of the whole package every suite asks for the few threads that Swift's tasks
+/// share, and a test of a second takes one and a quarter minutes. A run that means to fail, with a fault put back, can be given
+/// less (`FRUS_TEST_PATIENCE`).
+let testPatience = ProcessInfo.processInfo.environment["FRUS_TEST_PATIENCE"].flatMap(Double.init) ?? 120
+
 /// Keeps whatever comes to it waiting, for as long as a test needs something of the pipeline's held half way.
 ///
-/// It lets go by itself after ten seconds, unless it's given another time, so that a question which does wait for what is held comes
-/// back, and the test that says it shouldn't can say so.
+/// It lets go by itself after five minutes, longer than anything else here waits, so that a question which does wait for what is
+/// held comes back, and the test that says it shouldn't can say so. Each test lets go as it ends, however it ends: what is held
+/// keeps one of those few threads.
 final class Hold: @unchecked Sendable {
 
     private let lock = NSLock()
     private var hasLetGo = false
     private let reached = DispatchSemaphore(value: 0)
     private let go = DispatchSemaphore(value: 0)
-    private let limit: TimeInterval
-
-    init(limit: TimeInterval = 10) {
-        self.limit = limit
-    }
+    private let limit = 2.5 * testPatience
 
     /// What is held calls this, and waits in it. The second to come isn't held.
     func hold() {
@@ -137,13 +140,13 @@ final class Hold: @unchecked Sendable {
         go.signal()
     }
 
-    /// Returns once something is held. Where nothing has come in a minute it says so and returns, so that a test whose question
-    /// never gets there fails, and the suite goes on to the next.
+    /// Returns once something is held. Where nothing has come after ``testPatience`` it says so and returns, so that a test whose
+    /// question never gets there fails, and the suite goes on to the next.
     func untilHeld(sourceLocation: SourceLocation = #_sourceLocation) async {
         let came = await withCheckedContinuation { goOn in
-            DispatchQueue.global().async { [reached] in goOn.resume(returning: reached.wait(timeout: .now() + 60) == .success) }
+            DispatchQueue.global().async { [reached] in goOn.resume(returning: reached.wait(timeout: .now() + testPatience) == .success) }
         }
-        if !came { Issue.record("nothing came to be held in a minute", sourceLocation: sourceLocation) }
+        if !came { Issue.record("nothing came to be held in \(Int(testPatience)) seconds", sourceLocation: sourceLocation) }
     }
 }
 
@@ -187,9 +190,9 @@ final class Counter: @unchecked Sendable {
     }
 }
 
-/// Waits for `condition`, and throws where it hasn't come true in five seconds.
+/// Waits for `condition`, and throws where it hasn't come true after ``testPatience``.
 func until(_ what: String, _ condition: @Sendable () async throws -> Bool) async throws {
-    let deadline = ContinuousClock.now + .seconds(5)
+    let deadline = ContinuousClock.now + .seconds(testPatience)
     while try await !condition() {
         try #require(ContinuousClock.now < deadline, "never: \(what)")
         try await Task.sleep(for: .milliseconds(5))

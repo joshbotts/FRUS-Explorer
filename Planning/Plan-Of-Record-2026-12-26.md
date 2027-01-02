@@ -969,6 +969,66 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1915. **With VoiceOver on, a row takes VoiceOver to its passage as well,** on iPhone and iPad: to the start of the paragraph that it's in, from where VoiceOver reads on. It gets there a second later, once an iPhone's rail has closed: VoiceOver goes to the top of the screen by itself then. A reader without VoiceOver keeps the keyboard where it is. On a Mac VoiceOver stays on the row, since nothing here could try it there.
 
+### L214's, 2027-01-02
+
+*These are this row's own. The owner can change any.*
+
+1916. **An envoy is known by his title and country, or by his name in a year he served.** Where one of our own ministers had that name on that day, a surname alone can't tell them apart and the letter is offered both ways: Reginald Tower had charge of the British embassy in 1899, and Charlemagne Tower was our minister to Russia (`frus1899` d292).
+
+1917. **In a foreign legation's chapter, a letter of the Department's is a note to it unless it says otherwise.** It says otherwise where it's to our own minister, by the register, or to a governor, a citizen or another department at home.
+
+1918. **Germany's ministers from before January 18, 1871, are Prussia's too,** and the three names of the place (*Germany*, *German States*, *Prussia*) have one set of rolls. From that day the chapters on Prussia have none of the Empire's, as the test has always asked.
+
+1919. **Colorado's list is used for the twelve rolls with no title, and for no other.** The Catalog's own titles stand where there are any, though the list differs from seven of them.
+
+1920. **The Baltic is *Baltic Provinces* for the files before 1950 and *Baltic States* for the one after,** as *FRUS* and the later manuals print it. The owner's answer named the first.
+
+1921. **Two names under one lot or entry number are one series where all that one says, the other says too,** leaving out "the", "Files", "Records of", years, months, and the lot's own number. The number alone isn't enough: lot 83 D 66 is *Muskie Papers* and *Office of the Secretariat Staff* in `frus1977-80v22`, and those stay two. A choice saved in 1.1.1 is found under either name.
+
+1922. **A file that only footnotes cite is named from the years of their volumes,** by the rule that names a file from its documents' volumes. Where any document of the era is from the file, its documents decide, so a file has one name whatever the ranking counts.
+
+1923. **An iPhone keeps its column of six controls when it's held upright.** On its side it has the two rows, since they fit.
+
+### L215's, 2027-01-02
+
+*These are this row's own. The owner can change any.*
+
+1924. **Which numbers were two files is decided once, by the year each document was filed in,** in the flow index's generator, and the ranking and *Flows* both go by its list. The filing year is the file number's own date (`868.00/3–747` is March 1947), or else the document's. Where the two give one day of two years, the volume's years say which is the misprint.
+
+1925. **A meaning is a name that a manual gives after reading the number to its last figure.** A manual that only knows the country gives no meaning of its own, so `656.9813` is one file. A volume whose years reach both meanings is evidence of neither.
+
+1926. **Each meaning's years are the manuals' and not the documents':** 1950 to 1963, though Yugoslavia's papers in `868.00` are from 1950 to 1959.
+
+1927. **Where one era of the ranking has only one of a number's two files, its years go unsaid.** `868.00` is *Greece — Political affairs* in the volumes through 1947. Anything else said beside a name goes in the bracket of its years: *(1910–1949; 61 also names Russia)* in a saved table, and *(1910–1949; also Russia)* in the list for *Focus*.
+
+1928. **Where most of a file's documents decide, they need more than half.** That is the case that's left: a host with no list of renumbered files. An even split keeps what the manuals agree on.
+
+1929. **A number that only one of the manuals reads to its last figure is that manual's.** `888.2553` is petroleum in 1950's edition and nothing in the other's.
+
+1930. **A class that the app has no table for counts as one that might read the number otherwise.** So a file of class 3 used on both sides of 1950 isn't named by the later manual alone, unless most of its documents are from those years.
+
+1931. **The names of 1950 to 1959 are one schedule with two editions inside it,** so that Browse keeps its one section and nothing stored by period moves.
+
+1932. **A form ends at the country:** *United States — Bases in the Philippines* takes the article that English needs, by the same rule as L209's longer names. Where the country inside is The World, the brackets that the manual prints are left out.
+
+1933. **The conferences' and organizations' files list no other places,** since they aren't about one.
+
+### L213's, 2027-01-02
+
+*These are this row's own. The owner can change any.*
+
+1934. **Pages read by a pipeline of their own, and not by the searches'.** That one is held for as long as a search's panel is counted: 1.1 seconds for *treaty* over the whole series, and 3.6 for *government*. A document opened from the results would stand behind it.
+
+1935. **A read has a twin of the same name for pages, and no page changes.** Chosen over changing 60 files to ask in another way, which a later page could forget. Swift takes the twin from outside the pipeline and the plain read inside it, and code inside that forgets doesn't compile. A test names each read that a page asks and that has no twin, unless it's listed with a reason.
+
+1936. **The main thread's three small questions have a connection to themselves.** Put to the pages' reader, one could be answered from the state that a longer question had begun with, and a page would be told that a volume isn't indexed a moment after it was.
+
+1937. **A page waits for less than a search does.** Each write says what it changes. A note saved during a grouping would otherwise have made the next document wait for the grouping.
+
+1938. **A question that a write overtakes is asked again.** After three tries it stands in the pipeline's line, as all of them did, where no write can end meanwhile. A search isn't asked again: one can take a minute, and a long pass stores a volume every second or two.
+
+1939. **Whatever writes goes on waiting,** and so does what the app reads to decide what to index next.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2936,13 +2996,176 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 **L213. What still waits while the app groups its people** (answer 1100, item 2). Medium; shared code. By L199's session.
 - About ten seconds over a whole library on a Mac, after volumes are indexed. A search no longer waits for it, since L199. Browse, Corpus Analytics, word clouds, Chronology and a document's page still do.
 
+**L213's record, 2027-01-02.** Built on `claude/l213-nothing-waits-for-a-grouping`, in L199's session and worktree. Begun from L207's head (`a81612f1e`), it took in the heads of the rows that landed before it, each with `v2` as it stood then: L201's `735f5a865` (`abc727fd4`), and L214's with L215's, `410e205d1` (`b5b59af38`). No file of code clashed. The owner's answer 1100, item 2. Shared code: `FRUSCoreKit/Search/IndexingPipeline+Pages.swift`, new, with `IndexingPipeline.swift` and `Citation/CitationList.swift`. No index version, no stored property, no iCloud change, and no new words.
+
+**Shown first,** over the finished kit and a clone of the full index, on a Mac, by a build for debugging:
+
+- **A document's text waited for a grouping of the index's people, and not only its rail.** Its page asks the index which type the document has before it draws. Sent 0.2 seconds into a grouping, that was answered after 6.4 seconds. On an iPhone or an iPad the page asks before that what an update changed, and only then reads the volume's file, so *Opening document…* stood there for all of it.
+- **Browse, Chronology, Corpus Analytics and the word clouds waited as long,** and so did everything else that asks the pipeline: 55 reads, asked from 60 files.
+- **The main thread stood still for up to 0.74 seconds,** where a list of volumes asked whether each is indexed while the longest statement of a grouping ran.
+- **A grouping runs once for each queue,** two seconds after its last volume, and after a removal, a merge or a separation. It also runs at the first launch after an update that groups by another rule, as this version's does (16, where 1.1.1's is 15). On the M5 a release build takes 0.14 seconds for 20 volumes, 0.6 for 50, 1.1 for 100 and 2.9 for the whole series, and 7.2 the first time after the index is opened.
+
+**What it does now:**
+
+- **Every page is answered beside the pipeline,** by a reader of the pages' own. No screen had to change, and a new one can't forget: each read has a twin of the same name, which Swift takes wherever it's asked from outside the pipeline.
+- **The main thread's small questions have a connection to themselves.**
+- **A page waits only for a write that changes what it reads:** a volume removed, and a corrected type, a tag or a summary where it reads one.
+- **No page keeps an answer from before a volume was stored or removed.**
+- **A volume that's indexed again keeps its list of sources, and the types its reader corrected, all the while.**
+
+**What still waits:** whatever writes. A corrected type, *Mark Reviewed*, a summary just made, a volume removed or indexed, and a merge itself show when the grouping before them is over. People, a person's page and Person Analytics never waited: they read by a store of their own.
+
+**Checked:**
+
+- **The old behaviors put back:** 42 faults, 23 of this row's and L199's 19 on this tree, each caught by a test that passes without it.
+- **The same answers.** Each of the 54 reads in the kit is asked both ways over an index with a row in every table.
+- **Timed.** On the M5, a release build, over the full index, each page's questions sent 0.2 seconds into a grouping: a document's text and its rail 2.6 seconds before and 0.7 ms now, a chapter in Browse 2.9 and 0.5 ms, a month in Chronology 2.7 and 46 ms, *treaty* by year in Corpus Analytics 3.2 and 0.23, a word cloud's texts 3.0 and 2 ms, and *Your Library* in Archival Analytics 3.2 and 0.11. Each of these takes about as long as it does alone. Source Explorer with a document's neighbors in the archives, for three documents: 2.7 to 2.8 seconds before, and 0.19, 0.06 and 0.59 now, where they take 0.08, 0.04 and 0.01 alone (*Found, and left*). A small question of the main thread's waited 0.64 seconds at the longest, and 0.1 ms now. While the index is compacted, for 19 seconds, a chapter takes 27 ms at the longest.
+- **On an iPhone 17's simulator** (iOS 27.0), a build for debugging over the same index, where a grouping takes 5.7 seconds and took 10.5 the first time: a document 6.2 seconds before and 3 ms now, a chapter 5.7 and 2 ms, a month in Chronology 6.4 and 59 ms, *treaty* by year 6.4 and 0.23. A small question waited 0.54 seconds at the longest, and 0.2 ms now.
+- **By instructions and memory.** Every page's questions once take 0.9% fewer instructions than put to the pipeline. The pages' two connections take 0.3 MB once every page has asked: 100.2 MB at the peak, against 99.9.
+- **The index's log.** Twenty volumes indexed again over the full index, in an iPhone's batches of 50: 27.5 and 27.7 seconds with no page asking, 27.7 with every page asking once a second, and 28.5 with one after another. The log at its longest was 6, 46 and 80 MB, and it's empty after each.
+- **While developing:** every suite of the kit once, 4,873 tests, over `3f7bcb287`. Five failed: four were L214's and L215's, mended there before they landed, and one was this row's own, where the test's guard was wrong and not the app. 55 of the app's tests passed on the Mac. On the iPhone 17, 2,988 tests in the 414 suites that this row reaches, over `6018ebdd4`: that same test failed, and nothing else. It's mended since (`775ff0efb`). L204's run of the whole package over this code failed another of this row's: the test had a grouping held for ten seconds at most, and on a busy Mac its 54 answers took longer. The hold has five minutes now (`e35b9b040`).
+- **The landing set,** on `e35b9b040` over `b5b59af38`, all passing (02:53 to 03:35 UTC on January 2): `swift test`, 7,311 tests in 849 suites; the unit target on an iPhone 17 under iOS 27.0, 11,741 tests in 1,489 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks. It started by itself once a script had found every run before it as it should be, and began with this row's suite and L199's alone, 43 tests, and with one fault put back that only the hold's own limit can show.
+- **Not run:** a device, iOS 26, and the Mac app itself with a whole library.
+
+**Found, and left:**
+
+- **A document's neighbors in the archives take longer beside a grouping than alone,** by 0.02 to 0.58 seconds over four documents, and no other page does. It isn't a wait for the grouping, which goes on for two seconds more. What slows that page isn't known yet.
+- **A word cloud counted while a volume is removed keeps its count for the session,** a mix of before and after. Corpus Analytics can too, in a narrower moment. It's so in 1.1.1.
+- **The grouping could give up its turn** between reading the people, comparing them and writing them, so that what a reader writes meanwhile waits half as long.
+
+**For what comes next:**
+
+- **For testers** (a new sentence, for the owner): "While the app groups the people in its index, after a download, after you merge two people, and the first time you open this version, documents, Browse, Chronology, Corpus Analytics and word clouds open as quickly as ever."
+- **For the owner's device pass,** with fifty volumes or more: in *People*, merge two people, and open a document at once.
+- **Pictures it makes stale:** none.
+- **Owed:** the web edition's note, after the merge. `CLAUDE.md`'s line on searches could say that pages read so too, which is for the owner to decide.
+- **At the head (2027-01-02):** `v2` at `b5b59af38` (#2478), merged as `f060e0146` from L214 and L215's pushed head, `410e205d1`, which both sides hold. One document conflicted, the kit's runbook, where each row adds a section at the end, and both stay. Outside the documents the tree is the tested one, `e35b9b040`.
+
 **L214. Eleven small finds in Source Explorer, Archives Visits and Archival Analytics** (answer 1100, items 10 to 20). Medium; shared code. By L209's session.
 - **Two give a wrong answer or none:** 1,146 of the Secretary's own notes to a legation are offered as instructions too, and 88 letters from Central America have no roll, though the untitled rolls stand in order.
 - The rest: a key asked for that isn't needed; one series listed twice in a visit; names for 1,503 files that only unprinted documents cite; *and 1 other* after a subject; three countries with two names at once; two lists of pairs; a list that opens on the last search; the ranking's controls on an iPad held upright; and a sentence in both manuals.
 
+**L214's record, 2027-01-02.** Built on `claude/l214-archives-small-finds` from L207's head (`a81612f1e`) with L209's (`a0059abc6`), in L209's session and a worktree of its own. It landed with L215, whose branch holds all of it from `2d303e36e` on: one branch, one set of runs and one pull request. The owner's answers 1100 to 1106, and the orchestrator's word of 16:02 UTC on the letters to Berlin. Shared code: thirteen files of `FRUSCoreKit`, none of them new, `SourceNoteKit/ArchivalPlace.swift`, and four of `CentralFilesIndexGeneratorCore`, one of them its copy of the kit's place names, which a test holds to the kit's line for line. No index version, no stored property and no iCloud change. Two bundled files are made again, `central-files-index.json` and `decimal-class-labels.json`.
+
+**Shown first:**
+
+- **The letters that find 10 is about had two rolls because the app asked only where a letter was printed.** It never asked who it was to. The volumes print a note to Mexico's minister in a chapter on the French legation, and a note to the British ambassador in one on Spain.
+- **The twelve untitled rolls can't be told apart by the rolls on either side of them.** A rule made that way would have sent the letters of 1901 to the wrong one. The University of Colorado's list has each roll's days, and by it every letter falls on one roll.
+- **The register files every minister at Berlin under Germany,** though there was no Germany until 1871. The app kept them all out of the chapters on Prussia, and a test held it to that, so an instruction to Mr. Judd in Berlin was offered as a note to a legation here.
+
+**What it does now:**
+
+- **A letter to a foreign envoy is his mission's note alone** (answer 1101): 1,151 letters, by his name and the years he served, with the owner's sentence. In the chapters of foreign legations, 1,184 letters in 24 volumes read differently: the Department's are notes, but for those to our own ministers, which say so, and those to someone at home.
+- **A letter from Central America on an untitled roll has that roll** (1106): 114 letters, one roll each. The roll is called *Untitled roll*, and a line under it gives its days and whose list they're from. A letter from another country, printed in a Central American state's chapter, no longer gets a roll of that state's.
+- **An instruction to our minister in Berlin, 1861 to 1870, is one:** 59 letters. Nine more, to our chargé Kreismann, are offered both ways, since the register doesn't have him.
+- **In all, 2,519 of the 40,120 letters before August 1906 changed,** in 63 volumes, and 36,344 have an answer where 36,006 had. All were read. Thirteen lost the only answer they had, and each was wrong.
+- **A library's document doesn't ask for a NARA key before the app has looked in its own list.**
+- **An Archives Visit has one entry for a series that a volume names two ways under one number:** 29 of 37 numbers. The other eight stay two, since their names don't plainly say the same.
+- **What else a file's number names is on a line of its own** (1102): *61 also names Russia*, for 2,372 files. The list under it gives the owner's new reason, and a saved table says it in parentheses.
+- **Eight names have the spelling *FRUS* prints** (1103), on 225 files, and a search in *Flows* takes the other. Vietnam's files don't count Oceania.
+- **Counted by *Unprinted pointers*, 1,518 more files have their names,** from the manual of the years the pointing volumes cover.
+- **Three things in Archival Analytics** (1104): *Flows*' two older lists of pairs have whole names and holders, and VoiceOver says the holder there and on a block of the diagram; the lists for *Focus* open whole; and on an iPad held upright the ranking's six controls are two rows of three.
+- **Both manuals say what a saved figure prints** (1105).
+
+**Checked:**
+
+- **Every letter that changed was read,** beside what it says and who signed it. The answers for enclosures are the same, byte for byte.
+- **The twelve rolls' days:** of the 81 rolls that do have a title, 73 agree with Colorado's list, and each of the twelve lies between the titled rolls on either side of it on the film.
+- **The runs were one set for both rows,** and L215's record has them, with the landing set.
+
+**Found, and left** (`L214-findings.md`):
+
+- **716 letters to our own chargés could have one roll, and have two.** The volumes say who they were, since they signed the legation's letters within the year. It's the same kind of work as this row's, and wants a sentence of the owner's.
+- **Some 25 more envoys' names would settle about 400 letters more,** with the sentence there is.
+- **195 letters from another country's capital are guessed to be the chapter's despatches,** such as one from Paris in the chapter on Mexico. All are *Possible*.
+- **Two notes in the British legation's chapters are Brazil's and Spain's.**
+- **The Catalog's title for roll 188454862 begins fourteen months late.** No letter meets it.
+
+**For what comes next:**
+
+- **For testers** (new sentences, for the owner): "Source Explorer finds more letters from before 1906. A letter to a foreign envoy in Washington is offered as a note to his legation alone, and letters from Central America have their microfilm roll." "An Archives Visit lists a series once where a volume names it two ways."
+- **For the owner's device pass:** Source Explorer for a letter from Managua in *FRUS* 1896; *All Classes* and a tap on a blue line; and the ranking on an iPad held upright.
+- **Pictures it makes stale:** `ipad/browse-archives.png` again, for one more of its ten names. No website picture and no App Store frame shows what changed.
+- **Owed:** the web edition's note, after the merge.
+- **At the head:** L215's record has it, for both rows.
+
 **L215. What the files of 1955 to 1959 are called** (answer 1100, item 39). Small to medium; shared code. By L209's session, after L214.
 - The Department revised its manual for the 1950s in 1955, and the app reads the 1950 edition for all ten years. **It's read whole and counted first,** and the owner sees what it would gain before any code.
 - **A central file number that had two meanings counts as two files in Archival Analytics,** each with its own years and name (the owner's answer 1122, "As two files", December 31): 102 numbers, 97 of them across 1950, with 22,359 documents, by the year each was filed in. (The answer was given on a count of 155 and 25,504, which compared the names by the volumes' years.) *Flows*' data file is made again. L214 and L215 run and land as one.
+
+**L215's record, 2027-01-02.** Built on `claude/l215-files-1950-1963` from L214's head, in L209's session and a worktree of its own. The branch holds all of L214. It took in the heads of the rows that landed before it, each with `v2` as it stood then: L209's `2b8a42e04` (`63b3b0549`), L201's `735f5a865`, with L207's and L200's in it (`abc727fd4`), and L216's `feffae263` (`f4fb0f8d4`). No file of code clashed in the last two. The owner's answers 1100 (item 39), 1113, 1118, 1119, 1121, 1122 and 1138. Shared code: one new file, `FRUSCoreKit/Analytics/DecimalFileReading.swift`, and ten that change, two of them in a comment alone. Two generators have a new file each: `LaterNames.swift`, with the names as typed, and `DocumentFilings.swift`, with the year each document was filed in. No index version, no stored property and no iCloud change. Two bundled files are made again: `decimal-class-labels.json` (with L214's names in it), from 70,535 to 108,628 bytes, and `provenance-flow-index.json`, schema 2, from 908,358 to 915,842.
+
+**The row was larger than its brief.** The brief asked for a table of 1955 to 1959. Reading that manual beside its neighbors showed that such a table gives 115 files a subject, on 268 documents, and that the app left out what a file is *about* for 20,588 documents of 1950 to 1963 and named no file at all for 5,402 more. The page said so, and the owner answered "All of them" (1113).
+
+**Shown first:**
+
+- **`795.00` was *Korea*, on 1,446 documents, and nothing said that it's about political affairs.** The table held a country for every number of 1950 to 1963 and a subject for none, except between two countries.
+- **`396.1-GE`, with 884 documents on the conferences at Geneva, had no name.** Class 3 was left out of the table whole.
+- **The manual was revised on January 1, 1955,** and classes 3, 4 and 9 were renumbered. Read by the edition of 1950, `974.7301`, the Suez Canal's file, has another subject.
+- **The National Archives' typed copy of the 1910 to 1949 manual has slips,** and the app showed them: *Mooring towns* on the airfields' files of Saudi Arabia, Liberia and Greenland, *ect*, and *of country \*\* not*.
+
+**What it does now:**
+
+- **A file on one place says what it's about:** *Iran — Petroleum*, *Germany — Political affairs*, *Egypt — Rivers and canals*. The words are the manuals' own headings, 191 of them over the three.
+- **Conferences, the United Nations, other organizations, official visits, the Department and its missions have names from 1950 on:** *United Nations Security Council*, *Visits of Vice President Nixon*, *American embassy or legation in Czechoslovakia — Personnel*. There are 243 such numbers and 65 forms with a country inside them (`711.56396`, *United States — Bases in the Philippines*).
+- **A number with two meanings is two files, each with its own years, name, documents and references** (1122, whose "155 numbers, 25,504 documents" is 102 and 22,359 by the year each document was filed in; 675 of those counted under the other meaning). `868.00` was one file with no name. It's *Greece — Political affairs (1910–1949)*, with 647 documents, and *Yugoslavia — Economic matters (1950–1963)*, with 18. There are 102 such numbers, with 22,359 documents: 97 changed in 1950 and five in 1960. It holds in *Flows*, in the ranking of central files, and in what's saved from either.
+  - **The note in *Flows*, a table saved from it and both manuals say it in the owner's words** (1138, "Yes, both", on the drawing of two files with one number): *A number with two meanings counts as two files here, each with its own years and name*. They end *For some, the manuals don't list the file*, where they said that some manuals disagree: where two manuals disagree, the number is two named files now.
+  - **The years stand beside the name only where the number has two files.** In the ranking that is one era, 1948 to 1960.
+  - **A search for 868.00 in Focus finds both,** and a year finds one of them. *Show Volumes in Browse* opens that file's own period at once, and *Show Archival Neighbors* lists its own documents.
+  - **It takes the place of 1118's rule, that most of a file's documents name it,** in those two places. The rule stays for a collection's document whose volume crosses 1950, and for a host with no list of such numbers.
+- **Browse keeps one section for 1950 to 1959,** and reads each file by the years of the volumes that cite it.
+- **Libya is *Libya* in every period, and the Soviet Union is *the Soviet Union* inside a longer name** (1119). On its own, or beside another country, *Union of Soviet Socialist Republics* stays. **That amends 953 (decision 1686), which kept *Tripoli (Libya or Libia)*, and 1053,** whose 18 files on protection, claims and extradition said *in the Union of Soviet Socialist Republics*. A search in *Flows* still finds both by the older names.
+- **Eleven slips of the 1910 to 1949 list are mended,** on 45 files with 271 documents.
+- **Counted by *Unprinted pointers*, 1,765 files that no document of the era is from have their names,** where L214 alone had 1,518 of them.
+- **In all, 2,334 files with documents have another name or their first,** on 48,595 documents. The series' 9,158 decimal numbers are 9,260 files now, and 7,841 of those have a name, where 7,228 numbers had. Of the 35,365 documents dated 1950 to 1963 that are in one, 27,875 have a name for their file or a better one, and 177 have none.
+
+**The counts that 1122 moved, and those that it didn't:**
+
+| | Before | After |
+|---|---|---|
+| The ranking of 1948 to 1960: files, and those with a name | 3,643; 3,388 | 3,696; 3,442 |
+| *Flows* between central files: files, and pairs of them | 6,186; 17,996 | 6,249; 18,023 |
+| The same, pairs of two files | 15,079 | 15,085 |
+| *Flows* between collections and files: files, and pairs | 2,105; 6,714 | 2,121; 6,715 |
+| Files that *Focus* lists | 5,785 | 5,845 |
+| Files with 20 references or more | 519 | 523 |
+| **References between two files, inside one, and the volumes they come from** | 28,092; 39,832; 370 | **the same** |
+
+No reference in the series runs from one file of a number to its other, so no total moved.
+
+**The split by each document matters to five documents.** The ranking counts by volume, so it goes by the volumes' years, and the owner saw that on the page with the drawing and left it so. Of the 22,359 documents, five fall under the other file that way (`793.00`, two of `790.00`, two of `310`). Counting the ranking by document would move those five and nothing else, and would need a bundled file of its own. **What does matter there is which numbers are two files:** the volumes' years alone would have split two more, `761.5211` and `810.20`, wrongly. So the flow index says which they are, from every document's own year, and the ranking takes its list.
+
+**How the names were made:** typed from the pages, never parsed. Each word that isn't in the manuals was found by script, and those stood apart on the owner's page with the reason (`L215-names-page.md`). The volumes' own lists of sources gloss 726 of these numbers, and were read as a second witness.
+
+**How the data file was checked before its generator ran:** a second program, written from the kept index alone, gives the shipped `provenance-flow-index.json` byte for byte, and then the new one (`l215/tools/flowsplit.py`). The kit's own rule gives the same years on all 204 files. I read 44 documents that stand alone in their half of a number: the filing year decided rightly on 42. One has a misprinted date, which its volume's years now correct, and one a misprinted number (`848.00`).
+
+**Checked:**
+
+- **The three bundled files,** each made by its own generator, after the base's own code had given the file that ships, byte for byte (`1-tables`, 22:06 to 22:21 UTC on 2027-01-01). The names and the flow index come out as the branch has them, byte for byte, and the subject-numeric table, made over the new names, as it ships. The rolls' file differed in its date alone, since the branch held a trial's copy, and the branch took the generator's.
+- **The suites, while developing** (`2-suites`, 23:21 to 23:57 UTC, at `25e0fffc9`): the source scans (215 tests), the kit's (4,858), SourceNoteKit's (522), four generators' (204, 67, 92 and 25), and 158 of the app's tests on a Mac. On an iPhone 17 under iOS 27.0 (`3-app`, 00:04 to 00:15 UTC on January 2), 335 of the app's suites: 3,126 tests passed and one skipped.
+- **Before that, L213's run of the kit over this tree** failed four tests of these rows. One was the exports' proof, which was expected. In the other three the app was right, and each test had claimed something of what stands beside its subject.
+- **Mistakes put in, one at a time:** 40 in the kit, in SourceNoteKit and in the flow index's generator. 39 were caught. The other made a ranking over several eras read the years of the first alone, which no page of the app asks for, and its test had numbers where the first era says what both do. It has a second set now, and catches it. Four more in the app were each caught by the test that is for it: three in Browse's sections, and one in *Flows*.
+- **A hidden Mac copy,** walked three ways (23:52 to 23:57 UTC): *All Classes*, and the ranking's controls in a narrow window; *Flows*' pairs, its list for *Focus* searched and opened again, and a file's card; and the files of 1948 to 1960, with both of `868.00`'s. 22 pictures, all looked at. Nothing of it was on a display.
+- ***Flows* as a reader comes to it:** its UI suite's five tests passed on the iPhone, in 238 seconds, and on an iPad Pro 13-inch under 27.2, in 231.
+- **The pictures:** 179, all looked at: 102 on the iPhone and 77 on the iPad, with windows of an iPhone SE's size and of two narrower iPads', in the light and in the dark, up to the largest text size.
+- **The landing set,** on `0dc7daf00` over `f4fb0f8d4`, all passing (00:34 to 01:18 UTC on January 2): `swift test`, 7,296 tests in 848 suites; the unit target on an iPhone 17 under iOS 27.0, 11,722 tests in 1,487 suites, 17 of them skipped; both apps, with no new warning; and the repository's eight checks. It started by itself after `3-app`, once a script had found every run as it should be. It differs from what the jobs built in two test files, those of the mistake that had got past.
+
+**Found, and left** (`L215-findings.md`):
+
+- **The manual of 1910 to 1949 has the names of about 14,900 more documents' files,** in four parts that the app doesn't read: conferences and the first years of the United Nations (182 files, 8,344 documents), the Department and its missions (640 files, 4,216), other countries' diplomats and consuls (317 files, 1,770), and class 0 (62 files, 539).
+- **49 numbers used both before and after 1950 stay one file,** with 851 documents, since the app can't read what the older manual says of 38 of them (classes 0, 1 and 5), and the other 11 mean the same in both periods or are named by one manual alone. The part of the manual above would settle those 38.
+- **177 documents of 1950 to 1963 have a file with no name.** Most of the numbers are misprinted, or in no manual.
+- **At the largest text size *All Classes* breaks its numbers in two:** a count on an iPhone (*4,95 / 9*), and on an iPad the rank from the tenth row on. The rank's column is 44 points wide at every size. It's older than these rows, and L202 has been told.
+
+**For what comes next:**
+
+- **For testers** (the page of answer 1121): "In Archival Analytics, in Browse ▸ Archives, and in an exported collection, the State Department's central files from 1950 to 1963 now say what they're about: *Korea — Political affairs*, *International conferences at Geneva*, *United States — Bases in the Philippines*."
+- **For the analysis guide:** its versions are L209's 1.70, L214's 1.72 and this row's 1.73, since the guide's own changes take 1.68, 1.69 and 1.71 (#2473). This branch has them all since the merge of `v2` at `abc727fd4`.
+- **For the owner's device pass:** *Flows* between central files, *Focus*, 868.00, and both of its files' cards; *Archival Analytics*, *Central-file classes*, *1948–1960*; Browse's section *1950–1959*; and *Flows*' ⓘ on a file's name.
+- **Pictures it makes stale:** none beyond L214's. `ipad/browse-archives.png` was held beside this branch's own picture of that page: the same ten files, with the same counts.
+- **Owed:** the web edition's note, after the merge, one for both rows.
+- **At the head (2027-01-02):** `v2` at `f4fb0f8d4` (#2477), merged the evening before as `4b02b5cef` from L216's pushed head, `feffae263`, which both sides hold. Two documents conflicted, the editing files' log and the captures' ledger, and both keep both sides. Outside the documents the tree is the tested one, `0dc7daf00`.
+- **Merged** as #2478, `b5b59af38`, a squash onto `f4fb0f8d4` (#2477) at 02:29:13 UTC on 2027-01-02, by the orchestrator, from its head `410e205d1`, whose tree, `cd37306b3`, it keeps; auto-merge was off, and it closed no issue. A and B both passed on that head. Its landing set ran at `0dc7daf00`: 7,296 package tests in 40 targets with none failed, and 11,722 unit tests, of which 11,705 passed, none failed and 17 were skipped, with no new warning. Recorded by L213, at its head.
 
 **L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
 - A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.
@@ -3000,6 +3223,7 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **Pictures it makes stale:** eight in the manuals, all with the rail or an amber passage in them, of which six are stale already; the second frame of the App Store's sets for the iPad and the Mac; and the website tour's picture of the rail. The list is in `Docs/screenshots/README.md`.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2027-01-01):** `v2` at `abc727fd4` (#2476), merged as `631cc915a` from L201's pushed head, `735f5a865`, which both sides hold, with no conflict and no file changed.
+- **Merged** as #2477, `f4fb0f8d4`, a squash onto `abc727fd4` (#2476) at 20:08:08 UTC on 2027-01-01, by the orchestrator, from its head `feffae263`, whose tree, `6f87105eb`, it keeps; auto-merge was off, and it closed no issue. A passed. B got no machine on GitHub ("not acquired by Runner of type hosted"), so it was merged on the Mac's landing set (the owner's answer 648). That set ran at `63748b539`: 7,247 package tests in 40 targets with none failed, and 11,685 unit tests, of which 11,668 passed, none failed and 17 were skipped, with no new warning. Recorded by L214 and L215, at their head.
 
 **L217. Accessibility, the rest of what was found** (answer 1100, items 22 to 26 and 28). Medium; shared code. By L201's session.
 - *Provenance* on the semantic map without color; the cross-reference graph's dates, its card and its list button; comparisons by month and by day in VoiceOver; and a dark blue word in the dark appearance.

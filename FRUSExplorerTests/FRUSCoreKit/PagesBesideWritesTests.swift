@@ -206,6 +206,7 @@ struct PagesBesideWritesTests {
     @Test("While the index's people are being grouped each read a page asks for is answered, as it was before, and what's not a page's waits")
     func noPageWaitsForAGrouping() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         var before: [String] = []
         for question in PageQuestion.all { before.append(try await question.ask(pipeline)) }
         let grouping = await library.holdAGrouping(hold)
@@ -225,10 +226,11 @@ struct PagesBesideWritesTests {
     }
 
     /// Held inside a statement, a connection answers nobody else. A question put to it would come back only once the hold has let
-    /// go by itself, ten seconds later.
+    /// go by itself.
     @Test("A small question that the main thread asks waits for no statement of the pipeline's")
     func aSmallQuestionWaitsForNoStatement() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         let grouping = await library.holdAGrouping(hold)
         #expect(try pipeline.isVolumeIndexed("v1") && !pipeline.isVolumeIndexed("v4"))
         #expect(try pipeline.isStoreUnfinished("v3") && !pipeline.isStoreUnfinished("v1"))
@@ -322,6 +324,7 @@ struct PagesBesideWritesTests {
     @Test("What a reader has just done is there, though a grouping stands before it: a corrected type, a tag, a volume removed")
     func whatWasJustDoneIsThere() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         #expect(try await pipeline.effectiveIsEditorialNote(volumeId: "v1", documentId: "d1") == false)
         let grouping = await library.holdAGrouping(hold)
         let correction = Task {
@@ -370,6 +373,7 @@ struct PagesBesideWritesTests {
     @Test("A question that's being answered while a volume is stored or removed is asked again", arguments: Ending.allCases)
     func aQuestionIsAskedAgain(_ ending: Ending) async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold(), asked = Counter()
+        defer { hold.letGo() }
         let question = Task {
             try await pipeline.beside { index in
                 asked.count()
@@ -430,6 +434,7 @@ struct PagesBesideWritesTests {
     @Test("Corpus Analytics keeps no count from before a volume was removed")
     func aKeptCountIsNoOlderThanARemoval() async throws {
         let library = try Library(), pipeline = library.pipeline, hold = Hold()
+        defer { hold.letGo() }
         let analytics = CorpusAnalyticsService(fts5Store: library.store, pipeline: pipeline)
         #expect(try await analytics.documentTotalsByYear().values.reduce(0, +) == 4, "the fixture's four dated documents")
         await analytics.invalidateCache()

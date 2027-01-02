@@ -11528,3 +11528,67 @@ Row L216 of the plan of record from 2026-12-26, on `claude/l216-highlights-in-th
 **Records.** The plan: L216's record, its decisions, and #2476's Merged line. Both manuals, the kit's runbook and the reader page's rule. EditableContent: ten blocks added, and 54 ranges moved. The UI suites' index and runbook: `ResearchRailHighlightsTests`. The captures' ledger.
 
 **Not done:** a device; VoiceOver on a Mac, and Tab through the rows there; and an iPad's menu bar under iPadOS 26.5.
+
+## Session 2027-01-02 — L214 and L215: the central files of 1950 to 1963 say what they're about, a number with two meanings is two files, and eleven small finds (the owner's answers 1100 to 1106, 1113, 1118, 1119, 1121, 1122 and 1138)
+
+Rows L214 and L215 of the plan of record from 2026-12-26, in L209's session: L214 on `claude/l214-archives-small-finds`, and L215 on `claude/l215-files-1950-1963`, which holds it. They ran and landed as one. Shared code: 18 files of `FRUSCoreKit`, one of them new, two of `SourceNoteKit`, and four of `CentralFilesIndexGeneratorCore`. Three bundled files were made again, each by its own generator. No index version, no stored property, no iCloud change and no National Archives quota.
+
+**What was missing.** Source Explorer offered a letter to a foreign envoy in Washington both as a note to his legation and as an instruction to our own minister. A State Department file of 1950 to 1963 was called by its country alone, or had no name. And where the Department had given a file number a second meaning, the app had one file under it, with a name that fitted half of its documents or none.
+
+**What it did.**
+
+- **`CentralFilesClassifier`** knows who a letter went to, by an envoy's title and country or by his name in a year he served, and our ministers at Berlin from before there was a Germany. **`CentralFilesDateline`** sends a letter from Central America to its own mission's roll, with the days that another library's list gives for twelve rolls that the Catalog doesn't title.
+- **`DecimalFileReading.swift`** (FRUSCoreKit, new) names a file by the manual of each document's years. It reads the forms with a country inside them, knows which numbers were two files, and has each file's identity, `868.00|1910-1949` (`CentralFileID`). One function names a file now, where six did.
+- **`LaterNames.swift`**, beside the generator, has the names of 1950 to 1963 as typed from three manuals' pages. `decimal-class-labels.json` is schema 4.
+- **`DocumentFilings.swift`**, in the flow index's generator, has the year each document was filed in. `provenance-flow-index.json` is schema 2, and lists the numbers that were two files.
+- **`ArchivalPlace.namedTwoWays`** (SourceNoteKit) finds one series under two names in a visit.
+- **What else a file's number names** is a line of its own in every list.
+
+**Found.**
+
+- **The brief asked for the smaller thing.** It wanted a table for 1955 to 1959. Counted first, that table would have given 115 files a subject, on 268 documents. What was missing was the subject of 20,588 documents' files from 1950 to 1963, and any name at all for 5,402 more.
+- **The best part of the row was the owner's question.** The page asked what one file with two meanings should be called. They asked whether the app could tell the two apart, and it could.
+- **A count made by a near measure was given to the owner as the count.** 155 numbers and 25,504 documents came from comparing names by the volumes' years. By the year each document was filed in, it's 102 and 22,359.
+- **A rule that looked right was wrong, and only an outside list showed it.** The untitled rolls stand in order on the film, so a letter's roll could be worked out from the rolls around it. By the University of Colorado's list, that would have sent the letters of 1901 to the wrong one.
+- **A test can hold a mistake in place.** One said that a chapter on Prussia must have no minister of Germany's, which is right from 1871. It had kept our ministers at Berlin out of the ten years before.
+- **Names read by a program had been wrong before, and nothing had said so.** One read the manuals' index in September and gave *Korea — Amusements*. These were typed from the pages, looked up in the manuals by script, and each read against its documents.
+- **A type-check says nothing of what a test expects, and reading doesn't find all of it.** Both rows had passed a type-check, and every quick check was clean. Reading the tests against the new files and code, while another row had the Mac, found six that would have failed at their first run: the flow index's number of its schema, a copy of the kit's place names that another test compares line for line, a rule that the later schedules have no subjects, a search for a phrase that fits two other functions, a floor of 7,900 names where the series has 7,889, and a planted mistake on a line that an honest test reads. L213's run of the whole kit over this tree then found three more. Each had claimed something about what stands beside its subject: that a search for *nixon* finds his library's collections and nothing else, that two files lead to nothing in common, and that a file has a name in an era where it has no row. In all three the app was right.
+- **A type-check covers what it's given.** SourceNoteKit's own tests weren't in any of them, and didn't compile: three stood in the wrong suite, without the function they call. A small program of that kit and its suite found it in a minute.
+- **A file that a trial made isn't the generator's.** The rolls' file in the branch had the right twelve rolls and the base's date, since the trial keeps the date. The job that makes all three files again refused it, and the two after it gave their turns back.
+- **A merge can put a section in twice and say nothing.** Two rows had taken one commit in by different ways, and git called the file clean. `mergetwice.py` looks for lines that a merge holds more often than either side did.
+
+**How it was checked.** The plan's record of L215 has it, for both rows.
+
+**Records.** The plan: both rows' records, their decisions, and #2477's Merged line. The kit's, the generators' and the UI suites' runbooks. Both manuals and the analysis guide (1.72 and 1.73). EditableContent: six blocks added and three with other words, and both rows' ranges moved. The captures' ledger.
+
+**Not done:** a device, and iOS 26.
+
+## Session 2027-01-02 — L213: nothing on screen waits while the app groups its people (the owner's answer 1100)
+
+Row L213 of the plan of record from 2026-12-26, on `claude/l213-nothing-waits-for-a-grouping`, in L199's session. Shared code: one new file of `FRUSCoreKit`, and two that change. No index version, no stored property, no iCloud change, and no words of the app's.
+
+**What was missing.** The app groups the people in its index after a queue of downloads, after a volume is removed, and after two people are merged or separated. Since L199 a search reads beside that. Every other page still stood behind it: a document stayed at *Opening document…*, and Browse, Chronology, Corpus Analytics and the word clouds at a spinner, for half a second with fifty volumes and for three to seven with the whole series, on an M5 Mac.
+
+**What it did.**
+
+- **`IndexingPipeline+Pages.swift`** (FRUSCoreKit, new) gives each of the 54 reads that a page asks a twin with the same name, arguments and defaults, answered by a reader of the pages' own. From outside the pipeline Swift takes the twin, so no screen changed. The app's own read, the documents in reading order, has its twin beside it.
+- **The main thread's three small questions** go to a connection that nothing else uses.
+- **`AwaitedWrites`** knows what each write changes. A page waits for a write only where it reads what that changes, and a question that a write has overtaken is asked again.
+- **A pass puts a volume's list of sources and its cited files in place in one transaction each,** and stores each batch of documents with the types that their reader has corrected.
+
+**Found.**
+
+- **The text waited, and not only its rail.** The brief allowed that a document might show its text at once. Its page asks the index for the document's type before it draws anything.
+- **The main thread stood still too,** for half a second and more. Its questions never stood in the pipeline's line, but they went to the connection that was writing.
+- **Pages can't share the searches' reader.** That one is held while the panel beside the results is counted, and a document is opened from just there.
+- **An answer can be older than a write that has ended.** The pipeline's line had ruled that out, and nobody had written it down. Beside it, a count that began before a volume was removed could have been kept for the rest of the session.
+- **A test learned what a page reads from the SQL it runs, and heard too little of it.** First it heard only the statements made in the usual way, and one read makes its own. Mended, it took nothing but a `SELECT`, and one read asks only for `PRAGMA`s. That mend had been type-checked and not run, and two jobs failed on it.
+- **A limit meant for a failure decided a pass.** A test asks 54 questions while a grouping is held, and the hold let go by itself after ten seconds. Alone the test takes less than one. Beside the whole package it took 77, since every suite shares a few threads, and it said that a page had waited. L204's run found that, an hour before this row's own landing set would have met it. Each test lets go as it leaves now, so a longer hold keeps no thread from the others.
+- **A planted fault can hide behind a test that never ends.** Under one of the 42, a test that came before the one meant for it waited for something that couldn't come, so the run stopped at its limit and the fault was never tried. Such a wait now ends, as a failure.
+- **Where a job and the landing set build one tree, the set has little left to compile.** Xcode knows what it has compiled by each file's whole path, so the same code in another folder is compiled from nothing. This row's last job built the tree that its set ran in, and the set's build for testing took 69 seconds, where others take five minutes or six.
+
+**How it was checked.** The plan's record of L213 has it.
+
+**Records.** The plan: L213's record, its decisions, and #2478's Merged line. The kit's runbook has a section on it.
+
+**Not done:** a device, iOS 26, and the Mac app itself with a whole library.

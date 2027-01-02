@@ -45,6 +45,7 @@ import FTS5Store
 ///   1.0 — 2026-12-31 (row L199): initial implementation
 ///   1.1 — 2026-12-31 (row L195): what a list of citations reads
 ///   1.2 — 2026-12-31 (row L199): a search is answered while the index is compacted, as the app says since
+///   1.3 — 2027-01-02 (row L213): what it waits by is in `IndexingTestSupport.swift`, with limits that a busy machine keeps within
 @Suite("FRUSCoreKit — a search reads beside the pipeline (L199)", .serialized)
 struct SearchBesideWritesTests {
 
@@ -137,7 +138,10 @@ struct SearchBesideWritesTests {
             through = SearchService(fts5Store: store, pipeline: pipeline)
         }
 
-        deinit { try? FileManager.default.removeItem(at: folder) }
+        deinit {
+            grouping.letGo()
+            try? FileManager.default.removeItem(at: folder)
+        }
 
         /// Starts a grouping of the index's people, and returns once it's held half way. ``grouping`` lets it go.
         func holdAGrouping() async -> Task<Void, any Error> {
@@ -223,6 +227,7 @@ struct SearchBesideWritesTests {
     func noQuestionWaitsForACompaction() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, through = library.through, compacting = Hold()
+        defer { compacting.letGo() }
         await pipeline.setStatementTraceForTesting(StatementTraceForTesting { if $0 == "VACUUM" { compacting.hold() } })
         let compaction = Task { try await pipeline.vacuumIndex() }
         await compacting.untilHeld()
@@ -484,6 +489,7 @@ struct SearchBesideWritesTests {
         try DamagedIndexFile.rows("INSERT INTO frus_documents(frus_documents) VALUES('delete-all')", in: library.index)
         #expect(try await beside.searchCount(parameters: Self.words) == 0, "precondition: the text index is empty")
         let hold = Hold()
+        defer { hold.letGo() }
         await pipeline.setStatementTraceForTesting(StatementTraceForTesting { if $0.contains("VALUES('rebuild')") { hold.hold() } })
         let rebuild = Task { try await pipeline.rebuildSearchIndexFromCache() }
         await hold.untilHeld()
@@ -500,6 +506,7 @@ struct SearchBesideWritesTests {
     func aSearchWaitsForAWipe() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, wiping = Hold()
+        defer { wiping.letGo() }
         // For a person and with no words, since the text index is emptied first and would find nothing.
         let person = try library.number("SELECT rollup_id FROM person_rollup_member WHERE ref = 'p_KHA1'")
         let named = SearchParameters(personRollupId: person)
@@ -528,6 +535,7 @@ struct SearchBesideWritesTests {
     func aSearchWaitsForTheSubjectsOfANewList() async throws {
         let library = try await Library()
         let pipeline = library.pipeline, beside = library.beside, writing = Hold()
+        defer { writing.letGo() }
         let rows: @Sendable (String) -> [(documentId: String, buckets: [Int], subjects: [Int])] = { _ in
             (1...Self.documents).map { (documentId: "d\($0)", buckets: [1], subjects: [2]) }
         }
@@ -579,14 +587,15 @@ struct SearchBesideWritesTests {
     @Test("The log is emptied though a search is reading, and the next search waits until it is", arguments: Emptying.allCases)
     func theLogIsEmptiedThoughASearchReads(_ emptying: Emptying) async throws {
         let library = try await Library()
-        let pipeline = library.pipeline, beside = library.beside, reading = Hold(limit: 40)
+        let pipeline = library.pipeline, beside = library.beside, reading = Hold()
+        defer { reading.letGo() }
         func log() throws -> Int {
             try #require(try FileManager.default.attributesOfItem(atPath: library.index.path + "-wal")[.size] as? Int)
         }
         try await pipeline.indexVolume(Self.volume)
         #expect(try log() > 0, "precondition: a short log is left as it is")
 
-        await pipeline.setLogLimitForTesting(bytes: 0, patience: 10_000)
+        await pipeline.setLogLimitForTesting(bytes: 0, patience: Int(testPatience * 1_000))
         // Held between a search's first statement, by which it has begun to read, and its second.
         await library.reader.setSearchStatementTestHook { if $0 == .prepared { reading.hold() } }
         let search = Task { try await beside.search(parameters: Self.words, limit: 50).count }

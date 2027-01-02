@@ -2557,6 +2557,9 @@ that prints each element's frame shows it.
 fails with *Could not reach the 'Settings' tab*. Run it last in its group (row L194, 2026-12-31, on the iPad Pro 13-inch).
 
 Measured on 2026-12-29: **iPhone 17, iOS 27.0, 4 tests, 4 passed; iPad Pro 13-inch (M5), iOS 27.2, 4 tests, 4 passed.**
+`ArchivalFlowsFilesTests` by itself on 2027-01-02, with L214 and L215: **5 tests, 5 passed on each,** in 238 seconds on the iPhone 17
+(iOS 27.0) and 231 on the iPad Pro 13-inch (M5, iOS 27.2). With the list for *Focus* kept on the last search,
+`testACollectionAndAFileAreChosenFromOneList` fails with *the list opened on the last search*.
 ```bash
 # one build, then the iPhone under 27.0 and the iPad under 27.2
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
