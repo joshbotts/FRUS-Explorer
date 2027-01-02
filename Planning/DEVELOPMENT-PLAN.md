@@ -11654,3 +11654,36 @@ Row L212 of the plan of record from 2026-12-26, on `claude/l212-a-collection-els
 **Records.** The plan: L212's record, its decisions (1944 to 1955), L218's *Merged* line, and the two places that listed the iCloud deploy as owed. Both manuals and the kit's runbook. EditableContent: no block's words changed, and 203 ranges moved. The UI suites' index and runbook: `CollectionFollowsOtherDevicesTests`.
 
 **Not done:** two real devices over iCloud, and Microsoft Word.
+
+## Session 2027-01-02 — L217: one kind of source at a time, exact days on a timeline, and wide tables on paper (the owner's answers 1126 to 1129, 1135, 1142 to 1144 and 1153)
+
+Row L217 of the plan of record from 2026-12-26, on `claude/l217-accessibility-the-rest`, from L201's `f4b21911f`, in L201's session with a worktree of its own. Shared code: twelve files of `FRUSCoreKit`. No index version, no stored property, no iCloud change and no bundled file.
+
+**Why.** L201 tried the app with each accessibility setting on, and left what needed the owner's word: what only a color tells, what only a drag reaches, and what VoiceOver read wrongly or never got to (answer 1100, items 22 to 26 and 28). Two more of L201's findings and one of L216's came with them.
+
+**What it did:** the plan's record has it in full. In short, a menu shows one kind of source alone on the three maps. *Dates* sets exact days on a document's timeline. VoiceOver has a graph's card, a chart's days and each term compared, and goes where a link leads. Dark words can be read in the dark, a wide table prints whole, the Mac's arrow keys go through Research, and a link to a footnote works each time.
+
+**What went wrong on the way:**
+
+- **The plan's count of the tables that the paper cuts was too high,** 82, since I had the paper's margins the wrong way round. Printed one by one, 51 lose words.
+- **A check of the paper counted letters,** and other text on the page stood in for those that were cut. It counts words now.
+- **A walk told what VoiceOver had on two screens that it never reached.** It went on after a swipe that nothing had answered. Each press has to change the screen now, or the walk fails.
+- **The wider touch areas that #1918 gave iOS's own buttons had never worked,** and the suite that holds them passed all along, since iOS takes a touch 6 points off a button by itself. Seven real touches on each of six styles of button showed it.
+- **The first mend on paper was wrong, and passed.** I had tried it on a page with the printed copy written into it, and the app makes that copy only when it prints. Through the app's own script the fault was still there.
+- **The row that a Mac's keyboard is at kept its grays, and my figures said it didn't.** They came from a small program that set the white by itself, where the app handed the row other grays, which a text never takes. The first test of the app's own code failed.
+- **VoiceOver stayed on *Back* after a link to another document's note,** with the keyboard's focus on the note and every unit test passing. Only the run that listens showed it. I took it for lateness and wrote a mend for that, and then a wait of five seconds changed nothing. A page that nobody has touched doesn't have the keyboard, and what takes the focus in it tells no one. Ten ways in, tried in one run, showed that.
+- **Its stops took Chronology's audio graph away,** as the walk showed. By its code I then took the timeline over a search's results for another case, and gave that one too. L201 had measured both on an iPhone, and the timeline keeps its own with its stops. I found that while looking up whether the issue closes, and put the timeline back as it was.
+- **The button that opens a graph's list said nothing on an iPad,** though the code gave it *On* and *Off*, and a test read that code and passed. An iPad's bar draws a button of iOS's own, which takes the name and leaves the value behind. Search's *Checklist*, which I had taken as the pattern, isn't in a bar. The walk on the iPad found it. One button told in fourteen ways showed what gets through, and a UI test reads the bar itself now.
+- **A loop in a job's script had made its variable a number,** so two UI runs got no phone, and the job ended well over them and over its failures. What ran is held against a table of what should have run since.
+- **The walks never had the dark look that they asked for.** A test's own way to set it works in one run and not in the next, with no error. The run sets it from outside now, and the app has to say that it's dark.
+- **I had written the nine buttons up as an improvement, and then my own three new touches passed without them.** They're 18 points off a button's middle, where I'd thought iOS gave nothing. It gives that too, where nothing else is near. The job that puts the mistakes back said so.
+- **An iPad makes a document's page anew when the reader comes back to it,** where an iPhone keeps it. I had written one sentence for both, from the iPhone alone.
+- **Two slips in an hour, both mine.** A new test stood in a file that never imports the app, and the last job's build stopped on it: the light compile makes one module of the app and its tests, where every name is found. And beside that build I ran the source scans outside the lock for two minutes, by a dry run that the script didn't have. It has one now.
+
+**How it was checked.** The plan's record has it in full.
+
+**Found.** **A button of iOS's own style takes no notice of its label's shape.** iOS gives it a touch beside it all the same, until something else is as near. **The bar of an iPhone or an iPad tells VoiceOver the name of a button that it draws,** and not its value, its hint or that it's selected. **In a size container WebKit breaks a page another way,** and on paper nothing else can go by the paper's width, since a media query has the window's. **VoiceOver goes where the keyboard's focus goes,** and not where a page is scrolled to. **And a name is no event:** a view that's told to go to the same footnote twice sees no change, so each tap needs a value of its own.
+
+**Records.** The plan: L217's record, its decisions, and L212's *Merged* line. Both manuals, the kit's runbook, and the reader page's rule. EditableContent: twelve blocks added, 276 ranges moved, and the three maps' proofs. The UI suites' index and runbook: `SeriesMapsViewsTests`, `SearchHitAreaTests` and `AuxWindowCloseTests`. The captures' ledger has a section.
+
+**Not done:** a device, and VoiceOver by ear.

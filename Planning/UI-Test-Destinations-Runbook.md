@@ -740,7 +740,7 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 **`SearchHitAreaTests` (#1918, IPH-5, in `SearchTipsSheetTests.swift`) runs on an iPhone and an iPad, and nothing skips.**
 It taps Search's small controls beside or below their glyphs, inside the 44 points `minimumHitTarget()` gives each and
 outside the glyph's frame, and requires what a tap on the glyph does: 8 pt before Filter and 6 pt below it, Filters; 6 pt
-below Examine, Sort and More, and 8 pt after More, each one's menu; 6 pt below the pager's ›, page 2. Its fixture is the
+below Examine, Sort and More, and 8 pt after More, each one's menu; 6 pt below the pager's ›, page 2. And since L217, a tap at the foot of a button's 44 points, 18 pt under its middle, does what the button does: Filter's, Checklist's and the pager's. Its fixture is the
 bulk volume (`FRUS_UI_TEST_SEED_BULK_VOLUME`, which `SearchBulkActionsTests`' entry describes), thirty results on two
 pages. Every run prints `[#1918 IPH-5]` lines with each control's frame; `SearchActionsBarFitTests`, above, holds the
 frames themselves, which the fix leaves as they were.
@@ -749,7 +749,7 @@ frames themselves, which the fix leaves as they were.
 the outset shape on More's label, a tap 8 pt after its glyph opened nothing. Drawn as a button (`.menuStyle(.button)`),
 Examine took no tap below its glyph. The shape on the menu itself, or a twin inside the identified element, grew that
 element's frame to 44 pt, which `SearchActionsBarFitTests` reads as the glyph's. So each of the three menus' taps here
-reaches the hidden twin behind it (`SearchView.menuHitTwin`), and the Filter and pager taps reach their own outset shapes.
+reaches the hidden twin behind it (`SearchView.menuHitTwin`), and since L217 so does each button's (`hitTwin(disabled:action:)`). A button of iOS's own style takes no notice of its label's shape, so the outset shapes that #1918 had given these did nothing.
 **The pager is tapped below, not beside.** On the iPad Pro 13-inch (M5) a tap 8 pt after › turned nothing, though it was
 inside the 44 pt: the chevron's frame was 1,006–1,016 of a 1,032-pt window. The same tap passed on the iPhone 17.
 
@@ -759,6 +759,8 @@ passed on each** (408, 413 and 451 s). **The control** (`minimumHitTarget()` dra
 empty, iPhone 17): the four menu taps failed, each opening nothing ("A tap 6.0 pt below Examine's glyph … did not open
 its menu"), and the two Filter taps and the pager's passed. The system already takes a tap 6–8 pt off a button's frame,
 so the menus' four are the suite's guard, and it does not show a button's outset shape at work.
+
+Measured again on 2027-01-02 for L217, with the three taps at the foot of a button's area: 10 tests, 10 passed on each of an iPhone 17 and an iPhone SE (3rd generation) under iOS 27.0 (247 and 256 s, with the 6 of `SearchActionsBarFitTests`), and on an iPad Pro 13-inch (M5) under 27.2 (208 s). **With the buttons' hidden twins put away** (iPhone 17) all ten passed as well, in 163 s: where nothing else is as near, iOS gives a button a touch beside it by itself. So the menus' four are the guard, and the buttons' six only hold what a reader can do.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
