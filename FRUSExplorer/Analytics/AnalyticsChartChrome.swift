@@ -397,6 +397,8 @@ private struct YearFieldSizer: View {
 ///   it, and a text's own ideal is one line. A wider box, as at the largest text sizes, gives the line all of its width.
 /// - **It stops growing at the first accessibility size.** At the largest it would be 357 points tall, by Core Text, over fields that
 ///   take 252.
+/// - **On the Mac it never gives way.** A Mac's popover takes the least height that its content allows, and the least of a view that may
+///   give way is nothing: the box had an empty band and no line. A Mac has the room, at its one text size.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L218): initial implementation, on its own since January 2
@@ -405,21 +407,30 @@ struct YearsNote: View {
     let note: String
 
     var body: some View {
+        #if os(macOS)
+        line
+        #else
         VStack(spacing: 0) {
             ViewThatFits(in: .vertical) {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(idealWidth: 228, maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("analytics.yearRange.note")
+                line
                 Color.clear.frame(height: 0)
             }
             .layoutPriority(1)
             // The point to spare, which goes first.
             Color.clear.frame(width: 0).frame(minHeight: 0, idealHeight: 1, maxHeight: 1)
         }
+        #endif
+    }
+
+    /// The text, as tall as it needs to be in the width it has.
+    private var line: some View {
+        Text(note)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(idealWidth: 228, maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("analytics.yearRange.note")
     }
 }
 

@@ -527,6 +527,17 @@ struct YearsNoteTests {
         #expect(text.isAccessibilitySize ? wide < asked.height - 20 : wide <= asked.height, "\(text): \(wide) in 323 points, \(asked.height) in 228")
         #expect(Self.size(line, at: text).height <= Self.size(line, at: .accessibility1).height, "\(text): it grows past the first accessibility size")
     }
+
+    /// A Mac's popover takes the least height that its content allows, so a line that may give way is never drawn there. Nothing here
+    /// runs the Mac's view, so this reads it.
+    @Test("On the Mac the line is by itself, with nothing to give way to")
+    func onTheMacItStandsAlone() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Analytics/AnalyticsChartChrome.swift")
+        let view = try #require(try String(contentsOf: file, encoding: .utf8).components(separatedBy: "struct YearsNote: View {").dropFirst().first)
+        let mac = try #require(view.components(separatedBy: "#if os(macOS)").dropFirst().first?.components(separatedBy: "#else").first)
+        #expect(mac.trimmingCharacters(in: .whitespacesAndNewlines) == "line", "\(mac)")
+    }
 }
 
 // MARK: - ReaderSetObserverTests
