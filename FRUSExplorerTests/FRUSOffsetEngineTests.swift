@@ -3654,6 +3654,7 @@ struct IndexEntryLandingWebKitTests {
 ///
 /// Version history:
 ///   1.0 — 2027-01-01 (row L217): initial implementation
+///   1.1 — 2027-01-02 (row L217): VoiceOver that's still on a bar is taken along again
 @Suite("With VoiceOver on, the footnote, index entry or highlight that the page goes to takes the keyboard's focus as well (L217)")
 @MainActor
 struct VoiceOverLandingTests {
@@ -3743,6 +3744,31 @@ struct VoiceOverLandingTests {
         _ = try await harness.webView.evaluateJavaScript("document.activeElement.blur(); true")
         let after = try await Self.focus(in: harness)
         #expect(after == Focus(at: "", passedBy: 0, taken: [entry, entry]), "the entry isn't as it was")
+    }
+
+    /// A document that a link has opened slides in, and VoiceOver can go to the bar's *Back* by itself once the note has the focus.
+    /// The page then has to ask for it again, and no longer once VoiceOver is in the page, or for ever.
+    @Test("While VoiceOver stands outside the page it's taken along again, twice at most", arguments: Landing.allCases)
+    func takenAlongAgain(_ landing: Landing) async throws {
+        let harness = try await Self.page(), coordinator = harness.coordinator
+        let page = UIAccessibility.convertToScreenCoordinates(harness.webView.bounds, in: harness.webView)
+        let back = CGRect(x: page.minX + 16, y: page.minY - 54, width: 44, height: 44)
+        coordinator.isVoiceOverOn = { true }
+        coordinator.voiceOverWaits = 10
+        /// How often the entry is asked to take the focus, with VoiceOver at each of these places in turn, and then at the last.
+        func asked(_ places: [CGRect?]) async throws -> Int {
+            var left = places
+            coordinator.voiceOverPlace = { left.count > 1 ? left.removeFirst() : left[0] }
+            try await Self.follow(landing, in: harness)
+            await coordinator.voiceOverTrip?.value
+            return try #require(try await harness.webView.evaluateJavaScript("window.later.splice(0).length") as? Int)
+        }
+        let inThePage = try await asked([page]), nowhere = try await asked([nil])
+        #expect(inThePage == 1, "VoiceOver is in the page, and is moved from where a reader may have taken it")
+        #expect(nowhere == 1, "the app isn't told where VoiceOver is")
+        let late = try await asked([back, page]), never = try await asked([back])
+        #expect(late == 2, "VoiceOver went to the bar after the note had the focus, and stays there")
+        #expect(never == 3, "VoiceOver is called to the page again and again")
     }
 
     @Test("With VoiceOver off the keyboard's focus stays where it is", arguments: Landing.allCases)

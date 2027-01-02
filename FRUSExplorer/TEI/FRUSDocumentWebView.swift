@@ -835,7 +835,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         }
         #endif
         #if os(iOS)
-        if found { await takeVoiceOver(on: webView, by: FootnoteLanding.focusScript(anchor: footnote.anchor, after: Self.voiceOverWaits)) }
+        if found { await takeVoiceOver(on: webView, by: FootnoteLanding.focusScript(anchor: footnote.anchor, after: voiceOverWaits)) }
         #endif
         return found
     }
@@ -862,7 +862,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         }
         #endif
         #if os(iOS)
-        if found { await takeVoiceOver(on: webView, by: IndexEntryLanding.focusScript(anchor: entry.anchor, after: Self.voiceOverWaits)) }
+        if found { await takeVoiceOver(on: webView, by: IndexEntryLanding.focusScript(anchor: entry.anchor, after: voiceOverWaits)) }
         #endif
         return found
     }
@@ -891,7 +891,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         #if os(iOS)
         if found, let highlight {
             await takeVoiceOver(on: webView, by: HighlightLanding.focusScript(
-                start: highlight.startOffset, end: highlight.endOffset, after: Self.voiceOverWaits))
+                start: highlight.startOffset, end: highlight.endOffset, after: voiceOverWaits))
         }
         #endif
         return found
@@ -908,17 +908,45 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// Whether VoiceOver is on. A test answers for itself, since none can turn it on.
     var isVoiceOverOn: @MainActor () -> Bool = { UIAccessibility.isVoiceOverRunning }
 
-    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so is what
-    /// VoiceOver does by itself when a page has just come up, or a rail that covered it has closed, which takes about half a
-    /// second: it goes to the top of the screen.
-    private static let voiceOverWaits = 1_000
+    /// Where on the screen VoiceOver stands, or `nil` where the app isn't told. A test answers for itself here too.
+    var voiceOverPlace: @MainActor () -> CGRect? = {
+        (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject)?.accessibilityFrame
+    }
+
+    /// How long the page waits before it takes VoiceOver along, in milliseconds. By then its own scroll is over, and so, mostly, is
+    /// what VoiceOver does by itself when a page has just come up, or a rail that covered it has closed: it goes to the top of the
+    /// screen. A test waits less.
+    var voiceOverWaits = 1_000
+
+    /// What looks after VoiceOver once it has been taken along, until it's in the page. Another landing ends it.
+    private(set) var voiceOverTrip: Task<Void, Never>?
 
     /// Takes VoiceOver to where the page has just been brought, by the kit's `script`. It isn't where a page is scrolled to, and it
     /// goes where the keyboard's focus goes. So this is done while VoiceOver is on, and at no other time: everyone else's keyboard
     /// stays where it is.
+    ///
+    /// A document that a link has opened slides in, and VoiceOver can go to the top of the screen after all this: it stood on *Back*,
+    /// and the focus was on the note (an iPhone 17 under iOS 27.0, January 2, 2027). So where it stands is asked half a second later,
+    /// and while that's on something outside the page, it's taken along again, twice at most.
     private func takeVoiceOver(on webView: WKWebView, by script: String?) async {
         guard isVoiceOverOn(), let script else { return }
+        voiceOverTrip?.cancel()
         _ = try? await webView.evaluateJavaScript(script)
+        voiceOverTrip = Task { @MainActor [weak self, weak webView] in
+            for _ in 1...2 {
+                guard let waits = self?.voiceOverWaits else { return }
+                try? await Task.sleep(for: .milliseconds(waits * 3 / 2))
+                guard !Task.isCancelled, let self, let webView, isVoiceOverOn(), isVoiceOverOutside(webView) else { return }
+                _ = try? await webView.evaluateJavaScript(script)
+            }
+        }
+    }
+
+    /// Whether VoiceOver stands on something that isn't in the page, such as a button of the bar over it. The page is one element to
+    /// the app, as large as itself, wherever in it VoiceOver is.
+    private func isVoiceOverOutside(_ page: WKWebView) -> Bool {
+        guard let place = voiceOverPlace() else { return false }
+        return !UIAccessibility.convertToScreenCoordinates(page.bounds, in: page).contains(CGPoint(x: place.midX, y: place.midY))
     }
     #endif
 
