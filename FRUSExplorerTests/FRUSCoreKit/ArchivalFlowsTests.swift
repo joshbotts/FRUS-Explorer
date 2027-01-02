@@ -926,7 +926,10 @@ struct ArchivalFlowsCentralFilesTests {
         let yugoslavia = ArchivalFlowsData.focused(onFile: "868.00|1950-1963", direction: .outgoing, index: index, names: names)
         #expect(greece.totalReferences == 91 && yugoslavia.totalReferences == 9)
         #expect(greece.focusTitle == "868.00, Greece — Political affairs (1910–1949)")
-        #expect(Set(greece.allEndpoints.map(\.id)).isDisjoint(with: yugoslavia.allEndpoints.map(\.id)), "what one leads to, the other doesn't")
+        // Both lead to one file besides. A memorandum of 1950 on Yugoslavia (`frus1950v04/d810`) cites Acheson's talk with Kardelj of
+        // November 1949, which is in the Security Council's file, as what three documents on Greece cite is.
+        let both = Set(greece.allEndpoints.map(\.id)).intersection(yugoslavia.allEndpoints.map(\.id))
+        #expect(both == ["501.BC"] && greece.allEndpoints.count > 30 && yugoslavia.allEndpoints.count == 5, "what one leads to, the other doesn't: \(both)")
 
         // The list of such numbers, and the files of the index's own keys: each key with years is one of its number's.
         #expect(index.renumbered.count == 102 && index.renumbered["868.00"] == [1910...1949, 1950...1963])
@@ -1259,11 +1262,14 @@ struct ArchivalFlowsCrossingTests {
         #expect(burke.repository == "Naval Historical Center" && burke.category == .otherInstitution)
 
         let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
-        for (name, keyword, count) in [("Nixon Library", "nixon", 9), ("Naval Historical Center", "Naval Historical", 1)] {
+        // A file is found by a word of its name too: *Visits of Vice President Nixon* has one since row L215.
+        for (name, keyword, count, files) in [("Nixon Library", "nixon", 9, ["033.1100-NI"]), ("Naval Historical Center", "Naval Historical", 1, [])] {
             let held = choices.filter { $0.collection?.repositoryName == name }.map(\.id)
             #expect(held.count == count, "\(held)")
             #expect(ArchivalFlowChoice.matching(name, among: choices).map(\.id) == held, "by its name")
-            #expect(ArchivalFlowChoice.matching(keyword, among: choices).map(\.id) == held, "by its keyword")
+            let found = ArchivalFlowChoice.matching(keyword, among: choices)
+            #expect(found.filter { $0.collection != nil }.map(\.id) == held, "by its keyword")
+            #expect(found.filter { $0.collection == nil }.map(\.id) == files, "and no other file: \(found.map(\.id))")
         }
         #expect(ArchivalFlowChoice.matching("nixon library nsc files", among: choices).first?.id == "txt:nixon|nsc file")
     }
